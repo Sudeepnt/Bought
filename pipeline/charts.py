@@ -120,6 +120,32 @@ def line(points: list[tuple[str, float]], tip, title: str, colour=S1, height=200
             f'<path d="{area}" fill="{colour}" fill-opacity=".1"/><path d="{d}" fill="none" stroke="{colour}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>{end}{labels}{hits}</svg></div>')
 
 
+def lines(points: list, series: list[tuple[str, str]], tip, title: str, height=220, width=1100) -> str:
+    """Independent time series on one shared axis, with a tooltip for each day."""
+    W, H, L, R, T, B = width, height, 44, 16, 12, 26
+    n = len(points)
+    top, step = nice_max(max((v for _, values in points for v in values), default=0))
+    xs = [L + (W - L - R) * i / max(n - 1, 1) for i in range(n)]
+    y = lambda v: T + (H - T - B) * (1 - v / top)
+    parts = [_frame(top, step, W, H, L, R, T, B)]
+    for j, (name, colour) in enumerate(series):
+        coords = [(x, y(values[j])) for x, (_, values) in zip(xs, points)]
+        if not coords:
+            continue
+        path = "M" + " L".join(f"{x:.1f},{yy:.1f}" for x, yy in coords)
+        parts.append(f'<path d="{path}" fill="none" stroke="{colour}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>{e(name)}</title></path>')
+        parts.extend(f'<circle cx="{x:.1f}" cy="{yy:.1f}" r="3" fill="{colour}" stroke="#fbf8f1" stroke-width="1"/>' for x, yy in coords)
+    every = max(1, math.ceil(n / 8))
+    band = (W - L - R) / max(n - 1, 1)
+    for i, ((key, values), x) in enumerate(zip(points, xs)):
+        if (i % every == 0 and n - 1 - i >= every / 2) or i == n - 1:
+            parts.append(f'<text x="{x:.1f}" y="{H - 8}" text-anchor="middle" class="ax">{e(short_day(key))}</text>')
+        left, right = max(L, x - band / 2), min(W - R, x + band / 2)
+        dots = "".join(f'<circle cx="{x:.1f}" cy="{y(v):.1f}" r="5" fill="{colour}" stroke="#fbf8f1" stroke-width="2"/>' for v, (_, colour) in zip(values, series))
+        parts.append(f'<g class="pt"><line x1="{x:.1f}" x2="{x:.1f}" y1="{T}" y2="{H - B}" stroke="{MUTED}"/>{dots}<rect class="hit" x="{left:.1f}" y="0" width="{right - left:.1f}" height="{H}" data-tip="{e(tip(key, values))}"/></g>')
+    return f'<div class="cw"><svg class="chart" viewBox="0 0 {W} {H}" role="img" aria-label="{e(title)}">{"".join(parts)}</svg></div>'
+
+
 def spark(values: list[float], colour=S1) -> str:
     """A tiny trend line for a stat tile. Decoration beside a number, so it has no axis and no tooltip."""
     if len(values) < 2 or not any(values):

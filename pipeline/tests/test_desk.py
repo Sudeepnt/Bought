@@ -141,7 +141,7 @@ def app_for(env, clock):
         return SimpleNamespace(poll=lambda: 0)
     box = Box()
     app = server.App(config=None, runner=runner, box=box, clock=clock)
-    app.cfg = lambda: SimpleNamespace(user_agent="t", translate_languages=())
+    app.cfg = lambda: SimpleNamespace(user_agent="t", translate_languages=(), funnel_video_count=10)
     app.sources = lambda: [SimpleNamespace(name="TechCrunch"), SimpleNamespace(name="Wired")]
     app.busy = lambda: False                       # this machine's load must not decide a test
     return app, box
@@ -371,9 +371,16 @@ def test_the_whole_desk_over_http(web):
     assert r.status == 200 and json.loads(r.text)["ok"]
     assert web.call("POST", "/admin/api/decide", json.dumps({"id": "nope", "action": "today", "date": D}), cookie=cookie, ctype="application/json").status == 400
     assert web.call("POST", "/admin/finalize", "date=" + D, cookie=cookie).status == 303
+    assert web.env.desk.execute("SELECT kind FROM jobs ORDER BY id DESC").fetchone()[0] == "context"   # Finalize fetches the article text
+    web.app.tick()                                                                      # (the stand-in job ends at once)
     final = web.call("GET", "/admin/final?date=" + D, cookie=cookie).text
-    assert "Publish these 4 stories" in final and "Story 4" in final
+    assert "Story 4" in final and "No videos chosen for this issue" in final and "Publish without editor file" in final
+    assert "Publish these 4 stories" not in final                                       # no editor file yet, and no explicit skip
     assert web.call("GET", "/admin/review?date=" + D, cookie=cookie).status == 303      # the list is closed
+    refused = web.call("POST", "/admin/publish", "date=" + D, cookie=cookie)
+    assert refused.status == 303 and "e=" in refused.headers["Location"] and dk.stage(web.env.desk, D) == "finalized"
+    assert web.call("POST", "/admin/publish-without", "date=" + D, cookie=cookie).status == 303
+    assert "Publish these 4 stories" in web.call("GET", "/admin/final?date=" + D, cookie=cookie).text
     assert web.call("POST", "/admin/publish", "date=" + D, cookie=cookie).status == 303
     web.app.tick()
     assert dk.stage(web.env.desk, D) == "ready"

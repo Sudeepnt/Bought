@@ -75,11 +75,23 @@ def _save(conn, date, item_id, now_iso, **fields):
 
 
 def plans(conn, cfg, date, items, now_iso, client=None, sleep=time.sleep) -> dict:
-    """Plan every story that has no current plan, in one batch; keep the rest. Returns {id: row as dict}."""
+    """Plan every story that has no current plan, in one batch; keep the rest. Returns {id: row as dict}.
+    A story with the editor's plan (the paper file, already checked at import) uses it: no Haiku call for it."""
+    for it in items:
+        ev = it.get("editor_video")
+        if ev:
+            key = _hash(ev["plan"], ev["theme"], "editor")
+            r = _row(conn, date, it["id"])
+            if not (r and r["plan_key"] == key and r["plan_source"] == "editor"):
+                _save(conn, date, it["id"], now_iso, plan_key=key, plan=ev["plan"], plan_source="editor", checks=[], status="planned", note=None, error=None)
+    items = [it for it in items if not it.get("editor_video")] + [it for it in items if it.get("editor_video")]
+    rest = [it for it in items if not it.get("editor_video")]
+    if not rest:
+        return {it["id"]: dict(_row(conn, date, it["id"])) for it in items}
     cat = library.catalogue()
     cat_key = _hash([(o["id"], sorted(o["parts"])) for o in cat["objects"]], [(t["id"], sorted(t["fields"])) for t in cat["templates"]])
     todo = []
-    for it in items:
+    for it in rest:
         r = _row(conn, date, it["id"])
         key = _hash(planner.sources_for(it), planner.PROMPT_VERSION, cfg.explainer_model, cat_key, cfg.explainer_scenes, cfg.explainer_duration_s)
         if r and r["plan"] and (r["plan_key"] == key or r["plan_source"] == "rules-chosen"):
@@ -101,9 +113,14 @@ def build(conn, cfg, date: str, issue: dict, base: Path, stage, now_iso: str, li
     speak = speak or voicer.kokoro
     render_fn = render_fn or renderer.render
     prime = issue["prime"]
-    count = min(cfg.funnel_video_count, len(prime))
-    items = [dict(it, _rank=n) for n, it in enumerate(prime[:count])]
-    stats = {"passed": 0, "failed": 0, "deferred": 0, "not_attempted": 0, "needs_review": 0, "held": 0, "ai_plans": 0, "rules_plans": 0}
+    if "videos" in issue:                                  # the desk: exactly the stories the owner marked Video, in page order
+        chosen = set(issue["videos"][:cfg.funnel_video_count])
+        everyone = list({it["id"]: it for it in prime + issue.get("cards", [])}.values())
+        items = [dict(it, _rank=n) for n, it in enumerate(everyone) if it["id"] in chosen]
+    else:                                                  # no desk (funnel run, tests): the first funnel_video_count, as before
+        count = min(cfg.funnel_video_count, len(prime))
+        items = [dict(it, _rank=n) for n, it in enumerate(prime[:count])]
+    stats = {"passed": 0, "failed": 0, "deferred": 0, "not_attempted": 0, "needs_review": 0, "held": 0, "ai_plans": 0, "rules_plans": 0, "editor_plans": 0}
     if only is not None:                                   # the desk re-rendering one story: the rest is left as it is
         items = [it for it in items if it["id"] in only]
     if limit is not None:
@@ -114,11 +131,17 @@ def build(conn, cfg, date: str, issue: dict, base: Path, stage, now_iso: str, li
     rows = plans(conn, cfg, date, items, now_iso, client=client, sleep=sleep)
     overrides = {i: r["theme_override"] for i, r in rows.items() if r.get("theme_override")}
     picked = themes.choose(items, date, overrides, known=library.theme_ids())
-    bed = voicer.music_bed(Path(__file__).resolve().parents[1] / "data" / "explainer" / f"music-bed-{voicer.BED_VERSION}.wav")
+    for it in items:                                       # the editor's recipe (or preset) wins, unless the desk overrides it
+        ev = it.get("editor_video")
+        if ev and not overrides.get(it["id"]):
+            picked[it["id"]] = ev["theme"]
+    beds = Path(__file__).resolve().parents[1] / "data" / "explainer"
+    bed = voicer.music_bed(beds / f"music-bed-{voicer.BED_VERSION}.wav")
+    brand = None
     built = {}
     for it in items:
         r = rows[it["id"]]
-        stats["ai_plans" if r["plan_source"] == "ai" else "rules_plans"] += 1
+        stats["ai_plans" if r["plan_source"] == "ai" else "editor_plans" if r["plan_source"] == "editor" else "rules_plans"] += 1
         if r["status"] == "needs_review" and r["decision"] != "approve":
             stats["needs_review"] += 1
             continue
@@ -136,12 +159,31 @@ def build(conn, cfg, date: str, issue: dict, base: Path, stage, now_iso: str, li
         work = base / "work" / "explainers" / it["id"]
         story = {"section": themes.section(it), "n": it["_rank"] + 1, "total": len(issue.get("prime", [])) + len(issue.get("cards", [])),
                  "next": [prime[(it["_rank"] + k) % len(prime)]["headline"] for k in (1, 2, 3) if len(prime) > 1]}
+        ev = it.get("editor_video")
+        story_bed = bed
+        if ev:                                             # an editor video: its section chip, its pictures, its music mood
+            from ..editorial import paper as ep, store as es
+            brand = brand or es.brand()
+            section = (it.get("editor") or {}).get("section") or themes.section(it)
+            story = {**story, "section": section, "chip": ep.chip(brand, section)}
+            plan = ep.resolve_pictures(plan, conn, work)
+            mood = ev.get("music") if ev.get("music") in voicer.MOODS else "standard"
+            story_bed = voicer.music_bed(beds / f"music-bed-{voicer.BED_VERSION}{'' if mood == 'standard' else '-' + mood}.wav", mood)
+
+        least = editor_minimums(plan, cfg) if ev else None
 
         def do_voice():
-            v = voicer.make_voice(plan, work, cfg, voice, speak=speak)
-            voicer.mix(work / "voice.wav", bed, work / "mix.wav", v["duration"], cfg.explainer_music_db)
+            v = voicer.make_voice(plan, work, cfg, voice, speak=speak, least=least)
+            voicer.mix(work / "voice.wav", story_bed, work / "mix.wav", v["duration"], cfg.explainer_music_db)
             return v
-        voiced = stage(conn, cfg, date, it["id"], "voice", _hash(plan, voice, cfg.tts_speed, cfg.explainer_music_db, voicer.BED_VERSION), now_iso, do_voice)
+        voiced = stage(conn, cfg, date, it["id"], "voice", _hash(plan, voice, cfg.tts_speed, cfg.explainer_music_db, voicer.BED_VERSION, ev and ev.get("music"), least), now_iso, do_voice)
+        while ev and voiced and voiced["duration"] > float(cfg.editorial_video_seconds[1]):   # too long once spoken: the last optional scene goes
+            optional = [i for i, sc in enumerate(plan["scenes"]) if sc.get("priority") == "optional"]
+            if not optional:
+                break
+            plan = {**plan, "scenes": [sc for i, sc in enumerate(plan["scenes"]) if i != optional[-1]]}
+            least = editor_minimums(plan, cfg)
+            voiced = stage(conn, cfg, date, it["id"], "voice", _hash(plan, voice, cfg.tts_speed, cfg.explainer_music_db, voicer.BED_VERSION, ev.get("music"), least), now_iso, do_voice)
         if not voiced or not (work / "mix.wav").exists():
             stats["failed"] += 1
             _save(conn, date, it["id"], now_iso, status="failed", error=_last_error(conn, date, it["id"], "voice"))
@@ -158,11 +200,15 @@ def build(conn, cfg, date: str, issue: dict, base: Path, stage, now_iso: str, li
             stats["failed"] += 1
             _save(conn, date, it["id"], now_iso, status="failed", error=_last_error(conn, date, it["id"], "video"))
             continue
-        _save(conn, date, it["id"], now_iso, status="rendered", theme=theme, duration_s=voiced["duration"], render_s=done.get("render_s"),
+        theme_label = theme if isinstance(theme, str) else (theme.get("preset") or (theme.get("recipe") or {}).get("name") or "recipe")
+        _save(conn, date, it["id"], now_iso, status="rendered", theme=theme_label, duration_s=voiced["duration"], render_s=done.get("render_s"),
               missing=done.get("missing", []), portraits=done.get("portraits", []), error=None)
+        if ev:
+            from ..editorial import store as es
+            es.record_theme(conn, date, it["id"], ev["theme"])
         stats["passed"] += 1
         rel = f"explainers/{it['id']}"
-        fields = {"duration_s": voiced["duration"], "voice": voice, "theme": theme, "script": " ".join(c["text"] for c in voiced["cues"]),
+        fields = {"duration_s": voiced["duration"], "voice": voice, "theme": theme_label, "script": " ".join(c["text"] for c in voiced["cues"]),
                   "captions_url": f"{rel}/captions.vtt", "plan_url": f"{rel}/plan.json", "explainer": True}
         if "16x9" in cfg.explainer_ratios:
             fields |= {"video_url": f"{rel}/16x9.mp4", "poster_url": f"{rel}/16x9.jpg", "image_url": f"{rel}/16x9.jpg"}
@@ -172,6 +218,19 @@ def build(conn, cfg, date: str, issue: dict, base: Path, stage, now_iso: str, li
                 fields |= {"video_url": f"{rel}/9x16.mp4", "poster_url": f"{rel}/9x16.jpg", "image_url": f"{rel}/9x16.jpg"}
         built[it["id"]] = fields
     return built, stats
+
+
+KIND_OF = {"photo": "image", "source_quote": "quote", "end_card": "end_card"}
+
+
+def editor_minimums(plan: dict, cfg) -> list:
+    """Each scene of an editor video lasts at least its kind's minimum (config editorial_min_seconds), even with short narration."""
+    least = cfg.editorial_min_seconds
+    out = []
+    for sc in plan["scenes"]:
+        kind = "portrait" if sc.get("template") == "object" and sc.get("object") == "avatar" else KIND_OF.get(sc.get("template"), "explain2d")
+        out.append(float(least.get(kind, 0)) if kind != "end_card" else 0.0)
+    return out
 
 
 def _last_error(conn, date, item_id, stage):

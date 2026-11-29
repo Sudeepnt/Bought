@@ -127,22 +127,44 @@ def cmd_funnel(args) -> int:
         print(json.dumps(assessment_schema(), indent=2))
         return 0
     from .funnel import issue as fi
-    cfg, sources = load_config(args.config), load_sources(args.sources or ROOT / "sources.live.yaml")
+    from . import desk as dk, sourcelist
+    desk_conn = dk.connect() if not args.sources else None
+    cfg = load_config(args.config)
+    sources = load_sources(args.sources) if args.sources else sourcelist.effective(desk_conn)   # the file plus the desk's edits
     now = datetime.now(timezone.utc).replace(microsecond=0)
     today = fi.issue_date(now)
     date = args.issue or today
     past = date < today
     if past:                                   # read the sources as they stood at the end of that day, in a database of its own
         now = datetime.strptime(date + " 23:59:59", "%Y-%m-%d %H:%M:%S").replace(tzinfo=fi.ZoneInfo("Asia/Kolkata")).astimezone(timezone.utc)
-    from . import desk as dk
     conn = db.connect(dk.data_dir() / (f"news-{date}.db" if past else "news.db"))
     conn.executescript(fi.SCHEMA)
+    settings = dk.get_settings(desk_conn) if desk_conn is not None else {}
+    if args.step == "fast":                        # the light loop: lane: fast sources only, collect and nothing else
+        res = fi.fast(conn, cfg, sources, now, settings=settings, desk=desk_conn)
+        for name, st in res["ingest"].items():
+            if st["new"] or st["error"] or st.get("signals"):
+                print(f"  {name:<28} seen {st['seen']:>3} new {st['new']:>3} signals {st.get('signals', 0):>3}" + (f"  ERROR {st['error']}" if st["error"] else ""))
+        print(f"fast: duplicates {res['duplicates_rejected']} | {res['social']} | {res['trends']} | expired {res['signals_expired']}")
+        if desk_conn is not None:
+            from . import tips
+            from .ingest import LiveFetcher
+            fetcher = LiveFetcher(cfg)
+            try:
+                n = tips.resolve(desk_conn, fetcher)                 # titles for new reader tips
+            finally:
+                fetcher.close()
+            if n:
+                print(f"tips titled {n}")
+            dk.record_run(desk_conn, res["ingest"], now, kind="fast")
+        return 0
     if args.step in ("intake", "run"):
-        res = fi.intake(conn, cfg, sources, now, past=past)
+        res = fi.intake(conn, cfg, sources, now, past=past, settings=settings, desk=desk_conn)
         for name, st in res["ingest"].items():
             print(f"  {name:<28} seen {st['seen']:>3} new {st['new']:>3}" + (f"  ERROR {st['error']}" if st["error"] else ""))
         print(f"duplicates rejected {res['duplicates_rejected']} | {res['selection']} | descriptions fetched {res['described']}")
         dk.record_run(dk.connect(), res["ingest"], now)
+        print(f"social {res.get('social')} | trends {res.get('trends')}")
     if args.step in ("build", "run"):
         issue = fi.cut_issue(conn, cfg, date, now, sources, recut=args.recut)
         print(f"issue {date}: " + ", ".join(f"{k} {v}" for k, v in fi.build_issue(conn, cfg, date, issue, limit=args.limit).items()))
@@ -160,6 +182,11 @@ def cmd_funnel(args) -> int:
         finally:
             fetcher.close()
         issue = fi.cut_list(conn, cfg, date, ids, now, sources)
+        from .editorial import paper as ep               # the editor's paper file (if imported) and the owner's Video toggles
+        issue = ep.apply_to_issue(desk, date, issue, cfg, news=conn)
+        fi.write_feed(issue, fi.issue_dir(date) / "issue.json")
+        print(f"editor: {sum(1 for i in issue['prime'] + issue['cards'] if i.get('editor'))} stories with the editor's text, "
+              f"layout {'theirs' if issue.get('editor_layout') else 'by the rules'}, videos chosen {len(issue['videos'])}", flush=True)
         clock = dk.publish_label(dk.get_settings(desk))
         quiet = lambda: dk.wait_quiet(desk, date)  # readers first: renders wait out the reader hours unless the issue is due soon
         for _ in range(3):                         # a time budget can defer stories: go again, finished stages are skipped
@@ -168,11 +195,29 @@ def cmd_funnel(args) -> int:
             if not res["deferred"]:
                 break
         dk.set_issue(desk, date, stats=json.dumps(res))
-        if not res["passed"] and not args.limit:
+        if not res["passed"] and not args.limit and issue["videos"]:
             print("no video passed the gate", flush=True)
             return 1
         if cfg.tts_command and not args.no_audio:
             print("podcast: " + ", ".join(f"{k} {v}" for k, v in fp.build_audio(cfg, date).items()), flush=True)
+        return 0
+    if args.step == "context":                     # Finalize clicked: the article text, pictures and names the editor's briefing needs
+        from . import imagelib
+        from .editorial import store as es
+        from .explainer import library
+        from .ingest import LiveFetcher
+        desk = dk.connect()
+        ids = dk.final_list(desk, date)
+        if not ids:
+            raise ConfigError(f"no finalized list for {date}")
+        portraits = {p["name"].lower(): p["slug"] for p in library.catalogue()["portraits"]}
+        fetcher = LiveFetcher(cfg)
+        try:
+            print("descriptions fetched", fi.describe_selected(conn, fetcher, ids=ids), flush=True)
+            res = es.ensure_context(conn, fetcher, ids, sources, date, download=lambda u: imagelib.download(u, cfg.user_agent), portraits=portraits)
+        finally:
+            fetcher.close()
+        print("context: " + ", ".join(f"{k} {v}" for k, v in res.items()), flush=True)
         return 0
     if args.step == "languages":                   # no publish here: the admin server adds them to the issue
         from .funnel import publish as fp
@@ -196,13 +241,21 @@ def cmd_funnel(args) -> int:
     return 0
 
 
+def cmd_stream(args) -> int:
+    from .stream import bluesky
+    return bluesky.main(args)
+
+
 def cmd_explainer(args) -> int:
     """The explainer engine: the library, portraits, and re-rendering one story. See pipeline/explainer/README.md."""
     import json
     from .explainer import library
     if args.action == "catalogue":
         cat = library.catalogue()
-        print(f"objects {len(cat['objects'])} | templates {len(cat['templates'])} | themes {len(cat['themes'])} | portraits {len(cat['portraits'])}")
+        from .explainer import images
+        kit = cat["kit"]["options"]
+        print(f"objects {len(cat['objects'])} | templates {len(cat['templates'])} | themes {len(cat['themes'])} | portraits {len(cat['portraits'])} | library images {len(images.all_images())}")
+        print("theme kit: " + ", ".join(f"{k} {len(v)}" for k, v in kit.items() if k != "layout") + f", layout {len(kit['layout']['9x16'])}+{len(kit['layout']['16x9'])}")
         return 0
     if args.action == "portrait":
         from .explainer import portraits
@@ -211,6 +264,16 @@ def cmd_explainer(args) -> int:
         meta = portraits.add(args.image, args.name, args.source or "", args.author or "", args.license or "", args.license_url or "",
                              aliases=[a for a in (args.alias or []) if a])
         print(f"portrait {meta['slug']}: {meta['attribution']}")
+        return 0
+    if args.action == "image":
+        from .explainer import images
+        if args.what != "add" or not args.image:
+            raise ConfigError("usage: explainer image add FILE --about SENTENCE --license LICENCE --source URL --credit CREDIT [--tags a,b] [--id ID]")
+        try:
+            meta = images.add(args.image, args.about or "", args.license or "", args.source or "", args.credit or "", tags=(args.tags or "").split(","), image_id=args.image_id or "")
+        except ValueError as e:
+            raise ConfigError(str(e)) from None
+        print(f"library image {meta['id']}: {meta['about']} ({meta['license']})")
         return 0
     if args.action == "rerender":
         from . import desk as dk
@@ -235,7 +298,7 @@ def main(argv=None) -> int:
     _add_common(sub.add_parser("badges", help="refresh the story badges from the latest engagement counts"))
     _add_common(sub.add_parser("podcast", help="narrate every story into one episode (uses the existing feed.json)"))
     pf = sub.add_parser("funnel", help="source -> video: intake, freeze an issue, images, voice, render, gate")
-    pf.add_argument("step", choices=["run", "intake", "build", "prepare", "publish", "podcast", "translate", "languages", "status", "schema"])
+    pf.add_argument("step", choices=["run", "intake", "fast", "build", "prepare", "context", "publish", "podcast", "translate", "languages", "status", "schema"])
     pf.add_argument("--issue", help="issue date YYYY-MM-DD (default: today in IST)")
     pf.add_argument("--limit", type=int, help="only build the first N videos")
     pf.add_argument("--recut", action="store_true", help="replace this date's frozen issue with the current selection")
@@ -243,9 +306,13 @@ def main(argv=None) -> int:
     pf.add_argument("--no-audio", action="store_true", help="prepare: skip the audio episode")
     _add_common(pf)
     pe = sub.add_parser("explainer", help="the explainer engine: catalogue, portrait add, rerender, sample")
-    pe.add_argument("action", choices=["catalogue", "portrait", "rerender", "sample"])
-    pe.add_argument("what", nargs="?", help="portrait: add")
-    pe.add_argument("image", nargs="?", help="portrait add: the photo")
+    pe.add_argument("action", choices=["catalogue", "portrait", "image", "rerender", "sample"])
+    pe.add_argument("what", nargs="?", help="portrait or image: add")
+    pe.add_argument("image", nargs="?", help="portrait add: the photo; image add: the picture")
+    pe.add_argument("--about", help="image: one plain sentence saying what the picture shows (required)")
+    pe.add_argument("--credit", help="image: who made it, shown on the frame")
+    pe.add_argument("--tags", help="image: comma separated, e.g. datacenter,servers")
+    pe.add_argument("--id", dest="image_id", help="image: the library id (default from --about)")
     pe.add_argument("--name", help="portrait: the person's name")
     pe.add_argument("--alias", action="append", help="portrait: another name they are known by")
     pe.add_argument("--source", help="portrait: the photo's page (e.g. its Wikimedia Commons file page)")
@@ -259,6 +326,11 @@ def main(argv=None) -> int:
     pe.add_argument("--out", help="sample: folder for the sample video")
     pe.add_argument("--silent", action="store_true", help="sample: no voice (no Kokoro needed)")
     _add_common(pe)
+    pst = sub.add_parser("stream", help="an always-on listener: bluesky (Jetstream), see pipeline/stream/bluesky.py")
+    pst.add_argument("name", choices=["bluesky"])
+    pst.add_argument("--seconds", type=float, default=None, help="stop after this long (a soak test); default: run for ever")
+    pst.add_argument("--count-likes", action="store_true", help="also count likes and reposts of the posts we keep (more traffic)")
+    pst.add_argument("--config", help="path to config.yaml")
     ps = sub.add_parser("serve", help="the site, /admin, subscribing and the publish clock")
     ps.add_argument("--host", default="127.0.0.1")
     ps.add_argument("--port", type=int, default=8000)
@@ -270,7 +342,8 @@ def main(argv=None) -> int:
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     try:
-        return {"run": cmd_run, "show": cmd_show, "podcast": cmd_podcast, "badges": cmd_badges, "translate": cmd_translate, "funnel": cmd_funnel, "explainer": cmd_explainer, "serve": cmd_serve}[args.cmd](args)
+        return {"run": cmd_run, "show": cmd_show, "podcast": cmd_podcast, "badges": cmd_badges, "translate": cmd_translate, "funnel": cmd_funnel, "explainer": cmd_explainer, "serve": cmd_serve,
+                "stream": cmd_stream}[args.cmd](args)
     except ConfigError as e:
         print(f"config error: {e}", file=sys.stderr)
         return 2

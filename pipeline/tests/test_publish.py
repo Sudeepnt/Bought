@@ -71,15 +71,19 @@ def test_publish_writes_the_issue_the_site_reads(tmp_path):
     (base / "feed.json").write_text(json.dumps(feed))
     (base / "rights_review.json").write_text(json.dumps({"note": "n", "pictures": []}))
 
-    def fake_fetch(url, target, ua):
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(b"j")
+    kept = []
+
+    def fake_keep(url, context, ua):
+        kept.append((url, context))
         return True
+
+    (pub_old := tmp_path / "public" / "issues" / "2026-11-05" / "media").mkdir(parents=True)
+    (pub_old / "id2.jpg").write_bytes(b"a copy an earlier publish served")
 
     marked = []
     conn = SimpleNamespace(execute=lambda q, a=(): marked.append((q, a)) if q.startswith("UPDATE") else SimpleNamespace(fetchone=lambda: [0]))
     pub = tmp_path / "public"
-    res = fp.publish(SimpleNamespace(user_agent="t"), "2026-11-05", conn, 22, out_root=tmp_path / "out", public_root=pub, fetch=fake_fetch, build_share=False)
+    res = fp.publish(SimpleNamespace(user_agent="t"), "2026-11-05", conn, 22, out_root=tmp_path / "out", public_root=pub, keep=fake_keep, build_share=False)
     assert res["stories"] == 3 and res["videos"] == 1 and res["pictures"] == 1
     assert len(marked) == 3 and all("status='used'" in q and a[0] == "issue:2026-11-05" for q, a in marked)   # they can't run again tomorrow
     page = json.loads((pub / "issues/2026-11-05/issue.json").read_text())
@@ -88,7 +92,12 @@ def test_publish_writes_the_issue_the_site_reads(tmp_path):
     assert lead["sz"] == "lead" and lead["video"].startswith(f"{ex}/16x9.mp4?v=") and lead["poster"].startswith(f"{ex}/16x9.jpg?v=")
     assert lead["reel"].startswith(f"{ex}/9x16.mp4?v=") and lead["reel_poster"].startswith(f"{ex}/9x16.jpg?v=") and page["clips"][0] == lead["id"]
     assert all((pub / ex / n).exists() for n in ("16x9.mp4", "16x9.jpg", "9x16.mp4", "9x16.jpg", "captions.vtt", "plan.json"))
-    assert page["stories"][1]["media"] == "pic" and page["stories"][1]["picture"].endswith("id2.jpg")
+    assert page["stories"][1]["media"] == "pic" and page["stories"][1]["picture"] == "https://x.test/2.jpg"      # the source's own, hot-linked
+    assert not (pub_old / "id2.jpg").exists() and not list(pub.rglob("id2.*")), "we serve no copy"
+    assert [u for u, _ in kept] == ["https://x.test/2.jpg"]                                                      # the library's copy, with its context
+    assert kept[0][1] == {"issue": "2026-11-05", "article_id": "id2", "article_url": "https://x.test/2", "source": "Techmeme", "credit": "Wired",
+                          "headline": "Story number 2", "summary": "A summary of the story that is long enough to keep.", "section": "AI", "kicker": "AI",
+                          "published_at": "2026-11-05T06:45:00Z"}
     assert page["stories"][2]["media"] == "none"
     assert page["nums"][0][0] == "$20M" and page["nums"][0][2] == 0
     assert "pulse" in page["polls"] and 0 in {int(k) for k in page["polls"] if k != "pulse"}
@@ -102,8 +111,23 @@ def test_a_picture_that_cannot_be_fetched_is_left_out(tmp_path):
     base.mkdir(parents=True)
     (base / "feed.json").write_text(json.dumps({"prime": [item(2, picture=True)], "cards": [], "glance": []}))
     conn = SimpleNamespace(execute=lambda q, a=(): SimpleNamespace(fetchone=lambda: [0]))
-    fp.publish(SimpleNamespace(user_agent="t"), "2026-11-05", conn, 1, out_root=tmp_path / "out", public_root=tmp_path / "pub", fetch=lambda *a: False, build_share=False)
+    fp.publish(SimpleNamespace(user_agent="t"), "2026-11-05", conn, 1, out_root=tmp_path / "out", public_root=tmp_path / "pub", keep=lambda *a: False, build_share=False)
     assert json.loads((tmp_path / "pub/issues/2026-11-05/issue.json").read_text())["stories"][0]["media"] == "none"
+
+
+def test_a_video_story_s_source_picture_goes_to_the_library_too(tmp_path):
+    base = tmp_path / "out" / "issues" / "2026-11-05"
+    explainer_files(base)
+    frozen = item(1)
+    frozen["image_url"] = "http://x.test/original.jpg"                      # the list as frozen, before the explainer's poster replaced it
+    (base / "issue.json").write_text(json.dumps({"prime": [frozen], "cards": [], "glance": []}))
+    (base / "feed.json").write_text(json.dumps({"prime": [item(1, video=True)], "cards": [], "glance": []}))
+    conn = SimpleNamespace(execute=lambda q, a=(): SimpleNamespace(fetchone=lambda: [0]))
+    kept = []
+    fp.publish(SimpleNamespace(user_agent="t"), "2026-11-05", conn, 1, out_root=tmp_path / "out", public_root=tmp_path / "pub",
+               keep=lambda url, *a: kept.append(url) or True, build_share=False)
+    assert kept == ["https://x.test/original.jpg"]
+    assert not json.loads((tmp_path / "pub/issues/2026-11-05/issue.json").read_text())["stories"][0]["picture"]
 
 
 def test_a_language_that_invents_or_copies_is_refused():

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <title>OpenAI</title>
+ <entry>
+  <id>yt:video:abc123XYZ00</id><yt:videoId>abc123XYZ00</yt:videoId><yt:channelId>UCXZCJLdBC09xxGZ6gcdrc6A</yt:channelId>
+  <title>Introducing the new OpenAI model for agents</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=abc123XYZ00"/>
+  <published>2026-11-26T17:00:00+00:00</published>
+  <media:group><media:title>Introducing the new OpenAI model</media:title><media:thumbnail url="https://i2.ytimg.com/vi/abc123XYZ00/hqdefault.jpg" width="480" height="360"/>
+  <media:description>A short demo of the model.</media:description></media:group>
+ </entry>
+</feed>

@@ -1,0 +1,16 @@
+# GitHub repositories whose releases we watch (https://github.com/<owner>/<repo>/releases.atom). Each answered on 2026-11-27.
+repos:
+  - ggml-org/llama.cpp
+  - vllm-project/vllm
+  - pytorch/pytorch
+  - huggingface/transformers
+  - ollama/ollama
+  - langchain-ai/langchain
+  - openai/openai-python
+  - openai/codex
+  - anthropics/anthropic-sdk-python
+  - anthropics/claude-code
+  - google-gemini/gemini-cli
+  - meta-llama/llama-models
+  - mistralai/mistral-inference
+  - deepseek-ai/DeepSeek-V3

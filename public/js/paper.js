@@ -216,7 +216,7 @@ const Reader={
   <div class="rd-body" id="rdbody">
    <div class="kick"><span>${esc(s.kick)}</span>${fmtBadge(s)}</div>
    <h2 class="hl">${esc(s.t)}</h2>${s.dek?`<p class="dek">${esc(s.dek)}</p>`:""}${byline(s)}
-   ${s.video?vidHTML(rk,s,"full"):s.picture?picHTML(s,true):""}
+   ${s.video?vidHTML(rk,s,"full"):s.picture?picHTML(s,true,true):""}
    ${s.gist.length?`<p class="gist-h">The gist</p><ul class="gist">${s.gist.map(g=>`<li>${esc(g)}</li>`).join("")}</ul>`:""}
    ${s.body.length?`<div class="copy">${s.body.map(p=>`<p>${esc(p)}</p>`).join("")}</div>`:""}
    ${s.why?`<div class="why"><b>Why it matters</b><p>${esc(s.why)}</p></div>`:""}

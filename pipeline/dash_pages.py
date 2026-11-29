@@ -159,8 +159,13 @@ def copy_card(copy: dict) -> str:
 <p><input type="file" id="copy-file" accept=".zip,application/zip"></p><div id="copy-result"></div>{undo}</div>"""
 
 
+def _lead(lead) -> str:
+    from .source_pages import lead_card
+    return lead_card(lead)
+
+
 def dashboard(r: dict, flow: dict, top: list, issue_rows: list, subs: dict, server: dict, ads: dict, warnings: list, days: int, publish_hour: int,
-              publish_label: str, now: datetime, date: str, copy: dict | None = None, message: str = "", error: str = "") -> str:
+              publish_label: str, now: datetime, date: str, copy: dict | None = None, message: str = "", error: str = "", lead: dict | None = None) -> str:
     copy = copy or {}
     series = r["series"]
     rng = "".join(f'<a href="/admin/dashboard?days={d}" class="{"on" if d == days else ""}">{d} days</a>' for d in (7, 30, 90))
@@ -182,7 +187,7 @@ def dashboard(r: dict, flow: dict, top: list, issue_rows: list, subs: dict, serv
         ads_kpi,
     ])
 
-    readers_chart = ch.columns([(d["day"], [d["visitors"] - d["new_visitors"], d["new_visitors"]]) for d in series], [("Returning", ch.S1), ("New", ch.S2)],
+    readers_chart = ch.lines([(d["day"], [d["visitors"] - d["new_visitors"], d["new_visitors"]]) for d in series], [("Returning", ch.S1), ("New", ch.S2)],
                                lambda k, v: f"{ch.long_day(k)} · {num(sum(v))} readers ({num(v[1])} new, {num(v[0])} returning)", "Readers per day")
     readers_tbl = as_table(["Day", "Readers", "New", "Visits", "Stories opened", "Listened"], [[ch.long_day(d["day"]), num(d["visitors"]), num(d["new_visitors"]), num(d["visits"]), num(d["reads"]), num(d["listens"])] for d in reversed(series)], (1, 2, 3, 4, 5))
     hours = r["hours"]
@@ -255,7 +260,8 @@ def dashboard(r: dict, flow: dict, top: list, issue_rows: list, subs: dict, serv
 <div class="two"><div>{ch.funnel(flow["funnel"])}<p class="hint" style="margin-top:10px">{num(flow["waiting"])} waiting for an issue · {num(flow["ignored"])} you ignored. <a href="/admin/news">See every story →</a></p></div>
 <div><h3 class="h3">Scraped per day <small>{num(flow["range_total"])} in {days} days</small></h3>{scraped_chart}</div></div>
 <div class="two" style="margin-top:14px"><div><h3 class="h3">Published, by section</h3>{ch.bars(flow["sections"], colour=ch.S1)}</div><div><h3 class="h3">What happened to every story</h3>{ch.bars(flow["outcomes"], colour=ch.S1, other=False)}</div></div></div>
-<div class="card"><h2>Sources</h2>{table(["Source", "Today", "Stored", "Published", "Hit rate", "Off brief", "Duplicates", "Last OK"], src_rows, (1, 2, 3, 4, 5, 6)) if src_rows else '<p class="empty">No sources fetched yet.</p>'}</div>
+{_lead(lead)}
+<details class="card sources-panel"><summary><h2>Sources <small><a href="/admin/sources">edit, add, keys →</a></small></h2><span class="sources-toggle"><span class="expand">Expand</span><span class="minimize">Minimize</span></span></summary>{table(["Source", "Today", "Stored", "Published", "Hit rate", "Off brief", "Duplicates", "Last OK"], src_rows, (1, 2, 3, 4, 5, 6)) if src_rows else '<p class="empty">No sources fetched yet.</p>'}</details>
 <div class="card"><h2>Issues</h2>{issue_tbl}</div>
 <div class="card"><h2>Email</h2><div class="facts">{mail_facts}</div>{subs_chart}</div>
 <div class="card"><h2>Ads</h2>{ads_html}</div>

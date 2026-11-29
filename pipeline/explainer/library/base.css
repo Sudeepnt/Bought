@@ -291,3 +291,23 @@
 .v.w .tlw{display:block}
 
 @media (prefers-reduced-motion:reduce){.v:not(.video) *,.v:not(.video) *::after{animation:none!important}}
+
+/* ================= the theme kit (library/kit.cjs) and the photo template ================= */
+.v .sc{flex:none;font:700 2.2cqw/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:1.1cqw 1.8cqw;border-radius:99px;background:var(--sc);color:var(--scink);white-space:nowrap}
+.v.w .sc{font-size:1.05cqw;padding:.5cqw .9cqw}
+.v .wd{font-style:normal}
+.ph{position:relative;width:90%;height:90%;margin:0;border-radius:2.4cqw;overflow:hidden;background:var(--card);border:1px solid var(--cardline)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ph.m-push_in img{animation:phin 7s linear both}.ph.m-pull_back img{animation:phout 7s linear both}
+.ph.m-pan_left img{animation:phl 7s linear both}.ph.m-pan_right img{animation:phr 7s linear both}.ph.m-drift img{animation:phd 7s ease-in-out both}
+@keyframes phin{from{transform:scale(1)}to{transform:scale(1.14)}}
+@keyframes phout{from{transform:scale(1.16)}to{transform:scale(1.02)}}
+@keyframes phl{from{transform:scale(1.14) translateX(4%)}to{transform:scale(1.14) translateX(-4%)}}
+@keyframes phr{from{transform:scale(1.14) translateX(-4%)}to{transform:scale(1.14) translateX(4%)}}
+@keyframes phd{from{transform:scale(1.08) translate(-2%,1%)}to{transform:scale(1.12) translate(2%,-1%)}}
+.ph figcaption{position:absolute;left:0;right:0;bottom:0;padding:8cqw 4cqw 3.4cqw;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;font:600 3.6cqw/1.25 var(--head);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;animation:up .6s .4s both}
+.ph small{position:absolute;right:2cqw;top:2cqw;max-width:70%;font:500 1.9cqw/1.2 var(--mono);color:#fff;background:rgba(0,0,0,.5);padding:.6cqw 1.2cqw;border-radius:.6cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-none{position:absolute;inset:0;background:var(--tint)}
+.v.w .ph{width:94%;height:86%;border-radius:1.2cqw}
+.v.w .ph figcaption{font-size:1.7cqw;padding:4cqw 2cqw 1.6cqw}
+.v.w .ph small{font-size:.9cqw;padding:.3cqw .6cqw;right:1cqw;top:1cqw}

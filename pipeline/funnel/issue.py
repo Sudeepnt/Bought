@@ -57,21 +57,46 @@ def issue_dir(date: str, out_root=None) -> Path:
     return Path(out_root or os.environ.get("BOUGHT_OUT") or PKG / "out") / "issues" / date
 
 
-def intake(conn, cfg, sources, now, fetcher=None, brief=None, past=False) -> dict:
+def intake(conn, cfg, sources, now, fetcher=None, brief=None, past=False, settings=None, desk=None) -> dict:
     """Everything before the freeze. A story needs no picture here: pictures are sourced later, and only with a right to use them."""
+    from .. import signals
     brief = brief or load_brief()
     cfg = dataclasses.replace(cfg, og_fallback=False, max_age_hours=brief.window_hours, ingest_reject_future=past)
     fetcher = fetcher or LiveFetcher(cfg)
     try:
-        stats = ingest_all(conn, sources, fetcher, cfg, now)
+        stats = ingest_all(conn, sources, fetcher, cfg, now, brief=brief, settings=settings, desk=desk)
         prefilter(conn, cfg, now, require_image=False)
         dupes = dedupe(conn, cfg)
+        social = signals.promote(conn, cfg, fetcher, now) if not past else {}
+        trends = signals.cluster(conn, cfg, now)
+        signals.update_confidence(conn)
         relevance = consider(conn, cfg, iso(now), brief, {s.name for s in sources if s.always_on_brief}, build_model(cfg, brief))
         selection = select(conn, cfg, now, relevance=relevance, sections=brief.sections)
         described = describe_selected(conn, fetcher)
+        signals.expire(conn, now)
     finally:
         fetcher.close()
-    return {"ingest": stats, "duplicates_rejected": dupes, "selection": selection, "described": described}
+    return {"ingest": stats, "duplicates_rejected": dupes, "selection": selection, "described": described, "social": social, "trends": trends}
+
+
+def fast(conn, cfg, sources, now, fetcher=None, brief=None, settings=None, desk=None) -> dict:
+    """The fast lane: only lane: fast sources, only collecting (articles, signals, sightings). No choosing, rendering or
+    translating: the next intake and the owner decide. Light enough for every few minutes."""
+    from .. import signals
+    brief = brief or load_brief()
+    cfg = dataclasses.replace(cfg, og_fallback=False, max_age_hours=brief.window_hours)
+    fetcher = fetcher or LiveFetcher(cfg)
+    try:
+        stats = ingest_all(conn, sources, fetcher, cfg, now, brief=brief, settings=settings, desk=desk, lane="fast")
+        prefilter(conn, cfg, now, require_image=False)
+        dupes = dedupe(conn, cfg)
+        social = signals.promote(conn, cfg, fetcher, now)
+        trends = signals.cluster(conn, cfg, now)
+        signals.update_confidence(conn)
+        expired = signals.expire(conn, now)
+    finally:
+        fetcher.close()
+    return {"ingest": stats, "duplicates_rejected": dupes, "social": social, "trends": trends, "signals_expired": expired}
 
 
 def describe_selected(conn, fetcher, ids=None) -> int:
@@ -168,11 +193,19 @@ def build_issue(conn, cfg, date, issue, out_root=None, limit=None, clock="06:30 
     built, stats = eb.build(conn, cfg, date, issue, base, _stage, now_iso, limit=limit, deadline=deadline, client=client, speak=speak,
                             render_fn=render_fn, sleep=sleep, wait_quiet=wait_quiet)
     feed = json.loads(json.dumps(issue))
+    in_videos = []
     for slot in db.SLOTS:
         for item in feed[slot]:
+            ev = item.pop("editor_video", None)            # the plan is in explainers/<id>/plan.json; the feed stays small
+            if ev and item["id"] in built:
+                in_videos += [{"article_id": item["id"], "picture": sc["src"].split(":", 1)[1], "kind": sc["src"].split(":", 1)[0]}
+                              for sc in ev["plan"]["scenes"] if sc.get("template") == "photo" and str(sc.get("src", "")).startswith(("story:", "lib:"))]
             item.update(built.get(item["id"], {}))
     write_feed(feed, base / "feed.json")
-    write_feed({"note": "Publisher pictures used on cards without a licence yet. Videos carry no pictures: they are drawn by code.", "pictures": []},
+    story_pics = [p for p in in_videos if p["kind"] == "story"]
+    write_feed({"note": "Publisher pictures used on cards without a licence yet. Videos are drawn by code; a story's own picture appears in one "
+                        "only when it is licensed (free) or cleared by the owner, listed in video_pictures.", "pictures": [],
+                "video_pictures": story_pics, "library_pictures_in_videos": [p for p in in_videos if p["kind"] == "lib"]},
                base / "rights_review.json")
     return stats
 

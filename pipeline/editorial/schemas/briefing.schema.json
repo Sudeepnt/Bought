@@ -1,0 +1,538 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bought briefing (bought-briefing/1): what the editor receives",
+  "type": "object",
+  "required": [
+    "format",
+    "date",
+    "part",
+    "instructions",
+    "brand",
+    "paper_layout",
+    "catalogue",
+    "config",
+    "history",
+    "stories",
+    "sha"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "bought-briefing/1"
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "part": {
+      "type": "object",
+      "required": [
+        "index",
+        "of"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "of": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        }
+      }
+    },
+    "instructions": {
+      "type": "string",
+      "minLength": 200
+    },
+    "brand": {
+      "type": "object",
+      "required": [
+        "sections",
+        "front",
+        "site"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sections": {
+          "type": "object"
+        },
+        "front": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "site": {
+          "type": "object",
+          "required": [
+            "dark",
+            "light"
+          ]
+        }
+      }
+    },
+    "paper_layout": {
+      "type": "object",
+      "required": [
+        "sections",
+        "front",
+        "sizes",
+        "rules",
+        "total",
+        "video_max"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sections": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "size",
+              "min",
+              "max"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer"
+              },
+              "min": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "front": {
+          "type": "object",
+          "required": [
+            "lead",
+            "top"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "lead": {
+              "type": "integer"
+            },
+            "top": {
+              "type": "integer"
+            }
+          }
+        },
+        "sizes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rules": {
+          "type": "string"
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "video_max": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "catalogue": {
+      "type": "object",
+      "required": [
+        "drawings",
+        "templates",
+        "presets",
+        "theme_kit",
+        "portraits",
+        "library_images",
+        "music",
+        "media"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "drawings": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "family",
+              "tags",
+              "parts"
+            ]
+          }
+        },
+        "templates": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "summary",
+              "fields",
+              "required"
+            ]
+          }
+        },
+        "presets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "description"
+            ]
+          }
+        },
+        "theme_kit": {
+          "type": "object",
+          "required": [
+            "options",
+            "palette",
+            "fields",
+            "fonts"
+          ]
+        },
+        "portraits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name"
+            ]
+          }
+        },
+        "library_images": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "about",
+              "license"
+            ]
+          }
+        },
+        "music": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "media": {
+          "type": "object"
+        }
+      }
+    },
+    "config": {
+      "type": "object",
+      "required": [
+        "explainer_source_images",
+        "video_seconds",
+        "scenes",
+        "mix",
+        "min_seconds",
+        "words_per_second",
+        "video_max"
+      ]
+    },
+    "history": {
+      "type": "object",
+      "required": [
+        "issues",
+        "recipes",
+        "theme_names",
+        "presets_used_30d"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "issues": {
+          "type": "array",
+          "maxItems": 14,
+          "items": {
+            "type": "object",
+            "required": [
+              "date",
+              "stories"
+            ]
+          }
+        },
+        "recipes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "date",
+              "name",
+              "hash",
+              "fields"
+            ]
+          }
+        },
+        "theme_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "presets_used_30d": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "stories": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "source",
+          "also_covered_by",
+          "section_hint",
+          "title_original",
+          "summary",
+          "text_excerpt",
+          "thin",
+          "facts",
+          "quote_candidates",
+          "entities",
+          "related_past",
+          "images",
+          "video",
+          "origin",
+          "confidence",
+          "first_seen_at",
+          "sightings",
+          "trend",
+          "podcast_transcript"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "object",
+            "required": [
+              "name",
+              "url",
+              "published_at"
+            ]
+          },
+          "also_covered_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "section_hint": {
+            "type": "string"
+          },
+          "title_original": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string"
+          },
+          "text_excerpt": {
+            "type": "string"
+          },
+          "thin": {
+            "type": "boolean"
+          },
+          "facts": {
+            "type": "object",
+            "required": [
+              "numbers",
+              "dates",
+              "names",
+              "orgs"
+            ]
+          },
+          "quote_candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "text",
+                "speaker"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^q\\d+$"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "speaker": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "entities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "kind",
+                "note",
+                "portrait_id"
+              ]
+            }
+          },
+          "related_past": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "date",
+                "headline"
+              ]
+            }
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "alt",
+                "caption",
+                "credit",
+                "w",
+                "h",
+                "license_status"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "alt": {
+                  "type": "string"
+                },
+                "caption": {
+                  "type": "string"
+                },
+                "credit": {
+                  "type": "string"
+                },
+                "w": {
+                  "type": "integer"
+                },
+                "h": {
+                  "type": "integer"
+                },
+                "license_status": {
+                  "enum": [
+                    "free",
+                    "unknown",
+                    "cleared"
+                  ]
+                }
+              }
+            }
+          },
+          "video": {
+            "type": "boolean"
+          },
+          "origin": {
+            "enum": [
+              "primary",
+              "newsroom",
+              "aggregator",
+              "social",
+              "tip"
+            ]
+          },
+          "confidence": {
+            "enum": [
+              "confirmed",
+              "reported",
+              "developing"
+            ]
+          },
+          "first_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sightings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "source",
+                "origin",
+                "at"
+              ],
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "origin": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "trend": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "podcast_transcript": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+# YouTube channels (https://www.youtube.com/feeds/videos.xml?channel_id=<id>). Discovery only: title, link, description.
+# No transcripts are downloaded (see the report: YouTube's captions API only serves videos you can edit). Each answered on 2026-11-27.
+channels:
+  - {name: OpenAI, id: UCXZCJLdBC09xxGZ6gcdrc6A}
+  - {name: Anthropic, id: UCrDwWp7EBBv4NwvScIpBDOA}
+  - {name: Google DeepMind, id: UCP7jMXSY2xbc3KCAE0MHQ-A}
+  - {name: Y Combinator, id: UCcefcZRL2oaA_uBNeo5UOWg}
+  - {name: Bloomberg Technology, id: UCrM7B7SL_g1edFOnmj-SDKg}
+  - {name: Two Minute Papers, id: UCbfYPyITQ-7l4upoX8nvctg}
+  - {name: Fireship, id: UCsBjURrPoezykLs9EqgamOA}
+  - {name: Lex Fridman, id: UCSHZKyawb77ixDdsGog4iWA}
+  - {name: Andrej Karpathy, id: UCXUPKJO5MZQN11PqgIvyuvQ}

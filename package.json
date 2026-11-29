@@ -11,7 +11,8 @@
     "test:backend": "npm --prefix backend test && npm --prefix backend run typecheck && npm --prefix web run typecheck",
     "build:client": "npm --prefix backend run build:client",
     "build:web": "npm --prefix web run build",
-    "test:parity": "node web/tests/parity/dom.mjs"
+    "test:parity": "node web/tests/parity/dom.mjs",
+    "test:fuzz": "BOUGHT_FUZZ=60 ${PYTHON:-python3} -m pytest pipeline/tests/test_editorial.py -q -k sixty_random_recipes"
   },
   "dependencies": {
     "playwright-core": "1.61.1"

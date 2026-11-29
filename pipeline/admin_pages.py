@@ -47,6 +47,7 @@ header.top a{padding:5px 10px;border-radius:6px;text-decoration:none;font-size:1
 header.top form{margin-left:auto}header.top button{background:none;border:1px solid #5c574d;color:#fbf8f1;padding:4px 10px;border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
 main{max-width:1120px;margin:0 auto;padding:18px 20px 60px}h1{font:600 26px Georgia,serif;margin:6px 0 2px}h2{font:600 18px Georgia,serif;margin:0 0 10px}
 .sub{color:var(--muted);margin:0 0 14px}.card{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:16px;margin-bottom:14px}
+details.sources-panel>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}details.sources-panel>summary::-webkit-details-marker{display:none}details.sources-panel>summary h2{margin:0}details.sources-panel[open]>summary{margin-bottom:10px}.sources-toggle{border:1px solid #bdb5a4;border-radius:7px;padding:5px 10px;font:500 13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;white-space:nowrap}.sources-panel .minimize{display:none}.sources-panel[open] .expand{display:none}.sources-panel[open] .minimize{display:inline}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.stat{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:12px}
 .stat b{display:block;font:600 28px/1.1 Georgia,serif}.stat span{font-size:12.5px;color:var(--muted)}
 .steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 12px;padding:0}.steps li{padding:5px 11px;border-radius:99px;background:#e6e0d2;color:var(--muted);font-size:13px}
@@ -57,7 +58,7 @@ button.g,a.g{background:none;color:var(--ink);border:1px solid #bdb5a4;font-weig
 .note{padding:10px 13px;border-radius:8px;margin-bottom:14px}.ok{background:#dcebe0;color:#1f5535}.bad{background:#f6dcd6;color:#7c2b1b}.warn{background:#f5e9c9;color:#6a4d05}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}.tabs button{background:#e6e0d2;border:0;border-radius:7px;padding:8px 13px;font:inherit;font-weight:600;cursor:pointer}.tabs button.on{background:var(--ink);color:#fff}.tabs i{font-style:normal;opacity:.7;margin-left:4px;font-weight:400}
 .story{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:11px 2px;border-bottom:1px solid #eee7d9}.story h3{font:500 16px/1.3 Georgia,serif;margin:0}.story h3 a{text-decoration:none}.story h3 a:hover{text-decoration:underline}
-.story p{margin:3px 0 0;color:var(--muted);font-size:13.5px}.meta{font-size:12px;color:var(--muted);margin-top:4px}.tag{display:inline-block;padding:0 6px;border-radius:4px;background:#e6e0d2;color:#4a453c;font-size:11.5px;margin-right:5px}.tag.me{background:#d7e8dc;color:#215a39}
+.story p{margin:3px 0 0;color:var(--muted);font-size:13.5px}.meta{font-size:12px;color:var(--muted);margin-top:4px}.tag{display:inline-block;padding:0 6px;border-radius:4px;background:#e6e0d2;color:#4a453c;font-size:11.5px;margin-right:5px}.tag.me{background:#d7e8dc;color:#215a39}.tag.dev{background:#f6dcd6;color:#7c2b1b}
 .acts{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;align-items:flex-start}.acts button{border:1px solid #bdb5a4;background:none;border-radius:6px;padding:5px 9px;font:500 12.5px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}.acts .today{background:var(--green);border-color:var(--green);color:#fff}.acts .tom{border-color:var(--amber);color:var(--amber)}.acts .ign{color:var(--red);border-color:#d8a89e}
 .bar{position:sticky;top:0;z-index:5;background:var(--desk);padding:8px 0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}.secs{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px}.secs span{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:3px 7px}.secs b{font-weight:600}.secs .over{color:var(--red)}.secs .under{color:var(--amber)}
 label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}input,select{font:inherit;padding:8px 10px;border:1px solid #bdb5a4;border-radius:7px;background:#fff;max-width:100%}input[type=text],input[type=email],input[type=url],input[type=password]{width:100%;max-width:420px}.hint{font-size:12.5px;color:var(--muted);margin:3px 0 0}
@@ -68,7 +69,7 @@ pre{white-space:pre-wrap;word-break:break-word;font:12px/1.5 ui-monospace,Menlo,
 
 
 def shell(title: str, active: str, body: str, date="", refresh=False) -> str:
-    nav = "".join(f'<a href="/admin{p}{"?date=" + date if date and p not in ("/settings", "/dashboard", "/news") else ""}" class="{"on" if active == k else ""}">{t}</a>' for k, p, t in (("dash", "/dashboard", "Dashboard"), ("home", "", "Today's issue"), ("review", "/review", "Review"), ("final", "/final", "Publish"), ("news", "/news", "All news"), ("explainers", "/explainers", "Explainers"), ("email", "/email", "Email"), ("ads", "/ads", "Ads"), ("settings", "/settings", "Settings")))
+    nav = "".join(f'<a href="/admin{p}{"?date=" + date if date and p not in ("/settings", "/dashboard", "/news", "/sources", "/signals", "/tips") else ""}" class="{"on" if active == k else ""}">{t}</a>' for k, p, t in (("dash", "/dashboard", "Dashboard"), ("home", "", "Today's issue"), ("review", "/review", "Review"), ("final", "/final", "Publish"), ("news", "/news", "All news"), ("sources", "/sources", "Sources"), ("signals", "/signals", "Signals"), ("tips", "/tips", "Tips"), ("explainers", "/explainers", "Explainers"), ("email", "/email", "Email"), ("ads", "/ads", "Ads"), ("settings", "/settings", "Settings")))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{e(title)} · Bought. admin</title>{'<meta http-equiv="refresh" content="10">' if refresh else ''}<style>{CSS}</style></head><body>
 <header class="top"><b>Bought<i>.</i> admin</b><nav>{nav}</nav><form method="post" action="/admin/logout"><button>Sign out</button></form></header><main>{body}</main></body></html>"""
 
@@ -115,7 +116,7 @@ def dashboard(data, jobs, issues, mail_ready, date, stage, settings, row, job, n
 </div>
 <h2>Readers</h2><div class="grid" style="margin-bottom:14px">{stat(subs.get("confirmed", 0), "subscribers confirmed")}{stat(subs.get("pending", 0), "waiting to confirm")}{stat(subs.get("unsubscribed", 0), "unsubscribed")}</div>
 <div class="card"><h2>Issues</h2><div class="wrap"><table><tr><th>Date</th><th>Stage</th><th class="n">Stories</th><th>Live</th><th>Emailed</th></tr>{issue_rows}</table></div></div>
-<div class="card"><h2>Sources</h2><div class="wrap"><table><tr><th>Source</th><th class="n">Today</th><th class="n">Stored</th><th class="n">Last fetch saw</th><th class="n">New</th><th>Last OK</th></tr>{src}</table></div></div>
+<details class="card sources-panel"><summary><h2>Sources</h2><span class="sources-toggle"><span class="expand">Expand</span><span class="minimize">Minimize</span></span></summary><div class="wrap"><table><tr><th>Source</th><th class="n">Today</th><th class="n">Stored</th><th class="n">Last fetch saw</th><th class="n">New</th><th>Last OK</th></tr>{src}</table></div></details>
 <div class="card"><h2>Jobs</h2><div class="wrap"><table><tr><th>Job</th><th>Status</th><th>Started</th><th>Ended</th><th></th></tr>{job_rows}</table></div></div>"""
     return shell("Overview", "home", body, date, refresh=bool(job))
 
@@ -150,7 +151,9 @@ counts();
 
 
 def _row(s: dict) -> str:
-    tags = (f'<span class="tag">{e(s["section"])}</span><span class="tag">{e(s["source"])}</span>' + ('<span class="tag me">Your pick</span>' if s.get("mine") else "") + (f'<span class="tag me">For {day(s["held_for"])}</span>' if s.get("held_for") else ""))
+    conf = s.get("confidence")
+    badge = '<span class="tag dev">Developing</span>' if conf == "developing" else '<span class="tag me">Confirmed</span>' if conf == "confirmed" else ""
+    tags = (f'{badge}<span class="tag">{e(s["section"])}</span><span class="tag">{e(s["source"])}</span>' + ('<span class="tag me">Your pick</span>' if s.get("mine") else "") + (f'<span class="tag me">For {day(s["held_for"])}</span>' if s.get("held_for") else ""))
     return f'<article class="story" data-id="{e(s["id"])}" data-sec="{e(s["section"])}"><div><h3><a href="{safe_link(s["link"])}" target="_blank" rel="noopener noreferrer">{e(s["title"])}</a></h3>{f"""<p>{e(s["summary"])}</p>""" if s["summary"] else ""}<div class="meta">{tags} {ist(s["published_at"])}</div></div><div class="acts"></div></article>'
 
 
@@ -167,7 +170,7 @@ def review(board, date, stage, settings, row, job, now, message, error) -> str:
     return shell("Review", "review", body, date).replace("<body>", f'<body data-date="{date}" data-target="{e(settings["target_stories"])}">')
 
 
-def final(stories, due, date, stage, settings, row, job, now, message, error) -> str:
+def final(stories, due, date, stage, settings, row, job, now, message, error, editorial=None) -> str:
     def form(path, label, cls="b", extra="", confirm=""):
         click = f' onclick="return confirm({e(json.dumps(confirm), quote=True)})"' if confirm else ""
         return f'<form method="post" action="/admin{path}"><input type="hidden" name="date" value="{date}">{extra}<button class="{cls}"{click}>{label}</button></form>'
@@ -181,7 +184,9 @@ def final(stories, due, date, stage, settings, row, job, now, message, error) ->
     elif stage == "finalized":
         info = f'<div class="note warn">This is the final list. Publish makes the videos and audio from exactly these stories, then it goes live at <b>{e(when)}</b>{" (that time has passed, so as soon as it is ready)" if late else ""}.</div>'
         disabled = bool(job)
-        buttons = form("/publish", f"Publish these {len(stories)} stories", extra="") + form("/reopen", "Back to review", "b g")
+        ed_info, ed_buttons, _, gate = editorial or ("", "", "", True)
+        info += ed_info
+        buttons = (form("/publish", f"Publish these {len(stories)} stories", extra="") if gate else '<button class="b" disabled title="Import the paper file or publish without it">Publish</button>') + form("/reopen", "Back to review", "b g") + ed_buttons
         if disabled:
             info += f'<div class="note warn">Another job is running ({e(job["kind"])}). Publish when it finishes.</div>'
     elif stage == "building":
@@ -189,8 +194,8 @@ def final(stories, due, date, stage, settings, row, job, now, message, error) ->
         link = f' <a href="/admin/log?job={job["id"]}">Watch the log</a>.' if job else ""
         info = f'<div class="note warn">In the publish stage: making videos and audio. This takes a while, and the list can no longer change.{link}</div>'
     elif stage == "failed":
-        info = f'<div class="note bad">{e(row["error"] or "Something failed.")}</div>'
-        buttons = form("/retry", "Try again") + form("/reopen", "Back to review", "b g")
+        info = f'<div class="note bad">{e(row["error"] or "Something failed.")}</div>' + (editorial[0] if editorial else "")
+        buttons = form("/retry", "Try again") + form("/reopen", "Back to review", "b g") + (editorial[1] if editorial else "")
     elif stage == "ready" and row and row["go_now"]:
         refresh = True
         info = '<div class="note ok">Going live now. The page updates by itself.</div>'
@@ -204,8 +209,9 @@ def final(stories, due, date, stage, settings, row, job, now, message, error) ->
     if row and row["stats"]:
         stats = '<p class="sub">Last build: ' + e(", ".join(f"{k} {v}" for k, v in json.loads(row["stats"]).items())) + (f'. Languages: {e(row["languages"])}.' if row["languages"] else ".") + "</p>"
     items = "".join(f'<tr><td class="n">{n}</td><td>{f"""<a href="{safe_link(s["link"])}" target="_blank" rel="noopener noreferrer">{e(s["title"])}</a>"""}</td><td>{e(s["section"])}</td><td>{e(s["source"])}</td></tr>' for n, s in enumerate(stories, 1)) or '<tr><td colspan="4" class="empty">No list for this date.</td></tr>'
+    table = editorial[2] if editorial and editorial[2] else f'<div class="card wrap"><table><tr><th class="n">#</th><th>Story</th><th>Section</th><th>Source</th></tr>{items}</table></div>'
     body = f"""{notes(message, error)}<div class="row" style="justify-content:space-between"><div><h1>Publish: {day(date)}</h1><p class="sub">{len(stories)} stories</p></div>{date_links(date, "/final")}</div>{steps(stage)}{info}{stats}<div class="row" style="margin-bottom:14px">{buttons}</div>
-<div class="card wrap"><table><tr><th class="n">#</th><th>Story</th><th>Section</th><th>Source</th></tr>{items}</table></div>"""
+{table}"""
     return shell("Publish", "final", body, date, refresh=refresh)
 
 

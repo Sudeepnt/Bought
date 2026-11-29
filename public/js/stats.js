@@ -28,6 +28,6 @@ const Stats={
  document.addEventListener("play",e=>{if(Radio.audio&&e.target===Radio.audio)Stats.once("listen:"+ISSUE_DAY,"listen")},true);
  document.addEventListener("click",e=>{
   const sh=e.target.closest("[data-share]");if(sh){const s=S[+sh.dataset.share];if(s&&s.uid)Stats.send("share",{s:s.uid});return}
-  const src=e.target.closest("#reader .rd-acts a");if(src&&READER_ID!==null&&S[READER_ID])Stats.send("source",{s:S[READER_ID].uid});
+  const src=e.target.closest("#reader .rd-acts a,#reader .vsrc");if(src&&READER_ID!==null&&S[READER_ID])Stats.send("source",{s:S[READER_ID].uid});
  },true);
 })();

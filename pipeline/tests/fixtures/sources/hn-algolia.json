@@ -1,0 +1,8 @@
+{"hits":[
+ {"objectID":"46100001","title":"Show HN: An open source GPU scheduler","url":"https://example.org/gpu-scheduler","points":45,"created_at_i":1795744800,"author":"pg"},
+ {"objectID":"46100002","title":"Anthropic releases a new Claude model","url":"https://www.anthropic.com/news/new-claude","points":3,"created_at_i":1795746000,"author":"x"},
+ {"objectID":"46100003","title":"My cat's favourite boxes","url":"https://cats.example/boxes","points":2,"created_at_i":1795746600,"author":"y"},
+ {"objectID":"46100004","title":"Ask HN: How do you run inference cheaply?","points":31,"created_at_i":1795747200,"author":"z"},
+ {"objectID":"not-a-number","title":"Broken record","points":"lots","created_at_i":"soon"},
+ "garbage"
+],"nbHits":6}

@@ -450,3 +450,43 @@ void test('sign-up keeps a name and what describes you, nothing about payment; 1
   assert.equal(m.me.acct.role, 'investor');
   await db.close();
 });
+
+void test('every 100 points used brings 100 more, once the ad is live, and each hundred pays once', async () => {
+  const db = await testDatabase();
+  const a = await user(db, 500);
+  const rewards = async () => Number((await one<{ n: number }>(db, 'select count(*)::int as n from public.bought_ad_rewards where user_id=$1', [a])).n);
+  const notices = async () => Number((await one<{ n: number }>(db, "select count(*)::int as n from public.bought_ad_notices where user_id=$1 and kind='reward'", [a])).n);
+  const win = async (issue: string, spot: string, points: number, adState = 'ready') => {
+    await setClock(db, `${issue}T05:00:00Z`);
+    await db.query('select public.bought_ad_ensure($1)', [issue]);
+    assert.equal((await bid(db, a, await ad(db, a, spot, adState), points, { spot, issue })).ok, true);
+    await setClock(db, `${issue}T06:00:00Z`);
+    await db.query('select public.bought_ad_settle($1)', [issue]);
+  };
+  const live = (issue: string) => db.query('select public.bought_ad_mark_live($1)', [issue]);
+
+  await win('2026-11-07', 'feed-e', 60);
+  await live('2026-11-07');
+  assert.equal(await rewards(), 0, '60 used: not there yet');
+  await win('2026-11-08', 'feed-e', 40);
+  assert.equal(await rewards(), 0, 'won, but the ad is not out: the points could still come back');
+  await live('2026-11-08');
+  assert.equal(await rewards(), 1);
+  assert.equal(await balance(db, a), (500 - 100 + 100) * 100);
+  assert.equal(await free(db, a), 10000, 'the new points are free ones');
+  assert.equal(await notices(), 1);
+  await live('2026-11-08');
+  assert.equal(await rewards(), 1, 'a repeat run pays nothing');
+  // a win that is refunded earns nothing
+  await win('2026-11-09', 'feed-e', 150, 'draft');
+  await live('2026-11-09');
+  assert.equal(await rewards(), 1);
+  assert.equal(await balance(db, a), 50000);
+  // two hundreds at once pay twice, and the rest carries on
+  await win('2026-11-10', 'feed-e', 250);
+  await live('2026-11-10');
+  assert.equal(await rewards(), 3, '350 used in all');
+  assert.equal(await notices(), 3);
+  assert.equal(await balance(db, a), (500 - 250 + 200) * 100);
+});
+

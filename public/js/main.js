@@ -27,7 +27,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Enter"&&Bid.st&&e.target.matches&&e.target.matches("#sheet #b-email,#sheet .otp input,#sheet #b-name")){e.preventDefault();Bid.next();return}
  if(e.key==="Escape"){if(!$("sheetwrap").hidden)Sheet.close();else if(!$("ov").hidden)Ov.close();else Reader.close();return}
  const el=e.target.closest&&e.target.closest(".vid,.bv");
- if(el&&(e.key==="Enter"||e.key===" ")){e.preventDefault();el.click();return}
+ if(el&&!e.target.closest("a")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();el.click();return}
  if(Reader.key(e))return;
  if(VIEW==="paper"&&READER_ID===null&&$("sheetwrap").hidden&&$("ov").hidden&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
   if(e.key==="ArrowRight"){e.preventDefault();Pager.next()}else if(e.key==="ArrowLeft"){e.preventDefault();Pager.prev()}
@@ -45,7 +45,7 @@ addEventListener("resize",()=>{Toasts.place();clearTimeout(window._bal);window._
 /* every second: countdowns + auto-settle */
 function tickCountdowns(){$$(".cdx[data-until]").forEach(el=>{const left=+el.dataset.until-now();el.textContent=hms(left);
  if(el.hasAttribute("data-urgent"))el.classList.toggle("urgent",left>0&&left<URGENT_MS)})}
-setInterval(()=>{tickCountdowns();tickAuction();Adv.tickSold();Me.paint()},1000);
+setInterval(()=>{tickCountdowns();tickAuction();Adv.tickSold();Me.paint();Reward.show()},1000);
 
 $("lang").addEventListener("change",e=>Data.setLang(e.target.value));
 

@@ -1,15 +1,20 @@
-# STEP 2: where the news comes from. Every source below answered on 2026-11-04. Read each site's terms before going public.
+# STEP 2: where the news comes from. Every enabled source below answered and parsed on 2026-11-27 (the first block on 2026-11-04).
+# Read each site's terms before going public. The desk's Sources page edits, adds and switches these off; its changes live in
+# data/desk.db on top of this file. Keys are never written here: key_env names one (env or the desk's key store).
+#   origin: primary (the source itself said it) | newsroom | aggregator | social | tip. Decides the canonical link and confidence.
+#   lane: fast = polled every few minutes by `funnel fast` (light: no render, no translation); normal = with the intake.
+#   watch: one feed per entry of pipeline/watch/<list>.yaml, url has {} for the entry.
 #   type tldr: daily curated pages, {url}/YYYY-MM-DD; we keep each story's title and original link, never TLDR's own text.
 #   category: the section a story starts in. brief.yaml keywords and jev decide where it ends up.
 #   image_rights: link_only keeps a source's pictures out of our videos. Default is to use them (funnel_publisher_images in config).
 sources:
   # Curated, like TLDR: people already picked these
-  - {name: TLDR Tech,     type: tldr, url: "https://tldr.tech/tech",     weight: 5, category: Technology}
-  - {name: TLDR AI,       type: tldr, url: "https://tldr.tech/ai",       weight: 5, category: AI}
-  - {name: TLDR Founders, type: tldr, url: "https://tldr.tech/founders", weight: 5, category: Founders & startups}
-  - {name: TLDR Product,  type: tldr, url: "https://tldr.tech/product",  weight: 4, category: Product launches}
-  - {name: Techmeme,      type: rss,  url: "https://www.techmeme.com/feed.xml",               weight: 5, category: Technology}
-  - {name: Hacker News,   type: rss,  url: "https://hnrss.org/frontpage?points=150",          weight: 4, category: Technology}
+  - {name: TLDR Tech,     type: tldr, url: "https://tldr.tech/tech",     weight: 5, category: Technology, origin: aggregator}
+  - {name: TLDR AI,       type: tldr, url: "https://tldr.tech/ai",       weight: 5, category: AI, origin: aggregator}
+  - {name: TLDR Founders, type: tldr, url: "https://tldr.tech/founders", weight: 5, category: Founders & startups, origin: aggregator}
+  - {name: TLDR Product,  type: tldr, url: "https://tldr.tech/product",  weight: 4, category: Product launches, origin: aggregator}
+  - {name: Techmeme,      type: rss,  url: "https://www.techmeme.com/feed.xml",               weight: 5, category: Technology, origin: aggregator}
+  - {name: Hacker News,   type: rss,  url: "https://hnrss.org/frontpage?points=150",          weight: 4, category: Technology, origin: aggregator}
   # Newsrooms, narrow sections first (a story in two feeds keeps the first one's section)
   - {name: South China Morning Post Tech, type: rss, url: "https://www.scmp.com/rss/36/feed", weight: 4, category: Tech geopolitics}
   - {name: Rest of World,   type: rss, url: "https://restofworld.org/feed/latest",            weight: 4, category: Tech geopolitics}
@@ -26,4 +31,74 @@ sources:
   - {name: The Verge,       type: rss, url: "https://www.theverge.com/rss/tech/index.xml",    weight: 4, category: Technology}
   - {name: Ars Technica,    type: rss, url: "https://feeds.arstechnica.com/arstechnica/technology-lab", weight: 4, category: Technology}
   - {name: The Register,    type: rss, url: "https://www.theregister.com/headlines.atom",     weight: 3, category: Technology}
-  - {name: Product Hunt,    type: rss, url: "https://www.producthunt.com/feed",               weight: 2, category: Product launches, title_from_summary: true, always_on_brief: true}
+  - {name: Product Hunt,    type: rss, url: "https://www.producthunt.com/feed",               weight: 2, category: Product launches, title_from_summary: true, always_on_brief: true, origin: aggregator}
+
+  # ---------- Seeing it first (added 2026-11-27) ----------
+  # Hacker News, early: the official Algolia search API, stories in their first 2 hours with 30+ points or a brief keyword
+  - {name: Hacker News (early), type: hn_api, url: "https://hn.algolia.com/api/v1/search_by_date", weight: 4, category: Technology, origin: aggregator, lane: fast,
+     note: "HN API: no rate limit stated (github.com/HackerNews/API, MIT). Algolia's API page did not load for review; the endpoint answered on 2026-11-27."}
+  - {name: Lobsters, type: rss, url: "https://lobste.rs/rss", weight: 3, category: Technology, origin: aggregator, lane: fast, keywords_required: true,
+     note: "The hottest page's own feed (lobste.rs/hottest.rss is a 404). lobste.rs/about: feeds are 'available to the public'."}
+  - {name: Lobsters (newest), type: rss, url: "https://lobste.rs/newest.rss", weight: 2, category: Technology, origin: aggregator, lane: fast, keywords_required: true}
+  # Primary: the companies themselves
+  - {name: GitHub releases, type: rss, url: "https://github.com/{}/releases.atom", watch: repos, weight: 3, category: AI, origin: primary, lane: fast, max_per_day: 20,
+     note: "Public Atom feeds, no token. Repos in pipeline/watch/repos.yaml."}
+  - {name: OpenAI News, type: rss, url: "https://openai.com/news/rss.xml", weight: 5, category: AI, origin: primary, lane: fast}
+  - {name: Anthropic News, type: sitemap, url: "https://www.anthropic.com/sitemap.xml", path_prefix: /news/, weight: 5, category: AI, origin: primary, lane: fast,
+     note: "No RSS (news/rss.xml is a 404). A plain sitemap: a new address under /news/ is a new post; the first read only learns what exists."}
+  - {name: Google Blog, type: rss, url: "https://blog.google/rss/", weight: 4, category: AI, origin: primary, lane: fast, keywords_required: true}
+  - {name: Google DeepMind, type: rss, url: "https://deepmind.google/blog/rss.xml", weight: 5, category: AI, origin: primary, lane: fast}
+  - {name: Nvidia Newsroom, type: rss, url: "https://nvidianews.nvidia.com/releases.xml", weight: 4, category: Technology, origin: primary, lane: fast}
+  - {name: Nvidia Blog, type: rss, url: "https://blogs.nvidia.com/feed/", weight: 3, category: Technology, origin: primary, lane: fast, keywords_required: true}
+  - {name: Meta Newsroom, type: rss, url: "https://about.fb.com/feed/", weight: 4, category: Technology, origin: primary, lane: fast,
+     note: "Meta AI's blog has no feed (ai.meta.com/blog/rss is a 404); Meta's newsroom carries its AI news."}
+  - {name: Microsoft Blog, type: rss, url: "https://blogs.microsoft.com/feed/", weight: 4, category: Technology, origin: primary, lane: fast}
+  - {name: Apple Newsroom, type: rss, url: "https://www.apple.com/newsroom/rss-feed.rss", weight: 4, category: Technology, origin: primary, lane: fast, enabled: false,
+     note: "NOT VERIFIED: www.apple.com did not answer from the build machine on 2026-11-27 (connection failed). Switch on after it answers from the server."}
+  - {name: AWS News Blog, type: rss, url: "https://aws.amazon.com/blogs/aws/feed/", weight: 3, category: Technology, origin: primary, lane: fast, keywords_required: true}
+  - {name: AWS What's New, type: rss, url: "https://aws.amazon.com/about-aws/whats-new/recent/feed/", weight: 2, category: Technology, origin: primary, keywords_required: true, max_per_day: 10}
+  - {name: Cloudflare Blog, type: rss, url: "https://blog.cloudflare.com/rss/", weight: 3, category: Technology, origin: primary, lane: fast}
+  - {name: Hugging Face Blog, type: rss, url: "https://huggingface.co/blog/feed.xml", weight: 3, category: AI, origin: primary, lane: fast}
+  # Status pages: an incident is kept only when it reads as a real outage (incident: true), at most 3 a day each
+  - {name: OpenAI Status, type: rss, url: "https://status.openai.com/history.rss", weight: 3, category: Technology, origin: primary, lane: fast, incident: true, max_per_day: 3, image_rights: link_only}
+  - {name: Anthropic Status, type: rss, url: "https://status.claude.com/history.rss", weight: 3, category: Technology, origin: primary, lane: fast, incident: true, max_per_day: 3, image_rights: link_only}
+  - {name: GitHub Status, type: rss, url: "https://www.githubstatus.com/history.rss", weight: 3, category: Technology, origin: primary, lane: fast, incident: true, max_per_day: 3, image_rights: link_only}
+  - {name: Cloudflare Status, type: rss, url: "https://www.cloudflarestatus.com/history.rss", weight: 3, category: Technology, origin: primary, lane: fast, incident: true, max_per_day: 3, image_rights: link_only}
+  - {name: AWS Health, type: rss, url: "https://status.aws.amazon.com/rss/all.rss", weight: 3, category: Technology, origin: primary, lane: fast, incident: true, max_per_day: 3, image_rights: link_only}
+  - {name: Google Cloud Status, type: rss, url: "https://status.cloud.google.com/en/feed.atom", weight: 3, category: Technology, origin: primary, lane: fast, incident: true, max_per_day: 3, image_rights: link_only}
+  - {name: Azure Status, type: rss, url: "https://rssfeed.azure.status.microsoft/en-us/status/feed/", weight: 3, category: Technology, origin: primary, lane: fast, incident: true, max_per_day: 3, image_rights: link_only,
+     note: "Answers and parses; it lists nothing while Azure has no open incident."}
+  - {name: Vercel Status, type: rss, url: "https://www.vercel-status.com/history.rss", weight: 2, category: Technology, origin: primary, lane: fast, incident: true, max_per_day: 3, image_rights: link_only}
+  # Government and regulators
+  - {name: FTC Press Releases, type: rss, url: "https://www.ftc.gov/feeds/press-release.xml", weight: 4, category: Tech geopolitics, origin: primary, keywords_required: true}
+  - {name: FTC Competition, type: rss, url: "https://www.ftc.gov/feeds/press-release-competition.xml", weight: 4, category: Tech business, origin: primary, keywords_required: true}
+  - {name: European Commission Press Corner, type: rss, url: "https://ec.europa.eu/commission/presscorner/api/rss?language=en", weight: 4, category: Tech geopolitics, origin: primary, keywords_required: true}
+  - {name: EU Digital Strategy, type: rss, url: "https://digital-strategy.ec.europa.eu/en/rss.xml", weight: 4, category: Tech geopolitics, origin: primary}
+  - {name: SEC Press Releases, type: rss, url: "https://www.sec.gov/news/pressreleases.rss", weight: 4, category: Tech business, origin: primary, keywords_required: true,
+     note: "SEC's fair-access rules ask automated clients to name a contact in the User-Agent; set user_agent in config.yaml before going public."}
+  - {name: US Commerce BIS, type: rss, url: "https://www.bis.gov/news-updates", weight: 4, category: Tech geopolitics, origin: primary, enabled: false,
+     note: "NOT VERIFIED: BIS publishes no RSS we could find (bis.gov/rss.xml 404, commerce.gov/feeds/news 403), and its sitemap lists no press releases. Off until there is an official feed."}
+  # Research
+  - {name: arXiv cs.AI, type: rss, url: "https://rss.arxiv.org/rss/cs.AI", weight: 2, category: AI, origin: primary, keywords_required: true, max_per_day: 40,
+     note: "arXiv terms: at most one request every 3 seconds, one connection; titles and abstracts are CC0 metadata; link to the abstract page."}
+  - {name: arXiv cs.LG, type: rss, url: "https://rss.arxiv.org/rss/cs.LG", weight: 2, category: AI, origin: primary, keywords_required: true, max_per_day: 40}
+  - {name: arXiv cs.CL, type: rss, url: "https://rss.arxiv.org/rss/cs.CL", weight: 2, category: AI, origin: primary, keywords_required: true, max_per_day: 40}
+  - {name: arXiv cs.CR, type: rss, url: "https://rss.arxiv.org/rss/cs.CR", weight: 2, category: Technology, origin: primary, keywords_required: true, max_per_day: 40}
+  # Video and audio: discovery only
+  - {name: YouTube, type: rss, url: "https://www.youtube.com/feeds/videos.xml?channel_id={}", watch: channels, weight: 2, category: AI, origin: aggregator, keywords_required: true, image_rights: link_only,
+     note: "Title, link and description only; no video, picture or transcript is stored. Channels in pipeline/watch/channels.yaml."}
+  - {name: Podcasts, type: rss, url: "{}", watch: podcasts, weight: 2, category: Technology, origin: aggregator, keywords_required: true, image_rights: link_only,
+     note: "A publisher's own transcript link is kept as private context for the editor. Feeds in pipeline/watch/podcasts.yaml."}
+  # Social: signals, never stories by themselves (pipeline/signals.py). Title, link and a 280-character snippet, 7 days, no pictures.
+  - {name: Mastodon, type: rss, url: "{}", watch: mastodon, weight: 1, category: AI, origin: social, lane: fast,
+     note: "Public tag and account feeds, read as signals. Feeds in pipeline/watch/accounts.yaml (mastodon)."}
+  - {name: Bluesky, type: bluesky, url: "wss://jetstream2.us-east.bsky.network/subscribe", weight: 1, category: AI, origin: social, lane: fast,
+     note: "The always-on Jetstream listener (pipeline/stream/bluesky.py, deploy/bought-bluesky.service). Public, no key. Accounts and domains in pipeline/watch/accounts.yaml."}
+  - {name: GitHub rising, type: github_rising, url: "https://api.github.com/search/repositories", weight: 2, category: AI, origin: primary, lane: fast, keywords_required: true,
+     key_env: GITHUB_TOKEN, key_in: bearer, max_per_day: 5,
+     note: "New repos (3 days) gaining stars fast. Needs a read-only GITHUB_TOKEN (public data); search is 30 requests a minute with one."}
+  # Paid or restricted: built, shipped off
+  - {name: X, type: x, url: "https://api.x.com/2", weight: 1, category: AI, origin: social, lane: fast, enabled: false, key_env: X_BEARER_TOKEN, key_in: bearer,
+     note: "Pay per post read ($0.005 on 2026-11-27). Reads only the allow-listed accounts in accounts.yaml, with since_id. Needs X_BEARER_TOKEN and a monthly budget above 0 on this page. X's developer agreement could not be read automatically: read it before switching on."}
+  - {name: Reddit, type: reddit, url: "https://oauth.reddit.com", weight: 1, category: Technology, origin: social, enabled: false, key_env: REDDIT_CLIENT_SECRET,
+     note: "Only with credentials Reddit approved for this use, and 'Reddit approved our use' ticked on this page. Reddit's terms could not be read automatically; Reddit asks for an agreement for commercial use."}

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<rss xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0"><channel><title>cs.AI updates on arXiv.org</title><link>http://rss.arxiv.org/rss/cs.AI</link>
+<item><title>Scaling Laws for LLM Agents in Open-Ended Environments</title><link>https://arxiv.org/abs/2611.01234</link><description>arXiv:2611.01234v1 Announce Type: new Abstract: We study LLM agents.</description><pubDate>Thu, 26 Nov 2026 00:00:00 -0500</pubDate><dc:creator>A. Author</dc:creator></item>
+<item><title>A Note on Topological Sorting of Posets</title><link>https://arxiv.org/abs/2611.05678</link><description>arXiv:2611.05678v1 Abstract: Combinatorics only.</description><pubDate>Thu, 26 Nov 2026 00:00:00 -0500</pubDate></item>
+<item><title>Inference-Time Compute for Machine Learning Systems</title><link>https://arxiv.org/abs/2611.09999</link><description>Abstract: On inference.</description><pubDate>Thu, 26 Nov 2026 00:00:00 -0500</pubDate></item>
+</channel></rss>

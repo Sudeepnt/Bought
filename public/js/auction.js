@@ -56,6 +56,15 @@ const c2=x=>Math.round(x*100)/100;
 const setAside=(e,rate=gstRate())=>(e.status==="leading"||e.status==="in")?c2(e.max*(1+rate)):0;
 const heldTotal=()=>c2(myOpen().reduce((a,e)=>a+setAside(e),0));
 const availCredits=()=>Math.max(0,c2(AU.wallet.bal-heldTotal()));
+/* every 100 points used brings 100 more, free (live: backend, bought_ad_reward) */
+const REWARD=100;
+function rewardUsed(spent){
+ const w=AU.wallet;w.spent=c2((w.spent||0)+spent);
+ const due=Math.floor(w.spent/REWARD)-(w.rewards||0);if(due<1)return;
+ w.rewards=(w.rewards||0)+due;
+ for(let i=0;i<due;i++){w.bal=c2(w.bal+REWARD);w.free=c2((w.free||0)+REWARD);walletTx("bonus",REWARD,`${REWARD} more points · you used ${REWARD}`)}
+ Reward.add(due*REWARD);
+}
 function walletTx(kind,amt,label){AU.wallet.tx.unshift({t:now(),kind,amt:c2(amt),label,bal:AU.wallet.bal})}
 function addCredits(amt,method){amt=c2(amt);if(!(amt>0))return;AU.wallet.bal=c2(AU.wallet.bal+amt);walletTx("topup",amt,`Points bought · ${method==="card"?"Card":"UPI"}`)}
 /* free points never go to a bank: only bought ones that aren't set aside */
@@ -168,6 +177,7 @@ function settle(d){
  w.forEach(e=>{AU.wallet.bal=c2(AU.wallet.bal-e.total);AU.wallet.free=Math.max(0,c2((AU.wallet.free||0)-e.total));walletTx("win",-e.total,`Won ${SPOTS[e.k].name} · ${dayShort(d)} · ${e.inv}`)});
  const charged=w.reduce((a,e)=>a+e.total,0);
  notify(!res.length?`Bidding closed for the ${dayShort(d)} issue.`:w.length?`Bidding closed for ${dayShort(d)}. You won ${w.length} of ${res.length} and spent ${pts(charged)}; everything else set aside is free again.`:`Bidding closed for ${dayShort(d)}. You didn't win this time, so no points were used. They're free to bid again.`,w.length?{label:"See results",run:()=>Adv.tab("mine")}:null,"close");
+ rewardUsed(charged);
  Adv.refresh(true);
 }
 /* the issue publishes at 11:30 IST (06:00 UTC); next morning the report and receipt arrive */

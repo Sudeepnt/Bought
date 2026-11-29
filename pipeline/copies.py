@@ -39,7 +39,7 @@ KIND = "bought-copy"
 MAGIC = b"SQLite format 3\x00"
 STORED = {".mp4", ".mp3", ".m4a", ".m4v", ".mov", ".webm", ".ogg", ".opus", ".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif",
           ".woff", ".woff2", ".gz", ".br", ".zst", ".zip", ".onnx", ".bin"}    # already compressed: zipping again only costs time
-NEVER = {"admin_password.txt", "admin_session_key"}
+NEVER = {"admin_password.txt", "admin_session_key", "source_keys.env", "source_keys.tmp"}   # source keys stay with the machine, like bought.env
 SIDE = ("-wal", "-shm", "-journal")
 JUNK = {".DS_Store", "Thumbs.db"}
 CHUNK = 1 << 20

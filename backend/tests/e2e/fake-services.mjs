@@ -1,9 +1,9 @@
 // Test rig only, never imported by the app. Loaded with `node --import` in front of the real backend:
-// answers Supabase sign-in and database (PGlite running the REAL migration) and Upstash at their real URLs, so
+// answers Supabase sign-in and database (PGlite running the REAL migrations) and Upstash at their real URLs, so
 // everything in lib/server runs unchanged. There is no Supabase Storage here: every file (videos, pictures) goes to the
 // REAL Cloudflare R2 bucket, checked there (ffprobe, picture bytes) and shown from signed links.
 // Also serves control endpoints the browser test drives.
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { PGlite } from '@electric-sql/pglite';
@@ -15,8 +15,9 @@ await db.exec(`
  create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  create function public.test_now() returns timestamptz language sql as $$ select now() + coalesce(nullif(current_setting('test.shift',true),''),'0 seconds')::interval $$;
 `);
-const sql = await readFile(new URL('../../supabase/migrations/20261105090000_newspaper_ads.sql', import.meta.url), 'utf8');
-await db.exec(sql.replaceAll('clock_timestamp()', 'public.test_now()'));
+const migrations = new URL('../../supabase/migrations/', import.meta.url);
+for (const name of (await readdir(migrations)).filter(n => n.endsWith('.sql')).sort())
+  await db.exec((await readFile(new URL(name, migrations), 'utf8')).replaceAll('clock_timestamp()', 'public.test_now()'));
 
 const CODE = '123456';
 const state = { sessions: new Map(), oauth: new Map(), checkouts: new Map(), sentCodes: [] };

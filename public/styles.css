@@ -539,6 +539,11 @@ code{font:500 .86em var(--f-mono);background:color-mix(in srgb,var(--ink) 6%,tra
 .mini button{flex:none;border:0;cursor:pointer;border-radius:999px;font:600 12px var(--f-ui)}
 .mini .mp{width:38px;height:38px;background:var(--radio-glow);color:var(--radio)}
 .mini .mo{background:rgba(255,255,255,.12);color:var(--radio-ink);padding:9px 12px}
+.mini .mx{width:34px;height:34px;display:grid;place-items:center;background:transparent;color:var(--radio-ink);transition:background .2s}
+.mini .mx:hover{background:rgba(255,255,255,.12)}
+.mini .mx svg{width:16px;height:16px}
+.mini small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:480px){.mini{gap:8px}.mini small{letter-spacing:.04em;font-size:9.5px}.mini .mx{width:30px;margin-right:-6px}}
 
 /* ---------- Listen ---------- */
 .stage{margin-top:22px;border-radius:18px;padding:clamp(16px,4vw,28px);overflow:hidden;background:radial-gradient(90% 70% at 50% 10%,var(--radio-2),var(--radio) 75%);color:var(--radio-ink);max-width:760px;margin-inline:auto;box-shadow:0 0 0 1px rgba(255,241,227,.08)}
@@ -1222,7 +1227,9 @@ button.cd:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 /* ---------- real media from the funnel: fills the same frames the player and cards already use ---------- */
 .vid .vp{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;display:block}
 .vid.still{cursor:default}
-.card .vid.still{cursor:pointer}
+.card .vid.still,#lead .vid.still{cursor:pointer}
+.vid .vsrc{position:absolute;inset:0;z-index:1}
+.vid .vsrc:focus-visible{outline-offset:-4px}
 .vid .pcred{position:absolute;right:6px;bottom:6px;max-width:80%;font:500 9.5px var(--f-ui);background:var(--scrim);padding:2px 5px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vid .ctl .mut{cursor:pointer}
 .card.compact .vid .pcred{display:none}
@@ -1271,3 +1278,16 @@ body.booting main{visibility:hidden}
 .coinrain{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
 .coinrain i{position:absolute;top:-48px;left:var(--x);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 10px var(--f-mono);font-style:normal;color:#5a3a00;background:radial-gradient(circle at 35% 30%,#fff3c4,#ebbd4f 55%,#a8730f);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15);scale:var(--s);animation:coinfall var(--d) cubic-bezier(.35,.1,.65,1) var(--w) forwards}
 @keyframes coinfall{to{transform:translateY(calc(100vh + 96px)) rotate(var(--r))}}
+
+/* points reward: a card beside the wallet, party emoji falling around it */
+.reward{position:fixed;z-index:60;pointer-events:none}
+.rw-card{pointer-events:auto;cursor:pointer;display:grid;justify-items:center;gap:4px;width:100%;text-align:center;padding:14px 16px 15px;border:1px solid var(--rule-2);border-radius:14px;background:var(--raise);color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.28);animation:rwpop .6s var(--ease) both}
+.rw-card .rw-pop{font-size:38px;line-height:1.1;animation:rwwave .9s .35s ease-in-out 2 both}
+.rw-card b{font:600 19px var(--f-display)}
+.rw-card strong{font:700 24px var(--f-mono);color:var(--ok)}
+.rw-card span:last-child{font:500 12.5px/1.5 var(--f-ui);color:var(--muted)}
+.rw-rain{position:absolute;left:-24px;right:-24px;top:-14px;height:min(320px,55vh);overflow:hidden;z-index:1}
+.rw-rain i{position:absolute;top:-34px;left:var(--x);font-style:normal;font-size:calc(19px * var(--s));animation:rwfall var(--d) var(--w) cubic-bezier(.35,.1,.6,1) both}
+@keyframes rwpop{0%{transform:translateY(-8px) scale(.5);opacity:0}65%{transform:scale(1.07);opacity:1}100%{transform:none;opacity:1}}
+@keyframes rwwave{25%{transform:rotate(-18deg) scale(1.15)}75%{transform:rotate(18deg) scale(1.15)}}
+@keyframes rwfall{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:1}80%{opacity:1}100%{transform:translateY(calc(min(320px,55vh) + 50px)) rotate(var(--r));opacity:0}}

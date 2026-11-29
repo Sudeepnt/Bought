@@ -13,7 +13,7 @@ What protects Bought, layer by layer. Nothing here relies on a secret address: e
 
 ## 2. The public surface is small
 
-Readers and the internet reach only: the site's files; `/api/subscribe`; `/api/hit` (reader counts, below); `/confirm` and `/unsubscribe` (mail links with random tokens); `/api/bought/*` (the ads API); `/healthz` (says only `{"ok": true}`).
+Readers and the internet reach only: the site's files; `/api/subscribe`; `/api/hit` (reader counts, below); `/api/tip` (reader tips, below); `/confirm` and `/unsubscribe` (mail links with random tokens); `/api/bought/*` (the ads API); `/healthz` (says only `{"ok": true}`).
 
 - The ads API's `admin` and `cron` paths are refused at the proxy, and need a 32-byte secret at the backend as well. The backend itself listens only on 127.0.0.1.
 - Advertisers sign in through Supabase Auth (email code, or Google). Every ad action needs a confirmed email, the site's own Origin, and passes a rate limit that fails closed.
@@ -22,9 +22,17 @@ Readers and the internet reach only: the site's files; `/api/subscribe`; `/api/h
 - No software or version names in responses (`Server: Bought`), and no folder listings.
 - Reader counts (`/api/hit`, `pipeline/analytics.py`) store nothing that identifies a reader: no cookie, no id, no IP address, no browser string. A visitor is counted once a day by a hash of that day's random salt, the IP and the browser; the salt and the hashes are deleted the day after. Only known fields in known shapes are kept (a referrer becomes a bare site name), bots and headless browsers are skipped, one address gets at most 300 hits a minute, and hits wait in a bounded queue written every 5 seconds, so a flood can't fill memory or the disk.
 
+- Reader tips (`/api/tip`, `pipeline/tips.py`): only with our own Origin, 4 KB at most, a honeypot field, 5 an hour per sender
+  keyed on a hash of a random daily salt and the address (no address stored), up to 2 http(s) links and a 500-character note
+  stripped to plain text. The answer never repeats what was sent; tips are never shown to readers; reply emails go after 30 days.
+- Outside text (feeds, posts, tips) is data: stripped of tags, control, zero-width and direction-override characters, capped,
+  escaped on every desk page, and never read as an instruction. Tests feed "ignore previous instructions" through every path.
+- Source keys set on the desk live in `pipeline/data/source_keys.env` (mode 600), outside the repo, backups and "Keep a copy";
+  the desk never shows one back, and an error message never carries one.
+
 ## 3. The browser runs only our code
 
-The page has a strict Content-Security-Policy: scripts only from the site itself (plus Razorpay's checkout), no `eval`, no inline scripts (share pages may run exactly their one-line redirect, by hash), no plugins, no framing by other sites. Connections are limited to the site, the Supabase project, the R2 bucket (its public address for the issue's media, the account's storage address for signed ad uploads and plays), and Razorpay. Other headers: HSTS (2 years, preload), nosniff, a strict Referrer-Policy, and a Permissions-Policy that allows the camera and microphone only for the site itself.
+The page has a strict Content-Security-Policy: scripts only from the site itself (plus Razorpay's checkout), no `eval`, no inline scripts (share pages may run exactly their one-line redirect, by hash), no plugins, no framing by other sites. Connections are limited to the site, the Supabase project, the R2 bucket (its public address for the issue's media, the account's storage address for signed ad uploads and plays), and Razorpay. Pictures are the exception: `img-src` allows any `https:` address, because story pictures are hot-linked from the news sources. They are requested with no referrer, but the source's server does see the reader's IP address and browser when it sends a picture. Other headers: HSTS (2 years, preload), nosniff, a strict Referrer-Policy, and a Permissions-Policy that allows the camera and microphone only for the site itself.
 
 ## 4. The server
 

@@ -77,6 +77,18 @@ def pick_sections(cands: list, sections: dict) -> list:
     return dealt
 
 
+def velocity_bonus(conn, cfg) -> dict:
+    """A small bonus for stories people are talking about right now (a trending cluster, signals.py), capped at
+    velocity_bonus_max so the source and freshness still decide. {article_id: bonus}."""
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='clusters'").fetchone():
+        return {}
+    cap = getattr(cfg, "velocity_bonus_max", 1.0)
+    out = {}
+    for r in conn.execute("SELECT article_id, velocity FROM clusters WHERE trending=1 AND article_id IS NOT NULL"):
+        out[r["article_id"]] = round(min(cap, cap * (r["velocity"] or 0) / 4.0), 4)    # velocity 4 (four times the usual rate) earns the whole bonus
+    return out
+
+
 def prefilter(conn, cfg, now: datetime, require_image: bool = True) -> None:
     """Expire stale items and reject image-less ones, before dedupe, so a no-image copy can't
     beat a usable duplicate. (Titles are required at ingest.)"""
@@ -96,13 +108,17 @@ def select(conn, cfg, now: datetime, relevance: dict = None, sections: dict = No
     with transaction(conn):
         conn.execute("UPDATE articles SET status='new' WHERE status LIKE 'selected_%'")
         conn.execute("DELETE FROM selections")
-        live = [dict(r) for r in conn.execute(
-            "SELECT id, category, source_weight, published_at FROM articles WHERE status='new' AND published_at<=?", (iso(now),))]
-        for c in live:
-            c["score"] = base_score(c["source_weight"], parse_iso(c["published_at"]), now, cfg.max_age_hours)
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(articles)")}
+        conf = "confidence" if "confidence" in cols else "'reported'"
+        rows = [dict(r) for r in conn.execute(
+            f"SELECT id, category, source_weight, published_at, {conf} AS confidence FROM articles WHERE status='new' AND published_at<=?", (iso(now),))]
+        trend = velocity_bonus(conn, cfg)
+        for c in rows:
+            c["score"] = base_score(c["source_weight"], parse_iso(c["published_at"]), now, cfg.max_age_hours) + trend.get(c["id"], 0.0)
             if relevance and c["id"] in relevance:
-                c["score"] = 100 + 100 * relevance[c["id"]]
-        conn.executemany("UPDATE articles SET score=? WHERE id=?", [(c["score"], c["id"]) for c in live])
+                c["score"] = 100 + 100 * relevance[c["id"]] + trend.get(c["id"], 0.0)
+        conn.executemany("UPDATE articles SET score=? WHERE id=?", [(c["score"], c["id"]) for c in rows])
+        live = [c for c in rows if c["confidence"] != "developing"]      # social-only or a single tip: never picked by the rules, only by the owner
 
         if sections:
             top = pick_sections(live, sections)
@@ -122,4 +138,4 @@ def select(conn, cfg, now: datetime, relevance: dict = None, sections: dict = No
         for slot in ("glance", "cards", "prime"):  # strongest slot wins the single status value
             conn.executemany("UPDATE articles SET status=? WHERE id=?",
                              [(SLOT_STATUS[slot], c["id"]) for c in result[slot]])
-    return {"candidates": len(live), "filtered": len(top), **{k: len(v) for k, v in result.items()}}
+    return {"candidates": len(live), "filtered": len(top), "developing_held": len(rows) - len(live), **{k: len(v) for k, v in result.items()}}

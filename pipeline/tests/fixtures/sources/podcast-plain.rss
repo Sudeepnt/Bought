@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>Another Show</title><link>https://two.example.com</link>
+<item><title>The Nvidia GPU shortage explained</title><link>https://two.example.com/ep/7</link><guid>ep-7</guid><description>Chips and data center demand.</description>
+<pubDate>Thu, 26 Nov 2026 08:00:00 +0000</pubDate><enclosure url="https://cdn.example.com/ep7.mp3" type="audio/mpeg" length="1"/></item>
+</channel></rss>

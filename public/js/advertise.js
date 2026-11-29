@@ -585,6 +585,33 @@ function celebrate(){
  box.innerHTML=Array.from({length:30},(_,i)=>`<i style="--x:${(Math.random()*100).toFixed(1)}vw;--d:${(1.6+Math.random()*1.3).toFixed(2)}s;--w:${(Math.random()*.7).toFixed(2)}s;--r:${Math.round(Math.random()*900-450)}deg;--s:${(.7+Math.random()*.6).toFixed(2)}">+1</i>`).join("");
  document.body.appendChild(box);setTimeout(()=>box.remove(),3800);
 }
+/* more points arrived. The news waits until the reader can see their points, then lands beside the wallet with party
+   emoji falling around it */
+const Reward={
+ due:()=>store.get("bought-reward",0),
+ add(n){store.set("bought-reward",Reward.due()+n);if(!Reward.show())toast(`🎉 Hooray! You got ${pts(n)} more.`,{label:"See",run:()=>Adv.tab("spots")})},
+ /* where the points are on screen: the open wallet, or the wallet chip on Advertise */
+ spot(){
+  if(!$("ov").hidden)return null;
+  if(!$("sheetwrap").hidden)return $("sheet").querySelector(".wallet .w-kpis,.me-sheet .w-kpis");
+  return VIEW==="advertise"?document.querySelector("#v-advertise .wallet-chip"):null;
+ },
+ show(){
+  const n=Reward.due();if(!n||document.hidden||!Me.signedIn()||document.querySelector(".reward"))return false;
+  const at=Reward.spot();if(!at)return false;
+  const r=at.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>innerHeight)return false;
+  store.set("bought-reward",0);
+  const width=Math.min(290,innerWidth-24), left=Math.max(12,Math.min(innerWidth-width-12,r.width>width?r.left+(r.width-width)/2:r.right-width));
+  const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const box=document.createElement("div");box.className="reward";box.setAttribute("role","status");
+  box.style.cssText=`left:${left}px;top:${Math.min(r.bottom+10,innerHeight-190)}px;width:${width}px`;
+  const rain=still?"":Array.from({length:28},(_,i)=>`<i style="--x:${(Math.random()*100).toFixed(1)}%;--w:${(Math.random()*1.4).toFixed(2)}s;--d:${(1.5+Math.random()*1.4).toFixed(2)}s;--r:${Math.round(Math.random()*520-260)}deg;--s:${(.75+Math.random()*.7).toFixed(2)}">${["🎉","🎊","✨","🎉","🥳"][i%5]}</i>`).join("");
+  box.innerHTML=`<div class="rw-rain" aria-hidden="true">${rain}</div><button type="button" class="rw-card"><span class="rw-pop" aria-hidden="true">🎉</span><b>Hooray, you got it!</b><strong>+${pts(n)}</strong><span>You used ${pts(n)}, so here ${n>REWARD?"are":"come"} ${n} more. Free, and already in your wallet.</span></button>`;
+  box.querySelector(".rw-card").onclick=()=>box.remove();
+  document.body.appendChild(box);setTimeout(()=>box.remove(),7000);
+  return true;
+ }
+};
 const Me={
  signedIn(){return Live.on?!!(Live.user&&AU.acct):!!AU.acct},
  restore(){const a=store.get("bought-sim-acct",null);if(a&&!Live.on)AU.acct=a},

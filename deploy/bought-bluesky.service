@@ -1,0 +1,47 @@
+# /etc/systemd/system/bought-bluesky.service: the always-on Bluesky listener (pipeline/stream/bluesky.py). It reads a public
+# Jetstream, keeps a few posts a minute as signals in pipeline/data/news.db and drops the rest at once. Measured on
+# 2026-11-27: about 2% of one core and 45 MB. It switches itself off while the Bluesky source is off on the desk.
+[Unit]
+Description=Bought Bluesky listener (signals)
+After=network-online.target bought.service
+Wants=network-online.target
+
+[Service]
+User=bought
+Group=bought
+WorkingDirectory=/srv/bought
+EnvironmentFile=-/etc/bought/bought.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/srv/bought/.venv/bin/python -m pipeline stream bluesky
+Restart=always
+RestartSec=10
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=25%
+MemoryMax=192M
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ReadWritePaths=/srv/bought/pipeline/data
+ProtectHome=true
+ProtectProc=invisible
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

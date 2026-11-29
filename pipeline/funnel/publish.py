@@ -6,22 +6,25 @@
 
 Story videos are explainers (pipeline/explainer/): out/issues/<date>/explainers/<id>/{16x9,9x16}.mp4|.jpg, captions.vtt, plan.json.
 With R2 configured (pipeline/r2.py) they go to Cloudflare R2 at issues/<date>/explainers/<id>/, the podcast to issues/<date>/media/,
-and the issue points readers at R2_PUBLIC_URL. Card pictures, share cards and the JSON stay on the site. The paper's video spots
+and the issue points readers at R2_PUBLIC_URL. Share cards and the JSON stay on the site. The paper's video spots
 play the 16:9 file, the clips rail the 9:16 one. A story the desk held is published without its video.
+
+Card pictures are never served by us: the issue links to the source's own picture. A private reference copy with its context
+goes into the picture library (pipeline/imagelib.py).
 
 Safe to rerun at any time: the issue's numbers are kept from the first publish, and files that did not change are not copied again.
 """
 from __future__ import annotations
 
 import hashlib
-import io
 import json
 import logging
 import os
 import re
 import shutil
-import urllib.request
 from pathlib import Path
+
+from .. import imagelib
 
 log = logging.getLogger(__name__)
 PKG = Path(__file__).resolve().parents[1]
@@ -139,9 +142,30 @@ def podcast_feed(feed: dict) -> dict:
     return {"generated_at": feed.get("generated_at", ""), "prime": items, "cards": [], "glance": []}
 
 
+def lay_out_editor(items: list) -> list:
+    """The editor's placement (pipeline/editorial/): their lead and three tops, then each section in their rank. Sizes
+    follow the same template rules as lay_out: xl first, m the next two, s the rest, b the last two of a full section."""
+    ed = lambda i: i["editor"]
+    lead = [i for i in items if ed(i)["front"] == "lead"][:1]
+    tops = sorted((i for i in items if ed(i)["front"] == "top"), key=lambda i: ed(i)["rank"])[:3]
+    stories = [(i, "lead") for i in lead] + [(i, "top") for i in tops]
+    placed = {i["id"] for i, _ in stories}
+    for name in ORDER:
+        group = sorted((i for i in items if i["id"] not in placed and ed(i)["section"] == name), key=lambda i: ed(i)["rank"])
+        for n, item in enumerate(group):
+            brief = len(group) >= 5 and n >= len(group) - 2 and not item.get("video_url")
+            stories.append((item, "b" if brief else "xl" if n == 0 else "m" if n < 3 else "s"))
+    known = {i["id"] for i, _ in stories}
+    stories += [(i, "s") for i in items if i["id"] not in known]
+    return stories
+
+
 def lay_out(feed: dict) -> list:
-    """One entry per story: lead first, then the three top stories, then each section. Sizes follow the paper's template."""
+    """One entry per story: lead first, then the three top stories, then each section. Sizes follow the paper's template.
+    With an accepted editor file (feed["editor_layout"]) the editor's placement is used instead."""
     items = unique_items(feed)
+    if feed.get("editor_layout") and items and all(i.get("editor") for i in items):
+        return lay_out_editor(items)
     rich = lambda i: 2 if i.get("video_url") else 1 if i.get("image_url") else 0
     lead = next((i for i in items if i.get("video_url")), items[0] if items else None)
     rest = [i for i in items if i is not lead]
@@ -161,6 +185,8 @@ def lay_out(feed: dict) -> list:
 
 
 def story_entry(index: int, item: dict, size: str, picture) -> dict:
+    if item.get("editor"):
+        return editor_entry(index, item, size, picture)
     section = SECTIONS.get(item["category"], "Technology")
     title = clean_headline(item["headline"], item.get("source", ""))
     summary = clean_summary(item.get("summary"), item["headline"])
@@ -176,6 +202,23 @@ def story_entry(index: int, item: dict, size: str, picture) -> dict:
             "j": WRITER[section], "kick": kicker(title, section), "t": title, "dek": parts[0] if parts else "", "gist": parts[1:4] if len(parts) > 2 else [],
             "body": [" ".join(parts[1:])] if len(parts) == 2 else [], "why": "", "src": [item.get("source", ""), item.get("link", "")], "picture": picture,
             "credit": item.get("image_credit") or item.get("source", "")}
+
+
+def editor_entry(index: int, item: dict, size: str, picture) -> dict:
+    """The same entry, written by the editor (checked at import: own words, every fact in the source, plain text)."""
+    ed = item["editor"]
+    section = ed["section"] if ed["section"] in WRITER else SECTIONS.get(item["category"], "Technology")
+    video = item.get("video_url")
+    length = float(item.get("duration_s") or 0)
+    media = "none"
+    if video:
+        media = "auto" if size in ("lead", "xl") or (size == "m" and index % 2) else "thumb"
+    elif picture:
+        media = "pic"
+    credit = (ed.get("card_image") or {}).get("credit") or item.get("image_credit") or item.get("source", "")
+    return {"id": index, "uid": item["id"], "cat": section, "sz": size, "media": media, "len": round(length, 2), "min": max(1, round(length / 60)),
+            "j": WRITER[section], "kick": ed.get("kick") or kicker(ed["t"], section), "t": ed["t"], "dek": ed.get("dek", ""), "gist": list(ed.get("gist") or []),
+            "body": list(ed.get("body") or []), "why": ed.get("why", ""), "src": [item.get("source", ""), item.get("link", "")], "picture": picture, "credit": credit}
 
 
 def language_ok(items: list, translated: dict, need: float = 0.9) -> bool:
@@ -199,26 +242,28 @@ def language_ok(items: list, translated: dict, need: float = 0.9) -> bool:
     return not numbers or kept / numbers >= need
 
 
-def fetch_picture(url: str, target: Path, user_agent: str) -> bool:
-    """Keep a card's picture on our own server, sized for the page. A picture we cannot fetch is left out, never stands in as a broken image."""
-    if target.exists():
-        return True
-    try:
-        from PIL import Image
-        req = urllib.request.Request(url, headers={"User-Agent": user_agent})
-        with urllib.request.urlopen(req, timeout=20) as res:
-            data = res.read(12_000_000)
-        with Image.open(io.BytesIO(data)) as im:
-            im = im.convert("RGB")
-            im.thumbnail((960, 960))
-            tmp = target.with_suffix(".tmp")
-            target.parent.mkdir(parents=True, exist_ok=True)
-            im.save(tmp, "JPEG", quality=82)
-        os.replace(tmp, target)
-        return True
-    except Exception as e:
-        log.warning("picture not fetched %s: %s", url, str(e)[:160])
-        return False
+def originals(base: Path, feed: dict) -> dict:
+    """{story id: the source's picture}. The frozen list (issue.json) still has it for a story whose feed entry now
+    carries its explainer's poster; a publisher whose pictures are switched off has none in either."""
+    frozen = base / "issue.json"
+    lists = ([json.loads(frozen.read_text())] if frozen.exists() else []) + [feed]
+    out = {}
+    for data in lists:
+        for item in unique_items(data):
+            url = imagelib.hotlink(item.get("image_url"))
+            if url:
+                out.setdefault(item["id"], url)
+    return out
+
+
+def picture_context(date: str, item: dict) -> dict:
+    """What the library notes beside a picture: enough to find it again and to know what it shows."""
+    headline = clean_headline(item["headline"], item.get("source", ""))
+    section = SECTIONS.get(item.get("category"), "Technology")
+    return {"issue": date, "article_id": item["id"], "article_url": item.get("link", ""), "source": item.get("source", ""),
+            "credit": item.get("image_credit") or item.get("source", ""), "headline": headline,
+            "summary": clean_summary(item.get("summary"), item["headline"]), "section": section, "kicker": kicker(headline, section),
+            "published_at": item.get("published_at", "")}
 
 
 def _copy(src: Path, dst: Path) -> None:
@@ -316,7 +361,7 @@ def build_page(date: str, feed: dict, pictures: dict, stats: dict, podcast, tran
             "podcast": podcast, "translations": translations, "stats": stats}
 
 
-def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None, fetch=fetch_picture, build_share=True, site=None, media=None) -> dict:
+def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None, keep=imagelib.keep, build_share=True, site=None, media=None) -> dict:
     """Write one issue into the site. Returns what was published. media: an R2 client for the videos, posters and podcast (r2.store())."""
     base = Path(out_root or OUT) / "issues" / date
     public = Path(public_root or PUBLIC)
@@ -337,7 +382,22 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
     old = json.loads(page_path.read_text()) if page_path.exists() else {}
 
     pictures, card_pictures = {}, []
+    source_pictures = originals(base, feed)
     for item in unique_items(feed):
+        card = (item.get("editor") or {}).get("card_image")
+        if card is not None:                                  # the editor chose the card's picture
+            if card.get("use") == "source" and imagelib.hotlink(card.get("url")):
+                source_pictures[item["id"]] = imagelib.hotlink(card["url"])
+            elif card.get("use") == "library" and card.get("path") and Path(card["path"]).exists():
+                lib = target / "media" / f"lib-{Path(card['path']).name}"
+                _copy(Path(card["path"]), lib)
+                pictures[item["id"]] = f"issues/{date}/media/{lib.name}"
+                source_pictures.pop(item["id"], None)
+            else:
+                source_pictures.pop(item["id"], None)
+        url = source_pictures.get(item["id"])
+        kept = bool(url) and keep(url, picture_context(date, item), cfg.user_agent)      # every source picture, with a video or not
+        (target / "media" / f"{item['id']}.jpg").unlink(missing_ok=True)                 # a copy an earlier publish served
         if item.get("video_url"):
             folder = f"explainers/{item['id']}"
             put = lambda rel: _place(base / rel, date, target, media, folder)
@@ -347,11 +407,9 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
             for extra in ("captions_url", "plan_url"):          # captions and the plan beside the videos, for anyone who checks
                 if item.get(extra) and (base / item[extra]).exists():
                     put(item[extra])
-        elif item.get("image_url"):
-            jpg = target / "media" / f"{item['id']}.jpg"
-            if fetch(item["image_url"], jpg, cfg.user_agent):
-                pictures[item["id"]] = f"issues/{date}/media/{jpg.name}"
-                card_pictures.append({"article_id": item["id"], "picture": item["image_url"], "article": item.get("link", ""), "credit": item.get("image_credit") or ""})
+        elif kept:
+            pictures[item["id"]] = url
+            card_pictures.append({"article_id": item["id"], "picture": url, "article": item.get("link", ""), "credit": item.get("image_credit") or ""})
 
     review_path = base / "rights_review.json"
     if review_path.exists():                          # the legal list covers every publisher picture shown, on cards too

@@ -104,3 +104,15 @@ def spoken_summary(headline: str, summary: str) -> str:
         # something real is left only if it reads as a sentence of its own (starts a capital, e.g. "The deal...")
         sentences = ([remainder] if words and words[0][:1].isupper() else []) + rest
     return " ".join(s for s in sentences if s)
+
+
+_INVISIBLE = re.compile(r"[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f​-‏‪-‮⁠-⁤⁦-⁯﻿￹-￻]")
+
+
+def untrusted(raw, limit: int) -> str:
+    """Outside text (a post, a tip, a feed title) as plain data: tags and entities gone, control, zero-width and
+    direction-override characters dropped, whitespace collapsed, at most `limit` characters. It is never markup and never
+    an instruction: nothing reads it as either."""
+    text = _INVISIBLE.sub("", strip_html(str(raw or "")))
+    text = _WS.sub(" ", text).strip()
+    return text if len(text) <= limit else text[: max(0, limit - 1)].rstrip() + "…"

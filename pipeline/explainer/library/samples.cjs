@@ -5,6 +5,8 @@ const L = 'An unusually long line of text that keeps going well past what fits, 
 const card = { title: 'Cloud region · Tuesday', quote: 'Zones are designed so one failure doesn’t reach the others.', highlight: 'doesn’t reach the others', source: 'Provider docs · regions and zones' };
 const longCard = { title: L, quote: L + ', and then some more words after that, again and again.', highlight: 'clamps it', source: L };
 
+// a picture for the photo template's samples: drawn here, no file needed
+const PIC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAAxklEQVR42u3asQ2CQBQGYI64h52hojAWTOAAFE5gzQ7sQei1cA4KY2FJ5yYUJHYaFUgMfH91ec3dfXmvugvJvojkdVZxCBQAAQIECBAgQIAEEKC5A7XXy9RbbHa5DnqXr64MCBAgQIAALQLo1pzHPeg2O+ig0Q4KCBAgQIA+zqNKn+v18f5bRQcZMUCAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAC0ZqH9KHljRQUYMECBAgIbtG+ryFImP5IAAAfrPdO6/HTsIZUwpAAAAAElFTkSuQmCC';
 module.exports = {
   object: [
     { template: 'object', object: 'datacenter', highlight: ['zoneB'], arrows: [['zoneB', 'zoneA'], ['zoneB', 'zoneC']], card, narration: 'A power fault hit one zone at 7:08 a.m.' },
@@ -75,4 +77,8 @@ module.exports = {
     { template: 'orbit', mode: 'coverage', label: 'remote regions', card: { title: 'What it’s for', quote: 'Internet for remote areas', highlight: 'remote areas', source: 'Launch notes' }, narration: L + '.' },
   ],
   end_card: [{ template: 'end_card' }, { template: 'end_card' }],
+  photo: [
+    { template: 'photo', src: PIC, motion: 'push_in', caption: 'Rows of servers in a data hall', credit: 'Bought. library · CC0', narration: 'Inside, thousands of servers share the same power.' },
+    { template: 'photo', src: PIC, motion: 'pan_left', caption: L, credit: L, narration: L + '.' },
+  ],
 };

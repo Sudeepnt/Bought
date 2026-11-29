@@ -1,0 +1,12 @@
+# Podcast feeds. Titles and descriptions only; a publisher's own <podcast:transcript> link is kept for the editor, never published.
+# No speech-to-text. Each answered on 2026-11-27.
+podcasts:
+  - {name: Hard Fork, url: "https://feeds.simplecast.com/l2i9YnTd"}
+  - {name: Decoder, url: "https://feeds.megaphone.fm/recodedecode"}
+  - {name: Latent Space, url: "https://api.substack.com/feed/podcast/1084089.rss"}
+  - {name: Dwarkesh Podcast, url: "https://api.substack.com/feed/podcast/69345.rss"}
+  - {name: a16z Podcast, url: "https://feeds.simplecast.com/JGE3yC0V"}
+  - {name: Acquired, url: "https://feeds.transistor.fm/acquired"}
+  - {name: Practical AI, url: "https://changelog.com/practicalai/feed"}
+  - {name: TWIML AI Podcast, url: "https://twimlai.libsyn.com/rss"}
+  - {name: Lex Fridman Podcast, url: "https://lexfridman.com/feed/podcast/"}

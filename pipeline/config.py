@@ -9,7 +9,12 @@ from pathlib import Path
 import yaml
 
 PKG_DIR = Path(__file__).resolve().parent
-SOURCE_TYPES = ("rss", "sitemap", "tldr")
+SOURCE_TYPES = ("rss", "sitemap", "tldr", "hn_api", "github_rising", "x", "reddit", "bluesky")
+POLLED_TYPES = ("rss", "sitemap", "tldr", "hn_api", "github_rising", "x", "reddit")   # bluesky is a stream (pipeline/stream/), not polled
+ORIGINS = ("primary", "newsroom", "aggregator", "social", "tip")                      # canonical-link preference, strongest first
+LANES = ("fast", "normal")
+WATCH_LISTS = ("repos", "channels", "podcasts", "mastodon")                           # pipeline/watch/*.yaml, owner-editable
+KEY_NAME = re.compile(r"^[A-Z][A-Z0-9_]{2,63}$")
 
 
 class ConfigError(ValueError):
@@ -23,9 +28,20 @@ class Source:
     url: str
     weight: int
     category: str
-    image_rights: str = "use"          # use = its picture may go on its card; link_only = never (for a publisher who objects)
+    image_rights: str = "use"          # use = its picture may go on its card; link_only = never (for a publisher who objects); free = also in videos (licensed)
     title_from_summary: bool = False   # a feed whose titles are bare product names: use "Name: tagline" as the headline
     always_on_brief: bool = False      # the whole feed is what we want, so it skips the keyword check (Product Hunt: every item is a launch)
+    origin: str = "newsroom"           # primary (the source itself said it) | newsroom | aggregator | social | tip
+    lane: str = "normal"               # fast: polled every few minutes by the light loop (funnel fast); normal: with the intake
+    enabled: bool = True
+    max_per_day: int = 0               # new stories a day from this source, 0 = no limit (firehoses like arXiv)
+    keywords_required: bool = False    # an item must hit a brief.yaml keyword to be stored at all
+    incident: bool = False             # a status page: only incidents that read as a real outage are kept
+    watch: str = ""                    # one feed per entry of a watch list: url is a template with {} (pipeline/watch/)
+    path_prefix: str = ""              # plain sitemaps (no news:title): only addresses under this path
+    key_env: str = ""                  # the name of a key (env or the desk's key store) this source needs; never the key itself
+    key_in: str = ""                   # how a key goes with each request: bearer | header:<Name> | query:<param>
+    note: str = ""                     # for the desk: what this source is, its terms, why it is off
 
     @property
     def slug(self) -> str:
@@ -99,7 +115,26 @@ class Config:
     explainer_fps: int = 30
     explainer_music_db: float = -27                # the music bed under the voice; it ducks further while someone speaks
     explainer_ratios: tuple = ("9x16", "16x9")
+    explainer_source_images: bool = False          # a story's own (licensed: free or cleared) picture may appear in a video
+    # the editor's paper file (pipeline/editorial/): the video format it plans to. Step 2 (3D) only changes these numbers.
+    editorial_video_seconds: tuple = (60, 90)      # soft: outside it is a warning; over the top, optional scenes are dropped
+    editorial_scenes: tuple = (4, 12)
+    editorial_mix: dict = field(default_factory=lambda: {"explain2d": [40, 60], "image": [10, 25], "end_card": [3, 4]})
+    editorial_min_seconds: dict = field(default_factory=lambda: {"explain2d": 4.0, "image": 2.5, "portrait": 3.0, "quote": 4.0, "end_card": 3.5})
+    editorial_words_per_second: float = 2.5        # Kokoro at the funnel's speed, for the estimate before the voice is made
     explainer_tts_command: tuple = ()              # Kokoro reading many lines in one run (explainer/kokoro_lines.py); {voice} {speed}
+    # Seeing it first (pipeline/signals.py, pipeline/adapters/, pipeline/stream/). Social posts are signals, never stories by themselves.
+    fast_lane_minutes: float = 3                   # how often the light loop polls lane: fast sources (2 to 5)
+    signal_keep_days: float = 7                    # a social post's snippet is kept this long, for clustering, then deleted
+    signal_snippet_chars: int = 280
+    trend_min_authors: int = 3                     # one account can't fake a trend
+    velocity_bonus_max: float = 1.0                # the most a trend adds to a story's score (source weight x2 + freshness go to 15)
+    social_titles_per_run: int = 30               # article pages opened per fast run to title what social posts link to
+    hn_early_points: int = 30                      # Hacker News API: points within the first hn_early_hours
+    hn_early_hours: float = 2
+    github_rising_days: int = 3                    # repos created in the last N days ...
+    github_rising_stars_per_day: float = 100       # ... gaining at least this many stars a day
+    x_price_per_read_usd: float = 0.005            # X's pay-per-use price per post read (docs.x.com pricing, read 2026-11-27); X dedupes a post within a UTC day
 
 
 def expand_arg(arg: str) -> str:
@@ -126,7 +161,7 @@ def load_config(path=None) -> Config:
             raw[key] = tuple(expand_arg(str(a)) for a in raw[key])
     if isinstance(raw.get("badges_exclusive_sources"), list):
         raw["badges_exclusive_sources"] = tuple(map(str, raw["badges_exclusive_sources"]))
-    for key in ("explainer_duration_s", "explainer_scenes", "explainer_ratios"):
+    for key in ("explainer_duration_s", "explainer_scenes", "explainer_ratios", "editorial_video_seconds", "editorial_scenes"):
         if isinstance(raw.get(key), list):
             raw[key] = tuple(raw[key])
     cfg = Config(**raw)
@@ -144,31 +179,89 @@ def load_config(path=None) -> Config:
         raise ConfigError("podcast_enabled needs tts_command")
     if cfg.media_enabled and not cfg.tts_command:
         raise ConfigError("media_enabled needs tts_command")
+    if not 2 <= cfg.fast_lane_minutes <= 5:
+        raise ConfigError("fast_lane_minutes must be between 2 and 5")
+    if not 0 < cfg.signal_keep_days <= 7 or not 0 < cfg.signal_snippet_chars <= 280:
+        raise ConfigError("social snippets: at most 280 characters, kept at most 7 days")
+    if cfg.trend_min_authors < 3:
+        raise ConfigError("trend_min_authors must be at least 3")
     return cfg
 
 
-def load_sources(path=None) -> list:
+SOURCE_FIELDS = tuple(Source.__dataclass_fields__)
+
+
+def make_source(s: dict, i=0) -> Source:
+    """One entry of a sources file (or of the desk's edits), checked. Raises ConfigError with what is wrong."""
+    if not isinstance(s, dict):
+        raise ConfigError(f"sources[{i}] must be a mapping")
+    unknown = set(s) - set(SOURCE_FIELDS)
+    if unknown:
+        raise ConfigError(f"sources[{i}]: unknown fields {sorted(unknown)}")
+    try:
+        origin = str(s.get("origin", "newsroom")).strip().lower()
+        src = Source(
+            name=str(s["name"]).strip(), type=str(s["type"]).strip().lower(),
+            url=str(s["url"]).strip(), weight=int(s["weight"]),
+            category=str(s["category"]).strip(),
+            image_rights=str(s.get("image_rights") or ("link_only" if origin in ("social", "tip") else "use")).strip(),
+            title_from_summary=bool(s.get("title_from_summary", False)), always_on_brief=bool(s.get("always_on_brief", False)),
+            origin=origin, lane=str(s.get("lane", "normal")).strip().lower(), enabled=bool(s.get("enabled", True)),
+            max_per_day=int(s.get("max_per_day", 0) or 0), keywords_required=bool(s.get("keywords_required", False)),
+            incident=bool(s.get("incident", False)), watch=str(s.get("watch", "") or "").strip(),
+            path_prefix=str(s.get("path_prefix", "") or "").strip(), key_env=str(s.get("key_env", "") or "").strip(),
+            key_in=str(s.get("key_in", "") or "").strip(), note=str(s.get("note", "") or "").strip()[:500],
+        )
+    except KeyError as e:
+        raise ConfigError(f"sources[{i}] is missing {e}") from None
+    except (TypeError, ValueError) as e:
+        raise ConfigError(f"sources[{i}]: {e}") from None
+    _check(src, i)
+    return src
+
+
+def _check(src: Source, i) -> None:
+    if src.type not in SOURCE_TYPES:
+        raise ConfigError(f"{src.name}: type must be one of {SOURCE_TYPES}")
+    if src.origin not in ORIGINS:
+        raise ConfigError(f"{src.name}: origin must be one of {ORIGINS}")
+    if src.lane not in LANES:
+        raise ConfigError(f"{src.name}: lane must be fast or normal")
+    if src.image_rights not in ("use", "link_only", "free"):
+        raise ConfigError(f"{src.name}: image_rights must be use, link_only or free")
+    if src.origin in ("social", "tip") and src.image_rights != "link_only":
+        raise ConfigError(f"{src.name}: social and tip sources never give pictures (image_rights: link_only)")
+    if not 1 <= src.weight <= 5:
+        raise ConfigError(f"{src.name}: weight must be 1-5")
+    if src.max_per_day < 0:
+        raise ConfigError(f"{src.name}: max_per_day must be 0 (no limit) or more")
+    if src.watch and src.watch not in WATCH_LISTS:
+        raise ConfigError(f"{src.name}: watch must be one of {WATCH_LISTS}")
+    if src.watch and "{}" not in src.url:
+        raise ConfigError(f"{src.name}: a watch-list source needs {{}} in its url for each entry")
+    if src.key_env and not KEY_NAME.match(src.key_env):
+        raise ConfigError(f"{src.name}: key_env is a name like GITHUB_TOKEN (capitals, digits, _), never the key itself")
+    if src.key_in and not (src.key_in == "bearer" or re.match(r"^(header|query):[A-Za-z0-9_-]{1,60}$", src.key_in)):
+        raise ConfigError(f"{src.name}: key_in must be bearer, header:<Name> or query:<param>")
+    if src.key_in and not src.key_env:
+        raise ConfigError(f"{src.name}: key_in needs key_env")
+    url_ok = src.url.startswith(("http://", "https://")) or (src.watch and src.url == "{}") or (src.type == "bluesky" and src.url.startswith("wss://"))
+    if not src.name or len(src.name) > 80 or not src.category or not url_ok:
+        raise ConfigError(f"sources[{i}]: name (up to 80 characters), category and an http(s) url are required")
+
+
+def load_sources(path=None, edits=None) -> list:
+    """edits: the desk's changes on top of the file (pipeline/sourcelist.py), {name: dict or None (removed)} plus new names."""
     path = Path(path) if path else PKG_DIR / "sources.yaml"
     raw = yaml.safe_load(path.read_text()) or {}
+    entries = list(raw.get("sources") or [])
+    if edits:
+        in_file = {e.get("name") for e in entries if isinstance(e, dict)}
+        entries = [({**e, **edits[e.get("name")]} if edits[e.get("name")] else None) if isinstance(e, dict) and e.get("name") in edits else e for e in entries]
+        entries = [e for e in entries if e is not None] + [v for k, v in edits.items() if v and k not in in_file]
     out, seen = [], set()
-    for i, s in enumerate(raw.get("sources") or []):
-        try:
-            src = Source(
-                name=str(s["name"]).strip(), type=str(s["type"]).strip().lower(),
-                url=str(s["url"]).strip(), weight=int(s["weight"]),
-                category=str(s["category"]).strip(), image_rights=str(s.get("image_rights", "use")).strip(),
-                title_from_summary=bool(s.get("title_from_summary", False)), always_on_brief=bool(s.get("always_on_brief", False)),
-            )
-        except KeyError as e:
-            raise ConfigError(f"sources[{i}] is missing {e}") from None
-        if src.type not in SOURCE_TYPES:
-            raise ConfigError(f"{src.name}: type must be one of {SOURCE_TYPES}")
-        if src.image_rights not in ("use", "link_only"):
-            raise ConfigError(f"{src.name}: image_rights must be use or link_only")
-        if not 1 <= src.weight <= 5:
-            raise ConfigError(f"{src.name}: weight must be 1-5")
-        if not src.name or not src.category or not src.url.startswith(("http://", "https://")):
-            raise ConfigError(f"sources[{i}]: name, category and an http(s) url are required")
+    for i, s in enumerate(entries):
+        src = make_source(s, i)
         if src.name in seen:
             raise ConfigError(f"duplicate source name: {src.name}")
         seen.add(src.name)

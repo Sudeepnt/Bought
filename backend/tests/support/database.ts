@@ -1,5 +1,5 @@
-// Runs the real migration in PGlite with the clock replaced, the way Bought's database tests do.
-import { readFile } from 'node:fs/promises';
+// Runs the real migrations, in order, in PGlite with the clock replaced, the way Bought's database tests do.
+import { readFile, readdir } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
 export async function testDatabase(now = '2026-11-05T05:00:00Z') {
@@ -13,17 +13,14 @@ export async function testDatabase(now = '2026-11-05T05:00:00Z') {
     create function public.test_now() returns timestamptz language sql as $$ select current_setting('test.now')::timestamptz $$;
     set test.now='${now}';
   `);
-  const sql = await readFile(
-    new URL(
-      '../../supabase/migrations/20261105090000_newspaper_ads.sql',
-      import.meta.url,
-    ),
-    'utf8',
-  );
-  await db.exec(
-    sql
-      .replaceAll('clock_timestamp()', 'public.test_now()')
-      .replace(/\bnow\(\)/g, 'public.test_now()'),
-  );
+  const dir = new URL('../../supabase/migrations/', import.meta.url);
+  for (const name of (await readdir(dir)).filter((n) => n.endsWith('.sql')).sort()) {
+    const sql = await readFile(new URL(name, dir), 'utf8');
+    await db.exec(
+      sql
+        .replaceAll('clock_timestamp()', 'public.test_now()')
+        .replace(/\bnow\(\)/g, 'public.test_now()'),
+    );
+  }
   return db;
 }

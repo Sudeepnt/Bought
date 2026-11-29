@@ -70,16 +70,14 @@ def issue(tmp_path, with_podcast=True):
     return base
 
 
-def fetch_picture(url, target, ua):
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(b"card")
+def keep_picture(url, context, ua):
     return True
 
 
 def run(tmp_path, bucket):
     conn = SimpleNamespace(execute=lambda q, a=(): SimpleNamespace(fetchone=lambda: [0]))
     return fp.publish(SimpleNamespace(user_agent="t"), "2026-11-05", conn, 2, out_root=tmp_path / "out", public_root=tmp_path / "public",
-                      fetch=fetch_picture, build_share=False, media=bucket)
+                      keep=keep_picture, build_share=False, media=bucket)
 
 
 def test_publish_puts_videos_posters_and_podcast_on_r2_and_points_readers_there(tmp_path, monkeypatch):
@@ -99,7 +97,7 @@ def test_publish_puts_videos_posters_and_podcast_on_r2_and_points_readers_there(
     assert lead["reel"].startswith(f"{PUB}/{ex}/9x16.mp4?v=") and lead["reel_poster"].startswith(f"{PUB}/{ex}/9x16.jpg?v=")
     assert page["podcast"]["audio_url"].startswith(PUB + "/issues/2026-11-05/media/podcast.mp3?v=")
     assert not (pub / "explainers" / "id1" / "16x9.mp4").exists(), "the site's copy goes: readers get it from R2"
-    assert page["stories"][1]["picture"] == "issues/2026-11-05/media/id2.jpg" and (pub / "media" / "id2.jpg").exists(), "card pictures stay on the site"
+    assert page["stories"][1]["picture"] == "https://x.test/2.jpg" and not (pub / "media" / "id2.jpg").exists(), "card pictures come from the source"
     # a rerun uploads nothing that did not change; a changed file goes up again
     bucket.puts.clear()
     run(tmp_path, bucket)
@@ -131,6 +129,7 @@ def test_csp_allows_the_bucket_and_nothing_that_is_not_a_plain_origin():
     rules = dict(part.split(" ", 1) for part in csp.split("; ") if " " in part)
     assert PUB in rules["media-src"] and PUB in rules["img-src"] and store[0] in rules["media-src"] and store[0] in rules["connect-src"]
     assert store[0] in rules["img-src"] and "supabase" not in rules["img-src"]    # ad pictures come from R2, never Supabase Storage
+    assert "https:" in rules["img-src"].split() and "https:" not in rules["media-src"].split()    # story pictures come from their sources
     assert "mux" not in csp and "googleapis" not in csp
     for bad in ({"R2_PUBLIC_URL": "http://insecure.test"}, {"R2_PUBLIC_URL": "https://x.test; script-src *"}, {"R2_PUBLIC_URL": "https://x.test/path"},
                 {"R2_ACCOUNT_ID": "not-an-account; x"}, {}):
@@ -150,6 +149,6 @@ def test_a_held_explainer_goes_out_without_its_video(tmp_path, monkeypatch):
     conn.execute("CREATE TABLE articles (id TEXT, status TEXT, reject_reason TEXT)")
     conn.execute("INSERT INTO explainers VALUES ('2026-11-05', 'id1', 'hold')")
     bucket = FakeBucket()
-    fp.publish(SimpleNamespace(user_agent="t"), "2026-11-05", conn, 2, out_root=tmp_path / "out", public_root=tmp_path / "public", fetch=fetch_picture, build_share=False, media=bucket)
+    fp.publish(SimpleNamespace(user_agent="t"), "2026-11-05", conn, 2, out_root=tmp_path / "out", public_root=tmp_path / "public", keep=keep_picture, build_share=False, media=bucket)
     page = json.loads((tmp_path / "public/issues/2026-11-05/issue.json").read_text())
     assert not page["stories"][0].get("video") and not page["clips"] and not any("explainers" in k for k in bucket.puts)

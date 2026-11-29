@@ -80,66 +80,9 @@ def sources_for(item: dict) -> list:
 
 # ---------------------------------------------------------------- the checks (plain code)
 
-_QUOTES = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "–": "-", "—": "-", "−": "-", " ": " "})
-
-
-def norm(text: str) -> str:
-    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", str(text or "")).translate(_QUOTES)).strip()
-
-
-NUM = re.compile(r"(?<![\w.])\d+(?:[.,:]\d+)*")
-SPELLED = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
-           "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
-           "thirty": 30, "forty": 40, "fifty": 50, "hundred": 100, "dozen": 12, "half": 0.5, "million": 1e6, "billion": 1e9, "trillion": 1e12}
-DATEWORDS = re.compile(r"\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|"
-                       r"September|October|November|December|yesterday|today|tomorrow|tonight|last week|next week|last year|next year)\b", re.I)
-
-
-def numbers(text: str) -> set:
-    """Numbers in a text, normalised: "1,200" -> "1200", "7:08" stays, "4.20" -> "4.2". Spelled numbers count too."""
-    t = norm(text)
-    out = set()
-    for m in NUM.finditer(t):
-        s = m.group(0)
-        if ":" in s:
-            out.add(s.lstrip("0") or "0")
-            continue
-        s = s.replace(",", "") if re.fullmatch(r"\d{1,3}(,\d{3})+(\.\d+)?", s) else s.replace(",", ".")
-        try:
-            v = float(s)
-            out.add(f"{v:g}" if v < 1e15 else s)
-        except ValueError:
-            out.add(s)
-    for w in re.findall(r"[a-z]+", t.lower()):
-        if w in SPELLED:
-            out.add("w:" + w)
-    return out
-
-
-def _source_numbers(texts: list) -> set:
-    have = set()
-    for t in texts:
-        have |= numbers(t)
-    for w, v in SPELLED.items():                      # "three" in the plan is fine when the sources say 3, and the other way round
-        if f"{v:g}" in have:
-            have.add("w:" + w)
-        if "w:" + w in have:
-            have.add(f"{v:g}")
-    return have
-
-
-def _strings(node, path=""):
-    """Every string in a scene that readers see or hear, with where it is."""
-    skip = {"template", "object", "highlight", "arrows", "size", "state", "mode", "kind", "winner", "part"}
-    if isinstance(node, str):
-        yield path, node
-    elif isinstance(node, dict):
-        for k, v in node.items():
-            if k not in skip:
-                yield from _strings(v, f"{path}.{k}" if path else k)
-    elif isinstance(node, list):
-        for i, v in enumerate(node):
-            yield from _strings(v, f"{path}[{i}]")
+# One implementation of the fact rules, shared with the paper file's checker (stdlib only, so the editor can run it too)
+from ..editorial.check import (DATEWORDS, NUM, SPELLED, _QUOTES, close as _close, norm, numbers,  # noqa: E402,F401
+                               source_numbers as _source_numbers, strings as _strings)
 
 
 def check(plan, item: dict, sources: list, cat: dict, cfg, rules=False) -> list:
@@ -232,14 +175,6 @@ def check(plan, item: dict, sources: list, cat: dict, cfg, rules=False) -> list:
                     if f"{float(r.get(side, 0)):g}" not in have:
                         errs.append(f"{where}: {r.get('label')!r} value {r.get(side)} is not in the sources")
     return errs
-
-
-def _close(v: float, s: str) -> bool:
-    try:
-        x = float(s)
-    except ValueError:
-        return False
-    return any(abs(v - x * k) < 1e-6 * max(1, abs(v)) for k in (1, 1e3, 1e6, 1e9, 1e12))
 
 
 # ---------------------------------------------------------------- the plan made by rules (no AI)

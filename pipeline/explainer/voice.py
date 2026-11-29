@@ -70,7 +70,7 @@ def write_wav(path: Path, samples: array.array) -> None:
     tmp.replace(path)
 
 
-def make_voice(plan: dict, work: Path, cfg, voice: str, speak=kokoro) -> dict:
+def make_voice(plan: dict, work: Path, cfg, voice: str, speak=kokoro, least=None) -> dict:
     """Speak the plan. Returns {"duration", "timing": [{start, end, cues: [{text, start, end}]}], "cues": [absolute]} and writes voice.wav."""
     work.mkdir(parents=True, exist_ok=True)
     per_scene = [lines(sc.get("narration", "")) if sc.get("template") != "end_card" else [] for sc in plan["scenes"]]
@@ -90,6 +90,8 @@ def make_voice(plan: dict, work: Path, cfg, voice: str, speak=kokoro) -> dict:
             cues.append({"text": ln, "start": round(start + local, 3), "end": round(start + local + dur, 3)})
             local += dur + GAP
         length = END_CARD if not ls else local - GAP + TAIL
+        if least and i < len(least) and ls:                 # an editor scene lasts at least its kind's minimum
+            length = max(length, float(least[i]))
         timing.append({"start": round(start, 3), "end": round(start + length, 3), "cues": scene_cues})
         t = start + length
     total = array.array("h", bytes(2 * int(math.ceil(t * RATE))))
@@ -102,13 +104,25 @@ def make_voice(plan: dict, work: Path, cfg, voice: str, speak=kokoro) -> dict:
     return {"duration": round(t, 3), "timing": timing, "cues": cues}
 
 
-def music_bed(path: Path) -> Path:
-    """An eight-second pad in A major made from pure tones: owned by us, no licence needed. Made once, then reused."""
+# Moods: a chord and how fast it breathes. All pure tones made here: owned by us, no licence needed.
+MOODS = {
+    "standard": ((110.0, 164.81, 220.0, 277.18, 329.63), 0.125),     # A major (the original bed)
+    "ai": ((98.0, 146.83, 196.0, 233.08, 293.66), 0.11),              # G minor, slow and wide
+    "tech": ((110.0, 164.81, 220.0, 246.94, 329.63), 0.16),           # A sus2, a little brighter
+    "business": ((87.31, 130.81, 174.61, 220.0, 261.63), 0.12),       # F major, steady
+    "founders": ((130.81, 196.0, 261.63, 329.63, 392.0), 0.15),       # C major, warm
+    "launches": ((146.83, 220.0, 293.66, 369.99, 440.0), 0.2),        # D major, quicker pulse
+    "geo": ((82.41, 123.47, 164.81, 196.0, 246.94), 0.1),             # E minor, low and calm
+}
+
+
+def music_bed(path: Path, mood: str = "standard") -> Path:
+    """An eight-second pad made from pure tones (MOODS): owned by us, no licence needed. Made once per mood, then reused."""
     if path.exists():
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
-    notes = (110.0, 164.81, 220.0, 277.18, 329.63)
-    expr = "+".join(f"{0.16 / (k + 1):.3f}*sin(2*PI*{f}*t)*(0.55+0.45*sin(2*PI*{0.125 * (1 + k % 2)}*t+{k}))" for k, f in enumerate(notes))
+    notes, rate = MOODS.get(mood, MOODS["standard"])
+    expr = "+".join(f"{0.16 / (k + 1):.3f}*sin(2*PI*{f}*t)*(0.55+0.45*sin(2*PI*{rate * (1 + k % 2)}*t+{k}))" for k, f in enumerate(notes))
     tmp = path.with_suffix(".tmp.wav")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"aevalsrc='{expr}':s={RATE}:d=8", "-af", "lowpass=f=1800,volume=0.8",
                     "-ac", "1", "-ar", str(RATE), str(tmp)], check=True, timeout=60)

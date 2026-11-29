@@ -22,7 +22,8 @@ from .funnel import publish as fp
 PKG = Path(__file__).resolve().parent
 ROOT = PKG.parent
 ZONES = {"IST": "Asia/Kolkata", "UTC": "UTC"}
-DEFAULTS = {"publish_time": "06:00", "publish_zone": "UTC", "reader_hours": "4", "auto_fetch_minutes": "0", "site_url": os.environ.get("SITE_URL", ""), "mail_address": "", "target_stories": "50"}
+DEFAULTS = {"publish_time": "06:00", "publish_zone": "UTC", "reader_hours": "4", "auto_fetch_minutes": "0", "site_url": os.environ.get("SITE_URL", ""), "mail_address": "", "target_stories": "50",
+            "fast_lane": "1", "fast_lane_in_reader_hours": "0", "x_monthly_budget_usd": "0", "x_daily_cap_usd": "0", "reddit_approved": "0"}
 STAGES = ("review", "finalized", "building", "ready", "live")
 
 SCHEMA = """
@@ -33,6 +34,7 @@ CREATE TABLE IF NOT EXISTS issues (
     finalized_at TEXT, publish_clicked_at TEXT, ready_at TEXT, live_at TEXT, emailed_at TEXT, languages TEXT);
 CREATE TABLE IF NOT EXISTS jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, issue TEXT, status TEXT NOT NULL, started_at TEXT NOT NULL, ended_at TEXT, exit_code INTEGER, log TEXT);
 CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, stats TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS fast_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, stats TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS subscribers (
     email TEXT PRIMARY KEY, status TEXT NOT NULL, token TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, confirm_sent_at TEXT, confirmed_at TEXT, unsubscribed_at TEXT);
 CREATE TABLE IF NOT EXISTS email_log (issue TEXT NOT NULL, email TEXT NOT NULL, status TEXT NOT NULL, error TEXT, at TEXT NOT NULL, PRIMARY KEY (issue, email));
@@ -98,6 +100,18 @@ def save_settings(desk, values: dict) -> dict:
         clean["site_url"] = url
     if "mail_address" in values:
         clean["mail_address"] = values["mail_address"].strip()[:300]
+    for flag in ("fast_lane", "fast_lane_in_reader_hours", "reddit_approved"):     # the Sources page's switches
+        if flag in values:
+            clean[flag] = "1" if str(values[flag]).lower() in ("1", "on", "true", "yes") else "0"
+    for money in ("x_monthly_budget_usd", "x_daily_cap_usd"):
+        if money in values:
+            try:
+                v = round(float(str(values[money]).strip() or "0"), 2)
+            except ValueError:
+                raise ValueError("a budget is a number of dollars, like 20 or 0 for off") from None
+            if not 0 <= v <= 10000:
+                raise ValueError("a budget is between 0 and 10000 dollars")
+            clean[money] = f"{v:g}"
     for k, v in clean.items():
         desk.execute("INSERT OR REPLACE INTO settings VALUES (?,?)", (k, v))
     return clean
@@ -175,7 +189,8 @@ def working_date(desk, now: datetime) -> str:
 
 def _story(r, **extra) -> dict:
     return {"id": r["id"], "title": fp.clean_headline(r["title"], r["source"]), "summary": fp.clean_summary(r["summary"], r["title"]), "source": r["source"],
-            "section": fp.SECTIONS.get(r["category"], r["category"]), "link": r["canonical_url"], "published_at": r["published_at"], "score": r["score"], "picture": bool(r["image_url"]), **extra}
+            "section": fp.SECTIONS.get(r["category"], r["category"]), "link": r["canonical_url"], "published_at": r["published_at"], "score": r["score"], "picture": bool(r["image_url"]),
+            "confidence": r["confidence"] if "confidence" in r.keys() else "reported", **extra}
 
 
 def board(news, desk, date: str) -> dict:
@@ -265,7 +280,12 @@ def click_publish(news, desk, date: str, now: datetime) -> list:
 
 # ---------- what the dashboard shows ----------
 
-def record_run(desk, stats: dict, now: datetime) -> None:
+def record_run(desk, stats: dict, now: datetime, kind: str = "intake") -> None:
+    """The intake's per-source counts (the dashboard reads the latest). The fast lane keeps its own, the last day of them."""
+    if kind == "fast":
+        desk.execute("INSERT INTO fast_runs (at, stats) VALUES (?,?)", (stamp(now), json.dumps(stats)))
+        desk.execute("DELETE FROM fast_runs WHERE at < ?", (stamp(now - timedelta(days=2)),))
+        return
     desk.execute("INSERT INTO runs (at, stats) VALUES (?,?)", (stamp(now), json.dumps(stats)))
 
 

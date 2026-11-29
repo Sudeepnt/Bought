@@ -33,13 +33,48 @@ or a busy machine, unless the issue is due within 3 hours (`desk.wait_quiet`).
 | Part | Where | What |
 | --- | --- | --- |
 | Drawings | `objects/{tech,infra,business,people}.cjs` | 44 line drawings. Each has an id, tags, named parts that can be highlighted (`datacenter.zoneB`, `chip.core`, `phone.notification`), anchor points for arrows and labels. Only `--line`, `--acc` and tints of them: every theme recolours every drawing. |
-| Scene templates | `scenes/{core,charts,world}.cjs` | 18 templates, each `(data, theme, ratio) => HTML` with a 9:16 and a real 16:9 layout (header across the top, card left and drawing right, caption as a lower third, horizontal timelines). Each declares its fields; the plan schema is built from them. |
+| Scene templates | `scenes/{core,charts,world}.cjs` (+ `media.cjs`: photo) | 18 templates, each `(data, theme, ratio) => HTML` with a 9:16 and a real 16:9 layout (header across the top, card left and drawing right, caption as a lower third, horizontal timelines). Each declares its fields; the plan schema is built from them. |
 | Themes | `themes/*.json` | The 20 approved themes as data: colour tokens, fonts (the site's self-hosted Fraunces, Newsreader, Geist, Geist Mono), a layout name per ratio and the theme's own CSS rules. |
 | Portraits | `portraits/<slug>.svg` + `.json` | Line art traced from public-domain or CC BY / BY-SA photos, with source, author, licence and credit. Shown with the credit on the frame. |
 | Shared CSS | `base.css` | The frame, the card, the caption, every template and drawing, ported from the reference. |
 | Samples | `samples.cjs` | A short and a long version of every template: the desk's gallery and the overflow tests. |
 
 `node cli.cjs catalogue` prints all of it as JSON (Python reads it through `library.py`).
+
+## The theme kit (`library/kit.cjs`): a fresh look for every video
+
+A theme can be a recipe instead of one of the 20 presets: a palette (`bg`, `ink`, `mute`, `line`, `accent`, `accent2`) and
+one choice of each component, all drawn by code and each tested alone and in random combination:
+
+| Component | Options |
+| --- | --- |
+| background | 10: solid, radial-glow, linear-gradient, paper-grain, grid, dots, blueprint, diagonal-stripes, halftone, soft-blobs |
+| frame | 8: none, thin-border, corner-brackets, film-edge, broadsheet-rules, tape-corners, rounded-card, side-rail |
+| type | 10 pairings of display / heading / text / mono, from the site's fonts plus 8 more OFL families in `library/fonts/` (`LICENSES.md`) |
+| caption | 6: lower-third-bar, bottom-sheet, boxed, underline-sweep, word-highlight, side-tag |
+| card | 6: ticket, sticky-note, browser-window, index-card, newspaper-clipping, plain-panel |
+| transition | 6: cut, wipe, slide, push, fade-colour, iris (`render.cjs`) |
+| motion | 4: calm, snappy, bouncy, mechanical (entrance easing and pace) |
+| line_style | 4: thin, medium, thick, hand-drawn (an SVG filter) |
+| fill | 4: none, hatch, dots, flat |
+| layout | 9:16: standard, headline-top, masthead, centred, bottom-sheet, card-bottom, rule-left; 16:9: standard, split-left, split-right, headline-top, masthead, centred, wide-stage |
+
+That is 541,900,800 component combinations before the palette. `compile(recipe)` gives a theme in the presets' own shape,
+so every template draws with it unchanged. Palette contrast and the novelty rules (differ from the last 14 issues in at
+least 4 of 12 fields) are checked in `pipeline/editorial/check.py`. Every video made from the editor file carries a small
+chip in its section's brand colour (read from `public/styles.css`). The fuzz test renders random recipes through every
+template in both ratios with short and long text and fails on any overflow or blank poster: 12 in the normal suite,
+60 with `npm run test:fuzz`.
+
+## Pictures and music
+
+- `photo` (`scenes/media.cjs`): a picture that always moves (push in, pull back, pan, drift) with a caption and its credit.
+  Not offered to Haiku; it comes only from the editor file. Library images (CC0, CC BY / BY-SA, public domain or ours) are
+  added with `python -m pipeline explainer image add FILE --about "one sentence" --license CC0 --source URL --credit NAME`;
+  `--about` is required because the editor plans without seeing the picture. A story's own picture is allowed only when its
+  licence is `free` (its source is `image_rights: free`) or `cleared` (the owner ticked it on the desk) and
+  `explainer_source_images: true`; `rights_review.json` lists it.
+- Music moods (`voice.py` `MOODS`): standard (the original bed), ai, tech, business, founders, launches, geo. All pure tones made here.
 
 ## Portraits
 

@@ -13,7 +13,7 @@ const Radio={
   $("abar").onclick=e=>{const r=$("abar").getBoundingClientRect();Radio.seek((e.clientX-r.left)/r.width*Radio.total)};
   $("aplay").onclick=()=>Radio.toggle();$("aback").onclick=()=>Radio.seek(Radio.t-15);$("afwd").onclick=()=>Radio.seek(Radio.t+15);
   $("aspeed").onclick=()=>{Radio.rate=Radio.rate===1?1.5:Radio.rate===1.5?2:1;a.playbackRate=Radio.rate;$("aspeed").textContent=Radio.rate+"×"};
-  $("mini-p").onclick=()=>Radio.toggle();$("mini-o").onclick=()=>go("radio");
+  $("mini-p").onclick=()=>Radio.toggle();$("mini-o").onclick=()=>go("radio");$("mini-x").onclick=()=>Radio.stop();
   Radio.load();
  },
  /* the episode of the issue on screen; before it is ready the lineup still shows, with play switched off */
@@ -50,6 +50,8 @@ const Radio={
  toggle(){const a=Radio.audio;if(!PODCAST)return;if(a.paused){$$("#reader .vid.playing,#ov .vid.playing").forEach(el=>{vs(el.dataset.key).playing=false;updVid(el)});a.play().catch(()=>{})}else a.pause();Radio.tick()},
  play(){if(Radio.audio.paused)Radio.toggle()},
  pause(){if(Radio.audio&&!Radio.audio.paused){Radio.audio.pause();Radio.tick()}},
+ /* the mini player's close: silence, back to the start, and the bar goes (it returns with the next play) */
+ stop(){if(!Radio.audio)return;Radio.audio.pause();Radio.audio.currentTime=0;Radio.t=0;Radio.tick()},
  listenTo(id){
   if(!PODCAST){toast("Today's audio is still being made.");return}
   const c=Radio.chapters.find(x=>x.s.id===id);Reader.close();go("radio");if(c)Radio.seek(c.start);Radio.play();

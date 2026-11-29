@@ -54,3 +54,25 @@ def preview(plan: dict, theme: str, story: dict) -> dict:
         return node("preview", f.name)
     finally:
         Path(f.name).unlink(missing_ok=True)
+
+
+def posters(themes: list, story: dict = None, scene: dict = None) -> dict:
+    """Recipe themes drawn on a sample scene in both ratios (the import report, the gallery). themes: [{theme, label, sub}]."""
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump({"themes": themes, "story": story, "scene": scene}, f)
+    try:
+        return node("posters", f.name)
+    finally:
+        Path(f.name).unlink(missing_ok=True)
+
+
+def compile_recipe(recipe: dict) -> dict:
+    """{id, hash} of a recipe as the renderer sees it, or {problems: [...]}."""
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(recipe, f)
+    try:
+        return node("compile", f.name)
+    finally:
+        Path(f.name).unlink(missing_ok=True)

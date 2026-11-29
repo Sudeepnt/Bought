@@ -20,7 +20,7 @@ def _badge(status, decision):
     return f'<span class="note {cls}" style="display:inline-block;margin:0;padding:2px 8px">{e(label)}</span>'
 
 
-def index(gal: dict, rows: list, needed: list, themes: list, theme: str, ratio: str, date: str, message="", error="") -> str:
+def index(gal: dict, rows: list, needed: list, themes: list, theme: str, ratio: str, date: str, message="", error="", recipes="") -> str:
     opts = "".join(f'<option value="{e(t["id"])}"{" selected" if t["id"] == theme else ""}>{t["n"]:02d} {e(t["name"])}</option>' for t in themes)
     pick = (f'<form method="get" action="/admin/explainers" class="row"><input type="hidden" name="date" value="{e(date)}"><label style="margin:0">Theme</label><select name="theme">{opts}</select>'
             f'<label style="margin:0">Ratio</label><select name="ratio"><option value="9x16"{" selected" if ratio == "9x16" else ""}>9:16</option><option value="16x9"{" selected" if ratio == "16x9" else ""}>16:9</option></select>'
@@ -39,6 +39,8 @@ def index(gal: dict, rows: list, needed: list, themes: list, theme: str, ratio: 
 <div class="row" style="justify-content:space-between"><div><h1>Explainers</h1><p class="sub">Every video is drawn by code from this library: {c["objects"]} drawings, {c["templates"]} scene templates, {c["themes"]} themes, {c["portraits"]} portraits. The AI only picks from it and writes the words.</p></div>{pages.date_links(date, "/explainers")}</div>
 <div class="card wrap"><h2>This issue · {pages.day(date)}</h2><table><tr><th class="n">#</th><th>Story</th><th>Section</th><th>Plan</th><th>Theme</th><th>Status</th><th class="n">Length</th><th class="n">Render</th></tr>{story_rows}</table></div>
 <div class="card wrap" id="portraits"><h2>Portraits needed</h2><p class="sub">People named in stories who have no portrait yet; their videos use initials. Add one from a public-domain or CC BY / BY-SA photo with <code>python -m pipeline explainer portrait add PHOTO --name … --source … --author … --license …</code>.</p><table><tr><th>Name</th><th class="n">Stories</th><th>Last named</th></tr>{need}</table></div>
+<p class="row"><a class="b g" href="/admin/library-requests">Library requests</a><a class="b g" href="/admin/entities">People and companies</a></p>
+<div class="card">{recipes}</div>
 <div class="card">{pick}</div>
 {gal["html"]}"""
     return pages.shell("Explainers", "explainers", body, date)

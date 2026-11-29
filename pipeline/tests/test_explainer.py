@@ -359,7 +359,7 @@ def test_one_full_run_from_source_to_the_paper_playing_it(tmp_path, monkeypatch)
     row = conn.execute("SELECT * FROM explainers").fetchone()
     assert row["status"] == "rendered" and row["theme"] in library.theme_ids() and row["render_s"] > 0
     bucket = Bucket(r2root)
-    res = fp.publish(SimpleNamespace(user_agent="t"), date, conn, 1, out_root=tmp_path / "out", public_root=public, fetch=lambda *a: False, build_share=True,
+    res = fp.publish(SimpleNamespace(user_agent="t"), date, conn, 1, out_root=tmp_path / "out", public_root=public, keep=lambda *a: False, build_share=True,
                      site=f"http://127.0.0.1:{port}", media=bucket)
     assert res["videos"] == 1 and f"issues/{date}/explainers/{STORY['id']}/16x9.mp4" in bucket.puts and f"issues/{date}/explainers/{STORY['id']}/captions.vtt" in bucket.puts
     page = json.loads((public / "issues" / date / "issue.json").read_text())

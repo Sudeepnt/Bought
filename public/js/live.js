@@ -63,7 +63,8 @@ const Live={on:false,user:false,lib:null,cfg:null,local:{},seen:store.get("bough
   const fresh=me.notices.filter(n=>n.id>Live.seen).reverse();
   if(me.notices.length){const top=me.notices[0].id;if(top>Live.seen){const first=!store.get("bought-notice-seen",0);Live.seen=top;store.set("bought-notice-seen",top);if(first)return}}
   const onScreen=VIEW==="advertise"&&ADV.tab==="mine"&&$("sheetwrap").hidden;
-  fresh.forEach(n=>{if(!QUIET.has(n.kind)&&!onScreen)toast(n.msg,n.kind==="outbid"&&n.d?{label:"Raise",run:()=>Bid.raise(n.d,n.k)}:null)});
+  fresh.forEach(n=>{if(n.kind!=="reward"&&!QUIET.has(n.kind)&&!onScreen)toast(n.msg,n.kind==="outbid"&&n.d?{label:"Raise",run:()=>Bid.raise(n.d,n.k)}:null)});
+  const gifts=fresh.filter(n=>n.kind==="reward").length;if(gifts)Reward.add(gifts*REWARD);      /* one notice per hundred */
  },
  fields(c){const f={};["thumb","who","about","line","sub","cta","web","social","email","link","fname","script","trimStart","len","dur","mark"].forEach(k=>{if(c[k]!=null&&c[k]!=="")f[k]=c[k]});return f},
  kind(k,c){return SPOTS[k].fmt==="classified"?"classified":(c.img&&!c.file?"image":"video")},

@@ -63,6 +63,7 @@ Not verified: licenses of newer versions pulled by a fresh `pip install` on the 
 | Item | License | Used for |
 | --- | --- | --- |
 | Fraunces, Newsreader, Geist, Geist Mono (`public/fonts/`) | SIL OFL 1.1 | The site's type, self-hosted copies of the Google Fonts files |
+| Space Grotesk, IBM Plex Serif, Bricolage Grotesque, Instrument Serif, Barlow Condensed, JetBrains Mono, Playfair Display, Archivo (`pipeline/explainer/library/fonts/`) | SIL OFL 1.1 | The explainer theme kit's type pairings (videos only); `library/fonts/LICENSES.md` |
 | `playwright-core` (root `package.json`) | Apache-2.0 | Drives headless Chromium to render the explainer videos |
 | Chromium (installed by Playwright) | BSD-3-Clause and others | The renderer's browser |
 | Caddy | Apache-2.0 | HTTPS and static files on the VPS |

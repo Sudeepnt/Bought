@@ -1,0 +1,41 @@
+# Public accounts we listen to. Organisations and public figures only, never a private person.
+# Every Bluesky handle resolved on 2026-11-27; the did is what the listener matches (handles can change).
+bluesky:
+  accounts:
+    - {handle: theverge.com, did: "did:plc:7exlcsle4mjfhu3wnhcgizz6"}
+    - {handle: techcrunch.com, did: "did:plc:vtpyqvwce4x6gpa5dcizqecy"}
+    - {handle: arstechnica.com, did: "did:plc:wld6fad6xsm4tz4kfkoikun2"}
+    - {handle: wired.com, did: "did:plc:inz4fkbbp7ms3ixufw6xuvdi"}
+    - {handle: 404media.co, did: "did:plc:vcepp6trx4vpe5ourxso4tjl"}
+    - {handle: technologyreview.com, did: "did:plc:n6ntylxdpoo74zfscij4zpwr"}
+    - {handle: restofworld.org, did: "did:plc:hbdc3q6k5lforao5vyuarvsp"}
+    - {handle: theregister.com, did: "did:plc:bz67dxqh5nmjl5it36xylqyy"}
+    - {handle: engadget.com, did: "did:plc:hpnjvcdy2eb4f7wmrdfuka3h"}
+    - {handle: axios.com, did: "did:plc:f6avy7jkujdhusski5n64joj"}
+    - {handle: reuters.com, did: "did:plc:jbvnehrrdqoulco4rf5gxg5r"}
+    - {handle: apnews.com, did: "did:plc:a67zdrt4nl2tv2qojpngogbq"}
+    - {handle: nytimes.com, did: "did:plc:eclio37ymobqex2ncko63h4r"}
+    - {handle: washingtonpost.com, did: "did:plc:k5nskatzhyxersjilvtnz4lh"}
+    - {handle: wsj.com, did: "did:plc:i3fhjvvkbmirhyu4aeihhrnv"}
+    - {handle: bloomberg.com, did: "did:plc:uewxgchsjy4kmtu7dcxa77us"}
+    - {handle: simonwillison.net, did: "did:plc:kft6lu4trxowqmter2b6vg6z"}
+    - {handle: github.com, did: "did:plc:sydgpvanh46u766n536r33oa"}
+    - {handle: mozilla.org, did: "did:plc:jxrrsbtaptoynkhm2tdvxohg"}
+    - {handle: eff.org, did: "did:plc:lr36xv2l64jwtnyoaqem6z2z"}
+  # a post by anyone that links to one of these (primary sources) is kept
+  domains: [openai.com, anthropic.com, deepmind.google, blog.google, ai.google.dev, about.fb.com, ai.meta.com, nvidia.com, nvidianews.nvidia.com,
+            blogs.microsoft.com, apple.com, huggingface.co, blog.cloudflare.com, aws.amazon.com, x.ai, mistral.ai, deepseek.com]
+mastodon:
+  # public tag and account feeds (https://<instance>/tags/<tag>.rss, https://<instance>/@<user>.rss). Each answered on 2026-11-27.
+  - {name: "#ai on mastodon.social", url: "https://mastodon.social/tags/ai.rss"}
+  - {name: "#llm on mastodon.social", url: "https://mastodon.social/tags/llm.rss"}
+  - {name: "#openai on mastodon.social", url: "https://mastodon.social/tags/openai.rss"}
+  - {name: "@arstechnica", url: "https://mastodon.social/@arstechnica.rss"}
+  - {name: "@verge", url: "https://mastodon.social/@verge.rss"}
+  - {name: "@techcrunch", url: "https://mstdn.social/@techcrunch.rss"}
+x:
+  # read only with X_BEARER_TOKEN, x_monthly_budget_usd above 0 and the X source switched on (off as shipped)
+  accounts: [OpenAI, AnthropicAI, GoogleDeepMind, GoogleAI, AIatMeta, nvidia, Microsoft, xai, MistralAI, deepseek_ai, huggingface, github]
+reddit:
+  # read only with credentials Reddit approved and "Reddit approved our use" ticked (off as shipped)
+  subreddits: [MachineLearning, LocalLLaMA, technology, programming]

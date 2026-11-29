@@ -13,10 +13,22 @@ const SIZE = { '9x16': { width: 1080, height: 1920 }, '16x9': { width: 1920, hei
 /** Installed in the page: show the scene at time t (seconds) with every animation set to the right moment. */
 function install() {
   const FADE = 0.35;
+  // a recipe theme's seam between scenes and the pace of its entrances (library/kit.cjs); the 20 presets keep the fade
+  const kind = document.body.dataset.transition || 'fade';
+  const speed = +document.body.dataset.speed || 1;
+  const tcolor = document.body.dataset.tcolor || '#000';
+  const veil = document.createElement('div');
+  veil.style.cssText = `position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;background:${tcolor}`;
+  document.body.appendChild(veil);
+  const ease = (x) => 1 - Math.pow(1 - x, 3);
   const scenes = [...document.querySelectorAll('.scene')].map((el) => ({ el, start: +el.dataset.start, end: +el.dataset.end, cues: [...el.querySelectorAll('.cue')].map((c) => ({ el: c, start: +c.dataset.start, end: +c.dataset.end })) }));
   document.getAnimations().forEach((a) => a.pause());
   document.querySelectorAll('svg').forEach((s) => s.pauseAnimations && s.pauseAnimations());
   window.__setFrame = (t) => {
+    if (kind === 'fade-colour') {
+      const near = scenes.slice(1).map((s) => Math.abs(t - s.start)).reduce((a, b) => Math.min(a, b), 1e9);
+      veil.style.opacity = near < FADE ? (1 - near / FADE).toFixed(3) : '0';
+    }
     scenes.forEach((s, i) => {
       const next = scenes[i + 1];
       const on = (t >= s.start && t < s.end) || (i === scenes.length - 1 && t >= s.start);
@@ -25,9 +37,17 @@ function install() {
       if (!(on || fading)) return;
       const local = Math.max(0, t - s.start);
       s.el.style.zIndex = on ? 2 : 1;
-      s.el.style.opacity = on && i > 0 ? Math.min(1, local / FADE).toFixed(3) : '1';
-      s.el.getAnimations({ subtree: true }).forEach((a) => { a.pause(); a.currentTime = local * 1000; });
-      s.el.querySelectorAll('svg').forEach((svg) => { if (svg.setCurrentTime && !svg.ownerSVGElement) { svg.pauseAnimations(); svg.setCurrentTime(local); } });
+      const p = on && i > 0 ? Math.min(1, local / FADE) : 1, e = ease(p);
+      const out = fading && !on ? ease(Math.min(1, (t - next.start) / FADE)) : 0;   // how far the outgoing scene has left
+      s.el.style.opacity = '1'; s.el.style.clipPath = ''; s.el.style.transform = '';
+      if (kind === 'fade') s.el.style.opacity = p.toFixed(3);
+      else if (kind === 'wipe' && p < 1) s.el.style.clipPath = `inset(0 ${((1 - e) * 100).toFixed(2)}% 0 0)`;
+      else if (kind === 'slide' && p < 1) s.el.style.transform = `translateX(${((1 - e) * 100).toFixed(2)}%)`;
+      else if (kind === 'push') s.el.style.transform = p < 1 ? `translateX(${((1 - e) * 100).toFixed(2)}%)` : out ? `translateX(${(-out * 100).toFixed(2)}%)` : '';
+      else if (kind === 'iris' && p < 1) s.el.style.clipPath = `circle(${(e * 75).toFixed(2)}% at 50% 50%)`;
+      const at = (local * 1000) * (kind === 'fade' ? 1 : speed);
+      s.el.getAnimations({ subtree: true }).forEach((a) => { a.pause(); a.currentTime = a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.cue') ? local * 1000 : at; });
+      s.el.querySelectorAll('svg').forEach((svg) => { if (svg.setCurrentTime && !svg.ownerSVGElement) { svg.pauseAnimations(); svg.setCurrentTime(local * (kind === 'fade' ? 1 : speed)); } });
       s.cues.forEach((c) => {
         const live = local >= c.start && local < c.end;
         const p = live ? Math.min(1, (local - c.start) / 0.3) : 0, e = 1 - Math.pow(1 - p, 3);
