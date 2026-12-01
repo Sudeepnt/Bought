@@ -15,7 +15,7 @@ function videoPage(job) {
   const used = [], missing = [];
   const scenes = job.plan.scenes.map((sc, i) => {
     const tm = job.timing[i];
-    const fr = lib.frame(sc, theme, job.ratio, { story: job.story, cues: tm.cues, video: true });
+    const fr = lib.frame(sc, theme, job.ratio, { story: sc.part ? { ...job.story, section: sc.part } : job.story, cues: tm.cues, video: true });
     fr.portraits.forEach((p) => used.includes(p.slug) || used.push(p.slug));
     fr.missing.forEach((n) => missing.includes(n) || missing.push(n));
     return `<div class="scene" data-start="${tm.start}" data-end="${tm.end}">${fr.html}</div>`;

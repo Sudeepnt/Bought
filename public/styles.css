@@ -1232,6 +1232,10 @@ button.cd:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .vid .vsrc:focus-visible{outline-offset:-4px}
 .vid .pcred{position:absolute;right:6px;bottom:6px;max-width:80%;font:500 9.5px var(--f-ui);background:var(--scrim);padding:2px 5px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vid .ctl .mut{cursor:pointer}
+.vid .ctl .max{flex:none;display:grid;place-items:center;width:26px;height:26px;margin-right:-5px;padding:0;border:0;background:none;color:inherit;cursor:pointer;opacity:.85}
+.vid .ctl .max:hover{opacity:1}.vid .ctl .max svg{width:14px;height:14px}
+.vid:fullscreen{width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;background:#000}.vid:fullscreen video.vp{width:100%;height:100%;object-fit:contain}
+.vid:-webkit-full-screen{width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;background:#000}.vid:-webkit-full-screen video.vp{width:100%;height:100%;object-fit:contain}
 .card.compact .vid .pcred{display:none}
 .no-issue-note{padding:48px 0;text-align:center;font:500 18px/1.5 var(--f-head);color:var(--ink-2)}
 body.no-issue .brief30,body.no-issue .tops,body.no-issue .pulse,body.no-issue .nums-h,body.no-issue .nums,body.no-issue .talk,body.no-issue .pindex,body.no-issue #top-spot,body.no-issue #front-spot,body.no-issue .page.back{display:none}

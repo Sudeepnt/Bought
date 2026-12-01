@@ -185,6 +185,7 @@ const Paper={
   const bvv=t.closest(".bv");if(bvv&&!bvv.closest("#ov")){toggleAd(bvv);return true}
   if(bvv&&bvv.closest("#ov")){toggleAd(bvv);return true}
   const v=t.closest(".vid:not(.still)");
+  if(v&&t.closest(".max")){maximize(v);return true}
   if(v&&v.closest("#v-paper")&&v.dataset.mode!=="full"){playInPlace(v);return true}
   if(v){
    const st=vs(v.dataset.key),s=S[+v.dataset.id],el=v.querySelector("video");

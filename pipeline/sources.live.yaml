@@ -1,4 +1,5 @@
-# STEP 2: where the news comes from. Every enabled source below answered and parsed on 2026-11-27 (the first block on 2026-11-04).
+# STEP 2: where the news comes from. Every enabled source below answered and parsed on 2026-11-27 (the first block on 2026-11-04,
+# the "More blogs" block at the end on 2026-11-29).
 # Read each site's terms before going public. The desk's Sources page edits, adds and switches these off; its changes live in
 # data/desk.db on top of this file. Keys are never written here: key_env names one (env or the desk's key store).
 #   origin: primary (the source itself said it) | newsroom | aggregator | social | tip. Decides the canonical link and confidence.
@@ -102,3 +103,87 @@ sources:
      note: "Pay per post read ($0.005 on 2026-11-27). Reads only the allow-listed accounts in accounts.yaml, with since_id. Needs X_BEARER_TOKEN and a monthly budget above 0 on this page. X's developer agreement could not be read automatically: read it before switching on."}
   - {name: Reddit, type: reddit, url: "https://oauth.reddit.com", weight: 1, category: Technology, origin: social, enabled: false, key_env: REDDIT_CLIENT_SECRET,
      note: "Only with credentials Reddit approved for this use, and 'Reddit approved our use' ticked on this page. Reddit's terms could not be read automatically; Reddit asks for an agreement for commercial use."}
+
+  # ---------- More blogs (added 2026-11-29) ----------
+  # Feeds, robots.txt and the terms pages we could find were checked on 2026-11-29 with a generic client name (not config.yaml's
+  # user_agent). "No terms page found" means none turned up, not that the site gave permission. Left out, and why:
+  #   robots.txt closes the feed: The Next Platform, The Decoder, Tech.eu, UKTN, MediaNama
+  #   no feed that answered: VentureBeat and VentureBeat AI (429), Axios Tech (404, robots.txt closed), Tech in Asia (403),
+  #     Techpoint Africa (403), Lawfare (403), Indie Hackers (404, none advertised), KrASIA (404, none advertised)
+  #   terms forbid automated reading: Wired, Gizmodo, CNET News, ZDNet, Mashable Tech, The Next Web, Tom's Hardware,
+  #     Android Authority, Hackaday, Analytics India Magazine, Business Insider, Fortune, Wall Street Journal (library copy of the
+  #     terms), New York Times (news reports of the terms), Bloomberg, The Guardian, First Round Review, Y Combinator Blog,
+  #     Inc42, YourStory, Entrackr, e27
+  #   Substack's terms forbid crawling any page by automated means: Import AI, Latent Space, Last Week in AI, Pragmatic Engineer,
+  #     Not Boring, SemiAnalysis (its old /feed/ has nothing since 2025), a16z (a16z.com/feed is a 404; the live feed is on Substack)
+
+  # General tech news (the narrow TechCrunch sections come before the whole feed, so they keep their section)
+  - {name: TechCrunch Security, type: rss, url: "https://techcrunch.com/category/security/feed/", weight: 4, category: Technology,
+     note: "RSS terms: show only what the feed carries, credit and link TechCrunch, no ads inside the feed, no changes to it. The general terms bar robots."}
+  - {name: TechCrunch Apps, type: rss, url: "https://techcrunch.com/category/apps/feed/", weight: 3, category: Product launches,
+     note: "RSS terms: show only what the feed carries, credit and link TechCrunch, no ads inside the feed, no changes to it. The general terms bar robots."}
+  - {name: TechCrunch (all), type: rss, url: "https://techcrunch.com/feed/", weight: 4, category: Technology,
+     note: "RSS terms: show only what the feed carries, credit and link TechCrunch, no ads inside the feed, no changes to it. The general terms bar robots."}
+  - {name: TechSpot, type: rss, url: "https://www.techspot.com/backend.xml", weight: 2, category: Technology, keywords_required: true}
+  - {name: 404 Media, type: rss, url: "https://www.404media.co/rss/", weight: 4, category: Technology, note: "No terms page found."}
+  - {name: Platformer, type: rss, url: "https://www.platformer.news/rss/", weight: 4, category: Technology, note: "No terms page found."}
+  - {name: Semafor, type: rss, url: "https://www.semafor.com/rss.xml", weight: 3, category: Technology, keywords_required: true,
+     note: "The tech-only feed is a 404; this is the whole site's, so only brief keyword matches. No terms page found."}
+  - {name: Phoronix, type: rss, url: "https://www.phoronix.com/rss.php", weight: 2, category: Technology, keywords_required: true,
+     note: "Legal page: articles may not be copied without written consent."}
+  - {name: The New Stack, type: rss, url: "https://thenewstack.io/feed/", weight: 3, category: Technology, keywords_required: true}
+  - {name: InfoQ, type: rss, url: "https://feed.infoq.com/", weight: 2, category: Technology, keywords_required: true}
+  # Devices and consumer tech
+  - {name: 9to5Mac, type: rss, url: "https://9to5mac.com/feed/", weight: 2, category: Technology, keywords_required: true, note: "No terms page found."}
+  - {name: 9to5Google, type: rss, url: "https://9to5google.com/feed/", weight: 2, category: Technology, keywords_required: true, note: "No terms page found."}
+  - {name: MacRumors, type: rss, url: "https://feeds.macrumors.com/MacRumors-All", weight: 2, category: Technology, keywords_required: true, note: "No terms page found."}
+  - {name: Daring Fireball, type: rss, url: "https://daringfireball.net/feeds/main", weight: 3, category: Technology, keywords_required: true, note: "No terms page found."}
+  # AI
+  - {name: MarkTechPost, type: rss, url: "https://www.marktechpost.com/feed/", weight: 2, category: AI, keywords_required: true}
+  - {name: Simon Willison, type: rss, url: "https://simonwillison.net/atom/everything/", weight: 4, category: AI, note: "No terms page found."}
+  - {name: The Gradient, type: rss, url: "https://thegradient.pub/rss/", weight: 2, category: AI,
+     note: "Quiet: the newest post on 2026-11-29 was about nine months old. No terms page found."}
+  # Security
+  - {name: Krebs on Security, type: rss, url: "https://krebsonsecurity.com/feed/", weight: 4, category: Technology, note: "No terms page found."}
+  - {name: The Hacker News, type: rss, url: "https://feeds.feedburner.com/TheHackersNews", weight: 3, category: Technology, keywords_required: true, note: "No terms page found."}
+  - {name: SecurityWeek, type: rss, url: "https://www.securityweek.com/feed/", weight: 3, category: Technology, keywords_required: true, note: "No terms page found."}
+  - {name: CyberScoop, type: rss, url: "https://cyberscoop.com/feed/", weight: 3, category: Tech geopolitics, note: "No terms page found."}
+  - {name: Schneier on Security, type: rss, url: "https://www.schneier.com/feed/atom/", weight: 3, category: Technology, keywords_required: true, note: "No terms page found."}
+  # Startups, founders, funding
+  - {name: EU-Startups, type: rss, url: "https://www.eu-startups.com/feed/", weight: 3, category: Founders & startups, note: "No terms page found."}
+  - {name: Silicon Republic, type: rss, url: "https://www.siliconrepublic.com/feed", weight: 3, category: Founders & startups}
+  # Regional tech: Asia, Africa, Latin America
+  - {name: TechNode, type: rss, url: "https://technode.com/feed/", weight: 3, category: Tech geopolitics, note: "No terms page found."}
+  - {name: Pandaily, type: rss, url: "https://pandaily.com/feed/", weight: 3, category: Tech geopolitics, note: "No terms page found."}
+  - {name: TechCabal, type: rss, url: "https://techcabal.com/feed/", weight: 3, category: Founders & startups, note: "No terms page found."}
+  - {name: Disrupt Africa, type: rss, url: "https://disruptafrica.com/feed/", weight: 2, category: Founders & startups, note: "No terms page found."}
+  - {name: LatamList, type: rss, url: "https://latamlist.com/feed/", weight: 2, category: Founders & startups, note: "No terms page found."}
+  # Policy and rights
+  - {name: Tech Policy Press, type: rss, url: "https://www.techpolicy.press/rss/feed.xml", weight: 3, category: Tech geopolitics, note: "No terms page found."}
+  - {name: EFF Updates, type: rss, url: "https://www.eff.org/rss/updates.xml", weight: 3, category: Tech geopolitics, keywords_required: true,
+     note: "EFF's own material is CC BY 4.0 (eff.org/copyright)."}
+
+  # Shipped off: the terms limit use to personal or non-commercial, or forbid keeping a database. Switch on only with permission.
+  - {name: Engadget, type: rss, url: "https://www.engadget.com/rss.xml", weight: 3, category: Technology, enabled: false,
+     note: "OFF: Static Media's terms allow personal, noncommercial use only."}
+  - {name: GSMArena, type: rss, url: "https://www.gsmarena.com/rss-news-reviews.php3", weight: 2, category: Product launches, keywords_required: true, enabled: false,
+     note: "OFF: the terms allow personal, non-commercial use only."}
+  - {name: DataCenterDynamics, type: rss, url: "https://www.datacenterdynamics.com/en/rss/", weight: 3, category: Technology, keywords_required: true, enabled: false,
+     note: "OFF: the terms forbid a database holding material from the site, and other commercial use."}
+  - {name: BleepingComputer, type: rss, url: "https://www.bleepingcomputer.com/feed/", weight: 3, category: Technology, keywords_required: true, enabled: false,
+     note: "OFF: the terms say public content may be stored only for personal, non-commercial use."}
+  - {name: BBC Technology, type: rss, url: "https://feeds.bbci.co.uk/news/technology/rss.xml", weight: 4, category: Technology, keywords_required: true, enabled: false,
+     note: "OFF: business use of BBC RSS feeds needs the BBC's permission, possibly paid (bbc.co.uk/usingthebbc/terms/can-i-use-bbc-content)."}
+  - {name: The Record, type: rss, url: "https://therecord.media/feed", weight: 3, category: Tech geopolitics, enabled: false,
+     note: "OFF: no terms on the news site; its owner Recorded Future's terms bar robots on its services, and it is unclear whether that covers The Record."}
+  # Shipped off: we could not read the terms. Read them, then switch on.
+  - {name: Financial Times Tech, type: rss, url: "https://www.ft.com/technology?format=rss", weight: 5, category: Tech business, keywords_required: true, image_rights: link_only, enabled: false,
+     note: "OFF: ft.com refused our read of the terms (403). An archived 2015 policy barred commercial use of its feeds."}
+  - {name: Washington Post Tech, type: rss, url: "https://feeds.washingtonpost.com/rss/business/technology", weight: 4, category: Technology, keywords_required: true, image_rights: link_only, enabled: false,
+     note: "OFF: the terms and RSS terms could not be read (timeout and 403)."}
+  - {name: Fast Company Tech, type: rss, url: "https://www.fastcompany.com/technology/rss", weight: 3, category: Tech business, keywords_required: true, enabled: false,
+     note: "OFF: fastcompany.com refused our read of the terms (403)."}
+  - {name: Dark Reading, type: rss, url: "https://www.darkreading.com/rss.xml", weight: 3, category: Technology, keywords_required: true, enabled: false,
+     note: "OFF: darkreading.com refused our read of the terms (403)."}
+  - {name: IEEE Spectrum, type: rss, url: "https://spectrum.ieee.org/feeds/feed.rss", weight: 4, category: Technology, enabled: false,
+     note: "OFF: IEEE's site terms page did not load for us (202, empty)."}

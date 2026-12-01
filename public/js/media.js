@@ -11,6 +11,7 @@ function capAt(s,t){
  let a=0;for(const c of s.cc){a+=c.length;if(at<a)return c}
  return s.cc[n-1];
 }
+const IC_MAX=`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function vidHTML(key,s,m){
  const st=vs(key), auto=m==="auto";
  const pic=m==="thumb"?`<img class="vp" src="${esc(s.poster)}" alt="" loading="lazy">`:`<video class="vp" src="${esc(s.video)}" poster="${esc(s.poster)}" playsinline preload="none"${auto?" muted loop":""}></video>`;
@@ -20,7 +21,7 @@ function vidHTML(key,s,m){
   <span class="tc">${m==="thumb"?fmt(s.len):fmt(st.t)+" / "+fmt(s.len)}</span>
   <div class="cc"><span>${esc(capAt(s,st.t))}</span></div>
   <span class="big"><i></i></span>
-  <div class="ctl"><span class="pp">${st.playing?"❚❚":"▶"}</span><span class="bar"><i style="width:${st.t/(s.len||1)*100}%"></i></span><span class="mut">${auto?"Muted preview":"Sound on"}</span></div></div>`;
+  <div class="ctl"><span class="pp">${st.playing?"❚❚":"▶"}</span><span class="bar"><i style="width:${st.t/(s.len||1)*100}%"></i></span><span class="mut">${auto?"Muted preview":"Sound on"}</span><button class="max" type="button" aria-label="Full screen" title="Full screen">${IC_MAX}</button></div></div>`;
 }
 /* a story with a picture and no video: same frame, no player. The picture is the source's own (hot-linked, no copy of
    ours); open (the reader) makes it a link to the story on the source */
@@ -73,6 +74,16 @@ function playInPlace(el){
  const v=fresh.querySelector("video");v.currentTime=0;
  updVid(fresh);
  if(Vids.io)Vids.io.observe(fresh);
+}
+/* the maximize button: the player fills the screen, and leaves it the same way. A preview starts with sound first.
+   iPhones can only put the video itself on the full screen, with their own controls. */
+function maximize(el){
+ if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+ if(el.dataset.mode!=="full"){const id=el.dataset.id;playInPlace(el);el=$$(`.vid[data-mode="full"][data-id="${id}"]`,$("ov").hidden?$("v-paper"):$("ovbox"))[0];if(!el)return}
+ const go=el.requestFullscreen||el.webkitRequestFullscreen, v=el.querySelector("video");
+ if(go){const p=go.call(el);if(p&&p.catch)p.catch(()=>{});return}
+ if(!v||!v.webkitEnterFullscreen)return;
+ try{v.webkitEnterFullscreen()}catch{v.addEventListener("loadedmetadata",()=>v.webkitEnterFullscreen(),{once:true})}
 }
 const Vids={
  io:"IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{

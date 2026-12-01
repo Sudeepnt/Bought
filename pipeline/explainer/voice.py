@@ -13,6 +13,8 @@ import subprocess
 import wave
 from pathlib import Path
 
+from ..speech import spoken
+
 RATE = 24000
 LEAD, GAP, TAIL, FIRST_LEAD, END_CARD = 0.35, 0.28, 0.55, 0.6, 3.6     # seconds
 BED_VERSION = "1"
@@ -74,7 +76,7 @@ def make_voice(plan: dict, work: Path, cfg, voice: str, speak=kokoro, least=None
     """Speak the plan. Returns {"duration", "timing": [{start, end, cues: [{text, start, end}]}], "cues": [absolute]} and writes voice.wav."""
     work.mkdir(parents=True, exist_ok=True)
     per_scene = [lines(sc.get("narration", "")) if sc.get("template") != "end_card" else [] for sc in plan["scenes"]]
-    jobs = [{"text": ln, "out": str(work / f"line-{i:02d}-{k:02d}.wav")} for i, ls in enumerate(per_scene) for k, ln in enumerate(ls)]
+    jobs = [{"text": spoken(ln), "out": str(work / f"line-{i:02d}-{k:02d}.wav")} for i, ls in enumerate(per_scene) for k, ln in enumerate(ls)]
     speak(cfg, jobs, voice)
     clips = {j["out"]: read_wav(Path(j["out"])) for j in jobs}
     t, timing, cues, track = 0.0, [], [], []

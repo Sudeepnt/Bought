@@ -56,8 +56,9 @@ Steps 2 (3D shots) and 3 (a quiz under the news) are planned, not built.
 
 ## Seeing it first: sources, signals, trends (2026-11-27)
 
-64 sources in `pipeline/sources.live.yaml`, each with an `origin` (primary, newsroom, aggregator, social, tip), a `lane` (fast or
-normal) and `enabled`; paid or restricted ones (X, Reddit) ship off. The desk's **Sources** page edits, adds, switches off and
+106 sources (91 on; 42 of them the "More blogs" block of 2026-11-29, whose header lists the sites left out and why) in
+`pipeline/sources.live.yaml`, each with an `origin` (primary, newsroom, aggregator, social, tip), a `lane` (fast or
+normal) and `enabled`; paid or restricted ones (X, Reddit, feeds whose terms limit use or couldn't be read) ship off. The desk's **Sources** page edits, adds, switches off and
 removes sources (stored in `desk.db` on top of the file, `pipeline/sourcelist.py`), edits the watch lists (`pipeline/watch/`:
 GitHub repos, YouTube channels, podcasts, Bluesky/Mastodon/X accounts) and holds the sources' keys (`pipeline/keys.py`,
 `data/source_keys.env`, mode 600, never in the repo, a backup or "Keep a copy"; the desk shows only "set …last4").

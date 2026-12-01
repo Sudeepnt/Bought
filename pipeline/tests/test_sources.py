@@ -116,6 +116,27 @@ def test_the_live_file_labels_every_source_and_ships_paid_ones_off():
     assert not any(s.name == "Hacker News" and s.type != "rss" for s in live.values())      # upgraded, not added twice
 
 
+def test_the_live_file_loads_with_no_name_or_address_listed_twice():
+    live = load_sources(sourcelist.LIVE)                       # raises on a bad entry
+    names = [s.name.casefold() for s in live]
+    urls = [s.url.rstrip("/") for s in live if not s.watch]
+    assert len(names) == len(set(names))
+    assert len(urls) == len(set(urls))
+
+
+def test_more_blogs_ship_restricted_ones_off_and_leave_forbidden_ones_out():
+    live = {s.name: s for s in load_sources(sourcelist.LIVE)}
+    off = ["Engadget", "GSMArena", "DataCenterDynamics", "BleepingComputer", "BBC Technology", "The Record",
+           "Financial Times Tech", "Washington Post Tech", "Fast Company Tech", "Dark Reading", "IEEE Spectrum"]
+    assert all(not live[n].enabled and live[n].note.startswith("OFF:") for n in off)
+    assert live["404 Media"].enabled and live["404 Media"].origin == "newsroom"
+    assert live["Semafor"].keywords_required and live["MacRumors"].keywords_required
+    assert live["Financial Times Tech"].image_rights == live["Washington Post Tech"].image_rights == "link_only"
+    assert not {"Wired", "New York Times Tech", "Bloomberg Technology", "Import AI", "The Decoder", "VentureBeat"} & set(live)
+    order = list(live)
+    assert order.index("TechCrunch Apps") < order.index("TechCrunch (all)")      # a story in both keeps the narrow section
+
+
 @pytest.mark.parametrize("bad, why", [
     ({"origin": "blog"}, "origin"), ({"lane": "slow"}, "lane"), ({"max_per_day": -1}, "max_per_day"), ({"watch": "friends"}, "watch"),
     ({"key_env": "ghp_secretvalue123"}, "key_env"), ({"key_in": "cookie:x", "key_env": "A_KEY"}, "key_in"), ({"surprise": 1}, "unknown"),
