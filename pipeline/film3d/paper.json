@@ -1,0 +1,2277 @@
+{
+ "format": "bought-paper/1",
+ "date": "2026-12-05",
+ "briefing_sha": "02a133846f62287f28808141647d9225699c417775926210ed95d3a225c52269",
+ "stories": [
+  {
+   "id": "28ab320617eff310",
+   "section": "technology",
+   "rank": 1,
+   "kick": "HEARING",
+   "t": "Nvidia's chief tells senators he never knowingly sold chips to anyone sending them to China",
+   "dek": "Jensen Huang said gaps in a complex supply chain, not intent, let restricted chips reach China.",
+   "gist": [
+    "Huang faced hard questions from the Senate Banking Committee on Thursday.",
+    "He said he believed Megaspeed had not sent chips on to China.",
+    "Senator Elizabeth Warren said his past denials ignored what was already in the news."
+   ],
+   "body": [
+    "Nvidia CEO Jensen Huang answered tough questions from senators on Thursday about how the company's powerful chips ended up in China despite export bans. He repeated that he did not believe Megaspeed, a neocloud based in Singapore, was passing chips on to China.",
+    "Senator Elizabeth Warren challenged him, pointing to news reports from 2025 and to what Nvidia told the press in October. Reports say Megaspeed purchased $4.6 billion of Nvidia chips, yet it was put on the company's no-sell list in 2025.",
+    "Huang said the supply chain is complex. Nvidia sells to computer makers who must follow export rules, but those makers then sell machines on to data centres, which makes it hard to track every chip."
+   ],
+   "why": "The hearing tests how far a chip maker can be held responsible for where its products end up, a question that shapes US export policy.",
+   "quote_ids": [
+    "q1",
+    "q2"
+   ],
+   "front": "lead",
+   "card_image": {
+    "use": "source",
+    "id": "28ab320617-i1"
+   },
+   "video": {
+    "theme": {
+     "recipe": {
+      "name": "Harbour Night Desk",
+      "palette": {
+       "bg": "#0f1b2d",
+       "ink": "#eaf1fb",
+       "mute": "#9fb3cc",
+       "line": "#4f7db8",
+       "accent": "#ffb020",
+       "accent2": "#38d6c4"
+      },
+      "background": "solid",
+      "frame": "thin-border",
+      "type": "serif-grotesk-a",
+      "caption": "lower-third-bar",
+      "card": "browser-window",
+      "transition": "wipe",
+      "motion": "snappy",
+      "line_style": "thin",
+      "fill": "dots",
+      "layout": {
+       "9x16": "standard",
+       "16x9": "split-left"
+      }
+     }
+    },
+    "music": "tech",
+    "scenes": [
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "Senate hot seat",
+         "size": "xl"
+        },
+        {
+         "text": "Nvidia's CEO answers on China",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "Nvidia's chief, Jensen Huang, faced hard questions from senators on Thursday. They wanted to know how powerful chips ended up in China despite export bans.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "big_number",
+      "data": {
+       "value": "$4.6 billion",
+       "label": "Nvidia chips Megaspeed reportedly bought"
+      },
+      "narration": "At the centre is Megaspeed, a neocloud based in Singapore. Reports say it purchased $4.6 billion of Nvidia chips, and Nvidia put it on a no-sell list in 2025.",
+      "priority": "essential"
+     },
+     {
+      "kind": "quote",
+      "quote_id": "q1",
+      "narration": "Huang's answer was simple. He said he never believed Megaspeed was sending chips on to China.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "timeline",
+      "data": {
+       "events": [
+        [
+         "2025",
+         "Megaspeed put on no-sell list"
+        ],
+        [
+         "October",
+         "Huang: every deployment counted"
+        ],
+        [
+         "This week",
+         "Blackwell chips found in 28 servers"
+        ],
+        [
+         "Thursday",
+         "Senate hearing"
+        ]
+       ]
+      },
+      "narration": "Last October, Huang said Nvidia had studied all of Megaspeed's deployments and counted every one. This week, The New York Times reported that banned Blackwell chips turned up in 28 servers linked to Alice Huang and her relatives.",
+      "priority": "essential"
+     },
+     {
+      "kind": "quote",
+      "quote_id": "q2",
+      "narration": "Senator Elizabeth Warren pushed back hard.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "checklist",
+      "data": {
+       "items": [
+        "Nvidia sells to computer makers",
+        "Makers must follow export rules",
+        "Makers sell on to data centres",
+        "Tracking every chip is hard"
+       ]
+      },
+      "narration": "Huang pointed to the complexity of the supply chain. Nvidia sells to computer makers, who must follow export rules. But those makers then sell machines on to data centres, and that is where tracking gets hard.",
+      "priority": "optional"
+     },
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "Not a lie",
+         "size": "xl"
+        },
+        {
+         "text": "Huang's reply to Warren",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "Huang said it was not a lie. He said he believed Megaspeed had never sent chips on to China. Warren did not buy his responses.",
+      "priority": "essential"
+     },
+     {
+      "kind": "end_card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "80d22801f85a4ff4",
+   "section": "ai",
+   "rank": 1,
+   "kick": "PRINCIPLES",
+   "t": "Big tech signs up to 10 principles for AI after meeting with King Charles",
+   "dek": "The Dumfries House Principles ask AI developers to keep people at the centre and protect the environment.",
+   "gist": [
+    "Nvidia, Google and Microsoft are among the firms that agreed to the framework.",
+    "The Ditchley Foundation drew it up with government and academic figures.",
+    "It covers prudence, fairness and human dignity."
+   ],
+   "body": [
+    "Nvidia, Google and Microsoft are among the big technology firms that signed up to 10 principles meant to steer how AI is built. The framework follows a September gathering that King Charles III hosted in Scotland, at Dumfries House.",
+    "The principles were written by the Ditchley Foundation, a group that promotes UK-US relations, together with companies, government and academics. One commitment is to protect the environment, and another is to make sure AI serves people.",
+    "Google DeepMind's Sir Demis Hassabis said humans should stay in control of the technology. Stuart Russell, who heads the safe and ethical AI association, welcomed them."
+   ],
+   "why": "These pledges are voluntary, and they add to a long line of promises from AI leaders that readers can now hold the companies to.",
+   "quote_ids": [
+    "q1",
+    "q3"
+   ],
+   "front": "top",
+   "card_image": {
+    "use": "source",
+    "id": "80d22801f8-i2"
+   },
+   "video": {
+    "theme": {
+     "recipe": {
+      "name": "Ember Wire Service",
+      "palette": {
+       "bg": "#1a1415",
+       "ink": "#f5ebe8",
+       "mute": "#b7a29d",
+       "line": "#e0705e",
+       "accent": "#ffd166",
+       "accent2": "#7bdff2"
+      },
+      "background": "halftone",
+      "frame": "film-edge",
+      "type": "grotesk-bold",
+      "caption": "lower-third-bar",
+      "card": "browser-window",
+      "transition": "wipe",
+      "motion": "mechanical",
+      "line_style": "thick",
+      "fill": "none",
+      "layout": {
+       "9x16": "bottom-sheet",
+       "16x9": "headline-top"
+      }
+     }
+    },
+    "music": "ai",
+    "scenes": [
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "10 principles",
+         "size": "xl"
+        },
+        {
+         "text": "for AI development",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "A set of 10 principles for AI has gained backing from Nvidia, Google and Microsoft, among other big firms.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "timeline",
+      "data": {
+       "events": [
+        [
+         "September",
+         "King Charles hosts AI leaders"
+        ],
+        [
+         "Months of talks",
+         "robust debate"
+        ],
+        [
+         "Friday",
+         "Principles shown at Buckingham Palace"
+        ]
+       ]
+      },
+      "narration": "It began in September, when King Charles III brought AI leaders together in Scotland, at Dumfries House. Government and academic figures then helped draft the Dumfries House Principles.",
+      "priority": "essential"
+     },
+     {
+      "kind": "quote",
+      "quote_id": "q1",
+      "narration": "At Buckingham Palace, the King set out his hopes.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "checklist",
+      "data": {
+       "items": [
+        "Protect the environment",
+        "Make AI serve humans",
+        "Prudence",
+        "Fairness",
+        "Human dignity"
+       ]
+      },
+      "narration": "One pledge is to protect the environment. Another is that AI must serve people. The text also covers prudence, fairness and human dignity.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "org_tree",
+      "data": {
+       "top": "Dumfries House Principles",
+       "middle": "The Ditchley Foundation",
+       "teams": [
+        "Tech firms",
+        "Government",
+        "Academics"
+       ],
+       "highlight": "middle"
+      },
+      "narration": "They were written by The Ditchley Foundation, a group that encourages UK-US relations, with tech companies, government and academics.",
+      "priority": "essential"
+     },
+     {
+      "kind": "quote",
+      "quote_id": "q4",
+      "narration": "He said there had been robust debate and, at times, disagreement.",
+      "priority": "optional"
+     },
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "In control",
+         "size": "xl"
+        },
+        {
+         "text": "Hassabis: AI as a tool",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "Sir Demis Hassabis of Google DeepMind said people must stay in charge. He wants AI built as a tool for science and progress, not as an unaccountable entity.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "Just a start",
+         "size": "xl"
+        },
+        {
+         "text": "the beginning, not the end",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "The foundation's director said the framework marks a start, not a finish, for AI. It joins a long list of earlier pledges by AI leaders.",
+      "priority": "essential"
+     },
+     {
+      "kind": "end_card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "7d9f8972434115b0",
+   "section": "ai",
+   "rank": 2,
+   "kick": "PHARMA",
+   "t": "AI labs promise fast cures, while Pfizer quietly puts AI to work",
+   "dek": "MIT Technology Review says making a drug takes far more than clever software.",
+   "gist": [
+    "Anthropic's chief executive says AI could end major diseases within a decade.",
+    "Drugs still spend about seven years in human testing.",
+    "Pfizer uses AI across its work, from paperwork to new molecule ideas."
+   ],
+   "body": [
+    "According to MIT Technology Review, Anthropic has been hiring biologists and buying biotech firms, and its chief executive, Dario Amodei, says AI could make diseases like Alzheimer's and heart attacks relics of the past in under a decade.",
+    "The magazine calls that doubtful. A new drug typically spends seven years in human testing, and tech has never built a successful drug company. Google's spinout Isomorphic Labs raised $5 billion in November but has not started human trials.",
+    "Pfizer's research chief, Chris Boshoff, described a more gradual path. AI already helps the company draft documents and sort safety reports from 140 countries, and Pfizer showed its own molecule model, FLOWR, in May."
+   ],
+   "why": "The gap between loud promises and slow, practical gains is where the real story of AI in medicine is playing out.",
+   "quote_ids": [
+    "q4"
+   ],
+   "front": "top",
+   "card_image": {
+    "use": "source",
+    "id": "7d9f897243-i1"
+   },
+   "video": {
+    "theme": {
+     "recipe": {
+      "name": "Cream Ledger Press",
+      "palette": {
+       "bg": "#f7f1e3",
+       "ink": "#23201a",
+       "mute": "#6f665a",
+       "line": "#b9a98a",
+       "accent": "#c2410c",
+       "accent2": "#0f766e"
+      },
+      "background": "paper-grain",
+      "frame": "broadsheet-rules",
+      "type": "display-playfair",
+      "caption": "side-tag",
+      "card": "sticky-note",
+      "transition": "cut",
+      "motion": "calm",
+      "line_style": "hand-drawn",
+      "fill": "hatch",
+      "layout": {
+       "9x16": "centred",
+       "16x9": "wide-stage"
+      }
+     }
+    },
+    "music": "ai",
+    "scenes": [
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "Captain now?",
+         "size": "xl"
+        },
+        {
+         "text": "AI labs and the drug industry",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "Anthropic has been telling the drug industry it is the captain now. Its chief executive, Dario Amodei, says AI could turn Alzheimer's disease and heart attacks into relics of the past within a decade.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "big_number",
+      "data": {
+       "value": "7 years",
+       "label": "a new drug's typical time in human testing"
+      },
+      "narration": "But MIT Technology Review calls that doubtful. A new drug typically spends seven years in human testing, and an algorithm cannot skip that.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "versus",
+      "data": {
+       "a": {
+        "name": "AI labs",
+        "note": "promise cures fast"
+       },
+       "b": {
+        "name": "Drug makers",
+        "note": "manufacturing, regulators, sales"
+       },
+       "winner": "none"
+      },
+      "narration": "Making a drug is more than discovering one. It also means running factories, answering to regulators, and hiring large sales teams.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "big_number",
+      "data": {
+       "value": "$5 billion",
+       "label": "raised by Isomorphic Labs in November"
+      },
+      "narration": "Isomorphic Labs, Google's AI-drug spinout, raised $5 billion in November, yet it has not begun any human trials.",
+      "priority": "optional"
+     },
+     {
+      "kind": "quote",
+      "quote_id": "q4",
+      "narration": "Pfizer's research chief, Chris Boshoff, takes a different view.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "checklist",
+      "data": {
+       "items": [
+        "Drafting documents",
+        "Summarising safety reports",
+        "Reports in dozens of languages",
+        "A molecule model called FLOWR"
+       ]
+      },
+      "narration": "At Pfizer, AI already drafts documents and summarises thousands of safety reports from 140 countries. Last May, the company even presented its own molecule model, called FLOWR.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "Creeping in",
+         "size": "xl"
+        },
+        {
+         "text": "a gradual path, not a leap",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "Boshoff says Pfizer aims to double how many promising drugs it can take into late-stage studies. He says AI is already helping, but the change is gradual.",
+      "priority": "essential"
+     },
+     {
+      "kind": "end_card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "263cebf4e1aa2781",
+   "section": "business",
+   "rank": 1,
+   "kick": "SPACE",
+   "t": "A US watchdog says the Moon economy could be worth $300 billion by 2050",
+   "dek": "The Government Accountability Office also warns that mining there faces extreme conditions.",
+   "gist": [
+    "The estimate comes from a Deloitte report, at the low end of its range.",
+    "A company says it has about $500 million in deals for future helium-3.",
+    "NASA's first mining experiment lasted closer to 10 hours than 10 days."
+   ],
+   "body": [
+    "A short report from the US Government Accountability Office says the lunar economy could generate more than $300 billion by 2050, 404 Media reports. The GAO said the figure comes from a Deloitte study that put the range between $343 billion and $566 billion for 2026 to 2050.",
+    "Part of the value could come from resources such as helium-3. One company says it has secured nearly $500 million, split between binding purchase deals and government contracts, for helium-3 it might extract later. The GAO also lists hard problems: extreme temperatures, radiation and abrasive dust.",
+    "NASA's PRIME-1 mission last year landed about 1,300 feet from its target on a crater side, tipped over and lost sunlight for its solar panels. The team expected 10 days of operation and got closer to 10 hours, though a spectrometer and dust shield tests worked."
+   ],
+   "why": "Governments are weighing big bets on the Moon, and the report shows how early and risky that work still is.",
+   "quote_ids": [
+    "q2",
+    "q1"
+   ],
+   "front": "top",
+   "card_image": {
+    "use": "source",
+    "id": "263cebf4e1-i1"
+   },
+   "video": {
+    "theme": {
+     "recipe": {
+      "name": "Pine Signal Room",
+      "palette": {
+       "bg": "#0e1f17",
+       "ink": "#e9f5ec",
+       "mute": "#98b8a2",
+       "line": "#3f8a62",
+       "accent": "#f4d35e",
+       "accent2": "#ee6c4d"
+      },
+      "background": "blueprint",
+      "frame": "side-rail",
+      "type": "mono-tech",
+      "caption": "word-highlight",
+      "card": "ticket",
+      "transition": "iris",
+      "motion": "mechanical",
+      "line_style": "thick",
+      "fill": "none",
+      "layout": {
+       "9x16": "rule-left",
+       "16x9": "masthead"
+      }
+     }
+    },
+    "music": "business",
+    "scenes": [
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "$300 billion",
+         "size": "xl"
+        },
+        {
+         "text": "from the Moon?",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "The United States hopes to build factories on the Moon. A new government report says the lunar economy could generate more than $300 billion by 2050.",
+      "priority": "essential"
+     },
+     {
+      "kind": "quote",
+      "quote_id": "q2",
+      "narration": "That is the headline claim from the Government Accountability Office.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "bar_chart",
+      "data": {
+       "title": "Deloitte: lunar economy 2026 to 2050",
+       "bars": [
+        {
+         "label": "Conservative growth",
+         "value": 343,
+         "display": "$343B"
+        },
+        {
+         "label": "Accelerated growth",
+         "value": 566,
+         "display": "$566B"
+        }
+       ],
+       "highlight": "Conservative growth"
+      },
+      "narration": "The number comes from a Deloitte study. It put the value between $343 billion if growth is conservative and $566 billion if it is accelerated.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "big_number",
+      "data": {
+       "value": "$500 million",
+       "label": "in deals for future helium-3"
+      },
+      "narration": "Part of the value could come from helium-3. One company says it has secured nearly $500 million in deals and government contracts for any helium-3 it extracts later.",
+      "priority": "optional"
+     },
+     {
+      "kind": "explain2d",
+      "template": "checklist",
+      "data": {
+       "items": [
+        "Extreme temperatures",
+        "Radiation",
+        "Abrasive dust",
+        "Low gravity"
+       ]
+      },
+      "narration": "But the Moon is harsh. Temperatures are extreme, there is no atmosphere to block radiation, and fine dust clings to everything. Weak gravity also leaves vehicles struggling to grip the ground.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "timeline",
+      "data": {
+       "events": [
+        [
+         "Last year",
+         "NASA's PRIME-1 lands"
+        ],
+        [
+         "Landing",
+         "1,300 feet off target, tips over"
+        ],
+        [
+         "Result",
+         "about 10 hours, not 10 days"
+        ]
+       ]
+      },
+      "narration": "Last year NASA's PRIME-1 lander touched down about 1,300 feet from its target and ended up on a crater slope. It toppled, and its solar panels could no longer catch sunlight. The team expected 10 days and got closer to 10 hours.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "Some wins",
+         "size": "xl"
+        },
+        {
+         "text": "spectrometer and dust shield worked",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "Other tests went well. A spectrometer and an electric dust shield both worked, though the report says results overall were mixed.",
+      "priority": "essential"
+     },
+     {
+      "kind": "end_card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "3acae8b22898041e",
+   "section": "ai",
+   "rank": 3,
+   "kick": "BREACH",
+   "t": "DoorDash says hackers used automated AI tools to get into its systems",
+   "dek": "A November cyberattack exposed names, addresses and phone numbers of some users.",
+   "gist": [
+    "DoorDash told affected users directly.",
+    "Most exposed data was contact information.",
+    "No full banking details or passwords were taken."
+   ],
+   "body": [
+    "DoorDash has disclosed a data breach from a cyberattack in November. In its notice, the company said the attackers got in using automated AI tools.",
+    "The exposed data varied, but most of it was contact details: names, emails, phone numbers and drop-off locations. A smaller group of delivery workers may have had delivery counts and some referral bonus amounts accessed.",
+    "DoorDash said full banking details and passwords were not part of the incident, and that it contacted the people affected."
+   ],
+   "why": "It is another sign that attackers are using AI to break in faster, which raises the bar for every company holding customer data.",
+   "quote_ids": [
+    "q1"
+   ],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "3acae8b228-i1"
+   },
+   "video": null
+  },
+  {
+   "id": "705fe42cbaad5c55",
+   "section": "ai",
+   "rank": 4,
+   "kick": "COMPUTE",
+   "t": "GPU rental prices hold steady even as chip rules tighten",
+   "dek": "Investors watching for an AI bubble see little sign that demand for computing power is fading.",
+   "gist": [
+    "Index providers show spot prices staying fairly steady.",
+    "A new remote access ban caused only a one-time dip, one firm said.",
+    "Renting an Nvidia B200 for an hour costs $8.92, up from $6.38 three months ago, per Ornn."
+   ],
+   "body": [
+    "TechCrunch reports that the AI industry is nervous after Nvidia's recent scandals, and that investors are watching GPU rental prices for early signs of a bubble bursting. So far, the main indexes show little change.",
+    "Ornn's Charlie Sheiner said a slight drop followed the remote access ban a few weeks ago, but it was a one-time decrease. Silicon Data's Steve Hou said they had seen no evidence of an impact on demand.",
+    "Estimates of the damage to Nvidia vary widely. Short-sellers say up to 20% of its data centre revenue ties to China, while bank researchers see sales falling by up to $66 billion next year."
+   ],
+   "why": "Rental prices are a quick read on whether AI demand is real, so steady prices ease, for now, the fear of a sudden crash.",
+   "quote_ids": [
+    "q2"
+   ],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "705fe42cba-i1"
+   },
+   "video": {
+    "theme": {
+     "recipe": {
+      "name": "Peach Telex Morning",
+      "palette": {
+       "bg": "#fbeee6",
+       "ink": "#2b1d16",
+       "mute": "#7a6256",
+       "line": "#d9a58a",
+       "accent": "#1e6f5c",
+       "accent2": "#c9302c"
+      },
+      "background": "radial-glow",
+      "frame": "rounded-card",
+      "type": "serif-classic",
+      "caption": "side-tag",
+      "card": "sticky-note",
+      "transition": "cut",
+      "motion": "bouncy",
+      "line_style": "medium",
+      "fill": "flat",
+      "layout": {
+       "9x16": "standard",
+       "16x9": "split-left"
+      }
+     }
+    },
+    "music": "ai",
+    "scenes": [
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "Not red yet",
+         "size": "xl"
+        },
+        {
+         "text": "the AI bubble warning light",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "Investors worried about an AI bubble are watching one number closely: what it costs to rent a GPU for an hour. Nvidia's recent scandals have the industry nervous.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "big_number",
+      "data": {
+       "value": "$8.92",
+       "label": "per hour to rent an Nvidia B200, per Ornn"
+      },
+      "narration": "Renting an Nvidia B200 chip for one hour now costs $8.92, Ornn reports. Three months ago, it was $6.38.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "bar_chart",
+      "data": {
+       "title": "Ornn: B200 price per hour",
+       "bars": [
+        {
+         "label": "Three months ago",
+         "value": 6.38,
+         "display": "$6.38"
+        },
+        {
+         "label": "Today",
+         "value": 8.92,
+         "display": "$8.92"
+        }
+       ],
+       "highlight": "Today"
+      },
+      "narration": "That is a rise, not a fall. Still, three index providers, SemiAnalysis, Silicon Data and Ornn, describe spot prices as fairly steady.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "timeline",
+      "data": {
+       "events": [
+        [
+         "A few weeks ago",
+         "Remote access ban"
+        ],
+        [
+         "After",
+         "slight on-demand dip"
+        ],
+        [
+         "Now",
+         "no sign of lower demand"
+        ]
+       ]
+      },
+      "narration": "A new remote access ban took effect a few weeks ago. Ornn's Charlie Sheiner said there was a slight decrease in on-demand rentals, but it was a one-time dip.",
+      "priority": "essential"
+     },
+     {
+      "kind": "quote",
+      "quote_id": "q3",
+      "narration": "Silicon Data's head of research saw no impact on demand.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "big_number",
+      "data": {
+       "value": "20%",
+       "label": "of Nvidia data centre revenue tied to China, high estimate"
+      },
+      "narration": "How much will the new rules hurt Nvidia? Short-sellers put its China exposure at up to 20% of data centre revenue. Bank researchers instead expect up to $66 billion in lost sales next year.",
+      "priority": "optional"
+     },
+     {
+      "kind": "explain2d",
+      "template": "big_number",
+      "data": {
+       "value": "1 GW",
+       "label": "of compute could return to the market"
+      },
+      "narration": "General Compute's chief executive estimated that perhaps 1 GW of computing power would come back into the market as inference providers drop their Chinese clients. He called that sizeable, yet too small to flood the market.",
+      "priority": "essential"
+     },
+     {
+      "kind": "end_card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c4cf72ed177b2523",
+   "section": "ai",
+   "rank": 5,
+   "kick": "RESEARCH",
+   "t": "Alibaba opens its Qwen-based research system to scientists worldwide",
+   "dek": "BermudaScope is built to show its reasoning and keep human researchers in charge.",
+   "gist": [
+    "The system runs on Alibaba's flagship Qwen models.",
+    "Researchers can propose ideas, add data and change direction at any time.",
+    "Xinhua reported the roll-out on Friday."
+   ],
+   "body": [
+    "Alibaba has made its AI research system, BermudaScope, available to scientists around the world, the South China Morning Post reports. It runs on the company's flagship Qwen models.",
+    "The system is designed to avoid opaque black-box answers by keeping its reasoning and intermediate results visible. Alibaba's chief scientist, Zhou Jingren, said users can propose conjectures, add domain knowledge and data, and adjust their path at any time."
+   ],
+   "why": "AI giants are competing to prove their models can help with frontier science, and transparency is becoming part of the pitch.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "c4cf72ed17-i1"
+   },
+   "video": null
+  },
+  {
+   "id": "9a65e85abcb3bbf2",
+   "section": "ai",
+   "rank": 6,
+   "kick": "SAFETY",
+   "t": "Anthropic's interpretability team turns to monitoring models for hidden misbehaviour",
+   "dek": "The team says its work now aims at safety uses that could matter within 6 to 18 months.",
+   "gist": [
+    "The team once focused mainly on a long-term goal of fully understanding neural networks.",
+    "It now prioritises research likely to help AI safety soon.",
+    "Jack Lindsey published the update on December 3."
+   ],
+   "body": [
+    "Anthropic's interpretability team has changed its priorities, according to a post by team member Jack Lindsey. For years its main aim was to fully understand how neural networks work by breaking them into parts.",
+    "Over the past year the focus has moved to research likely to affect AI safety work now or in the medium term, which the team defines as 6 to 18 months. It is also exploring new ways to describe how models think."
+   ],
+   "why": "It shows a leading lab trading long-term science for tools it believes can make current models safer.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "none"
+   },
+   "video": null
+  },
+  {
+   "id": "bb08947566a38fc2",
+   "section": "ai",
+   "rank": 7,
+   "kick": "REGULATION",
+   "t": "Bill Gates urges Congress to make AI regulation a top priority",
+   "dek": "In an open letter, he calls for a law to encourage hiring humans and an executive office for AI policy.",
+   "gist": [
+    "The letter was published on Friday.",
+    "It is addressed to the incoming Congress."
+   ],
+   "body": [
+    "On Friday, Bill Gates released an open letter telling the next Congress that AI should be its top concern, Techmeme reports. He wants a law that rewards employers for hiring people, an AI policy office inside the executive branch, and more."
+   ],
+   "why": "A high-profile voice is pushing lawmakers to act on AI jobs and oversight.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "none"
+   },
+   "video": null
+  },
+  {
+   "id": "ff11c0dad244f590",
+   "section": "ai",
+   "rank": 8,
+   "kick": "POLITICS",
+   "t": "Nvidia and China open a rift between Republicans and the president",
+   "dek": "Some allies of President Trump reportedly worry his future now rides on Nvidia chief Jensen Huang's credibility.",
+   "gist": [
+    "Republican criticism is becoming public and sharp.",
+    "Some allies fear the situation could grow into impeachment talk."
+   ],
+   "body": [
+    "Republican lawmakers are openly and sharply criticising the president over Nvidia and China, according to a report summarised by Techmeme, which calls this a shift that was unthinkable before. Some allies fear Trump's fate is bound up with Huang's credibility, and that it could even lead to impeachment."
+   ],
+   "why": "The Nvidia export story is now reaching into US party politics.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "none"
+   },
+   "video": null
+  },
+  {
+   "id": "c794660dc50f3523",
+   "section": "ai",
+   "rank": 9,
+   "kick": "OPEN MODELS",
+   "t": "Ai2 releases Molmo 3, an open model that understands 3D scenes",
+   "dek": "The model is meant to judge distances and shapes in images, which robots and AR apps need.",
+   "gist": [
+    "Weights, data and code are all open.",
+    "It is the last of four releases in Ai2's Beyond the Model week."
+   ],
+   "body": [
+    "Ai2 has introduced Molmo 3, a family of vision-language models whose weights, data and code are all open. It aims to understand the geometry of a scene, ground objects in 3D, and reason about space, while keeping the general image and video skills of Molmo 2.",
+    "Ai2 notes that a model can describe a picture well and still misjudge how far away an object is. Gaps like that matter for robots, augmented reality and 3D scene rebuilding."
+   ],
+   "why": "Open models with spatial skills lower the barrier for researchers building robots and AR tools.",
+   "quote_ids": [
+    "q1"
+   ],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "c794660dc5-i1"
+   },
+   "video": null
+  },
+  {
+   "id": "d68fc74db3bc94bd",
+   "section": "ai",
+   "rank": 10,
+   "kick": "SECURITY",
+   "t": "AWS: attackers are zeroing in on AI systems fastest",
+   "dek": "A year of data from its honeypot network shows exposed AI servers being hit, and attackers using AI agents.",
+   "gist": [
+    "The review covers 12 months of Amazon's MadPot honeypot network."
+   ],
+   "body": [
+    "A 12-month review of Amazon Web Services' MadPot honeypot network finds attackers hunting for AI servers left open and deploying AI agents to speed up their attacks, according to a summary shared on Hacker News."
+   ],
+   "why": "Companies running AI servers on the open internet face growing, automated attacks.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "none"
+   },
+   "video": null
+  },
+  {
+   "id": "7012cdecd29f584f",
+   "section": "technology",
+   "rank": 2,
+   "kick": "DEFENCE",
+   "t": "Ukraine's robot missions quadruple in 2026 as Russian casualties hit records",
+   "dek": "Ground robots now carry supplies and wounded soldiers far more often than at the start of the year.",
+   "gist": [
+    "Monthly missions grew from about 7,500 in January to over 31,000 in October.",
+    "By July, Ukraine had ordered over 22,000 ground robots.",
+    "Amphibious robots arrived in late 2026."
+   ],
+   "body": [
+    "Ukraine has roughly quadrupled its monthly robot missions this year, according to its Ministry of Defense. Unmanned ground vehicles carried out just over 7,500 resupply and casualty evacuation missions in January and more than 31,000 in October.",
+    "Most of the robots work near the front lines where enemy drones make it dangerous for soldiers. Some have also been armed or used as explosive units. By July its procurement agency had ordered over 22,000 ground robots, twice the total for all of 2025.",
+    "A new class of amphibious robots became available in late 2026. The first reported combat mission carried ammunition and food over 24 miles of land and water. Meanwhile Russia's invasion has stalled amid record monthly casualties."
+   ],
+   "why": "Robots let a smaller army reduce its own losses, and the numbers show how fast the battlefield is changing.",
+   "quote_ids": [
+    "q2"
+   ],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "7012cdecd2-i1"
+   },
+   "video": {
+    "theme": {
+     "recipe": {
+      "name": "Lagoon Control Room",
+      "palette": {
+       "bg": "#0b2327",
+       "ink": "#e6f6f4",
+       "mute": "#8fb8b4",
+       "line": "#2f8f93",
+       "accent": "#ff7b54",
+       "accent2": "#ffd93d"
+      },
+      "background": "grid",
+      "frame": "thin-border",
+      "type": "plex-sober",
+      "caption": "word-highlight",
+      "card": "ticket",
+      "transition": "iris",
+      "motion": "snappy",
+      "line_style": "thin",
+      "fill": "dots",
+      "layout": {
+       "9x16": "centred",
+       "16x9": "wide-stage"
+      }
+     }
+    },
+    "music": "tech",
+    "scenes": [
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "31,000+",
+         "size": "xl"
+        },
+        {
+         "text": "robot missions in October",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "Ukraine's ground robots carried out more than 31,000 missions in October. In January it was just over 7,500. Robots now do dangerous jobs that would otherwise fall to soldiers.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "bar_chart",
+      "data": {
+       "title": "Ground robot missions a month",
+       "bars": [
+        {
+         "label": "January",
+         "value": 7500,
+         "display": "7,500+"
+        },
+        {
+         "label": "October",
+         "value": 31000,
+         "display": "31,000+"
+        }
+       ],
+       "highlight": "October"
+      },
+      "narration": "That is a jump from about 7,500 to over 31,000 in under a year, according to Ukraine's Ministry of Defense.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "checklist",
+      "data": {
+       "items": [
+        "Resupply runs",
+        "Casualty evacuation",
+        "Some armed or explosive units"
+       ]
+      },
+      "narration": "Most of the robots carry supplies or evacuate wounded soldiers near the front, where enemy drones make it deadly for people. Some have also been armed or used as explosive units.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "big_number",
+      "data": {
+       "value": "22,000",
+       "label": "ground robots contracted by July"
+      },
+      "narration": "By July, Ukraine's procurement agency had contracted more than 22,000 ground robots, double the number for all of 2025.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "big_number",
+      "data": {
+       "value": "50,000",
+       "label": "President Zelenskyy's goal this year"
+      },
+      "narration": "That pace suggests Ukraine could reach President Zelenskyy's target of 50,000 ground robots this year.",
+      "priority": "optional"
+     },
+     {
+      "kind": "explain2d",
+      "template": "timeline",
+      "data": {
+       "events": [
+        [
+         "Late 2026",
+         "Amphibious robots arrive"
+        ],
+        [
+         "First mission",
+         "40 km over land and water"
+        ],
+        [
+         "2026",
+         "Robots loaded on drone boats"
+        ]
+       ]
+      },
+      "narration": "A new class of amphibious robots arrived in late 2026. The first reported combat mission carried ammunition and food over 24 miles of land and water.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "Record highs",
+         "size": "xl"
+        },
+        {
+         "text": "Russian casualties too",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "Meanwhile, Russia's invasion has stalled as monthly military casualties hit records.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "Not easy yet",
+         "size": "xl"
+        },
+        {
+         "text": "terrain is still a challenge",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "Robots still struggle with the torn-up terrain of the battlefield.",
+      "priority": "essential"
+     },
+     {
+      "kind": "end_card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "1b460f36c3466b72",
+   "section": "technology",
+   "rank": 3,
+   "kick": "FINANCE",
+   "t": "New US chip rules make banks look harder at AI data centre loans in Asia",
+   "dek": "Reuters sources say lenders fear their clients will not win the required licences.",
+   "gist": [
+    "Borrowers face more scrutiny.",
+    "Some loan syndication plans have been delayed."
+   ],
+   "body": [
+    "New US export controls on chips have pushed banks to look harder at borrowers and to delay some loan syndication plans, according to Reuters sources. Lenders are concerned their clients may not obtain the licences needed to buy the chips for AI data centres in Asia."
+   ],
+   "why": "Financing is how data centres get built, so tougher bank checks could slow AI projects in the region.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "none"
+   },
+   "video": null
+  },
+  {
+   "id": "66b7783bd5731b54",
+   "section": "technology",
+   "rank": 4,
+   "kick": "CHIPS",
+   "t": "Solidigm drops plan for a NAND memory factory in upstate New York",
+   "dek": "The US arm of SK Hynix has withdrawn, and the governor's office confirmed it.",
+   "gist": [
+    "Reuters cites sources for the report.",
+    "Governor Kathy Hochul's office confirmed the withdrawal."
+   ],
+   "body": [
+    "Solidigm, the US subsidiary of chipmaker SK Hynix, has abandoned plans for a NAND flash memory chip plant in upstate New York, according to Reuters sources. Governor Kathy Hochul's office confirmed the withdrawal."
+   ],
+   "why": "It is a setback for efforts to bring memory chip making to the United States.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "none"
+   },
+   "video": null
+  },
+  {
+   "id": "0d00057aca4b7c58",
+   "section": "technology",
+   "rank": 5,
+   "kick": "CHIPS",
+   "t": "Why chip wiring is a bottleneck, and the new materials that could beat copper",
+   "dek": "A TLDR item points to a deep dive on connections between transistors.",
+   "gist": [
+    "Wiring between transistors limits chip performance."
+   ],
+   "body": [
+    "The wiring between transistors holds back how fast chips can run, according to a piece shared by TLDR Tech. It looks at new materials that could take the place of copper for the wiring inside chips."
+   ],
+   "why": "Faster chips depend as much on the wires between transistors as on the transistors themselves.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "none"
+   },
+   "video": null
+  },
+  {
+   "id": "3d21c0fd77a9b705",
+   "section": "technology",
+   "rank": 6,
+   "kick": "DEALS",
+   "t": "STMicro to buy photonics specialist PICadvanced",
+   "dek": "The company says the deal will help it expand chip production for data centres.",
+   "gist": [
+    "The price was not disclosed.",
+    "It should be completed before year-end."
+   ],
+   "body": [
+    "STMicroelectronics has agreed to acquire PICadvanced, a photonics specialist, for an undisclosed sum, Techmeme reports. STMicroelectronics said it expects to finish the deal before year-end and that it will broaden its chip production capabilities to meet demand from data centres."
+   ],
+   "why": "Photonic chips move data with light, and demand is rising as data centres grow.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "none"
+   },
+   "video": null
+  },
+  {
+   "id": "a442c71c7ea6c3b9",
+   "section": "technology",
+   "rank": 7,
+   "kick": "PRIVACY",
+   "t": "An Android app uses Wi-Fi and Bluetooth signals to spot unmarked police cars",
+   "dek": "SOPHIA listens for the wireless signals that modern vehicles and equipment broadcast.",
+   "gist": [
+    "It uses radios your phone already has.",
+    "Its maker calls it a wireless awareness tool."
+   ],
+   "body": [
+    "A new Android app called SØPHIA uses a phone's Wi-Fi and Bluetooth radios to watch for nearby devices that emit signals, including some police vehicles, drones and cameras, according to a write-up shared on Hacker News. Radar detectors only pick up radar guns, the author notes.",
+    "The developer describes it as a wireless awareness tool. The app matches the signals it hears to known identifiers and shows a live list of what is around, and the developer cautions that it only sees equipment that emits supported signals."
+   ],
+   "why": "Everyday phone radios can reveal more about the surroundings than most people expect.",
+   "quote_ids": [
+    "q1"
+   ],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "a442c71c7e-i2"
+   },
+   "video": null
+  },
+  {
+   "id": "635f38855799d388",
+   "section": "technology",
+   "rank": 8,
+   "kick": "SECURITY",
+   "t": "A tiny tool shows which of your network connections are ready for quantum attacks",
+   "dek": "pqsniff logs whether each connection uses post-quantum key exchange.",
+   "gist": [
+    "It runs on Linux and OpenWrt routers.",
+    "On a home router it needed just 0.15% of a single CPU core."
+   ],
+   "body": [
+    "pqsniff is a small program for Linux routers, including OpenWrt, that reads the open parts of each TLS and QUIC handshake. For every connection it records which key exchange options the device listed, which the server picked, and whether the result is a post-quantum hybrid.",
+    "The author says the concern is that recorded traffic could be decrypted once large quantum computers exist. Browsers and big content networks already use hybrid key exchange, but older systems and many servers do not. The tool is a single binary of about 470 KB."
+   ],
+   "why": "It gives ordinary users a way to check whether their traffic is protected against a future threat.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "635f388557-i1"
+   },
+   "video": null
+  },
+  {
+   "id": "f510ebd30c491eb0",
+   "section": "business",
+   "rank": 2,
+   "kick": "FUNDING",
+   "t": "Cognition lands over $3 billion, valuing the company at $78 billion",
+   "dek": "The maker of the Devin coding agent says its run-rate revenue has climbed to over $1.4 billion.",
+   "gist": [
+    "Founders Fund and General Catalyst led, with Lightspeed, Khosla Ventures and Avenir.",
+    "Run-rate revenue grew from nearly $900 million since September.",
+    "The company says Citi rolled Devin out to 14,000 engineers."
+   ],
+   "body": [
+    "Cognition says it brought in over $3 billion, which values it at $78 billion. Founders Fund and General Catalyst led the round, with Lightspeed, Khosla Ventures and Avenir, according to the company's own announcement.",
+    "The company says its yearly revenue pace has climbed from nearly $900 million at its September round to over $1.4 billion. It also says daily merged pull requests from its Devin agent are up 95%.",
+    "Its list of users includes Nvidia and Goldman Sachs, plus Citi, NASA and the US Navy. It says Citi rolled Devin out to 14,000 engineers. These figures come from the company itself and were not independently checked."
+   ],
+   "why": "AI coding agents are drawing some of the largest rounds in tech, and the company's own numbers show how quickly it is growing.",
+   "quote_ids": [
+    "q1"
+   ],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "f510ebd30c-i1"
+   },
+   "video": {
+    "theme": {
+     "recipe": {
+      "name": "Cold Blue Bulletin",
+      "palette": {
+       "bg": "#eef3f8",
+       "ink": "#14202e",
+       "mute": "#5d6f84",
+       "line": "#9db3c9",
+       "accent": "#d61f69",
+       "accent2": "#1d4ed8"
+      },
+      "background": "soft-blobs",
+      "frame": "corner-brackets",
+      "type": "serif-grotesk-b",
+      "caption": "underline-sweep",
+      "card": "plain-panel",
+      "transition": "fade-colour",
+      "motion": "bouncy",
+      "line_style": "medium",
+      "fill": "flat",
+      "layout": {
+       "9x16": "masthead",
+       "16x9": "split-right"
+      }
+     }
+    },
+    "music": "business",
+    "scenes": [
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "$78 billion",
+         "size": "xl"
+        },
+        {
+         "text": "Cognition's new valuation",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "Cognition, which makes the Devin coding agent, says it has brought in over $3 billion, valuing it at $78 billion.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "checklist",
+      "data": {
+       "items": [
+        "Founders Fund",
+        "General Catalyst",
+        "Lightspeed",
+        "Khosla Ventures",
+        "Avenir"
+       ]
+      },
+      "narration": "Founders Fund and General Catalyst led, with Lightspeed, Khosla Ventures and Avenir joining.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "bar_chart",
+      "data": {
+       "title": "Revenue run-rate",
+       "bars": [
+        {
+         "label": "At last round, September",
+         "value": 900,
+         "display": "$900M"
+        },
+        {
+         "label": "Now",
+         "value": 1400,
+         "display": "$1.4B"
+        }
+       ],
+       "highlight": "Now"
+      },
+      "narration": "Since its September round, the company says its yearly revenue pace has climbed from nearly $900 million to over $1.4 billion.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "big_number",
+      "data": {
+       "value": "95%",
+       "label": "more daily merged Devin pull requests"
+      },
+      "narration": "It also says the number of pull requests Devin merges each day has gone up 95%.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "Devin Bots",
+         "size": "xl"
+        },
+        {
+         "text": "fastest-growing product yet",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "The company launched Devin Bots, its quickest-growing product so far, along with Devin Security 2.0. It also says every Devin session is now up to 40% more cost-efficient.",
+      "priority": "optional"
+     },
+     {
+      "kind": "explain2d",
+      "template": "big_number",
+      "data": {
+       "value": "14,000",
+       "label": "engineers at Citi using Devin"
+      },
+      "narration": "Cognition says Citi rolled Devin out to 14,000 engineers and saved 30% on tech vendor spend. It also says Gap won back millions in sales that downtime would have cost.",
+      "priority": "essential"
+     },
+     {
+      "kind": "quote",
+      "quote_id": "q1",
+      "narration": "One Mercor engineer described the effect in their own words.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "Company numbers",
+         "size": "xl"
+        },
+        {
+         "text": "not independently checked",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "These figures come from Cognition's own announcement, so treat them as the company's claims. It says the new capital will go toward two core priorities.",
+      "priority": "essential"
+     },
+     {
+      "kind": "end_card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c12ea5618e9b7749",
+   "section": "business",
+   "rank": 3,
+   "kick": "MARKETS",
+   "t": "Kioxia plans a buyback of up to $13.7 billion ahead of a US share listing",
+   "dek": "The Japanese memory chipmaker wants to offset possible dilution from its American depositary shares.",
+   "gist": [
+    "The buyback is up to 2.2 trillion yen.",
+    "It is tied to a coming US listing."
+   ],
+   "body": [
+    "Japanese memory chipmaker Kioxia Holdings has announced plans to repurchase as much as 2.2 trillion yen ($13.7 billion) of its shares, according to a filing summarised by Techmeme. The aim is to make up for possible dilution when its American depositary shares list."
+   ],
+   "why": "A buyback this size shows how much cash and confidence the memory chip boom has created.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "none"
+   },
+   "video": null
+  },
+  {
+   "id": "9db9eafff63dc9b1",
+   "section": "business",
+   "rank": 4,
+   "kick": "REGULATION",
+   "t": "The SEC charges Freedom Holding and its CEO with fraud",
+   "dek": "The agency says investors were misled about the company's overseas brokerage business.",
+   "gist": [
+    "The case names the company and its chief executive, Timur Turlov."
+   ],
+   "body": [
+    "The US Securities and Exchange Commission has charged Freedom Holding Corp., a publicly traded US company, and its chief executive, Timur Turlov, with fraud. The agency says they gave investors a false picture of the firm's brokerage operations abroad and of its finances."
+   ],
+   "why": "The case is a reminder that regulators check what companies tell investors about their foreign operations.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "none"
+   },
+   "video": null
+  },
+  {
+   "id": "f9db1fd17a205954",
+   "section": "business",
+   "rank": 5,
+   "kick": "ODDITY",
+   "t": "A $2,000 deal over a lunar rover wheel could cost a NASA contractor ten years",
+   "dek": "The Register tells the story of a small theft and a Facebook discount.",
+   "gist": [
+    "The Register's headline says the contractor could face ten years."
+   ],
+   "body": [
+    "A NASA contractor's $2,000 deal involving a lunar rover wheel could cost him up to ten years, according to The Register. The outlet's summary describes it as one small theft for one man and one giant discount on Facebook."
+   ],
+   "why": "A quirky case that shows how even small space hardware deals draw legal attention.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "none"
+   },
+   "video": null
+  },
+  {
+   "id": "de75d6c1b09c1c58",
+   "section": "business",
+   "rank": 6,
+   "kick": "UKRAINE",
+   "t": "The EU sends Ukraine nearly €1.8 billion for drones, ammunition and air defence",
+   "dek": "The money comes from a €90 billion support loan.",
+   "gist": [
+    "The money comes from the Ukraine Support Loan.",
+    "The European Commission announced it in Brussels."
+   ],
+   "body": [
+    "The European Commission has paid out €1.79 billion to Ukraine under its €90 billion Ukraine Support Loan, it announced in Brussels. The funding responds to urgent military needs, meant for drones, ammunition, and defences against aircraft and missiles."
+   ],
+   "why": "Ukraine's defence depends on a steady flow of outside money, and this is a large instalment.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "none"
+   },
+   "video": null
+  },
+  {
+   "id": "032360e6100714eb",
+   "section": "founders",
+   "rank": 1,
+   "kick": "ENERGY",
+   "t": "A geothermal startup says lasers could cut drilling costs by 95%",
+   "dek": "TerraWave raised $22 million to test a laser drill that reaches superhot rock.",
+   "gist": [
+    "A lab test drilled at 47.5 metres an hour, about 1 kilometre a day.",
+    "The company wants to run field trials next year.",
+    "Typical geothermal wells are drilled 150 to 200 feet a day."
+   ],
+   "body": [
+    "TerraWave Energy says its laser drill rig could more than double how fast wells are drilled and could reach superhot rock, where each well could make about 10 times the power of a typical shallow well. CEO Hagay Carmi told TechCrunch that a factor-of-20 cut in drilling cost could change geothermal's economics.",
+    "In lab tests with a laser of tens of kilowatts, the drill bit cut through hard rock at 47.5 metres per hour, roughly 1 kilometre a day. Typical wells go down 150 to 200 feet a day, and Fervo manages about 1,000 feet.",
+    "TerraWave has raised $22 million, led by Square One Labs, to begin field tests of the laser next year. Carmi said the company chose lasers sent through fibre-optic cable over gyrotrons, which Quaise uses, because fibre is more mature."
+   ],
+   "why": "Cheap, deep geothermal power could help supply data centres, if the lab results hold up outdoors.",
+   "quote_ids": [
+    "q2",
+    "q3"
+   ],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "032360e610-i1"
+   },
+   "video": {
+    "theme": {
+     "recipe": {
+      "name": "Plum Terminal Glow",
+      "palette": {
+       "bg": "#1d1226",
+       "ink": "#f6ecfb",
+       "mute": "#b79fc6",
+       "line": "#8f5db3",
+       "accent": "#7cf0b8",
+       "accent2": "#ff9f5a"
+      },
+      "background": "linear-gradient",
+      "frame": "tape-corners",
+      "type": "space-grotesk",
+      "caption": "boxed",
+      "card": "newspaper-clipping",
+      "transition": "push",
+      "motion": "snappy",
+      "line_style": "thin",
+      "fill": "dots",
+      "layout": {
+       "9x16": "card-bottom",
+       "16x9": "standard"
+      }
+     }
+    },
+    "music": "founders",
+    "scenes": [
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "95%",
+         "size": "xl"
+        },
+        {
+         "text": "drilling cost cut, TerraWave says",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "A new geothermal startup says lasers could slash drilling costs by 95%. TerraWave Energy says its laser rig could drill more than twice as fast and reach superhot rock.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "versus",
+      "data": {
+       "a": {
+        "name": "Typical well",
+        "note": "150 to 200 feet a day"
+       },
+       "b": {
+        "name": "Laser lab test",
+        "note": "about 1 km a day"
+       },
+       "winner": "b"
+      },
+      "narration": "Typical geothermal wells are drilled at about 150 to 200 feet a day. In lab tests, the laser drill went through hard rock at 47.5 metres an hour, around 1 kilometre a day.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "big_number",
+      "data": {
+       "value": "400°C",
+       "label": "where water turns supercritical"
+      },
+      "narration": "Why go deep? Miles below the surface, rock rises above 752 degrees Fahrenheit, or 400 degrees Celsius. There, water becomes a supercritical fluid that carries far more energy, so each well can make about 10 times as much power.",
+      "priority": "essential"
+     },
+     {
+      "kind": "quote",
+      "quote_id": "q2",
+      "narration": "TerraWave's chief executive, Hagay Carmi, sets the goal.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "checklist",
+      "data": {
+       "items": [
+        "Laser on the surface",
+        "Fibre-optic cable carries the beam",
+        "Rock breaks ahead of the drill head"
+       ]
+      },
+      "narration": "The company uses a specialised laser mounted on the surface and sent down custom fibre-optic cables. It breaks rock ahead of the drill head, which Carmi says is more mature than the gyrotron approach Quaise uses.",
+      "priority": "optional"
+     },
+     {
+      "kind": "explain2d",
+      "template": "big_number",
+      "data": {
+       "value": "$22 million",
+       "label": "raised to start field trials next year"
+      },
+      "narration": "TerraWave has raised $22 million, led by Square One Labs, to start field trials next year.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "Lab first",
+         "size": "xl"
+        },
+        {
+         "text": "then field results",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "The big question is whether lab results hold up in the field. Carmi says that even if speed drops by half, it would still be phenomenal.",
+      "priority": "essential"
+     },
+     {
+      "kind": "end_card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "575b9c8621ce90d1",
+   "section": "founders",
+   "rank": 2,
+   "kick": "FUNDING",
+   "t": "Baseten raises another $3 billion for its AI cloud",
+   "dek": "The Series G came in two parts, at valuations of $26 billion and then $30 billion.",
+   "gist": [
+    "Sands Capital and Altimeter Capital led the round.",
+    "Nvidia and CapitalG took part.",
+    "Baseten rents capacity from more than 20 cloud providers."
+   ],
+   "body": [
+    "Baseten has disclosed an additional $3 billion from investors, six months after its last round, SiliconANGLE reports. The Series G arrived in two tranches, at valuations of $26 billion and then $30 billion. Sands Capital and Altimeter Capital led.",
+    "The company, founded in 2019, offers a cloud platform for running AI models. It leases hardware from more than 20 cloud providers and spreads work across them so one provider's outage does less harm.",
+    "Its customers can train models with a service called Loops and deploy hundreds of containerised models for inference. Baseten says its setup delivers 99.99% uptime."
+   ],
+   "why": "Companies that run other firms' AI workloads are attracting very large rounds as demand for inference grows.",
+   "quote_ids": [
+    "q2"
+   ],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "575b9c8621-i1"
+   },
+   "video": {
+    "theme": {
+     "recipe": {
+      "name": "Meadow Broadsheet Days",
+      "palette": {
+       "bg": "#f3f4e8",
+       "ink": "#1c2410",
+       "mute": "#667052",
+       "line": "#a5b585",
+       "accent": "#b4232a",
+       "accent2": "#2f6fd0"
+      },
+      "background": "dots",
+      "frame": "none",
+      "type": "editorial-italic",
+      "caption": "bottom-sheet",
+      "card": "index-card",
+      "transition": "slide",
+      "motion": "calm",
+      "line_style": "hand-drawn",
+      "fill": "hatch",
+      "layout": {
+       "9x16": "headline-top",
+       "16x9": "centred"
+      }
+     }
+    },
+    "music": "founders",
+    "scenes": [
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "$3 billion",
+         "size": "xl"
+        },
+        {
+         "text": "new funding for Baseten",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "Baseten, an AI cloud provider, has disclosed another $3 billion from investors, only six months after its last round.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "bar_chart",
+      "data": {
+       "title": "Series G valuation",
+       "bars": [
+        {
+         "label": "First tranche",
+         "value": 26,
+         "display": "$26B"
+        },
+        {
+         "label": "Second tranche",
+         "value": 30,
+         "display": "$30B"
+        }
+       ],
+       "highlight": "Second tranche"
+      },
+      "narration": "The Series G arrived in two tranches, priced at $26 billion and then $30 billion. The company itself was founded in 2019.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "checklist",
+      "data": {
+       "items": [
+        "Sands Capital",
+        "Altimeter Capital",
+        "Nvidia",
+        "CapitalG"
+       ]
+      },
+      "narration": "Sands Capital and Altimeter Capital led the round. More than 20 others joined, including Nvidia and Alphabet's CapitalG startup fund.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "20+ clouds",
+         "size": "xl"
+        },
+        {
+         "text": "one platform on top",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "Baseten runs a cloud platform for AI. It does not own its infrastructure. It rents capacity from over 20 cloud providers.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "network_spread",
+      "data": {
+       "state": "safe",
+       "label": "99.99% uptime, Baseten says"
+      },
+      "narration": "Splitting work across clouds limits the damage when one provider has an outage. Baseten says its setup delivers 99.99% uptime for customer workloads.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "Local clusters",
+         "size": "xl"
+        },
+        {
+         "text": "one control plane",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "A custom software engine places workloads in the data centre nearest to users to cut delay, and keeps sensitive data in the country where it was generated.",
+      "priority": "optional"
+     },
+     {
+      "kind": "explain2d",
+      "template": "checklist",
+      "data": {
+       "items": [
+        "Loops for training",
+        "Hundreds of models for inference",
+        "Deploy in minutes"
+       ]
+      },
+      "narration": "It offers a training service called Loops, and an inference service with several hundred containerised models that customers can deploy in minutes.",
+      "priority": "essential"
+     },
+     {
+      "kind": "end_card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "db15c809ddc7bea0",
+   "section": "founders",
+   "rank": 3,
+   "kick": "HEALTH",
+   "t": "Oxford Medical Products secures €17.13 million for drug-free obesity care",
+   "dek": "The Series A targets people who cannot or do not want to use GLP-1 drugs.",
+   "gist": [
+    "Adjuvo led the round.",
+    "The company was founded in 2017."
+   ],
+   "body": [
+    "Oxford Medical Products, a medical technology company in Oxford, has raised €17.13 million in a Series A that mixes equity and non-dilutive funding. London syndicate Adjuvo led it, with Joyance Partners, Nesta Impact Investments and others taking part.",
+    "Adjuvo's chief executive said roughly two-thirds of UK adults are overweight or obese. The firm sees a market in people who are not eligible for GLP-1 drugs, who are stopping them, or who cannot take medicines at all."
+   ],
+   "why": "Obesity treatment is moving beyond injections, and investors are backing alternatives.",
+   "quote_ids": [
+    "q1"
+   ],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "db15c809dd-i1"
+   },
+   "video": null
+  },
+  {
+   "id": "5aacae9ca801dbdf",
+   "section": "founders",
+   "rank": 4,
+   "kick": "FUNDING",
+   "t": "Dutch startup InSpace gets €7.5 million to automate how firms get found",
+   "dek": "Its Nova platform aims to help firms show up in both classic search and AI answers.",
+   "gist": [
+    "ALLSAFE Group and Rabobank led the round.",
+    "The company was founded in 2025."
+   ],
+   "body": [
+    "InSpace, from Eindhoven, closed a €7.5 million round led by ALLSAFE Group and Rabobank. It plans to develop its Nova platform further and expand abroad.",
+    "Nova automates SEO and what the company calls GEO, optimising content so businesses appear in AI-powered search as well as normal results. ALLSAFE's chief executive said his group invested because it already uses the platform."
+   ],
+   "why": "As people ask chatbots instead of search engines, firms are paying to be found in the answers.",
+   "quote_ids": [
+    "q1"
+   ],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "5aacae9ca8-i1"
+   },
+   "video": null
+  },
+  {
+   "id": "7edf18b5997146f1",
+   "section": "founders",
+   "rank": 5,
+   "kick": "FINTECH",
+   "t": "Notto wants African banks to count the income they cannot see",
+   "dek": "Founder Dalumuzi Mhlanga uses alternative data to help lenders judge South Africans outside the formal system.",
+   "gist": [
+    "His idea began with watching families in Zimbabwe build homes slowly, brick by brick."
+   ],
+   "body": [
+    "TechCabal profiles Dalumuzi Mhlanga, founder of Notto, who wants to change how banks judge creditworthiness. Notto draws on alternative data so lenders can see the finances of South Africans that banks usually overlook.",
+    "Mhlanga says his thinking began in Zimbabwe, where families often built homes slowly, buying bricks one month and waiting years for a roof. He argues everyday economic activity outside the formal system should count."
+   ],
+   "why": "Millions of people earn and save without a credit history, and better data could open loans to them.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "7edf18b599-i1"
+   },
+   "video": null
+  },
+  {
+   "id": "ba7eb5c9205ab67a",
+   "section": "launches",
+   "rank": 1,
+   "kick": "LAUNCH",
+   "t": "Google Labs launches Pillowfort, a collaborative game builder",
+   "dek": "Users describe a game in text or upload art, and the tool builds it with Gemini 4.",
+   "gist": [
+    "It works in a web browser.",
+    "Open to adults in several countries, with a waitlist elsewhere."
+   ],
+   "body": [
+    "Google Labs has released Pillowfort, an experimental web app for making 2D and 3D games, TechCrunch reports. You can describe a game in words or upload your own art, and the tool asks guided questions about gameplay and style.",
+    "You can keep playing while updates are processed, work with others by pinning comments and sketching, and then publish by link, remix or download the whole project as a zip.",
+    "The app is open now to adults in India, Japan, Mexico and Nigeria, as well as Pakistan, the Philippines and the US, and people elsewhere can join a waitlist."
+   ],
+   "why": "It extends Google's push to let non-programmers build software by describing it.",
+   "quote_ids": [
+    "q2"
+   ],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "ba7eb5c920-i1"
+   },
+   "video": {
+    "theme": {
+     "recipe": {
+      "name": "Lavender Dispatch Rack",
+      "palette": {
+       "bg": "#f2effa",
+       "ink": "#1f1b33",
+       "mute": "#655f85",
+       "line": "#b4a9dc",
+       "accent": "#e4572e",
+       "accent2": "#2a9d8f"
+      },
+      "background": "diagonal-stripes",
+      "frame": "broadsheet-rules",
+      "type": "condensed-news",
+      "caption": "underline-sweep",
+      "card": "plain-panel",
+      "transition": "fade-colour",
+      "motion": "calm",
+      "line_style": "hand-drawn",
+      "fill": "hatch",
+      "layout": {
+       "9x16": "rule-left",
+       "16x9": "masthead"
+      }
+     }
+    },
+    "music": "launches",
+    "scenes": [
+     {
+      "kind": "explain2d",
+      "template": "kinetic_type",
+      "data": {
+       "lines": [
+        {
+         "text": "Pillowfort",
+         "size": "xl"
+        },
+        {
+         "text": "a game builder from Google Labs",
+         "size": "md"
+        }
+       ]
+      },
+      "narration": "Google Labs has a new experiment: Pillowfort, an app for making 2D and 3D games with the Gemini 4 model family.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "phone_callouts",
+      "data": {
+       "notification": "New game",
+       "callouts": [
+        "Describe it in text",
+        "Upload your own art",
+        "Answer guided questions"
+       ]
+      },
+      "narration": "You can describe the game you want, or upload your own art as a starting point. The app also asks guided questions covering gameplay, the concept, mechanics, the player and the look.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "checklist",
+      "data": {
+       "items": [
+        "Switch between play and edit",
+        "Keep playing during updates",
+        "Pin comments and sketch"
+       ]
+      },
+      "narration": "You can switch between playing and editing to see how the game behaves, and keep playing while an update processes in the background. Collaborators can leave pinned comments and draw on the canvas to suggest changes.",
+      "priority": "essential"
+     },
+     {
+      "kind": "quote",
+      "quote_id": "q1",
+      "narration": "TechCrunch describes the focus of the experiment.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "checklist",
+      "data": {
+       "items": [
+        "Publish by link",
+        "Remix it",
+        "Export as a zip"
+       ]
+      },
+      "narration": "When the game is ready, you can publish it with a link, remix it into another version, or download the whole project as a zip.",
+      "priority": "optional"
+     },
+     {
+      "kind": "explain2d",
+      "template": "big_number",
+      "data": {
+       "value": "18+",
+       "label": "age to use it at launch"
+      },
+      "narration": "Pillowfort is open now to adults in India, Japan, Mexico and Nigeria, as well as Pakistan, the Philippines and the US. Everyone else can join a waitlist.",
+      "priority": "essential"
+     },
+     {
+      "kind": "explain2d",
+      "template": "timeline",
+      "data": {
+       "events": [
+        [
+         "October",
+         "Playground: games from prompts"
+        ],
+        [
+         "October",
+         "Vibe-code Android apps via Google Play"
+        ],
+        [
+         "Now",
+         "Pillowfort"
+        ]
+       ]
+      },
+      "narration": "It is not Google Labs' first gaming experiment. In October it released Playground, which also makes games from prompts. Soon, users will be able to publish games straight to Playground.",
+      "priority": "essential"
+     },
+     {
+      "kind": "end_card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "4fa2e2db1e918787",
+   "section": "launches",
+   "rank": 2,
+   "kick": "MESSAGING",
+   "t": "Balsio becomes the first app with group chats that include WhatsApp users",
+   "dek": "The feature works under the EU's Digital Markets Act.",
+   "gist": [
+    "WhatsApp contacts join without creating a Balsio account.",
+    "Balsio was previously called BirdyChat."
+   ],
+   "body": [
+    "Balsio, which used to be called BirdyChat, claims to be the first app whose group chats can include WhatsApp users. It extends one-to-one chats that began in November 2025 under the EU's Digital Markets Act.",
+    "People in a Balsio group can add WhatsApp contacts, who take part from WhatsApp and do not need a Balsio account. The company argues that groups are frequently what keeps people on an app they might otherwise quit."
+   ],
+   "why": "Rules that force messaging apps to connect could make switching apps far easier.",
+   "quote_ids": [
+    "q1"
+   ],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "4fa2e2db1e-i1"
+   },
+   "video": null
+  },
+  {
+   "id": "df4a80a27f7a650f",
+   "section": "launches",
+   "rank": 3,
+   "kick": "HARDWARE",
+   "t": "ByteDance's PICO launches the Space Pro headset in China",
+   "dek": "The battery and processor sit in a separate unit, leaving 264 grams on the head.",
+   "gist": [
+    "The 256GB version starts at RMB 13,499, about $2,000.",
+    "Each eye gets a Micro-OLED display."
+   ],
+   "body": [
+    "TechNode reports that ByteDance's PICO has put its Space Pro mixed-reality headset on sale in China. The 256GB model starts at RMB 13,499, about $2,000, while the 512GB model costs RMB 14,999.",
+    "The battery and main computing parts live in a connected unit, so the part worn on the head weighs 264 grams. Each eye's Micro-OLED panel is 3,840 pixels wide and 3,552 tall.",
+    "PICO also introduced PICO Story, an app that makes 180-degree stereoscopic video from prompts using ByteDance's Seedance Space model."
+   ],
+   "why": "Splitting the weight off the face tackles one of the biggest complaints about headsets.",
+   "quote_ids": [
+    "q1"
+   ],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "df4a80a27f-i1"
+   },
+   "video": null
+  },
+  {
+   "id": "1c035023301da221",
+   "section": "geopolitics",
+   "rank": 1,
+   "kick": "RUSSIA",
+   "t": "Fire at Russia's top nuclear research centre kills five workers",
+   "dek": "Officials say the blaze was at a non-nuclear site and poses no wider danger.",
+   "gist": [
+    "The centre is in Sarov, about 400 km east of Moscow.",
+    "Russian media linked the fire to Ukrainian drones, but that is unconfirmed here."
+   ],
+   "body": [
+    "Russian emergency services said on Friday that five staff died in a blaze at the country's leading nuclear research centre in Sarov, roughly 400 km east of Moscow. The emergency services described an abnormal situation at a non-nuclear industrial site.",
+    "The centre said facilities holding fissile material were not at risk, nor were people or the environment. It said the burned area had been sealed off and repairs were under way.",
+    "Sarov is a closed city that outsiders can enter only with special permission. Russian media reported that Ukrainian drones had attacked the area."
+   ],
+   "why": "The site develops warheads for Moscow's strategic missiles, so any incident there draws close attention.",
+   "quote_ids": [
+    "q1"
+   ],
+   "front": null,
+   "card_image": {
+    "use": "source",
+    "id": "1c03502330-i2"
+   },
+   "video": null
+  },
+  {
+   "id": "4dea2566f7709578",
+   "section": "geopolitics",
+   "rank": 2,
+   "kick": "CHINA",
+   "t": "A profile traces Kang Wei, a financier who tested China's securities laws",
+   "dek": "According to US officials, his links to the MSS, China's state security service, ran deeper than his wife's.",
+   "gist": [
+    "The report links him to one of China's largest financial scams."
+   ],
+   "body": [
+    "A profile summarised by Techmeme follows Kang Wei, a financier who repeatedly pushed against China's securities rules. Officials in the US say his connections to the MSS went further than those of his wife, Alice Huang. The report ties him to what it calls one of China's largest financial scams, involving Shanghai Phicomm and the routers it sold."
+   ],
+   "why": "The story ties finance, chips and spying together, and links to the questions facing Nvidia.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "none"
+   },
+   "video": null
+  },
+  {
+   "id": "20c50d0772ca3fed",
+   "section": "geopolitics",
+   "rank": 3,
+   "kick": "CHINA",
+   "t": "Jensen Huang's grilling in Washington draws sympathy in China",
+   "dek": "Many there view it as political punishment for his dealings with China.",
+   "gist": [
+    "The questioning came from US lawmakers."
+   ],
+   "body": [
+    "Spectators in China felt sympathy for Nvidia chief Jensen Huang after his questioning by US lawmakers, according to a report summarised by Techmeme. They see him as an American executive being penalised for trading with China."
+   ],
+   "why": "It shows how the same hearing is read very differently on each side of the chip dispute.",
+   "quote_ids": [],
+   "front": null,
+   "card_image": {
+    "use": "none"
+   },
+   "video": null
+  }
+ ],
+ "library_requests": [],
+ "notes_for_editor": []
+}
