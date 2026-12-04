@@ -720,3 +720,15 @@ def test_the_fast_lane_waits_for_readers_and_its_own_interval(tmp_path, monkeypa
     assert app.fast_tick(NOW, {**reading, "fast_lane_in_reader_hours": "1"}) and len(started) == 2
     quiet = server.App(config=None, runner=lambda *a: None, clock=lambda: NOW)       # a test runner and no fast_runner: no fast lane
     assert not quiet.fast_tick(NOW, s)
+
+
+def test_techmeme_items_link_to_the_outlet_not_the_list_page():
+    from pipeline.ingest import Item, _is_permalink_page, _outlet_link
+    html = ('<A HREF="https://www.wsj.com/tech/ai/wave-data-center-123?mod=rss"><IMG SRC="http://www.techmeme.com/261204/i1.jpg"></A>'
+            '<A HREF="https://www.techmeme.com/261204/p1#a261204p1" TITLE="Techmeme permalink">x</A> <A HREF="http://www.wsj.com/">WSJ</A>')
+    from pipeline.signals import extract_links
+    it = Item(title="t", link="https://www.techmeme.com/261204/p1#a261204p1", published=None, summary="", links=extract_links(html))
+    assert _is_permalink_page(it.link)
+    assert _outlet_link(it).startswith("https://www.wsj.com/tech/ai/wave-data-center-123")
+    assert not _is_permalink_page("https://www.wsj.com/tech/ai/wave-data-center-123")
+    assert _outlet_link(Item(title="t", link=it.link, published=None, summary="", links=[it.link])) == ""

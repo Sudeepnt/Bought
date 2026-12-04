@@ -160,6 +160,23 @@ def parse_feed(content: bytes, source, now: datetime) -> list:
     return items
 
 
+
+PERMALINK_HOSTS = ("techmeme.com",)      # aggregators whose item link is their own list page, not the story
+
+
+def _is_permalink_page(url: str) -> bool:
+    h = (urlsplit(url).hostname or "").lower()
+    return any(h == d or h.endswith("." + d) for d in PERMALINK_HOSTS)
+
+
+def _outlet_link(it) -> str:
+    """The first link in the item that is not the aggregator itself and not a social site or shortener."""
+    from .signals import resolve_links
+    for u in resolve_links(it.links):
+        if not _is_permalink_page(u):
+            return u
+    return ""
+
 _NS = {
     "sm": "http://www.sitemaps.org/schemas/sitemap/0.9",
     "news": "http://www.google.com/schemas/sitemap-news/0.9",
@@ -600,6 +617,21 @@ def ingest_source(conn, source, fetcher, cfg, now: datetime, brief=None, setting
         except ValueError:
             stats["skipped"] += 1
             continue
+        if _is_permalink_page(url):
+            # Techmeme's own link is its list page; the story is the outlet's article it links to (first link in the item)
+            real = _outlet_link(it)
+            if not real:
+                stats["skipped"] += 1
+                continue
+            old = article_id(url)
+            if conn.execute("SELECT 1 FROM articles WHERE id=?", (old,)).fetchone():     # stored earlier with the list-page link: repair it
+                if conn.execute("SELECT 1 FROM articles WHERE canonical_url=?", (real,)).fetchone():
+                    conn.execute("UPDATE articles SET status='rejected', reject_reason=? WHERE id=?", (f"duplicate_of:{article_id(real)}", old))
+                else:
+                    conn.execute("UPDATE articles SET canonical_url=? WHERE id=?", (real, old))
+                conn.commit()
+                continue
+            url = real
         if cfg.ingest_reject_future and it.published and it.published > now:
             stats["skipped"] += 1
             continue
