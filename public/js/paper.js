@@ -56,8 +56,8 @@ function card(s,opt={}){
 /* Live, a spot nobody won stays empty, or carries Bought's own ad if HOUSE_ADS has one for it. The sample ads
    (TODAY_ADS) appear only in the local simulation and as format previews on the Advertise page. */
 const isHouse=k=>Live.on&&!PREVIEW[k]&&!ISSUE_ADS[k]&&!!HOUSE_ADS[k];
-const spotEmpty=k=>Live.on&&!PREVIEW[k]&&!ISSUE_ADS[k]&&!HOUSE_ADS[k];
-const adCre=(k,sample)=>PREVIEW[k]?.cre||ISSUE_ADS[k]?.cre||(Live.on&&!sample?HOUSE_ADS[k]:TODAY_ADS[k]);
+const spotEmpty=k=>!PREVIEW[k]&&!ISSUE_ADS[k]&&!HOUSE_ADS[k];
+const adCre=(k,sample)=>PREVIEW[k]?.cre||ISSUE_ADS[k]?.cre||(sample?TODAY_ADS[k]:HOUSE_ADS[k]);
 const emptySpot=(k,lay)=>`<span hidden data-spot="${k}" data-layout="${lay}"></span>`;
 function spMeta(k,sample){
  const pv=PREVIEW[k];
@@ -82,7 +82,7 @@ function sponsorHTML(k,sample){
  return `<span class="sec-spon" data-spot="${k}" data-layout="sponsor"><span class="sp-l"><i></i>Presented by</span><button type="button" class="spav" data-adplay="${k}" aria-label="Play ad from ${esc(cre.adv)}">${personSVG(PEOPLE[cre.p||"me"],"av")}</button><b>${esc(cre.adv)}</b><button type="button" class="sp-bid" data-adv-spot="${k}">Bid</button></span>`;
 }
 function clsBlock(n){
- const lines=(ISSUE_CLS.length?ISSUE_CLS:Live.on?HOUSE_CLS:CLS_TODAY).slice(n*4,n*4+4), mine=PREVIEW.cls&&PREVIEW.cls.block===n?PREVIEW.cls:null;
+ const lines=(ISSUE_CLS.length?ISSUE_CLS:HOUSE_CLS).slice(n*4,n*4+4), mine=PREVIEW.cls&&PREVIEW.cls.block===n?PREVIEW.cls:null;
  if(!lines.length&&!mine)return emptySpot("cls","cls-"+n);
  return `<aside class="cls-block rv" data-spot="cls" data-layout="cls-${n}">
   <div class="cls-h"><h4>Classifieds</h4><span class="sp-l"><i></i>Lines ${n*4+1}–${n*4+4} · ranked by bid</span></div>
@@ -105,7 +105,7 @@ const Paper={
   $("lead").innerHTML=`${L.video?`<div class="media">${vidHTML(0,L,"auto")}</div>`:L.picture?`<div class="media">${picHTML(L,true)}</div>`:""}<div class="txt" data-id="0"><div class="kick"><span>Lead story · ${esc(L.kick)}</span>${fmtBadge(L)}</div><h2 class="hl${L.t.length>80?" long":""}"><a href="#paper" data-open="0">${esc(L.t)}</a></h2>${L.dek?`<p class="dek">${esc(L.dek)}</p>`:""}${byline(L)}<button type="button" class="cta" data-open="0">Read the full story</button></div><div class="lead-poll">${pollHTML(0)}</div>`;
   $("brief").innerHTML=BRIEF.map(([id,t])=>`<li><button type="button" data-open="${id}">${esc(t)}</button></li>`).join("");
   $("tops").innerHTML=[1,2,3].filter(id=>S[id]&&S[id].sz==="top").map((id,i)=>card(S[id],{sz:"top",rank:i+1})).join("");
-  $("pulse").innerHTML=`<div class="pulse-l"><span class="eyebrow">The Pulse</span><p>One question a day. Results update live.</p></div>${pollHTML("pulse")}`;
+  $("pulse").innerHTML=POLLS.pulse?`<div class="pulse-l"><span class="eyebrow">The Pulse</span><p>One question a day. Results update live.</p></div>${pollHTML("pulse")}`:"";
   $("nums").innerHTML=NUMS.map(([n,l,id])=>`<button type="button" data-open="${id}" style="--c:${catColor(S[id].cat)}"><b>${n}</b><span>${esc(l)}</span></button>`).join("");
   $("front-spot").innerHTML=spotHTML("front","native");
   $("sections").innerHTML=CATS.map((c,ci)=>{

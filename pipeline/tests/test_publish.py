@@ -100,7 +100,7 @@ def test_publish_writes_the_issue_the_site_reads(tmp_path):
                           "published_at": "2026-11-05T06:45:00Z"}
     assert page["stories"][2]["media"] == "none"
     assert page["nums"][0][0] == "$20M" and page["nums"][0][2] == 0
-    assert "pulse" in page["polls"] and 0 in {int(k) for k in page["polls"] if k != "pulse"}
+    assert page["polls"] == {} and page["rx"] == {}      # no made-up counts
     assert json.loads((pub / "issues/index.json").read_text()) == {"latest": "2026-11-05", "dates": ["2026-11-05"]}
     # the legal list includes the picture shown on the card
     assert json.loads((base / "rights_review.json").read_text())["card_pictures"][0]["article_id"] == "id2"

@@ -7,7 +7,7 @@ const Live={on:false,user:false,lib:null,cfg:null,local:{},seen:store.get("bough
   let cfg=booted("api/bought/config")||null;
   if(!cfg)try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),2500);const r=await fetch("api/bought/config",{signal:c.signal,cache:"no-store"});clearTimeout(tm);if(r.ok)cfg=await r.json()}catch{}
   if(!cfg||!cfg.live)return false;
-  Live.cfg=cfg;Live.on=true;
+  Live.cfg=cfg;Live.on=true;document.documentElement.classList.remove("nosamples");
   try{
    const lib=await Live.client();await lib.connect(cfg.supabaseUrl,cfg.supabaseKey);
    Live.user=await lib.signedIn();await Live.sync();

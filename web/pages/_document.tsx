@@ -4,7 +4,7 @@ import { Html, Head, Main, NextScript } from "next/document";
 
 export default function Document() {
   return (
-    <Html lang="en">
+    <Html lang="en" className="nosamples">
       <Head>
         <meta name="description" content="Tech, AI and business, made simple. The day's news as a newspaper, short videos and one audio brief." />
         <meta property="og:type" content="website" />

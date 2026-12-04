@@ -351,11 +351,7 @@ def build_page(date: str, feed: dict, pictures: dict, stats: dict, podcast, tran
             used.add(m[0].lower())
             value = re.sub(r"\s+", "", m[0]).replace("billion", "B").replace("million", "M").replace("trillion", "T")
             nums.append([re.sub(r"(\d)([bmkt])\b", lambda x: x[1] + x[2].upper(), value), short_label(s["t"], 44), s["id"]])
-    polls = {"pulse": {"q": PULSE, "o": [short_label(s["t"], 46) for s in stories[:3]], "v": _counts(date + "pulse", min(3, len(stories)), 900, 2200)}}
-    for s in ([stories[0]] if stories else []) + by_size("xl")[:3]:
-        polls[s["id"]] = {"q": POLL[0], "o": POLL[1], "v": _counts(s["uid"], 3, 300, 2200)}
-    rx = {s["id"]: _counts(s["uid"] + "rx", 4, 40, 700) for s in by_size("m") if s["id"] not in polls}
-    rx = dict(list(rx.items())[:6])
+    polls, rx = {}, {}      # no made-up vote or reaction counts: polls and reactions return when a server counts real ones
     return {"issue": date, "generated_at": feed.get("generated_at", ""), "stories": stories, "brief": [[s["id"], sentence(short_label(s["t"], 96))] for s in pool[:3]], "nums": nums,
             "clips": [s["id"] for s in stories if s.get("video")][:CLIPS], "polls": polls, "rx": {str(k): v for k, v in rx.items()},
             "podcast": podcast, "translations": translations, "stats": stats}

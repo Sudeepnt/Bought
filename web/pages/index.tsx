@@ -90,7 +90,7 @@ function Today() {
           <div className="subrow rv"><p>Get the next issue at <span data-next-time="">06:00 UTC</span>.</p><form id="subform" noValidate><label htmlFor="email" className="vh">Email address</label><input id="email" type="email" placeholder="you@company.com" autoComplete="email" /><button className="btn" type="submit">Subscribe</button></form><p className="toast-sub" id="toast-sub" hidden></p></div>
           <div className="done" id="done" hidden><div className="seal">ALL<br />READ</div><h2>You're up to date.</h2><p>Next issue at <span data-next-time="">06:00 UTC</span>.</p></div>
           <section className="engine rv" id="engine" aria-label="How this issue was made"></section>
-          <footer className="foot"><span>© 2026 Bought. Stories link to their original sources. Comments, votes, advertisers and bids are sample data for now.</span><nav><button type="button" className="linkbtn" data-go="advertise">Advertise</button><button type="button" className="linkbtn" data-go="spec">For developers</button></nav></footer>
+          <footer className="foot"><span>© 2026 Bought. Stories link to their original sources.<span className="sampnote"> Comments, votes, advertisers and bids are sample data for now.</span></span><nav><button type="button" className="linkbtn" data-go="advertise">Advertise</button><button type="button" className="linkbtn" data-go="spec">For developers</button></nav></footer>
         </article>
       </div>
     </section>
