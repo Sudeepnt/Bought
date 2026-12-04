@@ -737,7 +737,7 @@ class Handler(RangeHandler):
         if path == "/admin/final":
             stories = dk.final_stories(news, desk, date)
             return self._send(pages.final(stories=stories, due=dk.due_at(date, s), editorial=self._editorial_block(desk, news, date, stories, common), **common))
-        if path in ("/admin/import", "/admin/library-requests", "/admin/entities", "/admin/context", "/admin/editorial/file", "/admin/editorial/thumb"):
+        if path in ("/admin/import", "/admin/library-requests", "/admin/entities", "/admin/context", "/admin/editorial/file", "/admin/editorial/thumb", "/admin/picker/zip"):
             return self._editorial_get(path, q, desk, news, date, common)
         if path == "/admin/email":
             subs = desk.execute("SELECT * FROM subscribers ORDER BY created_at DESC LIMIT 500").fetchall()
@@ -887,6 +887,13 @@ class Handler(RangeHandler):
             if not p or not p.is_file() or dk.data_dir().resolve() not in p.resolve().parents:
                 return self._send("Not found", 404, "text/plain")
             return self._file(p.read_bytes(), "image/jpeg")
+        if path == "/admin/picker/zip":
+            from .editorial import picker
+            try:
+                name, data = picker.bundle(news, desk, self.app.cfg(), date)
+            except ValueError as err:
+                return self._redirect(f"/admin/review?date={date}&e=" + pages.quote(str(err)))
+            return self._file(data, "application/zip", name)
         if path == "/admin/editorial/file":
             from .editorial import briefing as bf
             base = bf.folder(date)
@@ -1435,6 +1442,14 @@ class Handler(RangeHandler):
                 dk.finalize(news, desk, date, now)
                 started = app.start_job("context", date)         # the article text the editor's briefing needs
                 return back("/final", m="Fetching the article text and pictures for the briefing." if started else "Finalized. Click \"Fetch article text\" when the running job ends.")
+            if path == "/admin/picker/apply":
+                from .editorial import picker
+                try:
+                    ids, vids = picker.apply(news, desk, app.cfg(), date, form.get("picks", ""), now)
+                except ValueError as err:
+                    return back("/review", e=f"AI picks not applied: {err}.")
+                started = app.start_job("context", date)
+                return back("/final", m=f"Applied: {len(ids)} stories, {len(vids)} with a video." + (" Fetching the article text and pictures." if started else ' Click "Fetch article text" when the running job ends.'))
             if path == "/admin/reopen":
                 from .editorial import paper as ep
                 dk.back_to_review(news, desk, date)

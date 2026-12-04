@@ -1,0 +1,1 @@
+anthropic>=2.8,<3      # optional: the explainer scene plan through the Claude Batch API (pipeline/explainer/plan.py). Install only when ANTHROPIC_API_KEY is set

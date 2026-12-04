@@ -16,7 +16,6 @@ import logging
 import os
 import re
 import time
-import unicodedata
 
 from . import library
 

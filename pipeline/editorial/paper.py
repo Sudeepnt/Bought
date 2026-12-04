@@ -21,7 +21,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .. import desk as dk
-from ..funnel import publish as fp
 from . import briefing as bf, check, store
 
 SCHEMA = """

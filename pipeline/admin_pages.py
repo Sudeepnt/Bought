@@ -157,6 +157,15 @@ def _row(s: dict) -> str:
     return f'<article class="story" data-id="{e(s["id"])}" data-sec="{e(s["section"])}"><div><h3><a href="{safe_link(s["link"])}" target="_blank" rel="noopener noreferrer">{e(s["title"])}</a></h3>{f"""<p>{e(s["summary"])}</p>""" if s["summary"] else ""}<div class="meta">{tags} {ist(s["published_at"])}</div></div><div class="acts"></div></article>'
 
 
+def ai_card(date) -> str:
+    return (f'<details class="card"><summary><b>Let AI pick the issue</b> (about 100 stories in, about 50 out, and which ones get a video)</summary>'
+            f'<p class="sub">1. Download the candidates and give the zip to Claude in a chat. 2. Paste Claude\'s answer here. Applying it finalizes the list and sets the Video toggles. Nothing is sent anywhere by the desk.</p>'
+            f'<p><a class="b g" href="/admin/picker/zip?date={e(date)}">Download candidates (zip)</a></p>'
+            f'<form method="post" action="/admin/picker/apply"><input type="hidden" name="date" value="{e(date)}">'
+            f'<textarea name="picks" rows="6" style="width:100%" placeholder=\'{{"date": "{e(date)}", "final": [...], "video": [...]}}\'></textarea>'
+            f'<p><button class="b" onclick="return confirm(\'Finalize the list with the AI picks?\')">Apply AI picks</button></p></form></details>')
+
+
 def review(board, date, stage, settings, row, job, now, message, error) -> str:
     labels = (("chosen", "Chosen"), ("left", "Left over"), ("tomorrow", "Held for later"), ("ignored", "Ignored"))
     tabs = "".join(f'<button type="button" data-tab="{k}" class="{"on" if k == "chosen" else ""}">{t}<i id="n-{k}">{len(board[k])}</i></button>' for k, t in labels)
@@ -167,6 +176,7 @@ def review(board, date, stage, settings, row, job, now, message, error) -> str:
     body = f"""{notes(message, error)}<div class="row" style="justify-content:space-between"><div><h1>Review: {day(date)}</h1><p class="sub">The rules chose these. Change anything; your choices stay even when more news comes in. Left-over stories you don't touch can still come up tomorrow.</p></div>{date_links(date, "/review")}</div>
 <div class="bar"><div class="secs"><span id="total"></span>{secs}</div><form method="post" action="/admin/finalize" class="row"><input type="hidden" name="date" value="{date}"><select id="sec" aria-label="Section">{options}</select><button class="b" id="finalize">Finalize this list</button></form></div>
 <div class="tabs">{tabs}</div>{lists}<script>{REVIEW_JS}</script>"""
+    body = body.replace('<div class="tabs">', ai_card(date) + '<div class="tabs">', 1)
     return shell("Review", "review", body, date).replace("<body>", f'<body data-date="{date}" data-target="{e(settings["target_stories"])}">')
 
 

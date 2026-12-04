@@ -2,7 +2,7 @@
 
 Fonts: `assets/fonts/font-0.ttf` is DM Sans (`assets/fonts/DM-Sans-LICENSE.txt`) and `assets/newsreader.ttf` is Newsreader (`assets/Newsreader-OFL.txt`), both for the share cards. The site and the explainer videos use the site's self-hosted fonts in `public/fonts/`.
 
-All runtime dependencies are open source. One paid service is optional: the explainer's scene plan (Claude Haiku through the Batch API, `ANTHROPIC_API_KEY`, about $1 a month or less); without a key the plans are made by rules. Versions are those
+All runtime dependencies are open source. One paid service is optional and not installed by default: the explainer's scene plan (Claude Haiku through the Batch API, `ANTHROPIC_API_KEY`; `pip install -r pipeline/requirements-ai.txt`); without it the plans are made by rules or by the paper file. Versions are those
 installed when this was written (license text taken from each package's own metadata).
 
 ## Direct
@@ -12,7 +12,6 @@ installed when this was written (license text taken from each package's own meta
 | feedparser | 6.0.12 | BSD-2-Clause | RSS/Atom parsing |
 | httpx | 0.28.1 | BSD-3-Clause | HTTP client |
 | PyYAML | 6.0.3 | MIT | config files |
-| anthropic | 2.8.0 | Apache-2.0 | the explainer's scene plan (Message Batches API) |
 | Pillow | 13.0.0 | HPND | share cards, card pictures, the explainer gate, portrait tracing |
 | pytest (dev only) | 8.4.2 | MIT | tests |
 
