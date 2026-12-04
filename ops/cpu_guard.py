@@ -43,6 +43,8 @@ DEFAULTS = {
     "job_user": "bought",          # user the heavy job runs as (root if that user does not exist)
     "job_workdir": "/srv/bought",
     "job_env_file": "/etc/bought/bought.env",
+    "job_environment": ["BOUGHT_HOME=/srv/bought/models", "PLAYWRIGHT_BROWSERS_PATH=/srv/bought/models/ms-playwright",
+                        "PYTHONUNBUFFERED=1", "HOME=/srv/bought"],
     "job_cpu_quota": "100%",       # one core
     "job_nice": 10,
 }
@@ -283,6 +285,8 @@ def run_job(job, cmd):
             "-p", f"WorkingDirectory={cfg['job_workdir']}", "-p", "MemoryMax=6G"]
     if os.path.exists(cfg["job_env_file"]):
         args += ["-p", f"EnvironmentFile={cfg['job_env_file']}"]
+    for e in cfg["job_environment"]:
+        args += ["-p", f"Environment={e}"]
     args += ["--"] + cmd
     started = time.time()
     rc = subprocess.run(args).returncode

@@ -85,7 +85,15 @@ as_bought .venv/bin/pip install -q --upgrade pip
 as_bought .venv/bin/pip install -q -r pipeline/requirements.lock
 
 say "python: voice and translation models' runtime"
-[ -x "$MODELS/tts/venv/bin/python" ] || as_bought python3 -m venv "$MODELS/tts/venv"
+# kokoro-onnx supports Python 3.10 to 3.13 only; Ubuntu 26.04 ships 3.14 and has no older package, so use a standalone 3.12 (uv from PyPI)
+MODELS_PY=/opt/python/cpython-3.12-linux-x86_64-gnu/bin/python3.12
+if [ ! -x "$MODELS_PY" ] && ! python3 -c 'import sys; sys.exit(0 if sys.version_info < (3, 14) else 1)'; then
+  python3 -m venv /opt/uvenv && /opt/uvenv/bin/pip install -q uv
+  UV_PYTHON_INSTALL_DIR=/opt/python /opt/uvenv/bin/uv python install 3.12
+  chmod -R a+rX /opt/python
+fi
+[ -x "$MODELS_PY" ] || MODELS_PY=python3
+[ -x "$MODELS/tts/venv/bin/python" ] || as_bought "$MODELS_PY" -m venv "$MODELS/tts/venv"
 as_bought "$MODELS/tts/venv/bin/pip" install -q --upgrade pip
 as_bought "$MODELS/tts/venv/bin/pip" install -q -r pipeline/requirements-models.lock
 
