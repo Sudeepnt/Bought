@@ -19,7 +19,8 @@ def hear(wav: Path) -> list:
             "m=WhisperModel('base',device='cpu',compute_type='int8',local_files_only=True)\n"
             "s,_=m.transcribe(sys.argv[1],language='en',word_timestamps=True,condition_on_previous_text=False)\n"
             "print(json.dumps([(w.word.strip(),w.start,w.end) for x in s for w in x.words]))")
-    out = subprocess.run([os.environ.get("BOUGHT_FW_PYTHON", str(HERE / "fw/bin/python")), "-I", "-c", code, str(wav)], capture_output=True, text=True, check=True, timeout=600)
+    out = subprocess.run([os.environ.get("BOUGHT_FW_PYTHON", str(HERE / "fw/bin/python")), "-I", "-c", code, str(wav)], capture_output=True, text=True, timeout=600)
+    if out.returncode: raise RuntimeError("word timing failed: " + out.stderr.strip()[-400:])
     return json.loads(out.stdout.strip().splitlines()[-1])
 
 
