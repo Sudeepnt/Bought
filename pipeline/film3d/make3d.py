@@ -23,8 +23,9 @@ def narrations(sid):
     st = next(s for s in paper["stories"] if s["id"].startswith(sid))
     return st["id"], st["t"], [sc["narration"] for sc in st["video"]["scenes"] if sc.get("narration")]
 
-def build(S, only=None, stills=False):
-    sid, title, lines = narrations(S["id"]); assert len(lines) == len(S["scenes"]), (S["id"], len(lines), len(S["scenes"]))
+def build(S, only=None, stills=False, lines=None):
+    if lines is None: sid, title, lines = narrations(S["id"])
+    assert len(lines) == len(S["scenes"]), (S["id"], len(lines), len(S["scenes"]))
     out = OUT / S["id"]; work = out / "work"; out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     plan = {"scenes": [{"template": "x", "narration": l} for l in lines] + [{"template": "end_card"}]}
