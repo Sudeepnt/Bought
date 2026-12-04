@@ -306,6 +306,11 @@ code{font:500 .86em var(--f-mono);background:color-mix(in srgb,var(--ink) 6%,tra
 .vid .tag i{width:7px;height:7px;border-radius:50%;background:#ff3b30}
 .vid:not(.playing) .tag i{background:#fff;opacity:.6}
 .vid .tc{position:absolute;top:9px;right:9px;font:500 11px var(--f-mono);background:var(--scrim);padding:3px 6px;border-radius:3px;font-variant-numeric:tabular-nums}
+.vid .cc{display:none}
+.cc-on .vid .cc{display:block}
+.vid .ccb{background:none;border:0;color:inherit;padding:0 4px;margin-left:6px;cursor:pointer;opacity:.7;line-height:0}
+.vid .ccb svg{width:20px;height:16px}
+.vid .ccb[aria-pressed="true"]{opacity:1;color:var(--c)}
 .vid .cc{position:absolute;left:7%;right:7%;bottom:34px;text-align:center;pointer-events:none}
 .vid .cc span{background:var(--scrim);font:500 clamp(12px,1.8vw,15px)/1.45 var(--f-ui);padding:2px 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .vid .ctl{position:absolute;left:0;right:0;bottom:0;height:28px;display:flex;align-items:center;gap:8px;padding:0 9px;background:linear-gradient(transparent,rgba(0,0,0,.5))}

@@ -11,17 +11,36 @@ function capAt(s,t){
  let a=0;for(const c of s.cc){a+=c.length;if(at<a)return c}
  return s.cc[n-1];
 }
+/* captions: off until the reader turns them on (CC button); the choice is kept for the next video and visit */
+const CC={on:(()=>{try{return localStorage.getItem("bought.cc")==="1"}catch{return false}})()};
+document.documentElement.classList.toggle("cc-on",CC.on);
+const IC_CC=`<svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1" y="1.5" width="18" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.6 6.4a2.2 2.2 0 1 0 0 3.2M14.6 6.4a2.2 2.2 0 1 0 0 3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+function setCC(on){CC.on=on;document.documentElement.classList.toggle("cc-on",on);try{localStorage.setItem("bought.cc",on?"1":"0")}catch{}
+ $$(".vid .ccb").forEach(b=>b.setAttribute("aria-pressed",on))}
+/* one video at a time: whatever starts, every other playing video stops (muted looping previews may sit beside each other) */
+document.addEventListener("play",e=>{const v=e.target;if(!v||v.tagName!=="VIDEO")return;
+ const me=v.closest(".vid"), meAuto=me&&me.dataset.mode==="auto";
+ $$(".vid").forEach(o=>{if(o===me)return;const ov=o.querySelector("video");if(!ov||ov.paused)return;
+  if(o.dataset.mode==="auto"&&meAuto)return;
+  vs(o.dataset.key).playing=false;ov.pause();updVid(o)})},true);
+/* warm the first videos before anyone taps: the browser fetches the start of each so a tap plays at once; the rest of the
+   paper warms when one starts, since a reader who watches one tends to watch the next */
+const Warm={done:new Set(),
+ get(url){if(!url||Warm.done.has(url))return;Warm.done.add(url);const v=document.createElement("video");v.preload="auto";v.muted=true;v.src=url;Warm.held.push(v)},
+ held:[],
+ first(n){ORDER.map(i=>S[i]).filter(s=>s&&s.video).slice(0,n).forEach(s=>Warm.get(s.video))},
+ after(id){const list=ORDER.map(i=>S[i]).filter(s=>s&&s.video),i=list.findIndex(s=>s.id===id);list.slice(i+1,i+4).forEach(s=>Warm.get(s.video))}};
 const IC_MAX=`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function vidHTML(key,s,m){
  const st=vs(key), auto=m==="auto";
- const pic=m==="thumb"?`<img class="vp" src="${esc(s.poster)}" alt="" loading="lazy">`:`<video class="vp" src="${esc(s.video)}" poster="${esc(s.poster)}" playsinline preload="none"${auto?" muted loop":""}></video>`;
+ const pic=m==="thumb"?`<img class="vp" src="${esc(s.poster)}" alt="" loading="lazy">`:`<video class="vp" src="${esc(s.video)}" poster="${esc(s.poster)}" playsinline preload="${Warm.done.has(s.video)?"auto":"none"}"${auto?" muted loop":""}></video>`;
  return `<div class="vid${st.playing?" playing":""}${m==="thumb"?" thumb":""}${m==="vert"?" vert":""}" data-key="${key}" data-id="${s.id}" data-mode="${m}" style="--c:${catColor(s.cat)}" role="button" tabindex="0" aria-label="Video: ${esc(s.t)}">
   ${pic}
   <span class="tag"><i></i>${m==="thumb"?"Video":esc(s.kick)}</span>
   <span class="tc">${m==="thumb"?fmt(s.len):fmt(st.t)+" / "+fmt(s.len)}</span>
   <div class="cc"><span>${esc(capAt(s,st.t))}</span></div>
   <span class="big"><i></i></span>
-  <div class="ctl"><span class="pp">${st.playing?"❚❚":"▶"}</span><span class="bar"><i style="width:${st.t/(s.len||1)*100}%"></i></span><span class="mut">${auto?"Muted preview":"Sound on"}</span><button class="max" type="button" aria-label="Full screen" title="Full screen">${IC_MAX}</button></div></div>`;
+  <div class="ctl"><span class="pp">${st.playing?"❚❚":"▶"}</span><span class="bar"><i style="width:${st.t/(s.len||1)*100}%"></i></span><span class="mut">${auto?"Muted preview":"Sound on"}</span><button class="ccb" type="button" aria-label="Captions" title="Captions" aria-pressed="${CC.on}">${IC_CC}</button><button class="max" type="button" aria-label="Full screen" title="Full screen">${IC_MAX}</button></div></div>`;
 }
 /* a story with a picture and no video: same frame, no player. The picture is the source's own (hot-linked, no copy of
    ours); open (the reader) makes it a link to the story on the source */
@@ -63,7 +82,7 @@ setInterval(()=>{$$(".vid.playing").forEach(el=>{
 function playInPlace(el){
  const id=+el.dataset.id, s=S[id];
  const small=el.offsetWidth<240||el.offsetWidth/el.offsetHeight<1.5;
- Radio.pause();stopAds();
+ Radio.pause();stopAds();Warm.after(id);
  $$('#v-paper .vid.playing[data-mode="full"]').forEach(o=>{if(o!==el){vs(o.dataset.key).playing=false;updVid(o)}});
  Paper.markRead(id);
  if(small){const key="ov-"+id,st=vs(key);st.t=0;st.playing=true;st.user=true;st.muted=false;Ov.open(vidHTML(key,s,"full"),false);return}

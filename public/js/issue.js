@@ -17,6 +17,7 @@ const Data={
   S.length=0;d.stories.forEach(x=>{x.video=x.video||"";x.cc=x.cc||[];x.quick=x.min<=2;S.push(x)});
   clearObj(LAYOUT);CATS.forEach(c=>{const ids=S.filter(s=>s.cat===c.name&&!["lead","top"].includes(s.sz));LAYOUT[c.name]={main:ids.filter(s=>s.sz!=="b").map(s=>s.id),briefs:ids.filter(s=>s.sz==="b").map(s=>s.id)}});
   ORDER.length=0;ORDER.push(...S.filter(s=>["lead","top"].includes(s.sz)).map(s=>s.id),...CATS.flatMap(c=>[...LAYOUT[c.name].main,...LAYOUT[c.name].briefs]));
+  Warm.first(4);
   NUMS.length=0;NUMS.push(...(d.nums||[]));BRIEF.length=0;BRIEF.push(...(d.brief||[]));CLIPIDS.length=0;CLIPIDS.push(...(d.clips||[]));
   clearObj(POLLS);Object.assign(POLLS,d.polls||{});clearObj(RX);Object.assign(RX,d.rx||{});
   /* what this reader did, per issue: read marks, votes, reactions, comments */

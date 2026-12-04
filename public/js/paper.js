@@ -189,6 +189,7 @@ const Paper={
   if(v&&v.closest("#v-paper")&&v.dataset.mode!=="full"){playInPlace(v);return true}
   if(v){
    const st=vs(v.dataset.key),s=S[+v.dataset.id],el=v.querySelector("video");
+   if(t.closest(".ccb")){setCC(!CC.on);return true}
    if(t.closest(".mut")&&el){st.muted=!el.muted;el.muted=st.muted;updVid(v);return true}
    const bar=t.closest(".ctl")&&!t.closest(".pp")&&v.querySelector(".bar");
    if(bar&&el){const r=bar.getBoundingClientRect();st.t=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*s.len;el.currentTime=st.t;updVid(v);return true}
