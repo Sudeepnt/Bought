@@ -11,14 +11,14 @@ from stories3d import STORIES
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--issue", required=True); ap.add_argument("--only", default=""); ap.add_argument("--aspects", default="16"); ap.add_argument("--publish", action="store_true"); ap.add_argument("--budget", type=float, default=0, help="hours: do not start a new film after this long (the flat video stays for the rest)")
     a = ap.parse_args(); root = REPO / "pipeline/out/issues" / a.issue; ex = root / "explainers"; issue = json.loads((root / "issue.json").read_text())
-    titles = {s["id"]: s for s in issue["stories"]}; want = [x for x in a.only.split(",") if x]; done = []; t0 = time.time()
+    titles = {s["id"]: s for k in ("prime", "cards", "glance") for s in issue.get(k, [])}; want = [x for x in a.only.split(",") if x]; done = []; t0 = time.time()
     for d in sorted(ex.iterdir()):
         if not (d / "plan.json").exists() or (want and not any(d.name.startswith(w) for w in want)): continue
         if a.budget and time.time() - t0 > a.budget * 3600: print("budget used, flat video kept for", d.name, flush=True); continue
         plan = json.loads((d / "plan.json").read_text()); lines = [sc["narration"] for sc in plan.get("scenes", []) if sc.get("narration")]
         if len(lines) < 3: print("skip", d.name, "too few lines"); continue
         st = titles.get(d.name, {}); hand = next((S for S in STORIES if d.name.startswith(S["id"]) and len(S["scenes"]) == len(lines)), None)
-        S = dict(hand) if hand else auto3d.spec(d.name, st.get("t", lines[0]), (st.get("src") or ["the source"])[0] if isinstance(st.get("src"), list) else "the source", lines, tag=(st.get("kick") or "").upper())
+        S = dict(hand) if hand else auto3d.spec(d.name, st.get("headline", lines[0]), st.get("source") or "the source", lines, tag=(st.get("category") or "").upper())
         S["id"] = d.name if not hand else S["id"]
         print(f"[{d.name[:8]}] {'hand-made' if hand else 'by rule'} plan, {len(lines)} lines", flush=True)
         only = None if len(a.aspects) > 2 else a.aspects
