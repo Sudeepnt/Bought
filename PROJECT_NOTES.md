@@ -138,3 +138,12 @@ LinkedIn (60 days) cannot, the desk warns 10 days ahead. Facebook/Instagram page
 only read who the account is and post nothing. Films: 9:16 for YouTube, Instagram, TikTok, Threads, Pinterest (picture), Snapchat; 16:9 for the rest. Snapchat has no
 posting API: posts are prepared, someone posts them by hand and clicks Mark as posted. TikTok posts are private until audited; YouTube uploads from an unverified project may be forced
 private; Pinterest trial pins are visible to the owner only; X is paid per post. Everything is written from the networks' documentation and tested against fakes only.
+
+### Morning email (2026-12-05)
+
+Sending: `pipeline/mailer.py` over SMTP, we use Amazon SES (mail.bought.media sub-domain, Easy DKIM, custom MAIL FROM, DMARC). Settings: `BOUGHT_SMTP_HOST/PORT/USER/PASS/FROM`.
+Double opt-in (confirm by POST so link scanners cannot confirm), one-click unsubscribe, one email per reader per issue (email_log). Bounces and complaints: SES -> SNS topic ->
+`POST /api/mail-events/<BOUGHT_MAIL_WEBHOOK_SECRET>` (the secret is in the address; the SNS subscription is confirmed by Bought itself, only Amazon's host is fetched; optional
+`BOUGHT_SES_TOPIC_ARN` pins the topic). Hard bounces and complaints become status bounced / complained and are never mailed or re-subscribed. Signed Resend (svix) events also work at `/api/mail-events`.
+New SES accounts are in a sandbox until production access is granted (owner requests it). A postal address for the footer (`mail_address` desk setting) is still needed by law. Newsletter design stays in Python
+(no React Email: it would add a Node build step for no gain).

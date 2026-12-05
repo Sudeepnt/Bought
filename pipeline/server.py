@@ -32,6 +32,7 @@ from functools import partial
 from http.cookies import SimpleCookie
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+import urllib.request
 from urllib.parse import parse_qs, urlparse
 
 from . import admin_pages as pages
@@ -1369,8 +1370,8 @@ class Handler(RangeHandler):
             return self._hit()
         if url.path == "/api/tip":
             return self._tip()
-        if url.path == "/api/mail-events":
-            return self._mail_events()
+        if url.path == "/api/mail-events" or url.path.startswith("/api/mail-events/"):
+            return self._mail_events(url.path[len("/api/mail-events/"):])
         if url.path.startswith("/api/bought/"):
             return self._proxy()
         if url.path in ("/confirm", "/unsubscribe"):
@@ -1476,17 +1477,34 @@ class Handler(RangeHandler):
         # the answer is the same for a new and a known address, so the form can't be used to check who subscribes
         return self._json({"ok": True, "message": "Almost done: check your inbox to confirm." if ready else "You're on the list. We'll email you a link to confirm."})
 
-    def _mail_events(self):
-        """Bounces and spam complaints from the mail service. Only a correctly signed message is believed."""
+    def _mail_events(self, secret=""):
+        """Bounces and spam complaints from the mail service. Amazon SES arrives through SNS at /api/mail-events/<our secret>;
+        a service that signs its messages (Resend) arrives at /api/mail-events. Anything else is refused."""
         body = self._body(1 << 20)
-        if not mailer.verify_webhook(os.environ.get("BOUGHT_MAIL_WEBHOOK_SECRET", ""), self.headers, body):
-            return self._json({"error": "not signed"}, 401)
+        token = os.environ.get("BOUGHT_MAIL_WEBHOOK_SECRET", "")
+        app = self.app
         try:
             event = json.loads(body)
         except ValueError:
+            event = None
+        if not isinstance(event, dict):
             return self._json({"error": "bad body"}, 400)
-        n = mailer.handle_event(self.app.desk(), event if isinstance(event, dict) else {}, self.app.clock())
-        return self._json({"stopped": n})
+        if secret:
+            if not token or not hmac.compare_digest(secret, token):
+                return self._json({"error": "not allowed"}, 401)
+            url = mailer.sns_confirm_url(event)
+            if url:
+                try:
+                    urllib.request.urlopen(url, timeout=15).read(1024)
+                except Exception:
+                    log.exception("could not confirm the SNS topic")
+                    return self._json({"error": "could not confirm"}, 502)
+                return self._json({"confirmed": True})
+            n = mailer.handle_ses(app.desk(), event, app.clock(), os.environ.get("BOUGHT_SES_TOPIC_ARN", ""))
+            return self._json({"stopped": n})
+        if not mailer.verify_webhook(token, self.headers, body):
+            return self._json({"error": "not signed"}, 401)
+        return self._json({"stopped": mailer.handle_event(app.desk(), event, app.clock())})
 
     def _mail_action(self, action, q):
         token = q.get("t", "")

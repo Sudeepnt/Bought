@@ -657,3 +657,18 @@ def test_codes_match_the_published_test_vectors():
     check = sec.CodeCheck(secret)
     assert check.verify("287 082", now=59) and not check.verify("287082", now=59)
     assert not sec.CodeCheck(secret).verify("287082", now=59 + 120)      # four minutes late
+
+
+def test_mail_events_from_ses(web, monkeypatch):
+    monkeypatch.setenv("BOUGHT_MAIL_WEBHOOK_SECRET", "s3cret")
+    desk = web.env.desk
+    mailer.subscribe(desk, "a@x.test", web.app.clock())
+    token = desk.execute("SELECT token FROM subscribers").fetchone()[0]
+    mailer.confirm(desk, token, web.app.clock())
+    note = {"Type": "Notification", "Message": json.dumps({"notificationType": "Bounce", "bounce": {"bounceType": "Permanent", "bouncedRecipients": [{"emailAddress": "a@x.test"}]}})}
+    body = json.dumps(note)
+    assert web.call("POST", "/api/mail-events/wrong", body, ctype="text/plain").status == 401
+    assert web.call("POST", "/api/mail-events", body, ctype="text/plain").status == 401               # unsigned
+    assert desk.execute("SELECT status FROM subscribers").fetchone()[0] == "confirmed"
+    assert web.call("POST", "/api/mail-events/s3cret", body, ctype="text/plain").status == 200
+    assert desk.execute("SELECT status FROM subscribers").fetchone()[0] == "bounced"

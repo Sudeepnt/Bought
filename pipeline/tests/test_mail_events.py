@@ -41,3 +41,32 @@ def test_bounce_and_complaint_stop_mail(tmp_path):
     assert st == {"a@x.com": "bounced", "b@x.com": "confirmed", "c@x.com": "complained"}
     mailer.subscribe(d, "a@x.com", NOW)                                      # signing up again does not undo it
     assert d.execute("SELECT status FROM subscribers WHERE email='a@x.com'").fetchone()["status"] == "bounced"
+
+
+def sns(note, **kw):
+    return {"Type": "Notification", "TopicArn": "arn:aws:sns:eu-west-1:1:bought", "Message": json.dumps(note), **kw}
+
+
+def test_ses_bounce_and_complaint(tmp_path):
+    d = desk(tmp_path)
+    for e in ("a@x.com", "b@x.com", "c@x.com"):
+        mailer.subscribe(d, e, NOW)
+        mailer.confirm(d, d.execute("SELECT token FROM subscribers WHERE email=?", (e,)).fetchone()["token"], NOW)
+    hard = {"notificationType": "Bounce", "bounce": {"bounceType": "Permanent", "bouncedRecipients": [{"emailAddress": "a@x.com"}]}}
+    soft = {"notificationType": "Bounce", "bounce": {"bounceType": "Transient", "bouncedRecipients": [{"emailAddress": "b@x.com"}]}}
+    spam = {"eventType": "Complaint", "complaint": {"complainedRecipients": [{"emailAddress": "c@x.com"}]}}
+    assert mailer.handle_ses(d, sns(hard), NOW) == 1
+    assert mailer.handle_ses(d, sns(soft), NOW) == 0
+    assert mailer.handle_ses(d, sns(spam), NOW) == 1
+    assert mailer.handle_ses(d, sns(hard, TopicArn="arn:other"), NOW, topic="arn:aws:sns:eu-west-1:1:bought") == 0   # wrong topic
+    assert mailer.handle_ses(d, {"Type": "Notification", "Message": "not json"}, NOW) == 0
+    st = {r["email"]: r["status"] for r in d.execute("SELECT * FROM subscribers")}
+    assert st == {"a@x.com": "bounced", "b@x.com": "confirmed", "c@x.com": "complained"}
+
+
+def test_sns_confirm_only_amazon():
+    good = {"Type": "SubscriptionConfirmation", "SubscribeURL": "https://sns.eu-west-1.amazonaws.com/?Action=ConfirmSubscription&Token=x"}
+    assert mailer.sns_confirm_url(good)
+    for bad in ("http://sns.eu-west-1.amazonaws.com/x", "https://sns.eu-west-1.amazonaws.com.evil.com/x", "https://evil.com/sns.eu-west-1.amazonaws.com/", "file:///etc/passwd"):
+        assert not mailer.sns_confirm_url({"Type": "SubscriptionConfirmation", "SubscribeURL": bad}), bad
+    assert not mailer.sns_confirm_url({"Type": "Notification", "SubscribeURL": good["SubscribeURL"]})

@@ -1,6 +1,7 @@
 """Email: subscribing (with a confirmation, so nobody can sign up someone else), the daily issue, and unsubscribing.
 
-Sends over plain SMTP, so any mail service or your own server works. Set these before anything can go out:
+Sends over plain SMTP, so any mail service works; we use Amazon SES (host email-smtp.<region>.amazonaws.com, port 587, the SMTP user and password
+made in the SES console, not the AWS keys). Set these before anything can go out:
   BOUGHT_SMTP_HOST, BOUGHT_SMTP_FROM   (e.g. "Bought. <issue@yourdomain.com>")
   BOUGHT_SMTP_PORT (default 587), BOUGHT_SMTP_USER, BOUGHT_SMTP_PASS
 Without a host nothing is sent: people can still subscribe and wait as pending, and the admin page says so.
@@ -147,6 +148,41 @@ def handle_event(desk, event: dict, now: datetime) -> int:
     for to in data.get("to") or []:
         try:
             done += suppress(desk, to, reason, now)
+        except ValueError:
+            pass
+    return done
+
+
+SNS_HOST = re.compile(r"^https://sns\.[a-z0-9-]+\.amazonaws\.com(\.cn)?/")
+
+
+def sns_confirm_url(payload: dict) -> str:
+    """The address Amazon wants fetched once to switch a notification topic on. Only Amazon's own host is accepted."""
+    url = str(payload.get("SubscribeURL", ""))
+    return url if payload.get("Type") == "SubscriptionConfirmation" and SNS_HOST.match(url) else ""
+
+
+def handle_ses(desk, payload: dict, now: datetime, topic: str = "") -> int:
+    """An Amazon SES notice that arrived through SNS. Permanent bounces and complaints are suppressed; everything else is ignored."""
+    if payload.get("Type") != "Notification" or (topic and payload.get("TopicArn") != topic):
+        return 0
+    try:
+        note = json.loads(payload.get("Message") or "{}")
+    except ValueError:
+        return 0
+    if not isinstance(note, dict):
+        return 0
+    kind = note.get("notificationType") or note.get("eventType")
+    if kind == "Complaint":
+        reason, people = "complained", [r.get("emailAddress") for r in (note.get("complaint") or {}).get("complainedRecipients", [])]
+    elif kind == "Bounce" and (note.get("bounce") or {}).get("bounceType") == "Permanent":
+        reason, people = "bounced", [r.get("emailAddress") for r in note["bounce"].get("bouncedRecipients", [])]
+    else:
+        return 0
+    done = 0
+    for to in people:
+        try:
+            done += suppress(desk, to or "", reason, now)
         except ValueError:
             pass
     return done
