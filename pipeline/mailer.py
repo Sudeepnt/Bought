@@ -7,7 +7,11 @@ Without a host nothing is sent: people can still subscribe and wait as pending, 
 """
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 import html
+import json
 import os
 import re
 import secrets
@@ -106,6 +110,46 @@ def confirm(desk, token: str, now: datetime) -> bool:
 
 def unsubscribe(desk, token: str, now: datetime) -> bool:
     return desk.execute("UPDATE subscribers SET status='unsubscribed', unsubscribed_at=? WHERE token=?", (stamp(now), token)).rowcount > 0
+
+
+# ---------- bounces and spam complaints (the mail service tells us afterwards; sending on to them ruins the name of the domain) ----------
+
+def verify_webhook(secret: str, headers, body: bytes, now: float | None = None, tolerance: int = 300) -> bool:
+    """Svix-style signature (Resend uses it): HMAC-SHA256 of "id.timestamp.body" with the base64 part of the secret."""
+    if not secret:
+        return False
+    mid, ts, sigs = headers.get("svix-id", ""), headers.get("svix-timestamp", ""), headers.get("svix-signature", "")
+    try:
+        if abs((now if now is not None else time.time()) - int(ts)) > tolerance:
+            return False
+        key = base64.b64decode(secret.split("_", 1)[1] if secret.startswith("whsec_") else secret)
+    except (ValueError, IndexError):
+        return False
+    want = base64.b64encode(hmac.new(key, f"{mid}.{ts}.".encode() + body, hashlib.sha256).digest()).decode()
+    return any(hmac.compare_digest(want, part.split(",", 1)[-1]) for part in sigs.split())
+
+
+def suppress(desk, email: str, reason: str, now: datetime) -> bool:
+    """Stop mailing an address for good (status bounced or complained). A person who left themselves may subscribe again; these may not."""
+    return desk.execute("UPDATE subscribers SET status=?, unsubscribed_at=? WHERE email=? AND status IN ('pending','confirmed','unsubscribed')", (reason, stamp(now), clean_email(email))).rowcount > 0
+
+
+def handle_event(desk, event: dict, now: datetime) -> int:
+    """A delivery event from the mail service. Hard bounces and complaints are suppressed; delays and soft bounces are left alone."""
+    kind, data = str(event.get("type", "")), event.get("data") or {}
+    if kind == "email.complained":
+        reason = "complained"
+    elif kind == "email.bounced" and str((data.get("bounce") or {}).get("type", "Permanent")).lower() != "transient":
+        reason = "bounced"
+    else:
+        return 0
+    done = 0
+    for to in data.get("to") or []:
+        try:
+            done += suppress(desk, to, reason, now)
+        except ValueError:
+            pass
+    return done
 
 
 def _footer_text(address: str) -> str:

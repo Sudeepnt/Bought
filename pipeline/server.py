@@ -1369,6 +1369,8 @@ class Handler(RangeHandler):
             return self._hit()
         if url.path == "/api/tip":
             return self._tip()
+        if url.path == "/api/mail-events":
+            return self._mail_events()
         if url.path.startswith("/api/bought/"):
             return self._proxy()
         if url.path in ("/confirm", "/unsubscribe"):
@@ -1473,6 +1475,18 @@ class Handler(RangeHandler):
         ready = bool(app.box or mailer.can_send()) and bool(dk.get_settings(desk)["site_url"])
         # the answer is the same for a new and a known address, so the form can't be used to check who subscribes
         return self._json({"ok": True, "message": "Almost done: check your inbox to confirm." if ready else "You're on the list. We'll email you a link to confirm."})
+
+    def _mail_events(self):
+        """Bounces and spam complaints from the mail service. Only a correctly signed message is believed."""
+        body = self._body(1 << 20)
+        if not mailer.verify_webhook(os.environ.get("BOUGHT_MAIL_WEBHOOK_SECRET", ""), self.headers, body):
+            return self._json({"error": "not signed"}, 401)
+        try:
+            event = json.loads(body)
+        except ValueError:
+            return self._json({"error": "bad body"}, 400)
+        n = mailer.handle_event(self.app.desk(), event if isinstance(event, dict) else {}, self.app.clock())
+        return self._json({"stopped": n})
 
     def _mail_action(self, action, q):
         token = q.get("t", "")
