@@ -61,7 +61,7 @@ def referrer(value: str, own_host: str) -> str:
         return "Direct"
     for name, marks in (("Google", ("google.",)), ("Bing", ("bing.com",)), ("DuckDuckGo", ("duckduckgo.com",)), ("X", ("t.co", "x.com", "twitter.com")),
                         ("LinkedIn", ("linkedin.com", "lnkd.in")), ("Facebook", ("facebook.com", "fb.com")), ("Reddit", ("reddit.com",)),
-                        ("Hacker News", ("news.ycombinator.com",)), ("WhatsApp", ("whatsapp.com", "wa.me")), ("Instagram", ("instagram.com",)),
+                        ("Hacker News", ("news.ycombinator.com",)), ("WhatsApp", ("whatsapp.com", "wa.me")), ("Instagram", ("instagram.com",)), ("Bluesky", ("bsky.app",)), ("Telegram", ("t.me", "telegram.org", "web.telegram.org")), ("Discord", ("discord.com", "discordapp.com")),
                         ("Email", ("mail.google.com", "outlook.live.com", "mail.yahoo.com"))):
         if any(host == m or host.endswith("." + m) or host.startswith(m) for m in marks):
             return name

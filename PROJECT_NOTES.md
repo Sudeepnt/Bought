@@ -108,3 +108,18 @@ Measure how long readers spend on each story and show LinkedIn-style signals ("M
 ## Explainer videos (2026-11-15)
 
 The old video system (a still picture plus headline plus voice in 20 reel themes, `prime_render.cjs`, and the older presenter/avatar videos) was deleted. Every story video is now an explainer drawn by code: `pipeline/explainer/` (README there). The library is built once and reused: 44 drawings with named parts, 18 scene templates with real 9:16 and 16:9 layouts, the 20 approved themes as data, and traced line portraits (`python -m pipeline explainer portrait add`). The only AI is one Claude Haiku Batch API call per story (the scene plan, ids limited to the library) and the local Kokoro voice. Code checks every quote, number, date and name against the sources before rendering; a plan that fails twice waits on the desk (`/admin/explainers`) with no video. Rendering is deterministic (every animation set to the frame's time), runs at the lowest priority and waits out the reader hours. Tests: `pipeline/tests/test_explainer.py`.
+
+## Social posting and what works (2026-12-05)
+
+`pipeline/social/` plans the live issue's posts (one "today's issue" post plus the video stories, headline/dek as published, four text styles tried on purpose),
+posts them on Bluesky, Telegram, Discord, X and LinkedIn, reads each post's numbers at 1 h, 6 h, 1 d, 3 d, 7 d, and learns which styles, sections, hours and
+headline shapes do better than a typical post on the same network (`learn.py`, plain statistics; lifts shrunk toward 1.0). The composer reads those lifts to
+order stories and pick styles; 25% of choices explore. Desk page **Social** (`/admin/social`): the Start/Stop posting switch (default OFF), key status per
+network, every post with its numbers and clicks, what works, the same in words to paste to the editor's AI, caps and slot times.
+
+Every post links to `/go/<token>` (Caddy sends `/go/*` to Python): it counts people and link-preview robots apart, then redirects to the story's `/s/<uid>/`
+share page. Keys (names from `~/bought-gtm-keys`): `CONNECT_BLUESKY_HANDLE`, `CONNECT_BLUESKY_APP_PASSWORD`, `CONNECT_TELEGRAM_BOT_TOKEN`, `CONNECT_TELEGRAM_CHANNEL`,
+`CONNECT_DISCORD_WEBHOOK_URL`, `BOUGHT_X_ACCESS_TOKEN` (OAuth 2 user token, tweet.write), `BOUGHT_LINKEDIN_ACCESS_TOKEN` + `BOUGHT_LINKEDIN_AUTHOR` (urn:li:person:...).
+No key: the network's posts stay "planned". Numbers: X gives views; Bluesky likes/reposts/replies; LinkedIn likes/comments; Telegram and Discord none (clicks only).
+The adapters follow each network's documentation and are tested against fakes only: the first real post on each network is its live test.
+CLI: `python -m pipeline social plan|post|metrics|learn|status`. Tests: `pipeline/tests/test_social.py`.

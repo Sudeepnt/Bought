@@ -1,0 +1,64 @@
+"""The desk's Social page: what is going out, what went out, how it did, and what the numbers say works. All text from outside is escaped."""
+from __future__ import annotations
+
+import json
+
+from .admin_pages import e, ist, notes, safe_link, shell
+from .social import learn, store
+
+CSS = """<style>
+.sp td{font-size:13px}.sp .tx{max-width:380px;white-space:pre-line}.pill{display:inline-block;padding:0 7px;border-radius:99px;font-size:11.5px;background:#e6e0d2}
+.pill.posted{background:#d7e8dc;color:#215a39}.pill.failed{background:#f6dcd6;color:#7c2b1b}.pill.planned{background:#efe3c4;color:#6a4d05}.pill.skipped{background:#e6e0d2;color:#6b665b}
+form.inline{display:inline}form.inline button{border:1px solid #bdb5a4;background:none;border-radius:6px;padding:3px 8px;font:500 12.5px inherit;font-family:inherit;cursor:pointer}
+.nets{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.net{background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:9px 11px}.net b{display:block}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}textarea.dg{width:100%;min-height:130px;font:12.5px/1.45 ui-monospace,Menlo,monospace;border:1px solid #bdb5a4;border-radius:7px;padding:8px;background:#fff}
+</style>"""
+NAMES = {"bluesky": "Bluesky", "telegram": "Telegram", "discord": "Discord", "x": "X", "linkedin": "LinkedIn"}
+FEATURE_NAMES = {"style": "text style", "category": "section", "hour": "hour (UTC)", "weekday": "weekday (0 = Monday)", "has_video": "has a video", "has_number": "number in the headline",
+                 "len_bucket": "headline length", "position": "story position", "kind": "kind", "platform": "network"}
+
+
+def _n(v) -> str:
+    return "–" if v is None else f"{v:,}"
+
+
+def page(rows, keys, cfg, analysis, totals, message="", error="") -> str:
+    on = cfg["auto_post"] == "1"
+    switch = (f'<form method="post" action="/admin/social/settings" class="row"><input type="hidden" name="auto_post" value="{"0" if on else "1"}">'
+              f'<button class="b {"r" if on else ""}">{"Stop posting" if on else "Start posting"}</button> '
+              f'<span class="hint">{"Posting is ON: due posts go out on every network that has keys." if on else "Posting is OFF: posts are planned and shown here, nothing is sent."}</span></form>')
+    nets = "".join(
+        f'<div class="net"><b>{NAMES[p]}</b><span class="pill {"posted" if keys[p] else "planned"}">{"keys set" if keys[p] else "needs keys"}</span> '
+        f'<small>{totals.get(p, {}).get("posts", 0)} posted · {_n(totals.get(p, {}).get("likes", 0))} likes · {_n(totals.get(p, {}).get("clicks", 0))} clicks</small></div>' for p in store.PLATFORMS)
+
+    def row(r):
+        p, m, (clicks, bots) = r["p"], r["m"], r["clicks"]
+        first = e(p["text"].replace("{link}", "").strip())
+        link = f'<a href="{safe_link(p["url"])}" target="_blank" rel="noopener noreferrer">open</a>' if p["url"] else ""
+        acts = ""
+        if p["status"] in ("planned", "failed"):
+            acts += f'<form class="inline" method="post" action="/admin/social/post"><input type="hidden" name="id" value="{p["id"]}"><button>Post now</button></form> '
+            acts += f'<form class="inline" method="post" action="/admin/social/skip"><input type="hidden" name="id" value="{p["id"]}"><button>Skip</button></form>'
+        status = f'<span class="pill {p["status"]}">{p["status"]}</span>' + (f'<br><small>{e(p["error"])}</small>' if p["error"] else "")
+        return (f'<tr><td>{ist(p["posted_at"] or p["scheduled_at"])}</td><td>{NAMES.get(p["platform"], e(p["platform"]))}<br><small>{e(p["kind"])} · {e(json.loads(p["features"]).get("style", ""))}</small></td>'
+                f'<td class="tx">{first}</td><td>{status}<br>{link}</td><td class="n">{_n(m["views"]) if m else "–"}</td><td class="n">{_n(m["likes"]) if m else "–"}</td>'
+                f'<td class="n">{_n(m["shares"]) if m else "–"}</td><td class="n">{_n(m["replies"]) if m else "–"}</td><td class="n">{clicks}<br><small>+{bots} bots</small></td><td>{acts}</td></tr>')
+    table = "".join(row(r) for r in rows) or '<tr><td colspan="10" class="empty">Nothing planned yet. Posts are planned when an issue goes live, or click "Plan today\'s posts".</td></tr>'
+
+    def li(items):
+        return "".join(f'<li>{e(FEATURE_NAMES.get(i["feature"], i["feature"]))} = <b>{e(i["value"])}</b>: {i["lift"]:.2f}x <small>({i["n"]} posts)</small></li>' for i in items) or "<li>nothing clear yet</li>"
+    top = "".join(f'<li>[{NAMES.get(t["platform"], e(t["platform"]))}] {e(t["text"])} <small>{t["rel"]}x typical · {_n(t["metrics"]["likes"])} likes, {_n(t["metrics"]["shares"])} shares, {t["metrics"]["clicks"]} clicks</small></li>' for t in analysis["top"]) or "<li>no numbers yet</li>"
+    controls = ('<form class="inline" method="post" action="/admin/social/plan"><button class="b g">Plan today\'s posts</button></form> '
+                '<form class="inline" method="post" action="/admin/social/metrics"><button class="b g">Read numbers now</button></form> '
+                '<form class="inline" method="post" action="/admin/social/learn"><button class="b g">Re-learn</button></form>')
+    form = "".join(f'<label class="chk"><input type="checkbox" name="enabled_{p}" value="1"{" checked" if cfg[f"enabled_{p}"] == "1" else ""}> {NAMES[p]}, up to <input type="number" name="max_{p}" value="{e(cfg[f"max_{p}"])}" min="0" max="10" style="width:60px"> a day</label>' for p in store.PLATFORMS)
+    body = f"""{notes(message, error)}<h1>Social</h1><p class="sub">The day's stories go out as short posts with a link back to the issue. Each link counts who really came (robots that preview a link are counted apart). The numbers are read 1 hour, 6 hours, 1 day, 3 days and 7 days after a post, and the next days' choices of story and wording follow what worked.</p>
+<div class="card">{switch}<div class="nets" style="margin-top:10px">{nets}</div><p class="row" style="margin-top:10px">{controls}</p></div>
+<div class="card"><h2>Posts</h2><div class="wrap"><table class="sp"><tr><th>When (IST)</th><th>Network</th><th>Text</th><th>Status</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Shares</th><th class="n">Replies</th><th class="n">Clicks</th><th></th></tr>{table}</table></div>
+<p class="hint">Views come only from X. Telegram and Discord give no numbers back, so their posts are judged by clicks on our link.</p></div>
+<div class="two"><div class="card"><h2>What works <small>{analysis["posts_scored"]} posts with numbers</small></h2><p class="hint">Better than a typical post on the same network:</p><ul>{li(analysis["best"])}</ul><p class="hint">Worse:</p><ul>{li(analysis["worst"])}</ul>
+<p class="hint">Top posts:</p><ol>{top}</ol></div>
+<div class="card"><h2>For the editor's AI <small>paste into the daily chat</small></h2><textarea class="dg" readonly onclick="this.select()">{e(learn.words(analysis))}</textarea></div></div>
+<div class="card"><h2>Settings</h2><form method="post" action="/admin/social/settings">{form}<p class="hint">Minutes after the issue goes live, one per slot:</p><input type="text" name="slots" value="{e(cfg["slots"])}" style="max-width:260px">
+<p class="hint">Share of posts that try something new instead of the best-known choice (0 to 1):</p><input type="text" name="explore" value="{e(cfg["explore"])}" style="max-width:100px"><p style="margin-top:12px"><button class="b">Save</button></p></form></div>"""
+    return shell("Social", "social", body).replace("</head>", CSS + "</head>")

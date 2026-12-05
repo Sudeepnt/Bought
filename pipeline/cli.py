@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from . import db, r2
 from .config import ConfigError, load_config, load_sources
@@ -299,6 +300,32 @@ def cmd_explainer(args) -> int:
     raise ConfigError(f"unknown action {args.action}")
 
 
+def cmd_social(args) -> int:
+    import json as _json
+    from . import desk as dk
+    from .social import learn, platforms as spf, run as srun, store as sst
+    desk = dk.connect()
+    sst.migrate(desk)
+    now = datetime.now(timezone.utc)
+    if args.step == "status":
+        nets = spf.all_platforms()
+        print(_json.dumps({"auto_post": sst.settings(desk)["auto_post"], "keys": {n: p.configured() for n, p in nets.items()},
+                           "posts": {r["status"]: r["n"] for r in desk.execute("SELECT status, COUNT(*) n FROM social_posts GROUP BY status")}}))
+    elif args.step == "plan":
+        date = args.issue or datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
+        issue = _json.loads((dk.public_dir() / "issues" / date / "issue.json").read_text())
+        row = desk.execute("SELECT live_at FROM issues WHERE date=?", (date,)).fetchone()
+        live = now if args.now or not (row and row["live_at"]) else sst.parse(row["live_at"])
+        print("planned", srun.plan_issue(desk, issue, dk.get_settings(desk)["site_url"] or "http://localhost:8000", live, now))
+    elif args.step == "post":
+        print(_json.dumps(srun.post_due(desk, now)))
+    elif args.step == "metrics":
+        print("snapshots", srun.refresh_metrics(desk, now))
+    else:
+        print(learn.words(learn.write(desk, now)))
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pipeline", description=__doc__)
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -337,6 +364,11 @@ def main(argv=None) -> int:
     pe.add_argument("--out", help="sample: folder for the sample video")
     pe.add_argument("--silent", action="store_true", help="sample: no voice (no Kokoro needed)")
     _add_common(pe)
+    pso = sub.add_parser("social", help="posts to social networks: plan, post, numbers, learn, status")
+    pso.add_argument("step", choices=["plan", "post", "metrics", "learn", "status"])
+    pso.add_argument("--issue", help="issue date YYYY-MM-DD (default: today in IST)")
+    pso.add_argument("--now", action="store_true", help="plan: schedule the posts from this moment instead of the issue's go-live time")
+    _add_common(pso)
     pst = sub.add_parser("stream", help="an always-on listener: bluesky (Jetstream), see pipeline/stream/bluesky.py")
     pst.add_argument("name", choices=["bluesky"])
     pst.add_argument("--seconds", type=float, default=None, help="stop after this long (a soak test); default: run for ever")
@@ -354,7 +386,7 @@ def main(argv=None) -> int:
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     try:
         return {"run": cmd_run, "show": cmd_show, "podcast": cmd_podcast, "badges": cmd_badges, "translate": cmd_translate, "funnel": cmd_funnel, "explainer": cmd_explainer, "serve": cmd_serve,
-                "stream": cmd_stream}[args.cmd](args)
+                "stream": cmd_stream, "social": cmd_social}[args.cmd](args)
     except ConfigError as e:
         print(f"config error: {e}", file=sys.stderr)
         return 2

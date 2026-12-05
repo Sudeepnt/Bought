@@ -41,6 +41,7 @@ from . import security as sec
 from .config import load_config, load_sources
 from .funnel import publish as fp
 from . import r2
+from .social import run as social_run, store as social_store
 from . import keys as source_keys, signals as sig, source_pages as spages, sourcelist, tips as tipbox
 
 ROOT = dk.ROOT
@@ -166,6 +167,7 @@ class App:
         self.web_started = 0.0
         self.web_lock = threading.Lock()
         self.tick_lock = threading.Lock()
+        self.social_at = datetime.fromtimestamp(0, timezone.utc)
         self.copy_lock = threading.Lock()         # one copy made or put back at a time
         self.fail_old_jobs()
 
@@ -459,6 +461,9 @@ class App:
                 if not last or now - datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) >= timedelta(minutes=every):
                     self.start_job("intake")
             self.fast_tick(now, settings)
+            if (now - self.social_at).total_seconds() >= 60:
+                self.social_at = now
+                social_run.tick(desk, now, settings["site_url"], dk.public_dir())
             tipbox.forget_emails(desk, now)
             if settings["site_url"] and (self.box or mailer.can_send()):
                 try:
@@ -694,6 +699,8 @@ class Handler(RangeHandler):
             return self._proxy()
         if url.path in ("/confirm", "/unsubscribe"):
             return self._send(pages.mail_page(url.path[1:], q.get("t", "")))
+        if url.path.startswith("/go/"):
+            return self._go(url.path[4:].strip("/"))
         if url.path == "/healthz":
             if not self.desk:
                 return self._json({"ok": True})                         # the public learns only that the site is up
@@ -709,6 +716,18 @@ class Handler(RangeHandler):
         if not self._signed_in():
             return self._redirect("/admin/login")
         return self._admin_get(url.path, q)
+
+    BOTS = re.compile(r"bot|crawl|spider|preview|facebookexternalhit|slack|whatsapp|telegram|discord|linkedin|twitter|bsky|embed|curl|python|go-http|java|okhttp", re.I)
+
+    def _go(self, token):
+        """The short link in every post: count the visit (people and link-preview robots apart), then on to the story page."""
+        human = not self.BOTS.search(self.headers.get("User-Agent") or "")
+        try:
+            target = social_store.count_click(self.app.desk(), token, human, self.app.clock()) if re.fullmatch(r"[\w-]{1,16}", token) else None
+        except Exception:
+            log.exception("social click failed")
+            target = None
+        return self._redirect(target or "/")
 
     def _date(self, q, desk) -> str:
         d = q.get("date") or dk.working_date(desk, self.app.clock())
@@ -767,7 +786,25 @@ class Handler(RangeHandler):
             return self._explainers_get(path, q, news, date, common)
         if path in ("/admin/sources", "/admin/sources/edit", "/admin/signals", "/admin/tips"):
             return self._sources_get(path, q, desk, news, common)
+        if path == "/admin/social":
+            return self._social_get(desk, common)
         return self._send("Not found", 404, "text/plain")
+
+    def _social_get(self, desk, common):
+        from . import social_pages
+        from .social import learn as slearn, platforms as spf, store as sst
+        sst.migrate(desk)
+        rows = [{"p": p, "m": sst.latest_metrics(desk, p["id"]), "clicks": sst.clicks(desk, p["id"])} for p in sst.posts(desk, limit=120)]
+        totals = {}
+        for r in rows:
+            if r["p"]["status"] == "posted":
+                t = totals.setdefault(r["p"]["platform"], {"posts": 0, "likes": 0, "clicks": 0})
+                t["posts"] += 1
+                t["likes"] += (r["m"]["likes"] or 0) if r["m"] else 0
+                t["clicks"] += r["clicks"][0]
+        keys = {n: n_.configured() for n, n_ in spf.all_platforms().items()}
+        analysis = slearn.analyse(desk, common["now"])
+        return self._send(social_pages.page(rows, keys, sst.settings(desk), analysis, totals, common["message"], common["error"]))
 
     # ---------- sources, signals, tips (pipeline/source_pages.py) ----------
     def _source_rows(self, desk, news, now):
@@ -1499,6 +1536,8 @@ class Handler(RangeHandler):
                 return self._explainers_post(path, form, news, desk, date)
             if path.startswith(("/admin/sources/", "/admin/signals/", "/admin/tips/")):
                 return self._sources_post(path, form, desk, news, date, now)
+            if path.startswith("/admin/social/"):
+                return self._social_post(path, form, desk, now)
             if path == "/admin/retry":
                 if app.running_job(desk):
                     return back("/final", e="Another job is running. Try again when it finishes.")
@@ -1510,12 +1549,53 @@ class Handler(RangeHandler):
                 return self._json({"error": str(e)}, 400)
             if path.startswith("/admin/sources/edit") or path in ("/admin/sources/save", "/admin/sources/test"):
                 return self._send(self._edit_again(form, desk, str(e)), 400)
-            if path.startswith(("/admin/sources/", "/admin/signals/", "/admin/tips/")):
+            if path.startswith(("/admin/sources/", "/admin/signals/", "/admin/tips/", "/admin/social/")):
                 page = "/" + path.split("/")[2]
                 return self._redirect(f"/admin{page}?e={pages.quote(str(e))}")
             target = {"/admin/settings": "/settings", "/admin/email/test": "/email", "/admin/email/retry": "/email"}.get(path, "/final")
             return back(target, e=str(e))
         return self._send("Not found", 404, "text/plain")
+
+
+def _social_post_impl(self, path, form, desk, now):
+    from .social import learn as slearn, platforms as spf, run as srun, store as sst
+    go = lambda m: self._redirect(f"/admin/social?m={pages.quote(m)}")
+    if path == "/admin/social/settings":
+        vals = {k: form[k] for k in ("auto_post", "slots", "explore") if k in form}
+        if "slots" in vals and not all(x.strip().isdigit() for x in vals["slots"].split(",") if x.strip()):
+            raise ValueError("Slots are minutes, like 15,120,270.")
+        if "explore" in vals:
+            vals["explore"] = str(min(max(float(vals["explore"]), 0.0), 1.0))
+        if "slots" in form:                                    # the whole settings form: unchecked boxes are simply absent
+            for p in sst.PLATFORMS:
+                vals[f"enabled_{p}"] = "1" if form.get(f"enabled_{p}") == "1" else "0"
+                if f"max_{p}" in form:
+                    vals[f"max_{p}"] = str(min(max(int(form[f"max_{p}"]), 0), 10))
+        sst.save_settings(desk, vals)
+        return go("Posting is on." if vals.get("auto_post") == "1" else "Posting is off." if vals.get("auto_post") == "0" else "Saved.")
+    if path == "/admin/social/plan":
+        date = dk.working_date(desk, now)
+        date = max((r["date"] for r in desk.execute("SELECT date FROM issues WHERE state='live'")), default=date)
+        try:
+            issue = json.loads((dk.public_dir() / "issues" / date / "issue.json").read_text())
+        except (OSError, ValueError):
+            raise ValueError("No live issue to post from yet.") from None
+        n = srun.plan_issue(desk, issue, dk.get_settings(desk)["site_url"] or "http://localhost:8000", now, now)     # slots count from this click
+        return go(f"Planned {n} posts for {date}." if n else f"{date} already has its posts planned.")
+    if path in ("/admin/social/post", "/admin/social/skip"):
+        p = desk.execute("SELECT * FROM social_posts WHERE id=?", (int(form.get("id", "0")),)).fetchone()
+        if not p or p["status"] not in ("planned", "failed"):
+            raise ValueError("That post cannot be changed now.")
+        if path.endswith("skip"):
+            desk.execute("UPDATE social_posts SET status='skipped', error='Skipped on the desk.' WHERE id=?", (p["id"],))
+            return go("Skipped.")
+        r = srun.post_one(desk, p, now, spf.all_platforms())
+        return go({"posted": "Posted.", "waiting": "That network has no keys yet.", "failed": "It failed. The reason is in the Status column."}[r])
+    if path == "/admin/social/metrics":
+        return go(f"Read {srun.refresh_metrics(desk, now, force=True)} sets of numbers.")
+    if path == "/admin/social/learn":
+        return go(slearn.write(desk, now) and "Learned from the numbers so far.")
+    raise ValueError("Unknown action.")
 
 
 def spages_state_sql() -> str:
@@ -1682,6 +1762,7 @@ def _explainers_post_impl(self, path, form, news, desk, date):
 
 Handler._explainers_post = _explainers_post_impl
 Handler._sources_post = _sources_post_impl
+Handler._social_post = _social_post_impl
 Handler._edit_again = _edit_again_impl
 
 

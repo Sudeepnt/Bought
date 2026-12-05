@@ -1,0 +1,115 @@
+"""The social loop. Called by the server's clock every tick (cheap when nothing is due) and by `python -m pipeline social ...`."""
+from __future__ import annotations
+
+import json
+import logging
+from datetime import datetime, timedelta
+
+from . import compose, learn, platforms as pf, store
+
+log = logging.getLogger("bought.social")
+STALE_HOURS = 12                      # a post that missed its slot by this long is dropped, not posted late
+METRIC_AGES_H = (1, 6, 24, 72, 168)   # when each post's numbers are read
+PER_TICK = 3
+
+
+def plan_issue(desk, issue: dict, site: str, live_at: datetime, now: datetime) -> int:
+    return compose.plan(desk, issue, site, live_at, now, lifts=learn.read().get("lifts"))
+
+
+def plan_live(desk, now: datetime, site: str, public_dir) -> int:
+    """Plan every issue that went live in the last 36 hours and has no posts yet."""
+    if not site:
+        return 0
+    store.migrate(desk)
+    new = 0
+    for r in desk.execute("SELECT date, live_at FROM issues WHERE state='live' AND live_at IS NOT NULL AND live_at>=?", (store.stamp(now - timedelta(hours=36)),)).fetchall():
+        if desk.execute("SELECT 1 FROM social_posts WHERE issue=? LIMIT 1", (r["date"],)).fetchone():
+            continue
+        try:
+            issue = json.loads((public_dir / "issues" / r["date"] / "issue.json").read_text())
+        except (OSError, ValueError):
+            continue
+        new += plan_issue(desk, issue, site, store.parse(r["live_at"]), now)
+    return new
+
+
+def post_one(desk, post, now: datetime, nets: dict) -> str:
+    """Send one post. Returns 'posted', 'failed' or 'waiting' (no key for that network)."""
+    net = nets.get(post["platform"])
+    if not net or not net.configured():
+        return "waiting"
+    media = json.loads(post["media"])
+    item = {"text": post["text"], "link": post["link"], "media": media, "now": store.stamp(now).replace("Z", ".000Z")}
+    if post["platform"] == "bluesky" and media.get("poster"):
+        item["poster_bytes"] = pf.fetch_bytes(media["poster"])
+    try:
+        res = net.post(item)
+    except (pf.PostError, KeyError, ValueError) as e:
+        desk.execute("UPDATE social_posts SET status='failed', error=? WHERE id=?", (str(e)[:300], post["id"]))
+        log.warning("social post %s failed: %s", post["id"], str(e)[:200])
+        return "failed"
+    desk.execute("UPDATE social_posts SET status='posted', posted_at=?, external_id=?, url=?, error=NULL WHERE id=?", (store.stamp(now), res.get("id"), res.get("url"), post["id"]))
+    return "posted"
+
+
+def post_due(desk, now: datetime, nets: dict | None = None, limit: int = PER_TICK) -> dict:
+    """Post what is due, only when the desk's switch is on. Networks without keys keep their posts planned."""
+    store.migrate(desk)
+    out = {"posted": 0, "failed": 0, "skipped": 0}
+    if store.settings(desk)["auto_post"] != "1":
+        return out
+    nets = nets or pf.all_platforms()
+    stale = store.stamp(now - timedelta(hours=STALE_HOURS))
+    out["skipped"] = desk.execute("UPDATE social_posts SET status='skipped', error='Missed its time by more than 12 hours.' WHERE status='planned' AND scheduled_at<?", (stale,)).rowcount
+    for p in desk.execute("SELECT * FROM social_posts WHERE status='planned' AND scheduled_at<=? ORDER BY scheduled_at LIMIT 40", (store.stamp(now),)).fetchall():
+        if out["posted"] + out["failed"] >= limit:
+            break
+        r = post_one(desk, p, now, nets)
+        if r in out:
+            out[r] += 1
+    return out
+
+
+def refresh_metrics(desk, now: datetime, nets: dict | None = None, limit: int = 20, force: bool = False) -> int:
+    """Read the numbers of posted posts at 1 h, 6 h, 24 h, 3 d and 7 d (force: every posted post now, on the desk's button). Returns how many snapshots were taken."""
+    store.migrate(desk)
+    nets = nets or pf.all_platforms()
+    taken = 0
+    for p in desk.execute("SELECT * FROM social_posts WHERE status='posted' AND external_id IS NOT NULL AND posted_at IS NOT NULL ORDER BY posted_at DESC LIMIT 300").fetchall():
+        if taken >= limit:
+            break
+        net = nets.get(p["platform"])
+        if not net or not net.configured():
+            continue
+        n = desk.execute("SELECT COUNT(*) c FROM social_metrics WHERE post_id=?", (p["id"],)).fetchone()["c"]
+        if not force and (n >= len(METRIC_AGES_H) or now < store.parse(p["posted_at"]) + timedelta(hours=METRIC_AGES_H[n])):
+            continue
+        try:
+            m = net.metrics(p["external_id"])
+        except pf.PostError as e:
+            log.warning("social numbers %s: %s", p["id"], str(e)[:160])
+            continue
+        if m is None:                                    # a network that gives no numbers: a row of zeros keeps the schedule moving; clicks still count
+            m = {"views": None, "likes": 0, "shares": 0, "replies": 0}
+        desk.execute("INSERT OR REPLACE INTO social_metrics (post_id, at, views, likes, shares, replies, raw) VALUES (?,?,?,?,?,?,?)",
+                     (p["id"], store.stamp(now), m.get("views"), m.get("likes"), m.get("shares"), m.get("replies"), json.dumps(m)))
+        taken += 1
+    return taken
+
+
+def tick(desk, now: datetime, site: str, public_dir, nets: dict | None = None) -> dict:
+    """What the server's clock calls: plan, post, read numbers, learn. Each step on its own, so one failing never stops the rest."""
+    out = {}
+    for name, fn in (("planned", lambda: plan_live(desk, now, site, public_dir)), ("posts", lambda: post_due(desk, now, nets)),
+                     ("numbers", lambda: refresh_metrics(desk, now, nets))):
+        try:
+            out[name] = fn()
+        except Exception:
+            log.exception("social %s failed", name)
+    if out.get("numbers"):
+        try:
+            learn.write(desk, now)
+        except Exception:
+            log.exception("social learn failed")
+    return out
