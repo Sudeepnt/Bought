@@ -16,12 +16,18 @@ CREATE TABLE IF NOT EXISTS social_metrics (
     post_id INTEGER NOT NULL, at TEXT NOT NULL, views INTEGER, likes INTEGER, shares INTEGER, replies INTEGER, raw TEXT, PRIMARY KEY (post_id, at));
 CREATE TABLE IF NOT EXISTS social_clicks (post_id INTEGER NOT NULL, day TEXT NOT NULL, humans INTEGER NOT NULL DEFAULT 0, bots INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (post_id, day));
 CREATE TABLE IF NOT EXISTS social_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS social_accounts (
+    platform TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'connected', name TEXT, external_id TEXT, access_token TEXT, refresh_token TEXT, expires_at TEXT,
+    refresh_expires_at TEXT, scopes TEXT, settings TEXT NOT NULL DEFAULT '{}', connected_at TEXT, updated_at TEXT, tried_at TEXT, error TEXT);
+CREATE TABLE IF NOT EXISTS social_oauth (state TEXT PRIMARY KEY, platform TEXT NOT NULL, verifier TEXT, created_at TEXT NOT NULL);
 """
-PLATFORMS = ("bluesky", "telegram", "discord", "x", "linkedin")
-# posts a day per network (X link posts cost money: keep it small), and minutes after the issue goes live
-DEFAULTS = {"auto_post": "0", "max_bluesky": "5", "max_telegram": "5", "max_discord": "3", "max_x": "2", "max_linkedin": "1",
-            "enabled_bluesky": "1", "enabled_telegram": "1", "enabled_discord": "1", "enabled_x": "1", "enabled_linkedin": "1",
-            "slots": "15,120,270,480,720", "explore": "0.25"}
+# Telegram is deferred (the owner's call, 2026-12-05): its adapter is kept in platforms.py but it is not planned, posted or shown.
+PLATFORMS = ("discord", "bluesky", "x", "youtube", "pinterest", "linkedin", "instagram", "threads", "facebook", "reddit", "tiktok", "snapchat")
+MAX_PER_DAY = {"discord": 3, "bluesky": 5, "x": 2, "youtube": 3, "pinterest": 3, "linkedin": 1, "instagram": 3, "threads": 4, "facebook": 3, "reddit": 1, "tiktok": 3, "snapchat": 3}
+# posts a day per network (X link posts cost money, YouTube uploads use a daily quota, Reddit dislikes self-promotion: keep those small),
+# and the minutes after the issue goes live that each slot of the day falls on
+DEFAULTS = {"auto_post": "0", "slots": "15,120,270,480,720", "explore": "0.25",
+            **{f"max_{p}": str(n) for p, n in MAX_PER_DAY.items()}, **{f"enabled_{p}": "1" for p in MAX_PER_DAY}}
 
 
 def stamp(now: datetime) -> str:
@@ -34,6 +40,7 @@ def parse(s: str) -> datetime:
 
 def migrate(desk) -> None:
     desk.executescript(SCHEMA)
+    desk.execute("UPDATE social_posts SET status='skipped', error='Telegram is deferred.' WHERE platform='telegram' AND status='planned'")
 
 
 def settings(desk) -> dict:

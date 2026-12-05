@@ -123,3 +123,18 @@ share page. Keys (names from `~/bought-gtm-keys`): `CONNECT_BLUESKY_HANDLE`, `CO
 No key: the network's posts stay "planned". Numbers: X gives views; Bluesky likes/reposts/replies; LinkedIn likes/comments; Telegram and Discord none (clicks only).
 The adapters follow each network's documentation and are tested against fakes only: the first real post on each network is its live test.
 CLI: `python -m pipeline social plan|post|metrics|learn|status`. Tests: `pipeline/tests/test_social.py`.
+
+### Twelve networks and how they connect (2026-12-05, later)
+
+Networks: Discord, Bluesky, X, YouTube, Pinterest, LinkedIn, Instagram, Threads, Facebook Page, Reddit, TikTok, Snapchat. Telegram is deferred (adapter kept, not
+registered or shown). Code: `pipeline/social/` (`platforms.py` adapters, `oauth.py` sign-in, `accounts.py` token store in the desk db, `session.py` token refresh,
+`status.py` desk cards, `media.py`). Sign-in starts from the private desk (Social page, Connect), the network sends the owner back to
+`https://bought.media/oauth/<login>/callback` (public, Caddy `/oauth/*`; needs a one-use state issued in the last 15 minutes). Logins: x, linkedin, youtube,
+pinterest, meta (one sign-in gives the Facebook Page and its Instagram account), threads, reddit, tiktok. App keys (server settings file): `BOUGHT_X_CLIENT_ID/SECRET`,
+`BOUGHT_LINKEDIN_CLIENT_ID/SECRET`, `BOUGHT_GOOGLE_CLIENT_ID/SECRET`, `BOUGHT_PINTEREST_APP_ID/SECRET`, `BOUGHT_META_APP_ID/SECRET`, `BOUGHT_THREADS_APP_ID/SECRET`,
+`BOUGHT_REDDIT_CLIENT_ID/SECRET`, `BOUGHT_TIKTOK_CLIENT_KEY/SECRET`; plain: `CONNECT_BLUESKY_HANDLE/APP_PASSWORD`, `CONNECT_DISCORD_WEBHOOK_URL`; X and LinkedIn also accept a
+pasted token (`BOUGHT_X_ACCESS_TOKEN`, `BOUGHT_LINKEDIN_ACCESS_TOKEN` + `BOUGHT_LINKEDIN_AUTHOR`). Tokens refresh by themselves (X, YouTube, Pinterest, Threads, Reddit, TikTok);
+LinkedIn (60 days) cannot, the desk warns 10 days ahead. Facebook/Instagram page tokens do not expire. The desk "Test" button and `python -m pipeline social check --platform x`
+only read who the account is and post nothing. Films: 9:16 for YouTube, Instagram, TikTok, Threads, Pinterest (picture), Snapchat; 16:9 for the rest. Snapchat has no
+posting API: posts are prepared, someone posts them by hand and clicks Mark as posted. TikTok posts are private until audited; YouTube uploads from an unverified project may be forced
+private; Pinterest trial pins are visible to the owner only; X is paid per post. Everything is written from the networks' documentation and tested against fakes only.

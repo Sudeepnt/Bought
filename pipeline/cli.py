@@ -308,9 +308,19 @@ def cmd_social(args) -> int:
     sst.migrate(desk)
     now = datetime.now(timezone.utc)
     if args.step == "status":
-        nets = spf.all_platforms()
-        print(_json.dumps({"auto_post": sst.settings(desk)["auto_post"], "keys": {n: p.configured() for n, p in nets.items()},
+        from .social import oauth as soauth, status as sstat
+        nets = spf.all_platforms(desk=desk, now=now)
+        print(_json.dumps({"auto_post": sst.settings(desk)["auto_post"], "networks": {r["platform"]: r["state"] for r in sstat.rows(desk, now, dk.get_settings(desk)["site_url"], nets)},
                            "posts": {r["status"]: r["n"] for r in desk.execute("SELECT status, COUNT(*) n FROM social_posts GROUP BY status")}}))
+    elif args.step == "check":
+        net = spf.all_platforms(desk=desk, now=now).get(args.platform or "")
+        if not net:
+            raise ConfigError("check needs --platform: " + ", ".join(sst.PLATFORMS))
+        try:
+            print(f"{net.name}: {net.check()}")
+        except (spf.PostError, KeyError, ValueError) as e:
+            print(f"{net.name}: {e}")
+            return 1
     elif args.step == "plan":
         date = args.issue or datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
         issue = _json.loads((dk.public_dir() / "issues" / date / "issue.json").read_text())
@@ -365,7 +375,8 @@ def main(argv=None) -> int:
     pe.add_argument("--silent", action="store_true", help="sample: no voice (no Kokoro needed)")
     _add_common(pe)
     pso = sub.add_parser("social", help="posts to social networks: plan, post, numbers, learn, status")
-    pso.add_argument("step", choices=["plan", "post", "metrics", "learn", "status"])
+    pso.add_argument("step", choices=["plan", "post", "metrics", "learn", "status", "check"])
+    pso.add_argument("--platform", help="check: the network to test (reads who the account is; posts nothing)")
     pso.add_argument("--issue", help="issue date YYYY-MM-DD (default: today in IST)")
     pso.add_argument("--now", action="store_true", help="plan: schedule the posts from this moment instead of the issue's go-live time")
     _add_common(pso)

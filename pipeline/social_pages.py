@@ -4,16 +4,19 @@ from __future__ import annotations
 import json
 
 from .admin_pages import e, ist, notes, safe_link, shell
-from .social import learn, store
+from .social import learn, status as sstat, store
 
 CSS = """<style>
 .sp td{font-size:13px}.sp .tx{max-width:380px;white-space:pre-line}.pill{display:inline-block;padding:0 7px;border-radius:99px;font-size:11.5px;background:#e6e0d2}
 .pill.posted{background:#d7e8dc;color:#215a39}.pill.failed{background:#f6dcd6;color:#7c2b1b}.pill.planned{background:#efe3c4;color:#6a4d05}.pill.skipped{background:#e6e0d2;color:#6b665b}
 form.inline{display:inline}form.inline button{border:1px solid #bdb5a4;background:none;border-radius:6px;padding:3px 8px;font:500 12.5px inherit;font-family:inherit;cursor:pointer}
 .nets{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.net{background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:9px 11px}.net b{display:block}
+.conns{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}.conn{background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:10px 12px}.conn b{font-size:15px}
+.conn small{display:block;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.conn .row{margin-top:8px}.conn select,.conn input[type=text]{max-width:100%;width:100%;margin-top:6px}code{font-size:11.5px;background:#eee7d9;padding:0 4px;border-radius:4px;overflow-wrap:anywhere}
+.pill.connected{background:#d7e8dc;color:#215a39}.pill.expiring,.pill.reconnect,.pill.app_missing,.pill.keys_missing{background:#f6dcd6;color:#7c2b1b}.pill.not_connected{background:#efe3c4;color:#6a4d05}.pill.manual{background:#dfe6ef;color:#2c4160}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}textarea.dg{width:100%;min-height:130px;font:12.5px/1.45 ui-monospace,Menlo,monospace;border:1px solid #bdb5a4;border-radius:7px;padding:8px;background:#fff}
 </style>"""
-NAMES = {"bluesky": "Bluesky", "telegram": "Telegram", "discord": "Discord", "x": "X", "linkedin": "LinkedIn"}
+NAMES = sstat.LABELS
 FEATURE_NAMES = {"style": "text style", "category": "section", "hour": "hour (UTC)", "weekday": "weekday (0 = Monday)", "has_video": "has a video", "has_number": "number in the headline",
                  "len_bucket": "headline length", "position": "story position", "kind": "kind", "platform": "network"}
 
@@ -22,21 +25,50 @@ def _n(v) -> str:
     return "–" if v is None else f"{v:,}"
 
 
-def page(rows, keys, cfg, analysis, totals, message="", error="") -> str:
+def page(rows, conns, cfg, analysis, totals, message="", error="") -> str:
     on = cfg["auto_post"] == "1"
     switch = (f'<form method="post" action="/admin/social/settings" class="row"><input type="hidden" name="auto_post" value="{"0" if on else "1"}">'
               f'<button class="b {"r" if on else ""}">{"Stop posting" if on else "Start posting"}</button> '
               f'<span class="hint">{"Posting is ON: due posts go out on every network that has keys." if on else "Posting is OFF: posts are planned and shown here, nothing is sent."}</span></form>')
-    nets = "".join(
-        f'<div class="net"><b>{NAMES[p]}</b><span class="pill {"posted" if keys[p] else "planned"}">{"keys set" if keys[p] else "needs keys"}</span> '
-        f'<small>{totals.get(p, {}).get("posts", 0)} posted · {_n(totals.get(p, {}).get("likes", 0))} likes · {_n(totals.get(p, {}).get("clicks", 0))} clicks</small></div>' for p in store.PLATFORMS)
+    STATE = {"connected": "connected", "expiring": "ends soon", "reconnect": "connect again", "app_missing": "needs app keys", "keys_missing": "needs keys", "not_connected": "not connected", "manual": "by hand"}
+
+    def conn(c):
+        p, st = c["platform"], c["state"]
+        who = f'<small>{e(c["name"])}</small>' if c["name"] else ""
+        detail = f'<small>{e(c["detail"])}</small>' if c["detail"] else ""
+        needs = f'<small>Add to the server settings file: {" ".join("<code>" + e(n) + "</code>" for n in c["needs"])}</small>' if c["needs"] else ""
+        cb = f'<small>Callback address to register: <code>{e(c["callback"])}</code></small>' if c["callback"] else ""
+        btns = ""
+        if c["login"] and c["can_connect"]:
+            btns += f'<a class="b g" href="/admin/social/connect/{e(c["login"])}">{"Connect again" if st in ("connected", "expiring", "reconnect") else "Connect"}</a> '
+        if c["can_check"] and st in ("connected", "expiring"):
+            btns += f'<form class="inline" method="post" action="/admin/social/check"><input type="hidden" name="platform" value="{p}"><button>Test</button></form> '
+        if c["name"] and c["login"] and st != "not_connected":
+            btns += f'<form class="inline" method="post" action="/admin/social/disconnect"><input type="hidden" name="platform" value="{p}"><button>Disconnect</button></form>'
+        extra = ""
+        if c["choices"] and st in ("connected", "expiring"):
+            what = {"pinterest": "Board", "facebook": "Page", "instagram": "Account"}.get(p, "Choice")
+            opts = "".join(f'<option value="{e(x["id"])}"{" selected" if x["id"] == c["choice"] else ""}>{e(x["name"])}</option>' for x in c["choices"])
+            extra += f'<form method="post" action="/admin/social/account" class="row"><input type="hidden" name="platform" value="{p}"><label style="margin:0">{what}</label><select name="choice">{opts}</select><button class="b g">Save</button></form>'
+        if p == "reddit" and st in ("connected", "expiring"):
+            extra += f'<form method="post" action="/admin/social/account" class="row"><input type="hidden" name="platform" value="reddit"><label style="margin:0">Subreddit</label><input type="text" name="subreddit" value="{e(c["fields"].get("subreddit", ""))}"><button class="b g">Save</button></form>'
+        if p in sstat.PRIVACY and st in ("connected", "expiring"):
+            cur = c["fields"].get("privacy") or sstat.PRIVACY[p][0 if p == "tiktok" else 0]
+            opts = "".join(f'<option{" selected" if o == cur else ""}>{o}</option>' for o in sstat.PRIVACY[p])
+            extra += f'<form method="post" action="/admin/social/account" class="row"><input type="hidden" name="platform" value="{p}"><label style="margin:0">Who can see it</label><select name="privacy">{opts}</select><button class="b g">Save</button></form>'
+        return f'<div class="conn"><b>{e(c["label"])}</b> <span class="pill {st}">{STATE[st]}</span>{who}{detail}{needs}{cb}<div class="row">{btns}</div>{extra}</div>'
+    nets = "".join(conn(c) for c in conns)
 
     def row(r):
         p, m, (clicks, bots) = r["p"], r["m"], r["clicks"]
         first = e(p["text"].replace("{link}", "").strip())
         link = f'<a href="{safe_link(p["url"])}" target="_blank" rel="noopener noreferrer">open</a>' if p["url"] else ""
         acts = ""
-        if p["status"] in ("planned", "failed"):
+        if p["platform"] == "snapchat" and p["status"] == "planned":
+            m = json.loads(p["media"])
+            acts += (f'<small><a href="{safe_link(m.get("reel") or m.get("video") or "")}" target="_blank" rel="noopener noreferrer">film</a></small><br>'
+                     f'<form class="inline" method="post" action="/admin/social/mark"><input type="hidden" name="id" value="{p["id"]}"><button>Mark as posted</button></form>')
+        elif p["status"] in ("planned", "failed"):
             acts += f'<form class="inline" method="post" action="/admin/social/post"><input type="hidden" name="id" value="{p["id"]}"><button>Post now</button></form> '
             acts += f'<form class="inline" method="post" action="/admin/social/skip"><input type="hidden" name="id" value="{p["id"]}"><button>Skip</button></form>'
         status = f'<span class="pill {p["status"]}">{p["status"]}</span>' + (f'<br><small>{e(p["error"])}</small>' if p["error"] else "")
@@ -53,9 +85,10 @@ def page(rows, keys, cfg, analysis, totals, message="", error="") -> str:
                 '<form class="inline" method="post" action="/admin/social/learn"><button class="b g">Re-learn</button></form>')
     form = "".join(f'<label class="chk"><input type="checkbox" name="enabled_{p}" value="1"{" checked" if cfg[f"enabled_{p}"] == "1" else ""}> {NAMES[p]}, up to <input type="number" name="max_{p}" value="{e(cfg[f"max_{p}"])}" min="0" max="10" style="width:60px"> a day</label>' for p in store.PLATFORMS)
     body = f"""{notes(message, error)}<h1>Social</h1><p class="sub">The day's stories go out as short posts with a link back to the issue. Each link counts who really came (robots that preview a link are counted apart). The numbers are read 1 hour, 6 hours, 1 day, 3 days and 7 days after a post, and the next days' choices of story and wording follow what worked.</p>
-<div class="card">{switch}<div class="nets" style="margin-top:10px">{nets}</div><p class="row" style="margin-top:10px">{controls}</p></div>
+<div class="card">{switch}<p class="row" style="margin-top:10px">{controls}</p></div>
+<div class="card"><h2>Connections</h2><div class="conns">{nets}</div><p class="hint">Nothing is posted by connecting. "Test" only reads who the account is.</p></div>
 <div class="card"><h2>Posts</h2><div class="wrap"><table class="sp"><tr><th>When (IST)</th><th>Network</th><th>Text</th><th>Status</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Shares</th><th class="n">Replies</th><th class="n">Clicks</th><th></th></tr>{table}</table></div>
-<p class="hint">Views come only from X. Telegram and Discord give no numbers back, so their posts are judged by clicks on our link.</p></div>
+<p class="hint">Views come from X, YouTube, Instagram, Threads, Facebook, Pinterest and TikTok. Discord, LinkedIn and Snapchat give none back, so those posts are judged by clicks on our link where the caption has one.</p></div>
 <div class="two"><div class="card"><h2>What works <small>{analysis["posts_scored"]} posts with numbers</small></h2><p class="hint">Better than a typical post on the same network:</p><ul>{li(analysis["best"])}</ul><p class="hint">Worse:</p><ul>{li(analysis["worst"])}</ul>
 <p class="hint">Top posts:</p><ol>{top}</ol></div>
 <div class="card"><h2>For the editor's AI <small>paste into the daily chat</small></h2><textarea class="dg" readonly onclick="this.select()">{e(learn.words(analysis))}</textarea></div></div>

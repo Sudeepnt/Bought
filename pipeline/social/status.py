@@ -1,0 +1,62 @@
+"""What the desk shows for each network: connected as whom, what is missing, what to do next."""
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+from . import accounts, oauth, store
+from .platforms import env
+
+LABELS = {"discord": "Discord", "bluesky": "Bluesky", "x": "X", "youtube": "YouTube", "pinterest": "Pinterest", "linkedin": "LinkedIn", "instagram": "Instagram",
+          "threads": "Threads", "facebook": "Facebook Page", "reddit": "Reddit", "tiktok": "TikTok", "snapchat": "Snapchat"}
+KEYS = {"discord": ("CONNECT_DISCORD_WEBHOOK_URL",), "bluesky": ("CONNECT_BLUESKY_HANDLE", "CONNECT_BLUESKY_APP_PASSWORD")}
+NOTES = {
+    "discord": "A webhook for the news channel. Posts the film as a file (up to about 9 MB) with the text.",
+    "bluesky": "Handle plus an app password. Posts the film natively when Bluesky's video service accepts it, otherwise a link card with the picture.",
+    "x": "Text plus the link; X shows the story's video card. Paid per post (about $0.20 with a link): add credits in the X console first.",
+    "snapchat": "Snapchat has no public posting API for a publisher's own Story or Spotlight. Bought prepares the post; someone posts it from the app, then marks it posted here.",
+}
+PRIVACY = {"youtube": ("public", "unlisted", "private"), "tiktok": ("SELF_ONLY", "PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR")}
+DAYS_WARNING = 10
+
+
+def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
+    login = oauth.NETWORK_LOGIN.get(platform)
+    out = {"platform": platform, "label": LABELS[platform], "login": login, "state": "not_connected", "name": None, "detail": NOTES.get(platform, ""), "needs": [], "expires": None,
+           "choices": [], "choice": "", "fields": {}, "callback": None, "can_connect": False, "can_check": True}
+    if login:
+        l = oauth.LOGINS[login]
+        out["callback"] = oauth.callback_uri(site, login) if site else None
+        out["detail"] = l.note
+    if platform == "snapchat":
+        out.update(state="manual", can_check=False)
+        return out
+    if not login:
+        ok = nets[platform].configured()
+        out.update(state="connected" if ok else "keys_missing", needs=[] if ok else list(KEYS[platform]), can_check=ok)
+        return out
+    a = accounts.get(desk, platform)
+    if a:
+        out.update(name=a["name"], expires=a["expires_at"], choices=[{"id": c["id"], "name": c["name"]} for c in a["settings"].get("choices", [])], choice=a["settings"].get("choice", ""),
+                   fields=a["settings"], can_connect=oauth.app_ready(login))
+        out["state"] = "reconnect" if a["status"] == "reconnect" else "connected"
+        if a["status"] == "reconnect":
+            out["detail"] = a.get("error") or "The sign-in ended."
+        elif a["expires_at"] and not oauth.can_refresh(login) and store.parse(a["expires_at"]) - now < timedelta(days=DAYS_WARNING):
+            out["state"] = "expiring"
+            out["detail"] = f"This sign-in ends {a['expires_at'][:10]} and cannot be renewed automatically: connect again before then."
+        elif a.get("error"):
+            out["detail"] = "Last problem: " + a["error"]
+        return out
+    if nets[platform].configured():                      # a token pasted into the server's settings file
+        out.update(state="connected", name=(nets[platform].env_account() or {}).get("name"))
+        return out
+    if oauth.app_ready(login):
+        out.update(state="not_connected", can_connect=True)
+    else:
+        out.update(state="app_missing", needs=list(oauth.APPS[login]))
+    out["can_check"] = False
+    return out
+
+
+def rows(desk, now: datetime, site: str, nets: dict) -> list[dict]:
+    return [row(desk, p, now, site, nets) for p in store.PLATFORMS]

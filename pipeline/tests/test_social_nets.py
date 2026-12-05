@@ -1,0 +1,353 @@
+import json
+import sqlite3
+import urllib.parse
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from pipeline.social import accounts, oauth, platforms as pf, session, status, store
+
+NOW = datetime(2026, 12, 5, 6, 30, tzinfo=timezone.utc)
+SITE = "https://bought.media"
+POST = {"text": "Headline here\n\n{link}", "link": f"{SITE}/go/abc", "now": "2026-12-05T06:30:00.000Z",
+        "media": {"title": "Headline here", "video": "https://r2.test/16x9.mp4", "reel": "https://r2.test/9x16.mp4", "poster": "https://r2.test/p.jpg"}}
+
+
+class Router:
+    """A fake network: answers by (method, url fragment), remembers every call."""
+    def __init__(self, *routes):
+        self.routes, self.calls = list(routes), []
+
+    def __call__(self, method, url, headers=None, body=None, raw=None, timeout=0):
+        self.calls.append({"method": method, "url": url, "headers": headers or {}, "body": body, "raw": raw})
+        for m, frag, resp in self.routes:
+            if m == method and frag in url:
+                r = resp(self.calls[-1]) if callable(resp) else resp
+                return (r[0], r[1], r[2] if len(r) > 2 else {})
+        raise AssertionError(f"unexpected call {method} {url}")
+
+    def find(self, frag, method=None):
+        return [c for c in self.calls if frag in c["url"] and (method is None or c["method"] == method)]
+
+
+def q(url):
+    return {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(url).query).items()}
+
+
+def formdata(call):
+    return {k: v[0] for k, v in urllib.parse.parse_qs(call["raw"].decode()).items()}
+
+
+@pytest.fixture
+def desk():
+    d = sqlite3.connect(":memory:")
+    d.row_factory = sqlite3.Row
+    store.migrate(d)
+    return d
+
+
+@pytest.fixture(autouse=True)
+def apps(monkeypatch):
+    for l in oauth.LOGINS.values():
+        monkeypatch.setenv(l.id_env, "id-" + l.key)
+        monkeypatch.setenv(l.secret_env, "secret-" + l.key)
+
+
+def nets(r, desk, **kw):
+    return pf.all_platforms(r, desk, NOW, fetch=lambda url, limit=0: b"FILM" * 10, sleep=lambda s: None)
+
+
+def connect(desk, platform, **kw):
+    accounts.save(desk, NOW, platform, name=kw.get("name", platform), external_id=kw.get("external_id", "ext1"), access_token="tok", refresh_token=kw.get("refresh"),
+                  expires_in=kw.get("expires_in"), settings=kw.get("settings"))
+
+
+# ---------------------------------------------------------------- sign-in
+
+def test_every_login_builds_an_authorize_address_with_the_exact_callback():
+    for key, l in oauth.LOGINS.items():
+        u = oauth.authorize_url(key, SITE, "STATE", "CHAL")
+        qs = q(u)
+        assert qs["redirect_uri"] == f"{SITE}/oauth/{key}/callback"
+        assert qs["state"] == "STATE" and qs[l.id_param] == "id-" + key
+        assert set(qs["scope"].replace(",", " ").split()) == set(l.scopes)
+        assert ("code_challenge" in qs) == l.pkce
+    assert q(oauth.authorize_url("youtube", SITE, "s", None))["access_type"] == "offline"
+    assert q(oauth.authorize_url("reddit", SITE, "s", None))["duration"] == "permanent"
+
+
+def test_x_signs_in_with_pkce_and_basic_auth_and_saves_the_account(desk):
+    r = Router(("POST", "api.x.com/2/oauth2/token", (200, {"access_token": "A", "refresh_token": "R", "expires_in": 7200, "scope": "tweet.write"})),
+               ("GET", "api.x.com/2/users/me", (200, {"data": {"id": "9", "username": "BoughtMediaHQ"}})))
+    start = oauth.start(desk, NOW, "x", SITE)
+    state = q(start)["state"]
+    plat, verifier = accounts.take_state(desk, NOW, state)
+    assert plat == "x" and len(verifier) >= 43
+    assert accounts.take_state(desk, NOW, state) is None                       # one use only
+    done = oauth.connect(desk, NOW, "x", SITE, "CODE", verifier, r)
+    assert done == ["x"]
+    tok = r.find("oauth2/token")[0]
+    assert tok["headers"]["Authorization"].startswith("Basic ") and formdata(tok)["code_verifier"] == verifier
+    a = accounts.get(desk, "x")
+    assert a["name"] == "@BoughtMediaHQ" and a["access_token"] == "A" and a["refresh_token"] == "R" and a["expires_at"] == store.stamp(NOW + timedelta(hours=2))
+
+
+def test_a_state_older_than_15_minutes_is_refused(desk):
+    state = accounts.new_state(desk, NOW, "x", None)
+    assert accounts.take_state(desk, NOW + timedelta(minutes=16), state) is None
+    assert accounts.take_state(desk, NOW, "made-up") is None
+
+
+def test_sign_in_without_app_keys_says_which_names_are_missing(desk, monkeypatch):
+    monkeypatch.delenv("BOUGHT_X_CLIENT_SECRET")
+    with pytest.raises(pf.PostError, match="BOUGHT_X_CLIENT_SECRET"):
+        oauth.start(desk, NOW, "x", SITE)
+
+
+def test_meta_sign_in_connects_the_page_and_its_instagram_account(desk):
+    r = Router(("GET", "oauth/access_token", lambda c: (200, {"access_token": "LONG" if "fb_exchange_token" in c["url"] else "SHORT", "expires_in": 5000000})),
+               ("GET", "/me/accounts", (200, {"data": [{"id": "P1", "name": "Bought Page", "access_token": "PT1", "instagram_business_account": {"id": "I1", "username": "boughtmedia"}},
+                                                      {"id": "P2", "name": "Other", "access_token": "PT2"}]})))
+    assert oauth.connect(desk, NOW, "meta", SITE, "CODE", None, r) == ["facebook", "instagram"]
+    fb, ig = accounts.get(desk, "facebook"), accounts.get(desk, "instagram")
+    assert fb["name"] == "Bought Page" and [c["id"] for c in fb["settings"]["choices"]] == ["P1", "P2"]
+    assert accounts.selected(fb) == {"id": "P1", "name": "Bought Page", "token": "PT1"}
+    assert ig["name"] == "@boughtmedia" and accounts.selected(ig)["token"] == "PT1" and accounts.selected(ig)["page_id"] == "P1"
+    assert "access_token=LONG" in r.find("/me/accounts")[0]["url"]
+
+
+def test_threads_swaps_for_a_long_lived_token_and_pinterest_lists_boards(desk):
+    r = Router(("POST", "graph.threads.net/oauth/access_token", (200, {"access_token": "SHORT"})),
+               ("GET", "graph.threads.net/access_token", (200, {"access_token": "LONG", "expires_in": 5184000})),
+               ("GET", "threads.net/v1.0/me", (200, {"id": "T1", "username": "bought"})))
+    assert oauth.connect(desk, NOW, "threads", SITE, "C", None, r) == ["threads"]
+    assert accounts.get(desk, "threads")["access_token"] == "LONG"
+    r = Router(("POST", "pinterest.com/v5/oauth/token", (200, {"access_token": "A", "refresh_token": "R", "expires_in": 2592000, "refresh_token_expires_in": 31536000})),
+               ("GET", "/v5/user_account", (200, {"username": "bought"})), ("GET", "/v5/boards", (200, {"items": [{"id": "B1", "name": "News"}, {"id": "B2", "name": "AI"}]})))
+    oauth.connect(desk, NOW, "pinterest", SITE, "C", None, r)
+    assert accounts.selected(accounts.get(desk, "pinterest"))["id"] == "B1"
+    assert accounts.get(desk, "pinterest")["refresh_expires_at"]
+
+
+def test_youtube_without_a_channel_and_reddit_default_subreddit(desk):
+    r = Router(("POST", "oauth2.googleapis.com/token", (200, {"access_token": "A", "refresh_token": "R", "expires_in": 3600})),
+               ("GET", "channels?part=snippet", (200, {"items": []})))
+    with pytest.raises(pf.PostError, match="no YouTube channel"):
+        oauth.connect(desk, NOW, "youtube", SITE, "C", None, r)
+    r = Router(("POST", "reddit.com/api/v1/access_token", (200, {"access_token": "A", "refresh_token": "R", "expires_in": 3600})),
+               ("GET", "oauth.reddit.com/api/v1/me", (200, {"name": "bought_media"})))
+    oauth.connect(desk, NOW, "reddit", SITE, "C", None, r)
+    assert accounts.get(desk, "reddit")["settings"]["subreddit"] == "u_bought_media"
+    assert "User-Agent" in r.find("api/v1/me")[0]["headers"]
+
+
+# ---------------------------------------------------------------- refresh
+
+def test_an_expiring_token_is_refreshed_and_a_rotated_refresh_token_is_kept(desk):
+    connect(desk, "x", refresh="R1", expires_in=300)
+    r = Router(("POST", "api.x.com/2/oauth2/token", (200, {"access_token": "A2", "refresh_token": "R2", "expires_in": 7200})))
+    a = session.fresh(desk, "x", NOW, r)
+    assert a["access_token"] == "A2" and a["refresh_token"] == "R2"
+    assert formdata(r.calls[0])["grant_type"] == "refresh_token" and formdata(r.calls[0])["refresh_token"] == "R1"
+    assert session.fresh(desk, "x", NOW, Router())["access_token"] == "A2"      # still good: no call
+
+
+def test_a_failed_refresh_is_remembered_and_a_linkedin_expiry_asks_for_a_reconnect(desk):
+    connect(desk, "tiktok", refresh="R", expires_in=60)
+    bad = Router(("POST", "open.tiktokapis.com/v2/oauth/token", (400, {"error_description": "refresh token expired"})))
+    with pytest.raises(pf.PostError, match="expired"):
+        session.fresh(desk, "tiktok", NOW, bad)
+    with pytest.raises(pf.PostError):                                             # tried a minute ago: no second call
+        session.fresh(desk, "tiktok", NOW + timedelta(minutes=1), Router())
+    connect(desk, "linkedin", expires_in=100)
+    with pytest.raises(pf.PostError, match="connect it again"):
+        session.fresh(desk, "linkedin", NOW + timedelta(hours=1), Router())
+    assert accounts.get(desk, "linkedin")["status"] == "reconnect"
+    with pytest.raises(pf.PostError, match="connected again"):
+        session.fresh(desk, "linkedin", NOW + timedelta(hours=2), Router())
+
+
+def test_sweep_refreshes_what_ends_within_a_day(desk):
+    connect(desk, "youtube", refresh="R", expires_in=3600 * 5)
+    connect(desk, "pinterest", refresh="R", expires_in=86400 * 20)
+    r = Router(("POST", "oauth2.googleapis.com/token", (200, {"access_token": "NEW", "expires_in": 3600})))
+    assert session.sweep(desk, NOW, r) == ["youtube"]
+    assert accounts.get(desk, "youtube")["refresh_token"] == "R"                 # Google does not rotate it
+
+
+# ---------------------------------------------------------------- posting
+
+def test_discord_sends_the_film_as_a_file_and_falls_back_to_the_link(desk, monkeypatch):
+    monkeypatch.setenv("CONNECT_DISCORD_WEBHOOK_URL", "https://discord.com/api/webhooks/1/abc")
+    r = Router(("POST", "webhooks/1/abc", (200, {"id": "m1"})))
+    assert nets(r, desk)["discord"].post(POST) == {"id": "m1", "url": None}
+    c = r.calls[0]
+    assert "multipart/form-data" in c["headers"]["Content-Type"] and b'filename="story.mp4"' in c["raw"] and b"wait=true" not in c["raw"] and "wait=true" in c["url"]
+    n = [0]
+
+    def refuse_file(c):
+        n[0] += 1
+        return (413, {"message": "too large"}) if c["raw"] else (200, {"id": "m2"})
+    r = Router(("POST", "webhooks/1/abc", refuse_file))
+    assert nets(r, desk)["discord"].post(POST)["id"] == "m2" and n[0] == 2
+
+
+def test_bluesky_uploads_the_film_through_its_video_service(monkeypatch, desk):
+    monkeypatch.setenv("CONNECT_BLUESKY_HANDLE", "b.bsky.social")
+    monkeypatch.setenv("CONNECT_BLUESKY_APP_PASSWORD", "pw")
+    jobs = [{"jobId": "J", "state": "JOB_STATE_RUNNING"}, {"jobId": "J", "state": "JOB_STATE_COMPLETED", "blob": {"ref": "B"}}]
+    r = Router(("POST", "createSession", (200, {"accessJwt": "j", "did": "did:plc:1", "handle": "b.bsky.social",
+                                              "didDoc": {"service": [{"id": "#atproto_pds", "serviceEndpoint": "https://pds.example.host"}]}})),
+               ("GET", "getServiceAuth", (200, {"token": "SVC"})), ("POST", "uploadVideo", (200, {"jobStatus": {"jobId": "J", "state": "JOB_STATE_CREATED"}})),
+               ("GET", "getJobStatus", lambda c: (200, {"jobStatus": jobs.pop(0)})), ("POST", "createRecord", (200, {"uri": "at://did:plc:1/app.bsky.feed.post/abc"})))
+    out = nets(r, desk)["bluesky"].post(POST)
+    assert out["url"] == "https://bsky.app/profile/b.bsky.social/post/abc"
+    assert q(r.find("getServiceAuth")[0]["url"])["aud"] == "did:web:pds.example.host"
+    rec = r.find("createRecord")[0]["body"]["record"]
+    assert rec["embed"]["$type"] == "app.bsky.embed.video" and rec["embed"]["video"] == {"ref": "B"}
+    f = rec["facets"][0]
+    assert rec["text"].encode()[f["index"]["byteStart"]:f["index"]["byteEnd"]] == POST["link"].encode()
+
+
+def test_bluesky_falls_back_to_a_link_card_when_the_video_service_refuses(monkeypatch, desk):
+    monkeypatch.setenv("CONNECT_BLUESKY_HANDLE", "b.bsky.social")
+    monkeypatch.setenv("CONNECT_BLUESKY_APP_PASSWORD", "pw")
+    r = Router(("POST", "createSession", (200, {"accessJwt": "j", "did": "did:plc:1", "handle": "b.bsky.social"})), ("GET", "getServiceAuth", (400, {"error": "no"})),
+               ("POST", "uploadBlob", (200, {"blob": {"ref": "T"}})), ("POST", "createRecord", (200, {"uri": "at://did:plc:1/app.bsky.feed.post/z"})))
+    nets(r, desk)["bluesky"].post(POST)
+    emb = r.find("createRecord")[0]["body"]["record"]["embed"]
+    assert emb["$type"] == "app.bsky.embed.external" and emb["external"]["thumb"] == {"ref": "T"}
+
+
+def test_x_and_linkedin_post_text_with_the_link(desk):
+    connect(desk, "x")
+    r = Router(("POST", "api.x.com/2/tweets", (201, {"data": {"id": "77"}})), ("GET", "api.x.com/2/tweets?ids", (200, {"data": [{"public_metrics": {"impression_count": 900, "like_count": 4, "retweet_count": 1, "quote_count": 1, "reply_count": 2}}]})))
+    n = nets(r, desk)["x"]
+    assert n.post(POST)["id"] == "77" and r.calls[0]["body"]["text"].endswith(POST["link"])
+    assert n.metrics("77") == {"views": 900, "likes": 4, "shares": 2, "replies": 2}
+    connect(desk, "linkedin", external_id="urn:li:person:abc")
+    r = Router(("POST", "api.linkedin.com/rest/posts", (201, {}, {"x-restli-id": "urn:li:share:9"})))
+    out = nets(r, desk)["linkedin"].post(POST)
+    assert out["id"] == "urn:li:share:9" and r.calls[0]["body"]["author"] == "urn:li:person:abc" and r.calls[0]["body"]["content"]["article"]["source"] == POST["link"]
+
+
+def test_youtube_uploads_the_vertical_film_as_a_short(desk):
+    connect(desk, "youtube", settings={"privacy": "unlisted"})
+    r = Router(("POST", "upload/youtube/v3/videos", (200, {}, {"Location": "https://upload.example/session1"})), ("PUT", "upload.example/session1", (200, {"id": "VID"})),
+               ("GET", "videos?part=statistics", (200, {"items": [{"statistics": {"viewCount": "120", "likeCount": "7", "commentCount": "2"}}]})))
+    n = nets(r, desk)["youtube"]
+    out = n.post(POST)
+    assert out == {"id": "VID", "url": "https://youtube.com/shorts/VID"}
+    start = r.calls[0]
+    assert start["body"]["snippet"]["title"].endswith("#Shorts") and start["body"]["status"]["privacyStatus"] == "unlisted" and POST["link"] in start["body"]["snippet"]["description"]
+    assert r.calls[1]["raw"] == b"FILM" * 10
+    assert n.metrics("VID") == {"views": 120, "likes": 7, "shares": 0, "replies": 2}
+
+
+def test_pinterest_pins_the_picture_to_the_chosen_board(desk):
+    connect(desk, "pinterest", settings={"choices": [{"id": "B1", "name": "News"}, {"id": "B2", "name": "AI"}], "choice": "B2"})
+    r = Router(("POST", "/v5/pins", (201, {"id": "PIN"})), ("GET", "analytics", (200, {"all": {"summary_metrics": {"IMPRESSION": 50, "SAVE": 3}}})))
+    n = nets(r, desk)["pinterest"]
+    assert n.post(POST)["url"] == "https://www.pinterest.com/pin/PIN/"
+    b = r.calls[0]["body"]
+    assert b["board_id"] == "B2" and b["link"] == POST["link"] and b["media_source"] == {"source_type": "image_url", "url": POST["media"]["poster"]}
+    assert n.metrics("PIN") == {"views": 50, "likes": 3, "shares": 0, "replies": 0}
+
+
+def test_facebook_posts_the_film_by_address_with_the_page_token(desk):
+    connect(desk, "facebook", settings={"choices": [{"id": "P1", "name": "Bought", "token": "PT1"}], "choice": "P1"})
+    r = Router(("POST", "/P1/videos", (200, {"id": "V1"})), ("GET", "/V1?", (200, {"views": 40, "likes": {"summary": {"total_count": 5}}, "comments": {"summary": {"total_count": 1}}})))
+    n = nets(r, desk)["facebook"]
+    assert n.post(POST)["url"] == "https://www.facebook.com/P1/videos/V1"
+    f = formdata(r.calls[0])
+    assert f["file_url"] == POST["media"]["video"] and f["access_token"] == "PT1"
+    assert n.metrics("V1") == {"views": 40, "likes": 5, "shares": 0, "replies": 1}
+
+
+def test_instagram_makes_a_reel_waits_for_processing_then_publishes(desk):
+    connect(desk, "instagram", settings={"choices": [{"id": "I1", "name": "@b", "token": "PT1", "page_id": "P1"}], "choice": "I1"})
+    status_calls = [{"status_code": "IN_PROGRESS"}, {"status_code": "FINISHED"}]
+    r = Router(("POST", "/I1/media_publish", (200, {"id": "M1"})), ("POST", "/I1/media", (200, {"id": "C1"})), ("GET", "/C1?", lambda c: (200, status_calls.pop(0))),
+               ("GET", "/M1?", (200, {"permalink": "https://instagram.com/reel/x/"})),
+               ("GET", "/M1/insights", (200, {"data": [{"name": "views", "values": [{"value": 300}]}, {"name": "likes", "values": [{"value": 20}]}, {"name": "comments", "values": [{"value": 2}]}, {"name": "shares", "values": [{"value": 4}]}]})))
+    n = nets(r, desk)["instagram"]
+    out = n.post(POST)
+    assert out == {"id": "M1", "url": "https://instagram.com/reel/x/"}
+    f = formdata(r.find("/I1/media", "POST")[0])
+    assert f["media_type"] == "REELS" and f["video_url"] == POST["media"]["reel"] and "bought.media" in f["caption"]
+    assert n.metrics("M1") == {"views": 300, "likes": 20, "shares": 4, "replies": 2}
+
+
+def test_instagram_reports_a_film_it_cannot_process(desk):
+    connect(desk, "instagram", settings={"choices": [{"id": "I1", "name": "@b", "token": "T"}], "choice": "I1"})
+    r = Router(("POST", "/I1/media", (200, {"id": "C1"})), ("GET", "/C1?", (200, {"status_code": "ERROR"})))
+    with pytest.raises(pf.PostError, match="ERROR"):
+        nets(r, desk)["instagram"].post(POST)
+
+
+def test_threads_posts_the_vertical_film_and_reads_insights(desk):
+    connect(desk, "threads", external_id="T1")
+    r = Router(("POST", "/T1/threads_publish", (200, {"id": "TP"})), ("POST", "/T1/threads", (200, {"id": "TC"})), ("GET", "/TC?", (200, {"status": "FINISHED"})),
+               ("GET", "/TP?fields=permalink", (200, {"permalink": "https://threads.net/@b/post/x"})),
+               ("GET", "/TP/insights", (200, {"data": [{"name": "views", "values": [{"value": 90}]}, {"name": "likes", "values": [{"value": 9}]}, {"name": "replies", "values": [{"value": 1}]},
+                                                       {"name": "reposts", "values": [{"value": 2}]}, {"name": "quotes", "values": [{"value": 1}]}]})))
+    n = nets(r, desk)["threads"]
+    assert n.post(POST)["id"] == "TP"
+    f = formdata(r.find("/T1/threads", "POST")[0])
+    assert f["media_type"] == "VIDEO" and f["video_url"] == POST["media"]["reel"]
+    assert n.metrics("TP") == {"views": 90, "likes": 9, "shares": 3, "replies": 1}
+
+
+def test_reddit_submits_a_link_and_reports_refusals(desk):
+    connect(desk, "reddit", settings={"subreddit": "u_bought"})
+    r = Router(("POST", "api/submit", (200, {"json": {"errors": [], "data": {"id": "abc", "name": "t3_abc", "url": "https://reddit.com/r/x/abc"}}})),
+               ("GET", "api/info", (200, {"data": {"children": [{"data": {"score": 12, "num_comments": 3}}]}})))
+    n = nets(r, desk)["reddit"]
+    assert n.post(POST)["id"] == "t3_abc"
+    f = formdata(r.calls[0])
+    assert f["sr"] == "u_bought" and f["kind"] == "link" and f["url"] == POST["link"] and "User-Agent" in r.calls[0]["headers"]
+    assert n.metrics("t3_abc") == {"views": None, "likes": 12, "shares": 0, "replies": 3}
+    r = Router(("POST", "api/submit", (200, {"json": {"errors": [["SUBREDDIT_NOTALLOWED", "you aren't allowed to post there.", "sr"]]}})))
+    with pytest.raises(pf.PostError, match="aren't allowed"):
+        nets(r, desk)["reddit"].post(POST)
+
+
+def test_tiktok_uploads_the_film_privately_until_audited(desk):
+    connect(desk, "tiktok")
+    r = Router(("POST", "post/publish/video/init", (200, {"data": {"publish_id": "PID", "upload_url": "https://up.tiktok.example/u"}})), ("PUT", "up.tiktok.example/u", (201, {})),
+               ("POST", "post/publish/status/fetch", (200, {"data": {"status": "PUBLISH_COMPLETE", "publicaly_available_post_id": [7123]}})),
+               ("POST", "video/query", (200, {"data": {"videos": [{"view_count": 500, "like_count": 40, "comment_count": 3, "share_count": 6}]}})))
+    n = nets(r, desk)["tiktok"]
+    assert n.post(POST)["id"] == "7123"
+    init = r.calls[0]["body"]
+    assert init["post_info"]["privacy_level"] == "SELF_ONLY" and init["source_info"] == {"source": "FILE_UPLOAD", "video_size": 40, "chunk_size": 40, "total_chunk_count": 1}
+    assert r.find("up.tiktok.example")[0]["headers"]["Content-Range"] == "bytes 0-39/40"
+    assert n.metrics("7123") == {"views": 500, "likes": 40, "shares": 6, "replies": 3} and n.metrics("PID") is None
+
+
+def test_snapchat_is_manual_and_telegram_is_not_registered(desk):
+    all_ = nets(Router(), desk)
+    assert all_["snapchat"].manual and all_["snapchat"].configured()
+    with pytest.raises(pf.PostError):
+        all_["snapchat"].post(POST)
+    assert "telegram" not in all_ and set(all_) == set(store.PLATFORMS)
+
+
+# ---------------------------------------------------------------- desk status
+
+def test_status_tells_what_is_missing_and_what_to_do_next(desk, monkeypatch):
+    for k in ("BOUGHT_TIKTOK_CLIENT_KEY", "CONNECT_DISCORD_WEBHOOK_URL", "CONNECT_BLUESKY_HANDLE", "BOUGHT_X_ACCESS_TOKEN"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("BOUGHT_PINTEREST_APP_ID", "")
+    n = nets(Router(), desk)
+    rows = {r["platform"]: r for r in status.rows(desk, NOW, SITE, n)}
+    assert rows["tiktok"]["state"] == "app_missing" and rows["tiktok"]["needs"] == ["BOUGHT_TIKTOK_CLIENT_KEY", "BOUGHT_TIKTOK_CLIENT_SECRET"]
+    assert rows["pinterest"]["state"] == "app_missing"
+    assert rows["x"]["state"] == "not_connected" and rows["x"]["can_connect"] and rows["x"]["callback"] == f"{SITE}/oauth/x/callback"
+    assert rows["discord"]["state"] == "keys_missing" and rows["bluesky"]["needs"] == ["CONNECT_BLUESKY_HANDLE", "CONNECT_BLUESKY_APP_PASSWORD"]
+    assert rows["snapchat"]["state"] == "manual"
+    assert rows["facebook"]["callback"] == rows["instagram"]["callback"] == f"{SITE}/oauth/meta/callback"
+    connect(desk, "linkedin", expires_in=86400 * 3)
+    connect(desk, "x", expires_in=3600)
+    rows = {r["platform"]: r for r in status.rows(desk, NOW, SITE, nets(Router(), desk))}
+    assert rows["linkedin"]["state"] == "expiring" and rows["x"]["state"] == "connected"

@@ -701,6 +701,9 @@ class Handler(RangeHandler):
             return self._send(pages.mail_page(url.path[1:], q.get("t", "")))
         if url.path.startswith("/go/"):
             return self._go(url.path[4:].strip("/"))
+        m = re.fullmatch(r"/oauth/([a-z]{1,12})/callback", url.path)
+        if m:
+            return self._oauth_callback(m.group(1), q)
         if url.path == "/healthz":
             if not self.desk:
                 return self._json({"ok": True})                         # the public learns only that the site is up
@@ -728,6 +731,29 @@ class Handler(RangeHandler):
             log.exception("social click failed")
             target = None
         return self._redirect(target or "/")
+
+    def _oauth_callback(self, login, q):
+        """A network sends the owner back here after the sign-in. Needs a state we issued in the last 15 minutes; says nothing about why it refused."""
+        from html import escape
+        from .social import accounts as sacc, oauth as soauth
+        from .social.platforms import PostError
+        def page(text, code=200):
+            return self._send(f'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Bought</title>'
+                              f'<body style="font:16px/1.5 Georgia,serif;max-width:30em;margin:12vh auto;padding:0 1em"><h1>Bought.</h1><p>{escape(text)}</p>', code)
+        desk, now = self.app.desk(), self.app.clock()
+        if login not in soauth.LOGINS:
+            return self._send("Not found", 404, "text/plain")
+        st = sacc.take_state(desk, now, q.get("state", ""))
+        if not st or st[0] != login:
+            return page("That sign-in link has expired. Start again from the desk.", 400)
+        if q.get("error") or not q.get("code"):
+            return page("The sign-in was cancelled. Nothing was connected.")
+        try:
+            nets = soauth.connect(desk, now, login, dk.get_settings(desk)["site_url"], q["code"], st[1])
+        except PostError as e:
+            log.warning("social sign-in %s failed: %s", login, str(e)[:200])
+            return page(f"Could not connect: {e}", 502)
+        return page("Connected: " + ", ".join(nets) + ". You can close this tab and go back to the desk.")
 
     def _date(self, q, desk) -> str:
         d = q.get("date") or dk.working_date(desk, self.app.clock())
@@ -788,13 +814,24 @@ class Handler(RangeHandler):
             return self._sources_get(path, q, desk, news, common)
         if path == "/admin/social":
             return self._social_get(desk, common)
+        if path.startswith("/admin/social/connect/"):
+            from .social import oauth as soauth
+            from .social.platforms import PostError
+            login = path.rsplit("/", 1)[-1]
+            if login not in soauth.LOGINS:
+                return self._send("Not found", 404, "text/plain")
+            try:
+                return self._redirect(soauth.start(desk, now, login, s["site_url"]))
+            except PostError as e:
+                return self._redirect(f"/admin/social?e={pages.quote(str(e))}")
         return self._send("Not found", 404, "text/plain")
 
     def _social_get(self, desk, common):
         from . import social_pages
-        from .social import learn as slearn, platforms as spf, store as sst
+        from .social import learn as slearn, platforms as spf, status as sstat, store as sst
         sst.migrate(desk)
-        rows = [{"p": p, "m": sst.latest_metrics(desk, p["id"]), "clicks": sst.clicks(desk, p["id"])} for p in sst.posts(desk, limit=120)]
+        now = common["now"]
+        rows = [{"p": p, "m": sst.latest_metrics(desk, p["id"]), "clicks": sst.clicks(desk, p["id"])} for p in sst.posts(desk, limit=160) if p["platform"] in sst.PLATFORMS]
         totals = {}
         for r in rows:
             if r["p"]["status"] == "posted":
@@ -802,9 +839,9 @@ class Handler(RangeHandler):
                 t["posts"] += 1
                 t["likes"] += (r["m"]["likes"] or 0) if r["m"] else 0
                 t["clicks"] += r["clicks"][0]
-        keys = {n: n_.configured() for n, n_ in spf.all_platforms().items()}
-        analysis = slearn.analyse(desk, common["now"])
-        return self._send(social_pages.page(rows, keys, sst.settings(desk), analysis, totals, common["message"], common["error"]))
+        conns = sstat.rows(desk, now, common["settings"]["site_url"], spf.all_platforms(desk=desk, now=now))
+        analysis = slearn.analyse(desk, now)
+        return self._send(social_pages.page(rows, conns, sst.settings(desk), analysis, totals, common["message"], common["error"]))
 
     # ---------- sources, signals, tips (pipeline/source_pages.py) ----------
     def _source_rows(self, desk, news, now):
@@ -1558,7 +1595,7 @@ class Handler(RangeHandler):
 
 
 def _social_post_impl(self, path, form, desk, now):
-    from .social import learn as slearn, platforms as spf, run as srun, store as sst
+    from .social import accounts as saccounts, learn as slearn, platforms as spf, run as srun, status as sstat, store as sst
     go = lambda m: self._redirect(f"/admin/social?m={pages.quote(m)}")
     if path == "/admin/social/settings":
         vals = {k: form[k] for k in ("auto_post", "slots", "explore") if k in form}
@@ -1589,8 +1626,51 @@ def _social_post_impl(self, path, form, desk, now):
         if path.endswith("skip"):
             desk.execute("UPDATE social_posts SET status='skipped', error='Skipped on the desk.' WHERE id=?", (p["id"],))
             return go("Skipped.")
-        r = srun.post_one(desk, p, now, spf.all_platforms())
-        return go({"posted": "Posted.", "waiting": "That network has no keys yet.", "failed": "It failed. The reason is in the Status column."}[r])
+        r = srun.post_one(desk, p, now, spf.all_platforms(desk=desk, now=now))
+        return go({"posted": "Posted.", "waiting": "That network is not connected yet.", "manual": "Snapchat posts are made by hand: use Mark as posted afterwards.", "failed": "It failed. The reason is in the Status column."}[r])
+    if path == "/admin/social/check":
+        net = spf.all_platforms(desk=desk, now=now).get(form.get("platform", ""))
+        if not net:
+            raise ValueError("Unknown network.")
+        try:
+            return go(f"{net.name}: connected as {net.check()}.")
+        except (spf.PostError, KeyError, ValueError) as e:
+            raise ValueError(str(e)) from None
+    if path == "/admin/social/disconnect":
+        if form.get("platform") not in sst.PLATFORMS:
+            raise ValueError("Unknown network.")
+        saccounts.disconnect(desk, form["platform"])
+        return go(f"{form['platform']} disconnected.")
+    if path == "/admin/social/account":
+        plat = form.get("platform", "")
+        a = saccounts.get(desk, plat)
+        if not a:
+            raise ValueError("Connect that network first.")
+        patch = {}
+        if "choice" in form:
+            if form["choice"] not in [c["id"] for c in a["settings"].get("choices", [])]:
+                raise ValueError("That choice is not on the account.")
+            patch["choice"] = form["choice"]
+        if "subreddit" in form:
+            sub = form["subreddit"].strip().removeprefix("r/")
+            if not re.fullmatch(r"[A-Za-z0-9_]{2,21}", sub):
+                raise ValueError("A subreddit is letters, numbers and underscores, like u_yourname or technology.")
+            patch["subreddit"] = sub
+        if "privacy" in form:
+            if form["privacy"] not in sstat.PRIVACY.get(plat, ()):
+                raise ValueError("That privacy setting does not exist for this network.")
+            patch["privacy"] = form["privacy"]
+        saccounts.set_settings(desk, plat, patch)
+        return go("Saved.")
+    if path == "/admin/social/mark":
+        p = desk.execute("SELECT * FROM social_posts WHERE id=?", (int(form.get("id", "0")),)).fetchone()
+        if not p or p["platform"] != "snapchat" or p["status"] != "planned":
+            raise ValueError("That post cannot be marked.")
+        link = (form.get("url") or "").strip()
+        if link and not link.startswith("https://"):
+            raise ValueError("The address must start with https://")
+        desk.execute("UPDATE social_posts SET status='posted', posted_at=?, url=? WHERE id=?", (sst.stamp(now), link or None, p["id"]))
+        return go("Marked as posted.")
     if path == "/admin/social/metrics":
         return go(f"Read {srun.refresh_metrics(desk, now, force=True)} sets of numbers.")
     if path == "/admin/social/learn":

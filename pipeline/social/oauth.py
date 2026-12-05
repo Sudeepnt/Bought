@@ -1,0 +1,234 @@
+"""Signing in to the networks that use OAuth. Everything here is written from each network's documentation and tested against fakes only; the first real
+sign-in per network is its real test. App ids and secrets come from the server's settings file (names in APPS); tokens go to accounts.py.
+
+One sign-in can serve two networks: "meta" gives a Facebook Page and its Instagram account. Reddit, YouTube, X, Pinterest, LinkedIn, Threads and TikTok each have their own.
+Callback addresses (register these exactly): {site}/oauth/<login>/callback, e.g. https://bought.media/oauth/x/callback."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import os
+import secrets
+import urllib.parse
+from dataclasses import dataclass
+
+from . import accounts
+from .platforms import PostError, env, http
+
+GRAPH = (env("BOUGHT_META_GRAPH_VERSION") or "v23.0")
+REDDIT_UA = env("BOUGHT_REDDIT_USER_AGENT") or "web:media.bought.publisher:1.0 (by the Bought desk)"
+
+
+@dataclass(frozen=True)
+class Login:
+    key: str
+    label: str
+    authorize: str
+    token: str
+    scopes: tuple
+    id_env: str
+    secret_env: str
+    sep: str = " "
+    id_param: str = "client_id"
+    pkce: bool = False
+    basic: bool = False
+    extra: tuple = ()
+    networks: tuple = ()
+    note: str = ""
+
+
+LOGINS = {l.key: l for l in (
+    Login("x", "X", "https://x.com/i/oauth2/authorize", "https://api.x.com/2/oauth2/token", ("tweet.read", "tweet.write", "users.read", "offline.access"),
+          "BOUGHT_X_CLIENT_ID", "BOUGHT_X_CLIENT_SECRET", pkce=True, basic=True, networks=("x",),
+          note="Paid per post. Callback must be saved in the X developer console exactly."),
+    Login("linkedin", "LinkedIn", "https://www.linkedin.com/oauth/v2/authorization", "https://www.linkedin.com/oauth/v2/accessToken", ("openid", "profile", "w_member_social"),
+          "BOUGHT_LINKEDIN_CLIENT_ID", "BOUGHT_LINKEDIN_CLIENT_SECRET", networks=("linkedin",),
+          note="Personal profile. The token lasts about 60 days and cannot be refreshed: reconnect before it ends."),
+    Login("youtube", "YouTube", "https://accounts.google.com/o/oauth2/v2/auth", "https://oauth2.googleapis.com/token",
+          ("https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"),
+          "BOUGHT_GOOGLE_CLIENT_ID", "BOUGHT_GOOGLE_CLIENT_SECRET", extra=(("access_type", "offline"), ("prompt", "consent")), networks=("youtube",),
+          note="In testing mode Google ends the sign-in after 7 days; uploads from an unverified project may be forced private."),
+    Login("pinterest", "Pinterest", "https://www.pinterest.com/oauth/", "https://api.pinterest.com/v5/oauth/token", ("boards:read", "pins:read", "pins:write", "user_accounts:read"),
+          "BOUGHT_PINTEREST_APP_ID", "BOUGHT_PINTEREST_APP_SECRET", sep=",", basic=True, networks=("pinterest",),
+          note="Trial access only shows pins to the owner until Pinterest upgrades the app."),
+    Login("meta", "Facebook and Instagram", f"https://www.facebook.com/{GRAPH}/dialog/oauth", f"https://graph.facebook.com/{GRAPH}/oauth/access_token",
+          ("pages_show_list", "pages_manage_posts", "pages_read_engagement", "instagram_basic", "instagram_content_publish", "instagram_manage_insights", "business_management"),
+          "BOUGHT_META_APP_ID", "BOUGHT_META_APP_SECRET", sep=",", networks=("facebook", "instagram"),
+          note="One sign-in for the Page and the Instagram account linked to it. Before Meta's app review only people with a role on the app can post."),
+    Login("threads", "Threads", "https://threads.net/oauth/authorize", "https://graph.threads.net/oauth/access_token", ("threads_basic", "threads_content_publish", "threads_manage_insights"),
+          "BOUGHT_THREADS_APP_ID", "BOUGHT_THREADS_APP_SECRET", sep=",", networks=("threads",)),
+    Login("reddit", "Reddit", "https://www.reddit.com/api/v1/authorize", "https://www.reddit.com/api/v1/access_token", ("identity", "submit", "read"),
+          "BOUGHT_REDDIT_CLIENT_ID", "BOUGHT_REDDIT_CLIENT_SECRET", basic=True, extra=(("duration", "permanent"),), networks=("reddit",),
+          note="Posts a link to one subreddit (your own profile by default). Reddit needs approval for new API use and dislikes self-promotion."),
+    Login("tiktok", "TikTok", "https://www.tiktok.com/v2/auth/authorize/", "https://open.tiktokapis.com/v2/oauth/token/", ("user.info.basic", "video.publish", "video.list"),
+          "BOUGHT_TIKTOK_CLIENT_KEY", "BOUGHT_TIKTOK_CLIENT_SECRET", sep=",", id_param="client_key", networks=("tiktok",),
+          note="Until TikTok audits the app, every post is private to the account."),
+)}
+NETWORK_LOGIN = {n: l.key for l in LOGINS.values() for n in l.networks}
+APPS = {l.key: (l.id_env, l.secret_env) for l in LOGINS.values()}
+
+
+def creds(login: str) -> tuple[str, str]:
+    l = LOGINS[login]
+    return env(l.id_env), env(l.secret_env)
+
+
+def app_ready(login: str) -> bool:
+    return all(creds(login))
+
+
+def callback_uri(site: str, login: str) -> str:
+    return f"{site.rstrip('/')}/oauth/{login}/callback"
+
+
+def pkce_pair() -> tuple[str, str]:
+    verifier = secrets.token_urlsafe(64)[:96]
+    return verifier, base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+
+
+def form(d: dict) -> bytes:
+    return urllib.parse.urlencode({k: v for k, v in d.items() if v is not None}).encode()
+
+
+def _basic(cid: str, secret: str) -> dict:
+    return {"Authorization": "Basic " + base64.b64encode(f"{cid}:{secret}".encode()).decode()}
+
+
+def authorize_url(login: str, site: str, state: str, challenge: str | None) -> str:
+    l = LOGINS[login]
+    cid, _ = creds(login)
+    q = {l.id_param: cid, "redirect_uri": callback_uri(site, login), "response_type": "code", "scope": l.sep.join(l.scopes), "state": state, **dict(l.extra)}
+    if l.pkce:
+        q.update(code_challenge=challenge, code_challenge_method="S256")
+    return l.authorize + "?" + urllib.parse.urlencode(q)
+
+
+def _tok(status: int, body: dict, what: str) -> dict:
+    if status >= 300 or not body.get("access_token"):
+        raise PostError(f"{what}: {status} {str(body.get('error_description') or body.get('error') or body.get('message') or body)[:160]}")
+    return body
+
+
+def exchange(login: str, site: str, code: str, verifier: str | None, request=http) -> dict:
+    """The code the network sent back, for tokens: {access_token, refresh_token?, expires_in?, refresh_expires_in?, scope?}."""
+    l = LOGINS[login]
+    cid, secret = creds(login)
+    ru = callback_uri(site, login)
+    if login == "meta":
+        q = urllib.parse.urlencode({"client_id": cid, "client_secret": secret, "redirect_uri": ru, "code": code})
+        t = _tok(*request("GET", f"{l.token}?{q}")[:2], "Meta sign-in")
+        q = urllib.parse.urlencode({"grant_type": "fb_exchange_token", "client_id": cid, "client_secret": secret, "fb_exchange_token": t["access_token"]})
+        return _tok(*request("GET", f"{l.token}?{q}")[:2], "Meta long-lived token")
+    if login == "threads":
+        s, b, _ = request("POST", l.token, headers={"Content-Type": "application/x-www-form-urlencoded"},
+                          raw=form({"client_id": cid, "client_secret": secret, "grant_type": "authorization_code", "redirect_uri": ru, "code": code}))
+        t = _tok(s, b, "Threads sign-in")
+        q = urllib.parse.urlencode({"grant_type": "th_exchange_token", "client_secret": secret, "access_token": t["access_token"]})
+        return _tok(*request("GET", f"https://graph.threads.net/access_token?{q}")[:2], "Threads long-lived token")
+    body = {"grant_type": "authorization_code", "code": code, "redirect_uri": ru}
+    headers = {"Content-Type": "application/x-www-form-urlencoded"}
+    if l.basic:
+        headers.update(_basic(cid, secret))
+        if login == "x":
+            body["client_id"] = cid
+            body["code_verifier"] = verifier
+    else:
+        body[l.id_param] = cid
+        body["client_secret"] = secret
+    if login == "reddit":
+        headers["User-Agent"] = REDDIT_UA
+    s, b, _ = request("POST", l.token, headers=headers, raw=form(body))
+    return _tok(s, b, f"{l.label} sign-in")
+
+
+def can_refresh(login: str) -> bool:
+    return login in ("x", "youtube", "pinterest", "threads", "reddit", "tiktok")
+
+
+def refresh(login: str, refresh_token: str | None, access_token: str | None, request=http) -> dict:
+    """New tokens from a refresh token (Threads: from the current long-lived token)."""
+    l = LOGINS[login]
+    cid, secret = creds(login)
+    if login == "threads":
+        q = urllib.parse.urlencode({"grant_type": "th_refresh_token", "access_token": access_token})
+        return _tok(*request("GET", f"https://graph.threads.net/refresh_access_token?{q}")[:2], "Threads refresh")
+    body = {"grant_type": "refresh_token", "refresh_token": refresh_token}
+    headers = {"Content-Type": "application/x-www-form-urlencoded"}
+    if l.basic:
+        headers.update(_basic(cid, secret))
+    else:
+        body[l.id_param] = cid
+        body["client_secret"] = secret
+    if login == "reddit":
+        headers["User-Agent"] = REDDIT_UA
+    s, b, _ = request("POST", l.token, headers=headers, raw=form(body))
+    return _tok(s, b, f"{l.label} refresh")
+
+
+def _get(request, url, token, what, headers=None):
+    s, b, _ = request("GET", url, headers={"Authorization": "Bearer " + token, **(headers or {})})
+    if s >= 300:
+        raise PostError(f"{what}: {s} {str(b.get('detail') or b.get('error') or b.get('message') or b)[:160]}")
+    return b
+
+
+def discover(login: str, tokens: dict, request=http) -> list[dict]:
+    """Who signed in, and where we can post: a list of {platform, name, external_id, settings} (tokens added by the caller unless the entry carries its own)."""
+    t = tokens["access_token"]
+    if login == "x":
+        d = _get(request, "https://api.x.com/2/users/me", t, "X account")["data"]
+        return [{"platform": "x", "name": "@" + d["username"], "external_id": d["id"], "settings": {}}]
+    if login == "linkedin":
+        d = _get(request, "https://api.linkedin.com/v2/userinfo", t, "LinkedIn account")
+        return [{"platform": "linkedin", "name": d.get("name") or "LinkedIn member", "external_id": f"urn:li:person:{d['sub']}", "settings": {}}]
+    if login == "youtube":
+        items = _get(request, "https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", t, "YouTube channel").get("items") or []
+        if not items:
+            raise PostError("That Google account has no YouTube channel. Create the channel first, then connect again.")
+        return [{"platform": "youtube", "name": items[0]["snippet"]["title"], "external_id": items[0]["id"], "settings": {}}]
+    if login == "pinterest":
+        u = _get(request, "https://api.pinterest.com/v5/user_account", t, "Pinterest account")
+        boards = _get(request, "https://api.pinterest.com/v5/boards?page_size=100", t, "Pinterest boards").get("items") or []
+        choices = [{"id": b["id"], "name": b.get("name", b["id"])} for b in boards]
+        return [{"platform": "pinterest", "name": "@" + u.get("username", ""), "external_id": u.get("username"), "settings": {"choices": choices, "choice": choices[0]["id"] if choices else ""}}]
+    if login == "threads":
+        d = _get(request, "https://graph.threads.net/v1.0/me?fields=id,username", t, "Threads account")
+        return [{"platform": "threads", "name": "@" + d.get("username", ""), "external_id": d["id"], "settings": {}}]
+    if login == "reddit":
+        d = _get(request, "https://oauth.reddit.com/api/v1/me", t, "Reddit account", {"User-Agent": REDDIT_UA})
+        return [{"platform": "reddit", "name": "u/" + d["name"], "external_id": d["name"], "settings": {"subreddit": "u_" + d["name"]}}]
+    if login == "tiktok":
+        d = _get(request, "https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username", t, "TikTok account").get("data", {}).get("user", {})
+        return [{"platform": "tiktok", "name": d.get("display_name") or d.get("username") or "TikTok account", "external_id": d.get("open_id"), "settings": {}}]
+    if login == "meta":
+        pages = _get(request, f"https://graph.facebook.com/{GRAPH}/me/accounts?fields=id,name,access_token,instagram_business_account%7Bid,username%7D&limit=25&access_token=" + urllib.parse.quote(t), t, "Facebook Pages").get("data") or []
+        if not pages:
+            raise PostError("No Facebook Page found for that login. Create a Page (or get a role on one) first.")
+        fb = [{"id": p["id"], "name": p["name"], "token": p["access_token"]} for p in pages]
+        ig = [{"id": p["instagram_business_account"]["id"], "name": "@" + p["instagram_business_account"].get("username", ""), "token": p["access_token"], "page_id": p["id"]}
+              for p in pages if p.get("instagram_business_account")]
+        out = [{"platform": "facebook", "name": fb[0]["name"], "external_id": fb[0]["id"], "settings": {"choices": fb, "choice": fb[0]["id"]}}]
+        if ig:
+            out.append({"platform": "instagram", "name": ig[0]["name"], "external_id": ig[0]["id"], "settings": {"choices": ig, "choice": ig[0]["id"]}})
+        return out
+    raise PostError("Unknown network.")
+
+
+def connect(desk, now, login: str, site: str, code: str, verifier: str | None, request=http) -> list[str]:
+    """The whole callback: code to tokens, who signed in, save. Returns the networks now connected."""
+    tokens = exchange(login, site, code, verifier, request)
+    found = discover(login, tokens, request)
+    scope = str(tokens.get("scope") or " ".join(LOGINS[login].scopes))
+    for f in found:
+        accounts.save(desk, now, f["platform"], name=f["name"], external_id=f["external_id"], access_token=tokens["access_token"], refresh_token=tokens.get("refresh_token"),
+                      expires_in=tokens.get("expires_in"), refresh_expires_in=tokens.get("refresh_expires_in") or tokens.get("refresh_token_expires_in"),
+                      scopes=scope, settings=f["settings"])
+    return [f["platform"] for f in found]
+
+
+def start(desk, now, login: str, site: str) -> str:
+    """The address to send the owner to. Raises PostError when the app id and secret are not on the server yet."""
+    if not app_ready(login):
+        raise PostError(f"{LOGINS[login].label} app keys are not on the server yet ({', '.join(APPS[login])}).")
+    verifier, challenge = pkce_pair() if LOGINS[login].pkce else (None, None)
+    return authorize_url(login, site, accounts.new_state(desk, now, login, verifier), challenge)

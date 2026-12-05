@@ -5,7 +5,7 @@ import json
 import logging
 from datetime import datetime, timedelta
 
-from . import compose, learn, platforms as pf, store
+from . import compose, learn, platforms as pf, session, store
 
 log = logging.getLogger("bought.social")
 STALE_HOURS = 12                      # a post that missed its slot by this long is dropped, not posted late
@@ -35,14 +35,13 @@ def plan_live(desk, now: datetime, site: str, public_dir) -> int:
 
 
 def post_one(desk, post, now: datetime, nets: dict) -> str:
-    """Send one post. Returns 'posted', 'failed' or 'waiting' (no key for that network)."""
+    """Send one post. Returns 'posted', 'failed', 'waiting' (the network is not connected) or 'manual' (a person posts it)."""
     net = nets.get(post["platform"])
+    if net is not None and net.manual:
+        return "manual"
     if not net or not net.configured():
         return "waiting"
-    media = json.loads(post["media"])
-    item = {"text": post["text"], "link": post["link"], "media": media, "now": store.stamp(now).replace("Z", ".000Z")}
-    if post["platform"] == "bluesky" and media.get("poster"):
-        item["poster_bytes"] = pf.fetch_bytes(media["poster"])
+    item = {"text": post["text"], "link": post["link"], "media": json.loads(post["media"]), "now": store.stamp(now).replace("Z", ".000Z")}
     try:
         res = net.post(item)
     except (pf.PostError, KeyError, ValueError) as e:
@@ -59,10 +58,10 @@ def post_due(desk, now: datetime, nets: dict | None = None, limit: int = PER_TIC
     out = {"posted": 0, "failed": 0, "skipped": 0}
     if store.settings(desk)["auto_post"] != "1":
         return out
-    nets = nets or pf.all_platforms()
+    nets = nets or pf.all_platforms(desk=desk, now=now)
     stale = store.stamp(now - timedelta(hours=STALE_HOURS))
-    out["skipped"] = desk.execute("UPDATE social_posts SET status='skipped', error='Missed its time by more than 12 hours.' WHERE status='planned' AND scheduled_at<?", (stale,)).rowcount
-    for p in desk.execute("SELECT * FROM social_posts WHERE status='planned' AND scheduled_at<=? ORDER BY scheduled_at LIMIT 40", (store.stamp(now),)).fetchall():
+    out["skipped"] = desk.execute("UPDATE social_posts SET status='skipped', error='Missed its time by more than 12 hours.' WHERE status='planned' AND scheduled_at<? AND platform!='snapchat'", (stale,)).rowcount
+    for p in desk.execute("SELECT * FROM social_posts WHERE status='planned' AND scheduled_at<=? AND platform!='snapchat' ORDER BY scheduled_at LIMIT 40", (store.stamp(now),)).fetchall():
         if out["posted"] + out["failed"] >= limit:
             break
         r = post_one(desk, p, now, nets)
@@ -74,7 +73,7 @@ def post_due(desk, now: datetime, nets: dict | None = None, limit: int = PER_TIC
 def refresh_metrics(desk, now: datetime, nets: dict | None = None, limit: int = 20, force: bool = False) -> int:
     """Read the numbers of posted posts at 1 h, 6 h, 24 h, 3 d and 7 d (force: every posted post now, on the desk's button). Returns how many snapshots were taken."""
     store.migrate(desk)
-    nets = nets or pf.all_platforms()
+    nets = nets or pf.all_platforms(desk=desk, now=now)
     taken = 0
     for p in desk.execute("SELECT * FROM social_posts WHERE status='posted' AND external_id IS NOT NULL AND posted_at IS NOT NULL ORDER BY posted_at DESC LIMIT 300").fetchall():
         if taken >= limit:
@@ -87,7 +86,7 @@ def refresh_metrics(desk, now: datetime, nets: dict | None = None, limit: int = 
             continue
         try:
             m = net.metrics(p["external_id"])
-        except pf.PostError as e:
+        except (pf.PostError, KeyError, ValueError) as e:
             log.warning("social numbers %s: %s", p["id"], str(e)[:160])
             continue
         if m is None:                                    # a network that gives no numbers: a row of zeros keeps the schedule moving; clicks still count
@@ -101,7 +100,7 @@ def refresh_metrics(desk, now: datetime, nets: dict | None = None, limit: int = 
 def tick(desk, now: datetime, site: str, public_dir, nets: dict | None = None) -> dict:
     """What the server's clock calls: plan, post, read numbers, learn. Each step on its own, so one failing never stops the rest."""
     out = {}
-    for name, fn in (("planned", lambda: plan_live(desk, now, site, public_dir)), ("posts", lambda: post_due(desk, now, nets)),
+    for name, fn in (("planned", lambda: plan_live(desk, now, site, public_dir)), ("refreshed", lambda: session.sweep(desk, now)), ("posts", lambda: post_due(desk, now, nets)),
                      ("numbers", lambda: refresh_metrics(desk, now, nets))):
         try:
             out[name] = fn()

@@ -8,7 +8,12 @@ from datetime import datetime, timedelta
 
 from . import store
 
-LIMITS = {"bluesky": 300, "x": 280, "linkedin": 3000, "telegram": 1000, "discord": 1900}
+LIMITS = {"bluesky": 300, "x": 280, "linkedin": 3000, "discord": 1900, "youtube": 4000, "pinterest": 480, "instagram": 2000, "threads": 480, "facebook": 3000,
+          "reddit": 300, "tiktok": 140, "snapchat": 250}
+NO_LINK = ("instagram", "tiktok", "snapchat")        # links in these captions are not clickable: say where to find the story instead
+TAGS = {"AI": "#AI", "Business": "#business", "Technology": "#tech", "Founders": "#startups", "Launches": "#launch", "Geopolitics": "#world"}
+NEEDS_FILM = ("youtube", "instagram", "tiktok", "snapchat", "pinterest")     # no "today's issue" text post here: these need a film or a picture
+HASHTAG_NETS = ("instagram", "tiktok", "youtube", "threads", "snapchat")
 LINK_LEN = 28                    # a short link as the network counts it
 STYLES = ("headline_dek", "headline", "kicker", "video_cta")
 
@@ -22,11 +27,11 @@ def clip(text: str, room: int) -> str:
 
 def build_text(style: str, platform: str, s: dict, kind: str, n_stories: int = 0) -> str:
     """The post text with {link} where the short link goes; always within the network's limit."""
-    room = LIMITS[platform] - LINK_LEN - 6
+    room = LIMITS[platform] - LINK_LEN - 6 - (22 if platform in HASHTAG_NETS else 0)
     title, dek, kick = (s.get("t") or "").strip(), (s.get("dek") or "").strip(), (s.get("kick") or "").strip()
     if kind == "issue":
         head = f"Today's Bought: {n_stories} stories in tech, AI and business, each with a short video."
-        return f"{clip(head, room)}\n\n{{link}}"
+        return f"{clip(head, room)}\n\n{tail(platform, {})}"
     if style == "headline":
         body = clip(title, room)
     elif style == "kicker" and kick:
@@ -39,7 +44,17 @@ def build_text(style: str, platform: str, s: dict, kind: str, n_stories: int = 0
         left = room - len(body) - 2
         if dek and left > 40:
             body += "\n\n" + clip(dek, left)
-    return f"{body}\n\n{{link}}"
+    return f"{body}\n\n{tail(platform, s)}"
+
+
+def tail(platform: str, s: dict) -> str:
+    """The end of every post: the link (or, where links are dead, where to find us) and a few hashtags where they help."""
+    if platform in NO_LINK:
+        end = "Full story: bought.media (link in bio)"
+    else:
+        end = "{link}"
+    tags = " ".join(dict.fromkeys(["#BoughtMedia", TAGS.get(s.get("cat") or "", "#news")])) if platform in HASHTAG_NETS else ""
+    return end + (("\n" + tags) if tags else "")
 
 
 def features(platform: str, kind: str, style: str, s: dict, hour: int, weekday: int, position: int) -> dict:
@@ -83,13 +98,13 @@ def plan(desk, issue: dict, site: str, live_at: datetime, now: datetime, lifts: 
         if cfg[f"enabled_{platform}"] != "1":
             continue
         cap = min(int(cfg[f"max_{platform}"]), len(slots))
-        picks = [("issue", {"uid": ""})] + [("story", s) for s in order_stories(stories, lifts or {}, rng, explore)]
+        picks = ([] if platform in NEEDS_FILM else [("issue", {"uid": ""})]) + [("story", s) for s in order_stories(stories, lifts or {}, rng, explore)]
         for i, (kind, s) in enumerate(picks[:cap]):
             when = live_at + timedelta(minutes=slots[i])
             style = "plain" if kind == "issue" else pick_style(lifts or {}, platform, rng, explore)
             text = build_text(style, platform, s, kind, len(stories))
             target = f"{site.rstrip('/')}/" if kind == "issue" else f"{site.rstrip('/')}/s/{s['uid']}/"
-            media = {} if kind == "issue" else {"video": s.get("video"), "poster": s.get("poster"), "reel": s.get("reel"), "title": s.get("t")}
+            media = {"title": "Today's Bought"} if kind == "issue" else {"video": s.get("video"), "poster": s.get("poster"), "reel": s.get("reel"), "title": s.get("t")}
             feats = features(platform, kind, style, s, when.hour, when.weekday(), i)
             if store.add_post(desk, now, site, date, platform, kind, s.get("uid", ""), text, target, media, feats, when):
                 new += 1

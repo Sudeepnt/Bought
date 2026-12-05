@@ -1,14 +1,17 @@
-"""One small adapter per network: configured(), post(...), metrics(...). Plain HTTPS with the standard library; `http` can be swapped in tests.
-Keys come from the environment (/etc/bought/bought.env on the server) under the names the key checklist uses. No key: configured() is False
-and nothing is ever sent. Written from each network's documentation: the first live post on a network is its real test."""
+"""One small adapter per network: configured(), check(), post(post), metrics(id). Plain HTTPS with the standard library; `http`, `fetch` and `sleep` can be swapped in tests.
+Written from each network's documentation and tested against fakes only: the first real post on a network is its real test. Telegram is deferred and not registered.
+Accounts come from the sign-in flow (oauth.py, stored by accounts.py) or, for a few networks, from the server's settings file. A network with no account is simply waiting."""
 from __future__ import annotations
 
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
+
+from . import accounts, media
 
 TIMEOUT = 30
 
@@ -23,17 +26,6 @@ def env(*names: str) -> str:
         if v:
             return v
     return ""
-
-
-def fetch_bytes(url: str, limit: int = 3_000_000) -> bytes | None:
-    """A picture as bytes (https only, capped), or None."""
-    if not url.startswith("https://"):
-        return None
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "BoughtSocial/1.0"}), timeout=TIMEOUT) as r:
-            return r.read(limit + 1)[:limit]
-    except (urllib.error.URLError, TimeoutError, OSError):
-        return None
 
 
 def http(method: str, url: str, headers: dict | None = None, body=None, raw: bytes | None = None, timeout: int = TIMEOUT):
@@ -56,10 +48,15 @@ def http(method: str, url: str, headers: dict | None = None, body=None, raw: byt
         return status, {"raw": payload[:200].decode("utf-8", "replace")}, hdrs
 
 
-def _ok(status: int, body: dict, what: str):
+def msg(b: dict) -> str:
+    err = b.get("error")
+    err = err.get("message") if isinstance(err, dict) else err
+    return str(err or b.get("message") or b.get("detail") or b.get("description") or b.get("title") or b.get("error_description") or b)[:200]
+
+
+def _ok(status: int, body: dict, what: str) -> dict:
     if status >= 300:
-        msg = body.get("message") or body.get("detail") or body.get("title") or body.get("description") or body.get("error") or str(body)[:160]
-        raise PostError(f"{what}: {status} {str(msg)[:200]}")
+        raise PostError(f"{what}: {status} {msg(body)}")
     return body
 
 
@@ -67,21 +64,159 @@ def with_link(text: str, link: str) -> str:
     return text.replace("{link}", link)
 
 
-class Bluesky:
+def header(h: dict, name: str) -> str:
+    return next((v for k, v in (h or {}).items() if k.lower() == name.lower()), "")
+
+
+def form(d: dict) -> bytes:
+    return urllib.parse.urlencode({k: v for k, v in d.items() if v is not None}).encode()
+
+
+FORM = {"Content-Type": "application/x-www-form-urlencoded"}
+
+
+class Net:
+    """What every network shares: where its account comes from and how a call is made."""
+    name = ""
+    login = None            # the sign-in key in oauth.LOGINS, or None for a token/password network
+    manual = False          # True: Bought prepares the post, a person posts it
+    token_env: tuple = ()
+
+    def __init__(self, request=http, desk=None, now=None, fetch=media.fetch, sleep=time.sleep):
+        self.http, self.desk, self.now, self.fetch, self.sleep = request, desk, now, fetch, sleep
+        self._acct = None
+
+    # ---- account
+    def account(self) -> dict | None:
+        """The account with a token that is still good (refreshed when it is about to end), or None."""
+        if self._acct:
+            return self._acct
+        if self.desk is not None:
+            from . import session
+            a = session.fresh(self.desk, self.name, self.now, self.http)
+            if a:
+                self._acct = a
+                return a
+        a = self.env_account()
+        self._acct = a
+        return a
+
+    def env_account(self) -> dict | None:
+        return None
+
+    def configured(self) -> bool:
+        if self.desk is not None:
+            a = accounts.get(self.desk, self.name)
+            if a:
+                return a["status"] != "reconnect"
+        return self.env_account() is not None
+
+    def token(self) -> str:
+        a = self.account()
+        if not a or not a.get("access_token"):
+            raise PostError(f"{self.name} is not connected")
+        return a["access_token"]
+
+    def auth(self) -> dict:
+        return {"Authorization": "Bearer " + self.token()}
+
+    # ---- the interface
+    def check(self) -> str:
+        raise NotImplementedError
+
+    def post(self, post: dict) -> dict:
+        raise NotImplementedError
+
+    def metrics(self, external_id: str) -> dict | None:
+        return None
+
+    # ---- helpers
+    def call(self, method, url, what, headers=None, body=None, raw=None, timeout=TIMEOUT) -> dict:
+        s, b, _ = self.http(method, url, headers=headers, body=body, raw=raw, timeout=timeout)
+        return _ok(s, b, what)
+
+    def video(self, post: dict) -> tuple[str | None, bool]:
+        """(url of the film this network wants, is it the vertical one)."""
+        url = media.pick_video(self.name, post["media"])
+        return url, bool(url) and url == post["media"].get("reel") and url != post["media"].get("video")
+
+    def title(self, post: dict, n: int) -> str:
+        t = re.sub(r"\s+", " ", (post["media"].get("title") or "Bought").strip())
+        return t if len(t) <= n else t[:n - 1].rsplit(" ", 1)[0] + "…"
+
+
+class Discord(Net):
+    name = "discord"
+
+    def hook(self) -> str:
+        return env("CONNECT_DISCORD_WEBHOOK_URL")
+
+    def configured(self) -> bool:
+        return bool(re.match(r"https://(discord|discordapp)\.com/api/webhooks/", self.hook()))
+
+    def check(self) -> str:
+        s, b, _ = self.http("GET", self.hook())
+        _ok(s, b, "Discord webhook")
+        return b.get("name") or "Discord webhook"
+
+    def post(self, post: dict) -> dict:
+        text = with_link(post["text"], post["link"])
+        url = self.hook() + ("&" if "?" in self.hook() else "?") + "wait=true"
+        vurl, _ = self.video(post)
+        data = self.fetch(vurl, 9_000_000) if vurl else None        # a server without boosts takes about 10 MB
+        if data:
+            body, ctype = media.multipart({"payload_json": json.dumps({"content": text})}, {"files[0]": ("story.mp4", data, "video/mp4")})
+            s, b, _ = self.http("POST", url, headers={"Content-Type": ctype}, raw=body, timeout=120)
+            if s < 300:
+                return {"id": b.get("id", ""), "url": None}
+        b = self.call("POST", url, "Discord post", body={"content": text})     # no file, or it was refused: the link still unfurls with the film
+        return {"id": b.get("id", ""), "url": None}
+
+
+class Bluesky(Net):
     name = "bluesky"
 
-    def __init__(self, request=http):
-        self.http, self.handle, self.password = request, env("CONNECT_BLUESKY_HANDLE"), env("CONNECT_BLUESKY_APP_PASSWORD")
-        self._session = None
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self.handle, self.password, self._session = env("CONNECT_BLUESKY_HANDLE"), env("CONNECT_BLUESKY_APP_PASSWORD"), None
 
     def configured(self) -> bool:
         return bool(self.handle and self.password)
 
     def _login(self):
         if not self._session:
-            s, b, _ = self.http("POST", "https://bsky.social/xrpc/com.atproto.server.createSession", body={"identifier": self.handle, "password": self.password})
-            self._session = _ok(s, b, "Bluesky sign-in")
+            self._session = self.call("POST", "https://bsky.social/xrpc/com.atproto.server.createSession", "Bluesky sign-in",
+                                      body={"identifier": self.handle, "password": self.password})
         return self._session
+
+    def check(self) -> str:
+        return "@" + self._login()["handle"]
+
+    def _video_blob(self, ses, auth, data: bytes):
+        """Upload a film through Bluesky's video service. Returns the blob, or None (the post then falls back to a link card)."""
+        pds = next((s["serviceEndpoint"] for s in (ses.get("didDoc") or {}).get("service", []) if s.get("id", "").endswith("atproto_pds")), "https://bsky.social")
+        host = urllib.parse.urlsplit(pds).hostname
+        exp = int(time.time()) + 1800
+        s, b, _ = self.http("GET", "https://bsky.social/xrpc/com.atproto.server.getServiceAuth?" + urllib.parse.urlencode(
+            {"aud": f"did:web:{host}", "lxm": "com.atproto.repo.uploadBlob", "exp": exp}), headers=auth)
+        if s >= 300:
+            return None
+        token = b["token"]
+        s, b, _ = self.http("POST", "https://video.bsky.app/xrpc/app.bsky.video.uploadVideo?" + urllib.parse.urlencode({"did": ses["did"], "name": "story.mp4"}),
+                            headers={"Authorization": "Bearer " + token, "Content-Type": "video/mp4"}, raw=data, timeout=120)
+        job = b.get("jobStatus") or b
+        if s >= 300 and job.get("error") != "already_exists":
+            return None
+        job_id = job.get("jobId")
+        for _ in range(30):
+            if job.get("blob"):
+                return job["blob"]
+            if job.get("state") == "JOB_STATE_FAILED" or not job_id:
+                return None
+            self.sleep(2)
+            s, b, _ = self.http("GET", "https://video.bsky.app/xrpc/app.bsky.video.getJobStatus?jobId=" + urllib.parse.quote(job_id))
+            job = b.get("jobStatus") or b
+        return None
 
     def post(self, post: dict) -> dict:
         ses = self._login()
@@ -90,132 +225,363 @@ class Bluesky:
         start = text.encode().find(post["link"].encode())
         record = {"$type": "app.bsky.feed.post", "text": text, "createdAt": post["now"], "langs": ["en"],
                   "facets": [{"index": {"byteStart": start, "byteEnd": start + len(post["link"].encode())}, "features": [{"$type": "app.bsky.richtext.facet#link", "uri": post["link"]}]}]}
-        card = {"uri": post["link"], "title": (post["media"].get("title") or "Bought")[:200], "description": "Bought: tech, AI and business, with a short video"}
-        data = post.get("poster_bytes")                    # the runner fetched the story picture; a card thumbnail must be under 1 MB
-        if data and len(data) < 950_000:
-            st, bl, _ = self.http("POST", "https://bsky.social/xrpc/com.atproto.repo.uploadBlob", headers={**auth, "Content-Type": "image/jpeg"}, raw=data)
-            if st < 300:
-                card["thumb"] = bl["blob"]
-        record["embed"] = {"$type": "app.bsky.embed.external", "external": card}
-        s, b, _ = self.http("POST", "https://bsky.social/xrpc/com.atproto.repo.createRecord", headers=auth,
-                            body={"repo": ses["did"], "collection": "app.bsky.feed.post", "record": record})
-        b = _ok(s, b, "Bluesky post")
-        rkey = b["uri"].rsplit("/", 1)[-1]
-        return {"id": b["uri"], "url": f"https://bsky.app/profile/{ses['handle']}/post/{rkey}"}
+        vurl, vertical = self.video(post)
+        data = self.fetch(vurl, 50_000_000) if vurl else None
+        blob = self._video_blob(ses, auth, data) if data else None
+        if blob:
+            record["embed"] = {"$type": "app.bsky.embed.video", "video": blob, "aspectRatio": {"width": 720, "height": 1280} if vertical else {"width": 1280, "height": 720}}
+        else:
+            card = {"uri": post["link"], "title": self.title(post, 200), "description": "Bought: tech, AI and business, with a short video"}
+            img = self.fetch(post["media"].get("poster"), 3_000_000)
+            if img and len(img) < 950_000:
+                s, b, _ = self.http("POST", "https://bsky.social/xrpc/com.atproto.repo.uploadBlob", headers={**auth, "Content-Type": "image/jpeg"}, raw=img)
+                if s < 300:
+                    card["thumb"] = b["blob"]
+            record["embed"] = {"$type": "app.bsky.embed.external", "external": card}
+        b = self.call("POST", "https://bsky.social/xrpc/com.atproto.repo.createRecord", "Bluesky post", headers=auth,
+                      body={"repo": ses["did"], "collection": "app.bsky.feed.post", "record": record})
+        return {"id": b["uri"], "url": f"https://bsky.app/profile/{ses['handle']}/post/{b['uri'].rsplit('/', 1)[-1]}"}
 
-    def metrics(self, external_id: str) -> dict | None:
-        s, b, _ = self.http("GET", "https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts?uris=" + urllib.parse.quote(external_id, safe=""))
-        _ok(s, b, "Bluesky numbers")
+    def metrics(self, external_id: str):
+        b = self.call("GET", "https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts?uris=" + urllib.parse.quote(external_id, safe=""), "Bluesky numbers")
         p = (b.get("posts") or [None])[0]
         if not p:
             return None
         return {"views": None, "likes": p.get("likeCount", 0), "shares": p.get("repostCount", 0) + p.get("quoteCount", 0), "replies": p.get("replyCount", 0)}
 
 
-class Telegram:
-    name = "telegram"
-
-    def __init__(self, request=http):
-        self.http, self.token, self.chat = request, env("CONNECT_TELEGRAM_BOT_TOKEN"), env("CONNECT_TELEGRAM_CHANNEL")
-
-    def configured(self) -> bool:
-        return bool(self.token and self.chat)
-
-    def post(self, post: dict) -> dict:
-        text = with_link(post["text"], post["link"])
-        video = post["media"].get("video")
-        base = f"https://api.telegram.org/bot{self.token}/"
-        if video:
-            s, b, _ = self.http("POST", base + "sendVideo", body={"chat_id": self.chat, "video": video, "caption": text, "supports_streaming": True})
-            if s >= 300:                                              # the video would not load: the link alone still unfurls with its picture
-                s, b, _ = self.http("POST", base + "sendMessage", body={"chat_id": self.chat, "text": text})
-        else:
-            s, b, _ = self.http("POST", base + "sendMessage", body={"chat_id": self.chat, "text": text})
-        if s >= 300:
-            raise PostError(f"Telegram post: {s} {str(b.get('description', ''))[:200]}")
-        mid = b["result"]["message_id"]
-        name = self.chat.lstrip("@")
-        return {"id": str(mid), "url": f"https://t.me/{name}/{mid}" if not name.lstrip("-").isdigit() else None}
-
-    def metrics(self, external_id: str):
-        return None                                                   # the bot API cannot read a channel post's views; clicks on our link still count
-
-
-class Discord:
-    name = "discord"
-
-    def __init__(self, request=http):
-        self.http, self.hook = request, env("CONNECT_DISCORD_WEBHOOK_URL")
-
-    def configured(self) -> bool:
-        return self.hook.startswith("https://discord.com/api/webhooks/") or self.hook.startswith("https://discordapp.com/api/webhooks/")
-
-    def post(self, post: dict) -> dict:
-        s, b, _ = self.http("POST", self.hook + ("&" if "?" in self.hook else "?") + "wait=true", body={"content": with_link(post["text"], post["link"])})
-        b = _ok(s, b, "Discord post")
-        return {"id": b.get("id", ""), "url": None}
-
-    def metrics(self, external_id: str):
-        return None
-
-
-class X:
+class X(Net):
     name = "x"
+    login = "x"
 
-    def __init__(self, request=http):
-        self.http, self.token = request, env("BOUGHT_X_ACCESS_TOKEN", "CONNECT_X_ACCESS_TOKEN")
+    def env_account(self):
+        t = env("BOUGHT_X_ACCESS_TOKEN")
+        return {"access_token": t, "settings": {}, "external_id": None, "name": "X (token from settings)"} if t else None
 
-    def configured(self) -> bool:
-        return bool(self.token)
-
-    def _h(self):
-        return {"Authorization": "Bearer " + self.token}
+    def check(self) -> str:
+        return "@" + self.call("GET", "https://api.x.com/2/users/me", "X account", headers=self.auth())["data"]["username"]
 
     def post(self, post: dict) -> dict:
-        s, b, _ = self.http("POST", "https://api.x.com/2/tweets", headers=self._h(), body={"text": with_link(post["text"], post["link"])})
-        b = _ok(s, b, "X post")
+        # text plus our link: X unfurls the story page with its video card. (Uploading video to X costs extra and its upload API is not used.)
+        b = self.call("POST", "https://api.x.com/2/tweets", "X post", headers=self.auth(), body={"text": with_link(post["text"], post["link"])})
         tid = b["data"]["id"]
         return {"id": tid, "url": f"https://x.com/i/status/{tid}"}
 
     def metrics(self, external_id: str):
-        s, b, _ = self.http("GET", f"https://api.x.com/2/tweets?ids={external_id}&tweet.fields=public_metrics", headers=self._h())
-        _ok(s, b, "X numbers")
+        b = self.call("GET", f"https://api.x.com/2/tweets?ids={external_id}&tweet.fields=public_metrics", "X numbers", headers=self.auth())
         m = ((b.get("data") or [{}])[0]).get("public_metrics")
         if not m:
             return None
         return {"views": m.get("impression_count"), "likes": m.get("like_count", 0), "shares": m.get("retweet_count", 0) + m.get("quote_count", 0), "replies": m.get("reply_count", 0)}
 
 
-class LinkedIn:
+class LinkedIn(Net):
     name = "linkedin"
+    login = "linkedin"
 
-    def __init__(self, request=http):
-        self.http = request
-        self.token, self.author = env("BOUGHT_LINKEDIN_ACCESS_TOKEN", "CONNECT_LINKEDIN_ACCESS_TOKEN"), env("BOUGHT_LINKEDIN_AUTHOR", "CONNECT_LINKEDIN_AUTHOR")
-        self.version = env("PX_LINKEDIN_API_VERSION") or "202511"
-
-    def configured(self) -> bool:
-        return bool(self.token and re.fullmatch(r"urn:li:(person|organization):[\w-]+", self.author))
+    def env_account(self):
+        t, a = env("BOUGHT_LINKEDIN_ACCESS_TOKEN"), env("BOUGHT_LINKEDIN_AUTHOR")
+        return {"access_token": t, "external_id": a, "settings": {}, "name": "LinkedIn (token from settings)"} if t and re.fullmatch(r"urn:li:(person|organization):[\w-]+", a) else None
 
     def _h(self):
-        return {"Authorization": "Bearer " + self.token, "Linkedin-Version": self.version, "X-Restli-Protocol-Version": "2.0.0"}
+        return {**self.auth(), "Linkedin-Version": env("BOUGHT_LINKEDIN_API_VERSION") or "202511", "X-Restli-Protocol-Version": "2.0.0"}
+
+    def check(self) -> str:
+        return self.call("GET", "https://api.linkedin.com/v2/userinfo", "LinkedIn account", headers=self.auth()).get("name", "LinkedIn member")
 
     def post(self, post: dict) -> dict:
-        body = {"author": self.author, "commentary": post["text"].replace("{link}", "").strip(), "visibility": "PUBLIC",
+        body = {"author": self.account()["external_id"], "commentary": post["text"].replace("{link}", "").strip(), "visibility": "PUBLIC",
                 "distribution": {"feedDistribution": "MAIN_FEED", "targetEntities": [], "thirdPartyDistributionChannels": []},
-                "content": {"article": {"source": post["link"], "title": (post["media"].get("title") or "Bought")[:200]}},
-                "lifecycleState": "PUBLISHED", "isReshareDisabledByAuthor": False}
+                "content": {"article": {"source": post["link"], "title": self.title(post, 200)}}, "lifecycleState": "PUBLISHED", "isReshareDisabledByAuthor": False}
         s, b, h = self.http("POST", "https://api.linkedin.com/rest/posts", headers=self._h(), body=body)
         _ok(s, b, "LinkedIn post")
-        urn = {k.lower(): v for k, v in h.items()}.get("x-restli-id", "")
+        urn = header(h, "x-restli-id")
         return {"id": urn, "url": f"https://www.linkedin.com/feed/update/{urn}/" if urn else None}
 
     def metrics(self, external_id: str):
-        s, b, _ = self.http("GET", "https://api.linkedin.com/rest/socialActions/" + urllib.parse.quote(external_id, safe=""), headers=self._h())
-        _ok(s, b, "LinkedIn numbers")
-        return {"views": None, "likes": (b.get("likesSummary") or {}).get("totalLikes", 0), "shares": 0,
-                "replies": (b.get("commentsSummary") or {}).get("aggregatedTotalComments", 0)}
+        b = self.call("GET", "https://api.linkedin.com/rest/socialActions/" + urllib.parse.quote(external_id, safe=""), "LinkedIn numbers", headers=self._h())
+        return {"views": None, "likes": (b.get("likesSummary") or {}).get("totalLikes", 0), "shares": 0, "replies": (b.get("commentsSummary") or {}).get("aggregatedTotalComments", 0)}
 
 
-def all_platforms(request=http) -> dict:
-    return {p.name: p for p in (Bluesky(request), Telegram(request), Discord(request), X(request), LinkedIn(request))}
+class YouTube(Net):
+    name = "youtube"
+    login = "youtube"
+
+    def check(self) -> str:
+        items = self.call("GET", "https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", "YouTube channel", headers=self.auth()).get("items") or []
+        return items[0]["snippet"]["title"] if items else "no channel"
+
+    def post(self, post: dict) -> dict:
+        vurl, vertical = self.video(post)
+        data = self.fetch(vurl, 200_000_000) if vurl else None
+        if not data:
+            raise PostError("YouTube: no film file to upload")
+        title = self.title(post, 90 if vertical else 100) + (" #Shorts" if vertical else "")
+        desc = with_link(post["text"], post["link"])[:4900]
+        meta = {"snippet": {"title": title, "description": desc, "categoryId": "25", "tags": ["news", "tech", "AI", "business", "Bought"]},
+                "status": {"privacyStatus": (self.account()["settings"].get("privacy") or "public"), "selfDeclaredMadeForKids": False}}
+        s, b, h = self.http("POST", "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+                            headers={**self.auth(), "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(len(data))}, body=meta)
+        _ok(s, b, "YouTube upload start")
+        loc = header(h, "Location")
+        if not loc:
+            raise PostError("YouTube: no upload address came back")
+        b = self.call("PUT", loc, "YouTube upload", headers={**self.auth(), "Content-Type": "video/mp4"}, raw=data, timeout=300)
+        return {"id": b["id"], "url": (f"https://youtube.com/shorts/{b['id']}" if vertical else f"https://youtu.be/{b['id']}")}
+
+    def metrics(self, external_id: str):
+        items = self.call("GET", f"https://www.googleapis.com/youtube/v3/videos?part=statistics&id={external_id}", "YouTube numbers", headers=self.auth()).get("items") or []
+        if not items:
+            return None
+        st = items[0]["statistics"]
+        return {"views": int(st.get("viewCount", 0)), "likes": int(st.get("likeCount", 0)), "shares": 0, "replies": int(st.get("commentCount", 0))}
+
+
+class Pinterest(Net):
+    name = "pinterest"
+    login = "pinterest"
+
+    def check(self) -> str:
+        return "@" + self.call("GET", "https://api.pinterest.com/v5/user_account", "Pinterest account", headers=self.auth()).get("username", "")
+
+    def post(self, post: dict) -> dict:
+        board = accounts.selected(self.account())["id"]
+        poster = post["media"].get("poster")
+        if not board:
+            raise PostError("Pinterest: pick a board on the desk first")
+        if not poster:
+            raise PostError("Pinterest: this story has no picture")
+        body = {"board_id": board, "title": self.title(post, 100), "description": post["text"].replace("{link}", "").strip()[:500], "link": post["link"],
+                "media_source": {"source_type": "image_url", "url": poster}}
+        b = self.call("POST", "https://api.pinterest.com/v5/pins", "Pinterest pin", headers=self.auth(), body=body)
+        return {"id": b["id"], "url": f"https://www.pinterest.com/pin/{b['id']}/"}
+
+    def metrics(self, external_id: str):
+        day = time.strftime("%Y-%m-%d", time.gmtime(self.now.timestamp() if self.now else time.time()))
+        b = self.call("GET", f"https://api.pinterest.com/v5/pins/{external_id}/analytics?start_date={time.strftime('%Y-%m-%d', time.gmtime((self.now.timestamp() if self.now else time.time()) - 7 * 86400))}"
+                      f"&end_date={day}&metric_types=IMPRESSION,SAVE,PIN_CLICK", "Pinterest numbers", headers=self.auth())
+        m = ((b.get("all") or {}).get("summary_metrics")) or {}
+        return {"views": m.get("IMPRESSION"), "likes": m.get("SAVE", 0), "shares": 0, "replies": 0} if m else None
+
+
+class Meta(Net):
+    """Facebook Page and Instagram share Meta's Graph API."""
+    GRAPH = None
+
+    def graph(self) -> str:
+        from .oauth import GRAPH
+        return f"https://graph.facebook.com/{GRAPH}"
+
+    def sel(self) -> dict:
+        a = self.account()
+        return accounts.selected(a)
+
+    def gcall(self, method, path, what, token, params=None):
+        q = {**(params or {}), "access_token": token}
+        if method == "GET":
+            return self.call("GET", f"{self.graph()}/{path}?{urllib.parse.urlencode(q)}", what)
+        return self.call("POST", f"{self.graph()}/{path}", what, headers=FORM, raw=form(q))
+
+
+class Facebook(Meta):
+    name = "facebook"
+    login = "meta"
+
+    def check(self) -> str:
+        return self.sel()["name"] or "Facebook Page"
+
+    def post(self, post: dict) -> dict:
+        s = self.sel()
+        vurl, _ = self.video(post)
+        text = with_link(post["text"], post["link"])
+        if vurl:
+            b = self.gcall("POST", f"{s['id']}/videos", "Facebook video", s["token"], {"file_url": vurl, "description": text})
+            return {"id": b["id"], "url": f"https://www.facebook.com/{s['id']}/videos/{b['id']}"}
+        b = self.gcall("POST", f"{s['id']}/feed", "Facebook post", s["token"], {"message": post["text"].replace("{link}", "").strip(), "link": post["link"]})
+        return {"id": b["id"], "url": f"https://www.facebook.com/{b['id']}"}
+
+    def metrics(self, external_id: str):
+        b = self.gcall("GET", external_id, "Facebook numbers", self.sel()["token"], {"fields": "views,likes.summary(true).limit(0),comments.summary(true).limit(0)"})
+        return {"views": b.get("views"), "likes": (b.get("likes") or {}).get("summary", {}).get("total_count", 0), "shares": 0,
+                "replies": (b.get("comments") or {}).get("summary", {}).get("total_count", 0)}
+
+
+class Instagram(Meta):
+    name = "instagram"
+    login = "meta"
+
+    def check(self) -> str:
+        return self.sel()["name"] or "Instagram account"
+
+    def post(self, post: dict) -> dict:
+        s = self.sel()
+        vurl, _ = self.video(post)
+        if not vurl:
+            raise PostError("Instagram: this story has no film")
+        c = self.gcall("POST", f"{s['id']}/media", "Instagram upload", s["token"], {"media_type": "REELS", "video_url": vurl, "caption": with_link(post["text"], post["link"])[:2200], "share_to_feed": "true"})
+        for _ in range(40):
+            st = self.gcall("GET", c["id"], "Instagram upload status", s["token"], {"fields": "status_code"}).get("status_code")
+            if st == "FINISHED":
+                break
+            if st in ("ERROR", "EXPIRED"):
+                raise PostError(f"Instagram could not process the film ({st})")
+            self.sleep(3)
+        else:
+            raise PostError("Instagram is still processing the film; try again later")
+        p = self.gcall("POST", f"{s['id']}/media_publish", "Instagram publish", s["token"], {"creation_id": c["id"]})
+        link = self.gcall("GET", p["id"], "Instagram link", s["token"], {"fields": "permalink"}).get("permalink")
+        return {"id": p["id"], "url": link}
+
+    def metrics(self, external_id: str):
+        b = self.gcall("GET", f"{external_id}/insights", "Instagram numbers", self.sel()["token"], {"metric": "views,likes,comments,shares"})
+        v = {d["name"]: (d.get("values") or [{}])[0].get("value", 0) for d in b.get("data", [])}
+        return {"views": v.get("views"), "likes": v.get("likes", 0), "shares": v.get("shares", 0), "replies": v.get("comments", 0)} if v else None
+
+
+class Threads(Net):
+    name = "threads"
+    login = "threads"
+    API = "https://graph.threads.net/v1.0"
+
+    def check(self) -> str:
+        return "@" + self.call("GET", f"{self.API}/me?fields=id,username&access_token={self.token()}", "Threads account").get("username", "")
+
+    def post(self, post: dict) -> dict:
+        uid, tok = self.account()["external_id"], self.token()
+        vurl, _ = self.video(post)
+        text = with_link(post["text"], post["link"])[:500]
+        params = {"media_type": "VIDEO", "video_url": vurl, "text": text} if vurl else {"media_type": "TEXT", "text": post["text"].replace("{link}", "").strip()[:500], "link_attachment": post["link"]}
+        c = self.call("POST", f"{self.API}/{uid}/threads", "Threads upload", headers=FORM, raw=form({**params, "access_token": tok}))
+        for _ in range(40):
+            st = self.call("GET", f"{self.API}/{c['id']}?fields=status&access_token={tok}", "Threads upload status").get("status")
+            if st in ("FINISHED", None) or not vurl:
+                break
+            if st in ("ERROR", "EXPIRED"):
+                raise PostError(f"Threads could not process the film ({st})")
+            self.sleep(3)
+        p = self.call("POST", f"{self.API}/{uid}/threads_publish", "Threads publish", headers=FORM, raw=form({"creation_id": c["id"], "access_token": tok}))
+        link = self.call("GET", f"{self.API}/{p['id']}?fields=permalink&access_token={tok}", "Threads link").get("permalink")
+        return {"id": p["id"], "url": link}
+
+    def metrics(self, external_id: str):
+        b = self.call("GET", f"{self.API}/{external_id}/insights?metric=views,likes,replies,reposts,quotes&access_token={self.token()}", "Threads numbers")
+        v = {d["name"]: (d.get("values") or [{}])[0].get("value", 0) for d in b.get("data", [])}
+        return {"views": v.get("views"), "likes": v.get("likes", 0), "shares": v.get("reposts", 0) + v.get("quotes", 0), "replies": v.get("replies", 0)} if v else None
+
+
+class Reddit(Net):
+    name = "reddit"
+    login = "reddit"
+
+    def _h(self):
+        from .oauth import REDDIT_UA
+        return {**self.auth(), "User-Agent": REDDIT_UA}
+
+    def check(self) -> str:
+        return "u/" + self.call("GET", "https://oauth.reddit.com/api/v1/me", "Reddit account", headers=self._h())["name"]
+
+    def post(self, post: dict) -> dict:
+        sub = (self.account()["settings"].get("subreddit") or "").strip().removeprefix("r/")
+        if not sub:
+            raise PostError("Reddit: set a subreddit on the desk first")
+        b = self.call("POST", "https://oauth.reddit.com/api/submit", "Reddit post", headers={**self._h(), **FORM},
+                      raw=form({"api_type": "json", "kind": "link", "sr": sub, "title": self.title(post, 300), "url": post["link"], "resubmit": "true"}))
+        j = b.get("json") or {}
+        if j.get("errors"):
+            raise PostError("Reddit post: " + "; ".join(str(e[1]) if len(e) > 1 else str(e) for e in j["errors"])[:200])
+        d = j.get("data") or {}
+        return {"id": d.get("name") or f"t3_{d.get('id')}", "url": d.get("url")}
+
+    def metrics(self, external_id: str):
+        b = self.call("GET", f"https://oauth.reddit.com/api/info?id={external_id}", "Reddit numbers", headers=self._h())
+        kids = (b.get("data") or {}).get("children") or []
+        if not kids:
+            return None
+        d = kids[0]["data"]
+        return {"views": None, "likes": d.get("score", 0), "shares": 0, "replies": d.get("num_comments", 0)}
+
+
+class TikTok(Net):
+    name = "tiktok"
+    login = "tiktok"
+    API = "https://open.tiktokapis.com/v2"
+
+    def check(self) -> str:
+        d = self.call("GET", f"{self.API}/user/info/?fields=open_id,display_name,username", "TikTok account", headers=self.auth()).get("data", {}).get("user", {})
+        return d.get("display_name") or d.get("username") or "TikTok account"
+
+    def post(self, post: dict) -> dict:
+        vurl, _ = self.video(post)
+        data = self.fetch(vurl, 200_000_000) if vurl else None
+        if not data:
+            raise PostError("TikTok: no film file to upload")
+        title = (re.sub(r"\s+", " ", post["text"].replace("{link}", "").strip()))[:150]
+        privacy = self.account()["settings"].get("privacy") or "SELF_ONLY"      # until TikTok audits the app, only private posts are accepted
+        n = len(data)
+        init = self.call("POST", f"{self.API}/post/publish/video/init/", "TikTok upload start", headers=self.auth(),
+                         body={"post_info": {"title": title, "privacy_level": privacy, "disable_comment": False, "disable_duet": False, "disable_stitch": False},
+                               "source_info": {"source": "FILE_UPLOAD", "video_size": n, "chunk_size": n, "total_chunk_count": 1}}).get("data") or {}
+        if not init.get("upload_url"):
+            raise PostError("TikTok: no upload address came back")
+        s, b, _ = self.http("PUT", init["upload_url"], headers={"Content-Type": "video/mp4", "Content-Range": f"bytes 0-{n - 1}/{n}"}, raw=data, timeout=300)
+        _ok(s, b, "TikTok upload")
+        pid, post_id = init["publish_id"], None
+        for _ in range(30):
+            st = self.call("POST", f"{self.API}/post/publish/status/fetch/", "TikTok status", headers=self.auth(), body={"publish_id": pid}).get("data") or {}
+            if st.get("status") == "PUBLISH_COMPLETE":
+                ids = st.get("publicaly_available_post_id") or st.get("publicly_available_post_id") or []
+                post_id = str(ids[0]) if ids else None
+                break
+            if st.get("status") == "FAILED":
+                raise PostError("TikTok refused the film: " + str(st.get("fail_reason", ""))[:100])
+            self.sleep(3)
+        return {"id": post_id or pid, "url": None}
+
+    def metrics(self, external_id: str):
+        if not external_id.isdigit():
+            return None                                   # a private post has no public id yet
+        b = self.call("POST", f"{self.API}/video/query/?fields=id,view_count,like_count,comment_count,share_count", "TikTok numbers", headers=self.auth(),
+                      body={"filters": {"video_ids": [external_id]}})
+        v = ((b.get("data") or {}).get("videos") or [None])[0]
+        return {"views": v.get("view_count"), "likes": v.get("like_count", 0), "shares": v.get("share_count", 0), "replies": v.get("comment_count", 0)} if v else None
+
+
+class Snapchat(Net):
+    """Snapchat has no public posting API for a publisher's own Stories or Spotlight: Bought prepares the post and a person posts it from the app."""
+    name = "snapchat"
+    manual = True
+
+    def configured(self) -> bool:
+        return True
+
+    def check(self) -> str:
+        return "manual: posted from the Snapchat app"
+
+    def post(self, post: dict) -> dict:
+        raise PostError("Snapchat posts are made by hand")
+
+
+class Telegram(Net):
+    """Deferred (not registered). Kept so it can be switched on later."""
+    name = "telegram"
+
+    def configured(self) -> bool:
+        return bool(env("CONNECT_TELEGRAM_BOT_TOKEN") and env("CONNECT_TELEGRAM_CHANNEL"))
+
+    def post(self, post: dict) -> dict:
+        token, chat = env("CONNECT_TELEGRAM_BOT_TOKEN"), env("CONNECT_TELEGRAM_CHANNEL")
+        text, video = with_link(post["text"], post["link"]), post["media"].get("video")
+        base = f"https://api.telegram.org/bot{token}/"
+        s, b, _ = self.http("POST", base + ("sendVideo" if video else "sendMessage"), body={"chat_id": chat, **({"video": video, "caption": text} if video else {"text": text})})
+        if s >= 300 and video:
+            s, b, _ = self.http("POST", base + "sendMessage", body={"chat_id": chat, "text": text})
+        _ok(s, b, "Telegram post")
+        mid = b["result"]["message_id"]
+        return {"id": str(mid), "url": f"https://t.me/{chat.lstrip('@')}/{mid}"}
+
+
+ALL = (Discord, Bluesky, X, YouTube, Pinterest, LinkedIn, Instagram, Threads, Facebook, Reddit, TikTok, Snapchat)
+
+
+def all_platforms(request=http, desk=None, now=None, fetch=media.fetch, sleep=time.sleep) -> dict:
+    return {c.name: c(request, desk, now, fetch, sleep) for c in ALL}
