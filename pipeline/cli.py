@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
+import subprocess
 import sys
+from pathlib import Path
 from datetime import datetime, timezone
 
 from . import db, r2
@@ -198,6 +201,15 @@ def cmd_funnel(args) -> int:
         if not res["passed"] and not args.limit and issue["videos"]:
             print("no video passed the gate", flush=True)
             return 1
+        if os.environ.get("BOUGHT_FILM3D") == "1" and issue["videos"]:   # the 3D films replace the flat videos where they finish; any failure keeps the flat video
+            home = Path(os.environ.get("BOUGHT_HOME", ROOT / "models"))
+            py = home / "tts/venv/bin/python"
+            if py.exists():
+                env = {"HF_HOME": str(home / "hf"), "BOUGHT_FW_PYTHON": str(home / "fw/bin/python"), "FILM3D_OUT": str(ROOT / "film3d-out"), "PYTHONPATH": str(ROOT)}
+                inner = ["/usr/bin/env", *[f"{k}={v}" for k, v in env.items()], str(py), "-m", "pipeline.film3d.daily", "--issue", date, "--aspects", "16", "--budget", os.environ.get("BOUGHT_FILM3D_HOURS", "5")]
+                guard = ROOT / "ops/cpu_guard.py"
+                cmd = [sys.executable, str(guard), "run-job", "film3d", "--", *inner] if guard.exists() else inner
+                print("3D films:", subprocess.run(cmd, cwd=ROOT).returncode, flush=True)
         if cfg.tts_command and not args.no_audio:
             print("podcast: " + ", ".join(f"{k} {v}" for k, v in fp.build_audio(cfg, date).items()), flush=True)
         return 0
