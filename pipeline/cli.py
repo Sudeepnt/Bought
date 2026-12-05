@@ -207,9 +207,8 @@ def cmd_funnel(args) -> int:
             if py.exists():
                 env = {"HF_HOME": str(home / "hf"), "BOUGHT_FW_PYTHON": str(home / "fw/bin/python"), "FILM3D_OUT": str(ROOT / "film3d-out"), "PYTHONPATH": str(ROOT)}
                 inner = ["/usr/bin/env", *[f"{k}={v}" for k, v in env.items()], str(py), "-m", "pipeline.film3d.daily", "--issue", date, "--aspects", "16", "--budget", os.environ.get("BOUGHT_FILM3D_HOURS", "5")]
-                guard = ROOT / "ops/cpu_guard.py"
-                cmd = [sys.executable, str(guard), "run-job", "film3d", "--", *inner] if guard.exists() else inner
-                print("3D films:", subprocess.run(cmd, cwd=ROOT).returncode, flush=True)
+                quiet()                            # same rule as the flat videos: readers first (this job already runs at the lowest CPU and disk priority)
+                print("3D films:", subprocess.run(inner, cwd=ROOT).returncode, flush=True)
         if cfg.tts_command and not args.no_audio:
             print("podcast: " + ", ".join(f"{k} {v}" for k, v in fp.build_audio(cfg, date).items()), flush=True)
         return 0
