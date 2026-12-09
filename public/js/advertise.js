@@ -413,7 +413,8 @@ const Bid={
   }
   if(step==="review"){
    const cls=sp.fmt==="classified", rate=gstRate(st.acct), tot=ds.reduce((x,d)=>x+Bid.amt(d),0);
-   const c=st.cre, adSum=sp.fmt==="video"?`"${esc(c.thumb)}" · ${c.fname?esc(c.fname):"sample presenter"}`:esc(c.line);
+   const c=st.cre, image=sp.fmt==="video"&&c.img&&!c.file;
+   const adSum=sp.fmt==="video"?`"${esc(image?c.line:c.thumb)}" · ${c.fname?esc(c.fname):"sample presenter"}`:esc(c.line);
    body=`<dl class="kv"><dt>Spot</dt><dd>${esc(sp.name)}</dd><dt>Advertiser</dt><dd>${esc(st.acct?.name||"")}</dd><dt>Ad</dt><dd>${adSum}${st.raise?"":` <button type="button" class="linkbtn" data-goto-step="ad">Edit</button>`}</dd>${sp.fmt==="video"?`<dt>Links</dt><dd>${[c.web&&hostOf(c.web),c.social&&socialName(c.social),c.email].filter(Boolean).map(esc).join(" · ")||"None"} <button type="button" class="linkbtn" data-goto-step="ad">Edit</button></dd>`:""}<dt>How</dt><dd>${cls?"Pay-as-bid":st.mode==="auto"?"Auto-raise up to your maximum":"Exact bid"} <button type="button" class="linkbtn" data-goto-step="bid">Change</button></dd></dl>
    <div class="tblw"><table class="rvtbl"><thead><tr><th>Issue</th><th>Highest now</th><th>${cls||st.mode==="exact"?"Your bid":"Your max"}</th><th>Price if it closed now</th></tr></thead><tbody>${ds.map(d=>{const a=Bid.amt(d),m=Bid.minFor(d),now_=cls||st.mode==="exact"?a:Math.max(m,Math.min(a,m));return `<tr><td>${dayShort(d)}</td><td>${highOf(d,k)!=null?pts(highOf(d,k)):"None"}</td><td>${pts(a)}</td><td>${pts(st.raise&&st.mode==="auto"?myBid(d,k).amt:now_)}</td></tr>`}).join("")}</tbody></table></div>
    ${walletBox(Bid.need(),ds.length,rate)}
