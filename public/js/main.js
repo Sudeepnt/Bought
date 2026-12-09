@@ -48,6 +48,9 @@ const Country=(()=>{
   sel=$("country");
   sel.innerHTML='<option value="">Choose your country</option>'+CODES.map(c=>[c,name(c)]).sort((a,b)=>a[1].localeCompare(b[1])).map(([c,n])=>`<option value="${c}">${n}</option>`).join("");
   sel.addEventListener("change",()=>{touched=true;paint()});paint();
+  /* nothing is shown until the reader has typed an address with an @ in it (autofill included) */
+  const em=$("email"),box=sel.closest(".ctry"),reveal=()=>{if(box.hidden&&em.value.includes("@"))box.hidden=false};
+  ["input","change","blur","animationstart"].forEach(ev=>em.addEventListener(ev,reveal));reveal();[400,1500].forEach(ms=>setTimeout(reveal,ms));
   let c="";try{const r=await fetch("api/geo?tz="+encodeURIComponent(zone()),{cache:"no-store"});if(r.ok)c=(await r.json()).country||""}catch{}
   if(!touched)set(c);
  }
