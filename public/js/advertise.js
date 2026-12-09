@@ -427,7 +427,7 @@ const Bid={
    <button type="button" class="btn g-btn" data-next>Continue with email</button>
    <p class="or-rule"><span>or</span></p>
    <button type="button" class="btn ghost g-btn" data-google>${GOOGLE_G}Continue with Google</button>
-   <button type="button" class="btn ghost g-btn" data-facebook>${FB_F}Continue with Facebook</button>`;
+   ${Live.on?"":`<button type="button" class="btn ghost g-btn" data-facebook>${FB_F}Continue with Facebook</button>`}`;
    acts=st.waiting?`<button type="button" class="btn ghost" data-google-cancel>Cancel</button>`:back;
   }
   if(step==="verify"){
@@ -640,7 +640,11 @@ const Me={
   <div class="sh-acts"><button type="button" class="btn ghost" data-signout>Sign out</button><button type="button" class="btn ghost" data-me-bids>My bids</button><button type="button" class="btn" data-me-wallet autofocus>Wallet</button></div>`;
  },
  async signOut(){
-  if(Live.on){try{const lib=await Live.client();await lib.signOut()}catch{}Live.user=false;Live.email=null;await Live.sync().catch(()=>{})}
+  if(Live.on){
+   try{const lib=await Live.client();await lib.signOut()}catch{toast("Couldn't sign out. Try again.");return}
+   Live.user=false;Live.email=null;
+   await Live.sync().catch(()=>{AU.acct=null;AU.my={};AU.past=[];AU.inbox=[];AU.wallet={bal:0,tx:[]}});
+  }
   else{AU.acct=null;store.set("bought-sim-acct",null)}
   Sheet.close();Me.paint();Adv.refresh(true);toast("You're signed out.");
  }

@@ -2,7 +2,7 @@
    Until every key is set, /api/bought/config says live:false and auction.js keeps its local simulation.
    When live, the server owns every number: this file only mirrors its market into AU and sends the page's buttons to it. */
 const Live={on:false,user:false,lib:null,cfg:null,local:{},seen:store.get("bought-notice-seen",0),polls:0,
- client(){return Live.lib||(Live.lib=import("./live/client.js?v=17"))},
+ client(){return Live.lib||(Live.lib=import("./live/client.js?v=18"))},
  async boot(){
   let cfg=booted("api/bought/config")||null;
   if(!cfg)try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),2500);const r=await fetch("api/bought/config",{signal:c.signal,cache:"no-store"});clearTimeout(tm);if(r.ok)cfg=await r.json()}catch{}

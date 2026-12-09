@@ -52,7 +52,8 @@ export async function sendSignInLink(email: string) {
 // Ends the session in this browser (the profile picture's Sign out).
 export async function signOut() {
   if (!client) return;
-  await client.auth.signOut();
+  const { error } = await client.auth.signOut();
+  if (error) throw error;
 }
 
 export async function userEmail() {
