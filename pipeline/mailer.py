@@ -32,7 +32,26 @@ from .desk import ZONES, stamp
 EMAIL = re.compile(r"^[^@\s<>\"',;]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
 ZONE_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_+\-]*(/[A-Za-z0-9_+\-]+){0,2}$")
 MAX_ISSUE_AGE = timedelta(hours=36)         # an issue older than this is never sent as "this morning's" (the next one is due)
-RETRY_AFTER = timedelta(minutes=30)         # a failed send is tried again, but not on every run
+RETRY_AFTER = timedelta(minutes=30)
+
+# Resend's free plan: 100 emails a day (UTC day) and 3,000 a month, confirmations included. A few are kept back for confirmations,
+# so a big edition send can never leave a new reader without their confirmation link.
+DAY_CAP, MONTH_CAP, RESERVE = 100, 3000, 10
+
+
+def budget(desk, now: datetime, kind: str = "issue") -> int:
+    """How many more messages of this kind may go out right now. "confirm" may use everything; "issue" leaves the reserve."""
+    now = now.astimezone(timezone.utc)
+    day, month = now.replace(hour=0, minute=0, second=0, microsecond=0), now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    used = lambda since: desk.execute("SELECT COUNT(*) FROM mail_out WHERE at>=?", (stamp(since),)).fetchone()[0]
+    keep = 0 if kind == "confirm" else RESERVE
+    return max(0, min(DAY_CAP - keep - used(day), MONTH_CAP - keep - used(month)))
+
+
+def note_sent(desk, now: datetime, kind: str) -> None:
+    desk.execute("INSERT INTO mail_out VALUES (?,?)", (stamp(now), kind))
+
+         # a failed send is tried again, but not on every run
 SECTION_ORDER = ("AI", "Technology", "Business", "Founders", "Launches", "Geopolitics")
 
 
@@ -237,8 +256,12 @@ def send_confirmations(desk, site: str, now: datetime, box=None, limit=200) -> i
     mine = box or Mailbox()
     sent = 0
     try:
+        room = budget(desk, now, "confirm")
         for r in rows:
+            if sent >= room:                          # out of the free plan's allowance: the rest wait for the next run
+                break
             mine.send(confirmation_message(r["email"], r["token"], site))
+            note_sent(desk, now, "confirm")
             desk.execute("UPDATE subscribers SET confirm_sent_at=? WHERE email=?", (stamp(now), r["email"]))
             sent += 1
     finally:
@@ -299,9 +322,13 @@ def send_issue(desk, page: dict, site: str, now: datetime, box=None, address: st
     mine = box or Mailbox()
     sent = failed = 0
     try:
+        room = budget(desk, now)
         for r in rows:
+            if sent >= room:                          # the free plan's allowance is used up: nothing more today
+                break
             try:
                 mine.send(issue_message(page, r["email"], site, f"{site}/unsubscribe?t={r['token']}", address))
+                note_sent(desk, now, "issue")
                 desk.execute("INSERT OR REPLACE INTO email_log VALUES (?,?,?,?,?)", (date, r["email"], "sent", None, stamp(now)))
                 sent += 1
             except Exception as ex:                  # one bad address must not stop the rest
@@ -396,11 +423,16 @@ def send_morning(desk, page: dict, site: str, now: datetime, live_at: datetime, 
         return out
     mine = box or Mailbox()
     try:
+        room = budget(desk, now)
+        out["held_back"] = max(0, len(rows) - room)
         for r in rows:
+            if out["sent"] + out["failed"] >= room:   # the free plan's allowance is used up: the rest wait (checked before claiming, so they stay due)
+                break
             if not claim(desk, date, r["email"], now):
                 continue
             try:
                 mine.send(issue_message(page, r["email"], site, f"{site}/unsubscribe?t={r['token']}", address))
+                note_sent(desk, now, "issue")
                 desk.execute("UPDATE email_log SET status='sent', error=NULL, at=? WHERE issue=? AND email=?", (stamp(now), date, r["email"]))
                 out["sent"] += 1
             except Exception as ex:                  # one bad address must not stop the rest

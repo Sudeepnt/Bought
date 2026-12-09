@@ -38,6 +38,8 @@ CREATE TABLE IF NOT EXISTS fast_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, at T
 CREATE TABLE IF NOT EXISTS subscribers (
     email TEXT PRIMARY KEY, status TEXT NOT NULL, token TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, confirm_sent_at TEXT, confirmed_at TEXT, unsubscribed_at TEXT, country TEXT, timezone TEXT);
 CREATE TABLE IF NOT EXISTS email_log (issue TEXT NOT NULL, email TEXT NOT NULL, status TEXT NOT NULL, error TEXT, at TEXT NOT NULL, PRIMARY KEY (issue, email));
+CREATE TABLE IF NOT EXISTS mail_out (at TEXT NOT NULL, kind TEXT NOT NULL);   -- every message handed to the mail service, for its free-plan limits
+CREATE INDEX IF NOT EXISTS mail_out_at ON mail_out (at);
 """
 
 
