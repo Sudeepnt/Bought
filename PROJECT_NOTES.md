@@ -141,7 +141,7 @@ private; Pinterest trial pins are visible to the owner only; X is paid per post.
 
 ### Morning email (2026-12-05)
 
-Sending: `pipeline/mailer.py` over SMTP, we use Amazon SES (mail.bought.media sub-domain, Easy DKIM, custom MAIL FROM, DMARC). Settings: `BOUGHT_SMTP_HOST/PORT/USER/PASS/FROM`.
+Sending: `pipeline/mailer.py` over SMTP. 2026-12-09: using Resend for now (~100 transactional mails a day; SES is still under consideration): `BOUGHT_SMTP_HOST=smtp.resend.com`, `PORT=587`, `USER=resend`, `PASS=<Resend API key>`, `FROM` on a domain verified in Resend (the key lives only in /etc/bought/bought.env, never in git). Tested from onboarding@resend.dev to the owner. Amazon SES notes (mail.bought.media sub-domain, Easy DKIM, custom MAIL FROM, DMARC) apply if we switch back. Settings: `BOUGHT_SMTP_HOST/PORT/USER/PASS/FROM`.
 Double opt-in (confirm by POST so link scanners cannot confirm), one-click unsubscribe, one email per reader per issue (email_log). Bounces and complaints: SES -> SNS topic ->
 `POST /api/mail-events/<BOUGHT_MAIL_WEBHOOK_SECRET>` (the secret is in the address; the SNS subscription is confirmed by Bought itself, only Amazon's host is fetched; optional
 `BOUGHT_SES_TOPIC_ARN` pins the topic). Hard bounces and complaints become status bounced / complained and are never mailed or re-subscribed. Signed Resend (svix) events also work at `/api/mail-events`.

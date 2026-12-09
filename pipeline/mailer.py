@@ -1,6 +1,7 @@
 """Email: subscribing (with a confirmation, so nobody can sign up someone else), the daily issue, and unsubscribing.
 
-Sends over plain SMTP, so any mail service works; we use Amazon SES (host email-smtp.<region>.amazonaws.com, port 587, the SMTP user and password
+Sends over plain SMTP, so any mail service works. Right now we use Resend (host smtp.resend.com, port 587, user "resend", password = the Resend API key,
+BOUGHT_SMTP_FROM on a domain verified in Resend; before that, only onboarding@resend.dev to the account owner works). Amazon SES is the other option (host email-smtp.<region>.amazonaws.com, port 587, the SMTP user and password
 made in the SES console, not the AWS keys). Set these before anything can go out:
   BOUGHT_SMTP_HOST, BOUGHT_SMTP_FROM   (e.g. "Bought. <issue@yourdomain.com>")
   BOUGHT_SMTP_PORT (default 587), BOUGHT_SMTP_USER, BOUGHT_SMTP_PASS

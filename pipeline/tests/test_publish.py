@@ -193,13 +193,3 @@ def test_captions_follow_the_script_in_short_pieces():
     assert " ".join(parts) == " ".join(script.split())
     assert fp.captions("") == []
 
-
-def test_funnel_stats_count_the_sources_that_were_really_read():
-    import sqlite3
-    conn = sqlite3.connect(":memory:")
-    conn.execute("CREATE TABLE articles (id TEXT, source TEXT, status TEXT, reject_reason TEXT)")
-    rows = [("a", "Wired", "new", None), ("b", "Wired", "new", None), ("c", "Verge", "new", "duplicate_of:a"), ("d", "Techmeme", "expired", None), ("e", "Ars", "new", "rules:off")]
-    conn.executemany("INSERT INTO articles VALUES (?,?,?,?)", rows)
-    st = fp.funnel_stats(conn, 5, {"items": []})
-    assert st["read"] == 5 and st["sources"] == 4        # four names in the data, whatever the loaded list says
-    assert st["unique"] == 4 and st["on_brief"] == 2

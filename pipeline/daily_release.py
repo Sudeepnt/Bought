@@ -9,6 +9,7 @@ from datetime import datetime,timedelta,timezone
 from pathlib import Path
 from . import desk as dk,db,r2
 from .config import load_config,load_sources
+from . import sourcelist
 from .funnel import publish as fp
 
 
@@ -57,7 +58,7 @@ def prepare(date,now=None):
     live_index=dk.public_dir()/'issues/index.json'
     if live_index.exists():
         (draft/'issues').mkdir(exist_ok=True);shutil.copy2(live_index,draft/'issues/index.json')
-    result=fp.publish(load_config(),date,news,len(load_sources()),out_root=dk.out_dir(),public_root=draft,build_share=True,site=settings.get('site_url') or 'https://bought.media',media=r2.store())
+    result=fp.publish(load_config(),date,news,len(load_sources(dk.PKG/'sources.live.yaml',sourcelist.edits(desk))),out_root=dk.out_dir(),public_root=draft,build_share=True,site=settings.get('site_url') or 'https://bought.media',media=r2.store())
     page=json.loads((draft/'issues'/date/'issue.json').read_text());assert sum(bool(s.get('video')) for s in page['stories'])==10
     assert len(page['clips'])==5 and not {s['uid'] for s in page['stories'] if s.get('video')}&{page['stories'][i]['uid'] for i in page['clips']}
     files={str(p.relative_to(draft)):digest(p) for p in draft.rglob('*') if p.is_file() and p.relative_to(draft).as_posix()!='issues/index.json'}

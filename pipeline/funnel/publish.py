@@ -16,7 +16,6 @@ Safe to rerun at any time: the issue's numbers are kept from the first publish, 
 """
 from __future__ import annotations
 
-import sqlite3
 import hashlib
 import json
 import logging
@@ -336,10 +335,6 @@ def funnel_stats(conn, sources: int, feed: dict) -> dict:
     rules = count("SELECT COUNT(*) FROM articles WHERE reject_reason LIKE 'rules:%'")
     expired = count("SELECT COUNT(*) FROM articles WHERE status='expired'")
     items = unique_items(feed)
-    try:                                               # the sources the items really came from, not the length of whichever list was loaded
-        sources = count("SELECT COUNT(DISTINCT source) FROM articles") or sources
-    except sqlite3.OperationalError:
-        pass
     return {"read": read, "sources": sources, "duplicates": dupes, "unique": read - dupes, "on_brief": read - dupes - rules - expired, "off_brief": rules,
             "expired": expired, "published": len(items), "videos": sum(1 for i in items if i.get("video_url") or i.get("reel_url"))}
 
