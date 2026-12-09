@@ -41,10 +41,10 @@ export async function signedIn() {
   return !!(await token());
 }
 
-export async function sendCode(email: string) {
+export async function sendSignInLink(email: string) {
   const { error } = await supabase().auth.signInWithOtp({
     email: email.trim(),
-    options: { shouldCreateUser: true },
+    options: { shouldCreateUser: true, emailRedirectTo: `${location.origin}${DONE_PAGE}?back=1` },
   });
   if (error) throw error;
 }
@@ -119,15 +119,6 @@ export async function finishSignIn(url: string, key: string) {
   await connect(url, key);
   const { data } = await supabase().auth.getSession();
   return !!data.session;
-}
-
-export async function verifyCode(email: string, code: string) {
-  const { error } = await supabase().auth.verifyOtp({
-    email: email.trim(),
-    token: code.trim(),
-    type: 'email',
-  });
-  if (error) throw error;
 }
 
 export async function api<T = Record<string, unknown>>(path: string, body?: unknown) {

@@ -190,7 +190,7 @@ VIEW_HOOKS.advertise={
    Raise: Bid → Review. Edit ad: Ad only.
    ========================================================= */
 const BANNED=/(guarantee[ds]?\s+(returns?|profits?)|risk[- ]free|100%\s*safe|\bcures?\b|get rich)/i;
-const OTP_LEN=6, RESEND_S=60;   /* Supabase sends 6-digit codes (Auth > Providers > Email > OTP length) and one email a minute per address */
+const OTP_LEN=6, RESEND_S=60;   /* Prototype code entry; live Supabase sends a sign-in link with the default email template. */
 const STEP_T={dates:"Choose issues",bid:"Set your bid",ad:"Add your ad",signin:"Log in or sign up",acct:"About you",verify:"Check your email",review:"Review and place",done:"Bids placed",welcome:"You're in"};
 const STEP_S={dates:"Issues",bid:"Bid",ad:"Ad",signin:"Sign in",acct:"You",verify:"Email",review:"Review"};
 /* sign-up asks only a name and one of these; nothing about payment */
@@ -261,7 +261,7 @@ const Bid={
   if(step==="bid"||step==="review"){for(const d of ds){const a=Bid.amt(d),m=Bid.minFor(d);if(!(a>=m))return `${dayShort(d)}: the minimum is now ${pts(m)}. Raise your amount and try again.`}}
   if(step==="ad"){const bad=adChecks(st.k,st.cre).find(c=>!c.ok);if(bad)return `Fix this before you continue: ${bad.l.toLowerCase()}.`}
   if(step==="signin"&&!/^\S+@\S+\.\S+$/.test(st.acct.email))return st.acct.email?"That email doesn't look right. Check it and try again.":"Enter your email to continue.";
-  if(step==="verify"&&!new RegExp(`^\\d{${OTP_LEN}}$`).test(($("b-code")?.value||"").trim()))return `Enter all ${OTP_LEN} digits of the code.`;
+  if(step==="verify"&&!Live.on&&!new RegExp(`^\\d{${OTP_LEN}}$`).test(($("b-code")?.value||"").trim()))return `Enter all ${OTP_LEN} digits of the code.`;
   if(step==="acct"){if(!st.acct.name)return "Add your name.";if(!ROLES.some(r=>r[0]===st.acct.role))return "Choose what describes you.";}
   if(step==="review"&&!st.agree)return "Tick the box to confirm you understand bids are binding.";
   if(step==="review"){const sh=c2(Bid.need()-availCredits());if(sh>0)return `Get at least ${pts(sh)} more to place ${ds.length>1?"these bids":"this bid"}.`}
@@ -431,10 +431,12 @@ const Bid={
    acts=st.waiting?`<button type="button" class="btn ghost" data-google-cancel>Cancel</button>`:back;
   }
   if(step==="verify"){
-   body=`<p class="hint">Enter the ${OTP_LEN}-digit code we sent to <b>${esc(st.acct.email)}</b>. <button type="button" class="linkbtn" data-goto-step="signin">Change</button></p>
+   body=Live.on?`<p class="hint">We sent a sign-in link to <b>${esc(st.acct.email)}</b>. Open the link in this browser, then return here. <button type="button" class="linkbtn" data-goto-step="signin">Change email</button></p>
+   <p class="hint otp-re">Didn't get it? Check your spam folder, or <button type="button" class="linkbtn" data-resend>send a new link</button>.</p>`
+   :`<p class="hint">Enter the ${OTP_LEN}-digit code we sent to <b>${esc(st.acct.email)}</b>. <button type="button" class="linkbtn" data-goto-step="signin">Change</button></p>
    <div class="otp" role="group" aria-label="${OTP_LEN}-digit code">${Array.from({length:OTP_LEN},(_,i)=>`<input inputmode="numeric" pattern="[0-9]*" ${i?"":`autocomplete="one-time-code" autofocus `}aria-label="Digit ${i+1} of ${OTP_LEN}">`).join("")}</div><input type="hidden" id="b-code">
    <p class="hint otp-re">Didn't get it? Check your spam folder, or <button type="button" class="linkbtn" data-resend>send a new code</button>.</p>`;
-   acts=`${back}<button type="button" class="btn" data-next>Verify</button>`;
+   acts=`${back}<button type="button" class="btn" data-next>${Live.on?"I've opened the link":"Verify"}</button>`;
   }
   if(step==="done"){
    const rs=st.results||[];
@@ -446,8 +448,7 @@ const Bid={
   Sheet.set(head+`<div class="sh-body">${body}</div>${st.err?`<p class="msg" role="alert">${esc(st.err)}</p>`:""}${acts?`<div class="sh-acts">${acts}</div>`:""}`);
   Bid.bind(step);
  },
-/* the code from the email: one box per digit; typing moves on, Backspace moves back, a paste or the phone's
-    autofill fills every box, and the last digit sends it. "send a new code" waits RESEND_S after each email. */
+/* Prototype code entry and the resend timer shared with live email links. */
  bindCode(st,sh){
   const bs=$$(".otp input",sh), code=$("b-code"), rs=sh.querySelector("[data-resend]");
   const sync=()=>{code.value=bs.map(b=>b.value).join("");bs.forEach(b=>b.classList.toggle("on",!!b.value));
@@ -464,8 +465,9 @@ const Bid={
   });
   bs[0]?.focus({preventScroll:true});
   if(!rs)return;
+  const label=`send a new ${Live.on?"link":"code"}`;
   const tick=()=>{if(!rs.isConnected)return clearInterval(tm);const left=Math.ceil(RESEND_S-(Date.now()-(st.sentAt||0))/1e3);
-   if(left>0){rs.disabled=true;rs.textContent=`send a new code in ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`}else if(rs.textContent!=="send a new code"){rs.disabled=false;rs.textContent="send a new code"}};
+   if(left>0){rs.disabled=true;rs.textContent=`${label} in ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`}else if(rs.textContent!==label){rs.disabled=false;rs.textContent=label}};
   const tm=setInterval(tick,500);tick();
  },
  bind(step){
@@ -508,7 +510,7 @@ const Bid={
   if(t.closest("[data-facebook]")){Bid.oauth("facebook");return true}
   if(t.closest("[data-google-cancel]")){Live.cancelGoogle();return true}
   const rs=t.closest("[data-resend]");if(rs){if(rs.disabled)return true;rs.disabled=true;
-   (Live.on?Live.client().then(l=>l.sendCode(st.acct.email)):Promise.resolve()).then(()=>{st.sentAt=Date.now();toast(`New code sent to ${st.acct.email}.`)},e=>{rs.disabled=false;toast(e.message||"Couldn't send a new code. Try again in a minute.")});return true}
+   (Live.on?Live.client().then(l=>l.sendSignInLink(st.acct.email)):Promise.resolve()).then(()=>{st.sentAt=Date.now();toast(`New ${Live.on?"link":"code"} sent to ${st.acct.email}.`)},e=>{rs.disabled=false;toast(e.message||"Couldn't send a new email. Try again in a minute.")});return true}
   if(t.closest("[data-rec]")){Rec.start();return true}
   if(t.closest("[data-rec-stop]")){Rec.stop();return true}
   if(t.closest("[data-rec-cancel]")){Rec.cancel();return true}

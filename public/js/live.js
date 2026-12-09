@@ -2,7 +2,7 @@
    Until every key is set, /api/bought/config says live:false and auction.js keeps its local simulation.
    When live, the server owns every number: this file only mirrors its market into AU and sends the page's buttons to it. */
 const Live={on:false,user:false,lib:null,cfg:null,local:{},seen:store.get("bought-notice-seen",0),polls:0,
- client(){return Live.lib||(Live.lib=import("./live/client.js?v=16"))},
+ client(){return Live.lib||(Live.lib=import("./live/client.js?v=17"))},
  async boot(){
   let cfg=booted("api/bought/config")||null;
   if(!cfg)try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),2500);const r=await fetch("api/bought/config",{signal:c.signal,cache:"no-store"});clearTimeout(tm);if(r.ok)cfg=await r.json()}catch{}
@@ -28,7 +28,11 @@ const Live={on:false,user:false,lib:null,cfg:null,local:{},seen:store.get("bough
  poll(force){
   if(!Live.on||document.hidden||navigator.onLine===false)return;
   Live.polls++;
-  if(force===true||VIEW==="advertise"||(Live.user&&Live.polls%3===0))Live.sync().then(()=>{Adv.refresh();Wallet.render()}).catch(()=>{});
+  if(force===true||VIEW==="advertise"||(Live.user&&Live.polls%3===0))Live.sync().then(async()=>{
+   const st=Bid.st;
+   if(Live.user&&st?.steps[st.i]==="verify")await Live.afterSignIn(st);
+   Adv.refresh();Wallet.render();
+  }).catch(()=>{});
  },
  async sync(){const lib=await Live.client();Live.user=await lib.signedIn();Live.apply(await lib.api("ads/market"));Me.paint()},
  /* the server counts points in hundredths; the page counts whole points */
@@ -144,13 +148,12 @@ const Live={on:false,user:false,lib:null,cfg:null,local:{},seen:store.get("bough
   try{const lib=await Live.client(),take=await lib.loadLocal("draft-"+st.k);
    if(take&&Bid.st===st&&!st.cre.file){Object.assign(st.cre,meta,{blob:take.video,file:URL.createObjectURL(take.video),img:null,trimStart:0});Bid.render()}}catch{}
  },
- /* ---------- sign-in, inside the page's own bid sheet: Google in a small window, or a code by email ---------- */
- async signinStep(st){const lib=await Live.client();await lib.sendCode(st.acct.email);return true},
+ /* ---------- sign-in, inside the page's own bid sheet: Google or an email link ---------- */
+ async signinStep(st){const lib=await Live.client();await lib.sendSignInLink(st.acct.email);return true},
  async verifyStep(st){
-  const lib=await Live.client(),code=($("b-code")?.value||"").trim();
-  if(!new RegExp(`^\\d{${OTP_LEN}}$`).test(code))throw new Error(`Enter all ${OTP_LEN} digits of the code.`);
-  try{await lib.verifyCode(st.acct.email,code)}catch(e){throw new Error(/expired|invalid/i.test(e?.message||"")?"That code is wrong or has expired. Check the latest email or send a new code.":(e?.message||"Couldn't check the code. Try again."))}
-  Live.user=true;await Live.sync();
+  const lib=await Live.client();
+  if(!await lib.signedIn())throw new Error("Open the sign-in link from your latest email in this browser, then try again.");
+  await Live.sync();
  },
  async oauth(provider){
   const st=Bid.st;if(!st||st.waiting)return;

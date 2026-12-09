@@ -13,6 +13,6 @@ const msg=document.getElementById("auth-msg");
   msg.textContent="You're signed in. You can close this window.";
   window.close();
  }catch{
-  msg.textContent="That didn't work. Close this window and try again, or use your email instead.";
+  msg.textContent="That link didn't work. Close this window and request a new sign-in link.";
  }
 })();
