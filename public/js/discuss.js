@@ -44,14 +44,13 @@ function cmGen(tid){
    }
   };
   kids(id,score,age,1);
-  if(ti<2&&r()<.55){out.push({id:`${tid}-${n++}`,parent:id,u:"author",b:fill(pick(CM_AUTHOR.filter(x=>s.why||!x.includes("{why}")))),s:Math.round(score*.4)+3,age:Math.max(3,age*.6),author:true})}
  });
  return CMX.cache[tid]=out;
 }
 
 /* everything in a thread: sample comments plus yours */
 function cmAll(tid){
- const mine=(CMX.mine[tid]||[]).map(c=>({...c,u:c.u??"me",s:1,age:(now()-c.t)/6e4,me:c.u==null}));
+ const mine=(CMX.mine[tid]||[]).filter(c=>!c.author).map(c=>({...c,u:c.u??"me",s:1,age:(now()-c.t)/6e4,me:c.u==null}));
  return cmGen(tid).concat(mine);
 }
 function cmCount(tid){return cmAll(tid).filter(c=>!c.deleted).length}
@@ -66,16 +65,15 @@ const cmUI=tid=>CMX.ui[tid]||(CMX.ui[tid]={sort:"best",shown:5,collapsed:new Set
 /* ---------- markup ---------- */
 function cmWho(c,tid){
  if(c.me)return {n:CMX.name||"You",f:"You",h:"var(--ink)"};
- if(c.author){const s=S[+tid],j=JOUR[s.j];return {n:s.j,f:"Author",h:j.c}}
  if(c.desk)return {n:CM_DESK[0],f:"Bought. Desk",h:CM_DESK[2]};
  const u=cmUser(c.u);return {n:u[0],f:u[1],h:u[2]};
 }
 function cmHTML(c,kidsOf,tid,depth){
  const ui=cmUI(tid), w=cmWho(c,tid), kids=cmSort(kidsOf[c.id]||[],"best"), col=ui.collapsed.has(c.id), v=CMX.votes[c.id]||0, rep=CMX.reports[c.id];
  const desc=n=>(kidsOf[n.id]||[]).reduce((a,k)=>a+1+desc(k),0), nk=desc(c);
- const badge=c.author||c.desk||c.me?`<span class="cm-badge${c.me?" me":""}">${c.author?"Author":c.desk?"Editor":"You"}</span>`:`<span class="cm-fl">${esc(w.f)}</span>`;
+ const badge=c.desk||c.me?`<span class="cm-badge${c.me?" me":""}">${c.desk?"Editor":"You"}</span>`:`<span class="cm-fl">${esc(w.f)}</span>`;
  const body=c.deleted?`<p class="cm-gone">Comment deleted.</p>`:rep?`<p class="cm-gone">You reported this comment. A moderator will review it. <button type="button" class="linkbtn" data-cunreport="${c.id}">Undo</button></p>`:`<p>${esc(c.b||c.body)}</p>${c.edited?'<small class="cm-ed">edited</small>':""}`;
- return `<li class="cm${col?" collapsed":""}${c.me?" mine":""}${c.author||c.desk?" staff":""}${c.pin?" pinned":""}" id="cm-${c.id}" data-cid="${c.id}" style="--uc:${w.h}">
+ return `<li class="cm${col?" collapsed":""}${c.me?" mine":""}${c.desk?" staff":""}${c.pin?" pinned":""}" id="cm-${c.id}" data-cid="${c.id}" style="--uc:${w.h}">
   <button type="button" class="cm-rail" data-ccollapse="${c.id}" aria-label="${col?"Expand":"Collapse"} thread"></button>
   <div class="cm-main">
    <div class="cm-h"><span class="cm-av" aria-hidden="true">${esc(w.n[0].toUpperCase())}</span><b class="cm-n">${esc(w.n)}</b>${badge}<span class="cm-t">${c.pin?"Pinned · ":""}${cmAge(c.age)}</span>${col?`<button type="button" class="cm-more" data-ccollapse="${c.id}">${cmScore(c)} points${nk?` · ${nk} ${nk===1?"reply":"replies"}`:""} · show</button>`:""}</div>
@@ -163,12 +161,12 @@ const Discuss={
   setTimeout(()=>{
    const list=CMX.mine[tid]||[], p=list.find(c=>c.id===pid);if(!p||p.deleted)return;
    const isStory=tid!=="issue", r=seeded(hashStr(pid));
-   const author=isStory&&r()<.4, u=author?"author":tid==="issue"?24:Math.floor(r()*CM_USERS.length);
-   const body=author?"Author here. Thanks for this. Good point, and we'll keep it in mind for the follow-up.":tid==="issue"?"Thanks for writing in. The desk reads every comment in this thread.":CM_REPLY[Math.floor(r()*CM_REPLY.length)];
+   const u=tid==="issue"?24:Math.floor(r()*CM_USERS.length);
+   const body=tid==="issue"?"Thanks for writing in. The desk reads every comment in this thread.":CM_REPLY[Math.floor(r()*CM_REPLY.length)];
    const id=`${tid}-u${Date.now().toString(36)}r`;
-   list.push({id,parent:pid,body,t:now(),u,author,desk:u===24});cmSave();
+   list.push({id,parent:pid,body,t:now(),u,desk:u===24});cmSave();
    Discuss.refresh(tid);
-   const who=author?S[+tid].j:u===24?CM_DESK[0]:CM_USERS[u][0];
+   const who=u===24?CM_DESK[0]:CM_USERS[u][0];
    const where=isStory?`"${S[+tid].t}"`:"today's open thread";
    if(!document.getElementById("cm-"+id)||!$("reader").contains(document.getElementById("cm-"+id)))toast(`${who} replied to your comment on ${where}.`,{label:"View",run:()=>Discuss.open(tid,id)});
   },14000);

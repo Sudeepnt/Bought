@@ -11,7 +11,7 @@ const ISSUE_ADS={}, ISSUE_CLS=[];
 
 /* ---------- small parts ---------- */
 function fmtBadge(s){return !s.video?`<span class="fmtb">Text · ${s.min} min</span>`:s.media==="reveal"?`<span class="fmtb"><i></i>Video inside · ${s.min} min</span>`:`<span class="fmtb"><i></i>${fmt(s.len)} · ${s.min} min</span>`}
-function byline(s){const j=JOUR[s.j];return `<div class="meta"><span class="av" style="--jc:${j.c}">${s.j[0]}</span><span><b>${s.j}</b> · ${esc(s.src[0])}</span>${P.read.has(s.id)?'<span class="readtag">Read</span>':""}<button type="button" class="cmt" data-discuss="${s.id}" data-ccount="${s.id}" aria-label="Comments">${ICON_CM}<b>${cmCount(s.id)}</b></button></div>`}
+function byline(s){return `<div class="meta"><span><b>${esc(s.src[0])}</b></span>${P.read.has(s.id)?'<span class="readtag">Read</span>':""}<button type="button" class="cmt" data-discuss="${s.id}" data-ccount="${s.id}" aria-label="Comments">${ICON_CM}<b>${cmCount(s.id)}</b></button></div>`}
 
 /* ---------- engagement: polls and reactions ---------- */
 function pollHTML(id,anim){

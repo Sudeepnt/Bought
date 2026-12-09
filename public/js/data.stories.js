@@ -8,8 +8,7 @@ const CATS=[
  {name:"Geopolitics",v:"--c-geo",g:"G",pg:"F"}
 ];
 const CAT=Object.fromEntries(CATS.map(c=>[c.name,c]));
-const JOUR={Ira:{c:"#6553c4",d:"AI & tech"},Kabir:{c:"#b4432b",d:"business"},Rio:{c:"#38805a",d:"launches"},Noor:{c:"#89496f",d:"geopolitics"}};
-/* one entry per story: id, uid, cat, sz (lead/top/xl/m/s/b=brief), media (auto/thumb/pic/none), len, min, j, kick, t, dek, gist[], body[], why, src[name,link], video, poster, picture, credit */
+/* one entry per story: id, uid, cat, sz (lead/top/xl/m/s/b=brief), media (auto/thumb/pic/none), len, min, kick, t, dek, gist[], body[], why, src[name,link], video, poster, picture, credit */
 const S=[];
 const LAYOUT=Object.fromEntries(CATS.map(c=>[c.name,{main:[],briefs:[]}]));
 const NUMS=[];

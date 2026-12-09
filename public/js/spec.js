@@ -4,7 +4,7 @@ const SPEC_MODEL=[
  ["Thread · Comment","thread {id = storyId or issue:date, locked} · comment {id, threadId, parentId, readerId, displayName, body ≤1000, createdAt, editedAt, deletedAt, score, status (visible · reported · removed), role (reader · author · desk)}"],
  ["CommentVote · Report","vote {commentId, readerId, value ±1} (one per reader, changeable) · report {commentId, readerId, reason, createdAt}"],
  ["Issue","date, number, themeIndex, status (draft · scheduled · live), publishedAt"],
- ["Story","id, issueDate, section, size (lead · top · xl · m · s · brief), media (auto · thumb · reveal · none), videoSeconds, readMinutes, writer, kicker, title, dek, gist[], body[], why, source {name, url}"],
+ ["Story","id, issueDate, section, size (lead · top · xl · m · s · brief), media (auto · thumb · reveal · none), videoSeconds, readMinutes, kicker, title, dek, gist[], body[], why, source {name, url}"],
  ["Poll · Vote","storyId or 'pulse', question, options[], counts[] · vote {pollId, readerId or deviceId, option} (one per reader)"],
  ["Reaction","storyId, kind (useful · surprising · worrying · skeptical), readerId; counts are aggregated"],
  ["Spot","id, name, zone, format (media: video or image · classified), shape, reserveBase, increment, seats (8 for classifieds)"],

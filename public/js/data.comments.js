@@ -111,13 +111,6 @@ const CM_REPLY=[
  "Fully agree. Clear and well put.",
  "As someone who works in this space: yes, this is accurate."
 ];
-/* the journalist answering in their own story */
-const CM_AUTHOR=[
- "Author here. One thing we couldn't fit: {why}",
- "Author here. Good question. What we can confirm so far: {g}.",
- "Author here. Fair challenge. The figures are from {src}; we'll update the story if they change.",
- "Thanks for reading. We'll follow this up when there's more to confirm."
-];
 
 /* Today's open thread (page 8): a whole-issue discussion, written out */
 const ISSUE_THREAD=[

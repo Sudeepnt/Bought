@@ -35,7 +35,6 @@ OUT = Path(os.environ.get("BOUGHT_OUT") or PKG / "out")
 SECTIONS = {"AI": "AI", "Technology": "Technology", "Tech business": "Business", "Founders & startups": "Founders",
             "Product launches": "Launches", "Tech geopolitics": "Geopolitics"}
 ORDER = ("AI", "Technology", "Business", "Founders", "Launches", "Geopolitics")
-WRITER = {"AI": "Ira", "Technology": "Ira", "Business": "Kabir", "Founders": "Kabir", "Launches": "Rio", "Geopolitics": "Noor"}
 KICKERS = (("IPO", r"\bIPOs?\b"), ("Funding", r"\b(raise[sd]?|raising|funding|series [a-f]|valuation|seed round)\b"),
            ("Earnings", r"\b(earnings|q[1-4] revenue|quarterly|revenue|profit|forecast)\b"), ("Deals", r"\b(acquir\w+|acquisition|merger|takeover|in talks)\b"),
            ("Jobs", r"\b(layoffs?|job cuts|hiring|cuts? [\w ]{0,12}team|closing its)\b"), ("Security", r"\b(hack\w*|breach\w*|cyber\w*|vulnerab\w+|malware|proxies|zero-day)\b"),
@@ -199,7 +198,7 @@ def story_entry(index: int, item: dict, size: str, picture) -> dict:
     elif picture:
         media = "pic"
     return {"id": index, "uid": item["id"], "cat": section, "sz": size, "media": media, "len": round(length, 2), "min": max(1, round(length / 60)),
-            "j": WRITER[section], "kick": kicker(title, section), "t": title, "dek": parts[0] if parts else "", "gist": parts[1:4] if len(parts) > 2 else [],
+            "kick": kicker(title, section), "t": title, "dek": parts[0] if parts else "", "gist": parts[1:4] if len(parts) > 2 else [],
             "body": [" ".join(parts[1:])] if len(parts) == 2 else [], "why": "", "src": [item.get("source", ""), item.get("link", "")], "picture": picture,
             "credit": item.get("image_credit") or item.get("source", "")}
 
@@ -207,7 +206,7 @@ def story_entry(index: int, item: dict, size: str, picture) -> dict:
 def editor_entry(index: int, item: dict, size: str, picture) -> dict:
     """The same entry, written by the editor (checked at import: own words, every fact in the source, plain text)."""
     ed = item["editor"]
-    section = ed["section"] if ed["section"] in WRITER else SECTIONS.get(item["category"], "Technology")
+    section = ed["section"] if ed["section"] in ORDER else SECTIONS.get(item["category"], "Technology")
     video = item.get("video_url")
     length = float(item.get("duration_s") or 0)
     media = "none"
@@ -217,7 +216,7 @@ def editor_entry(index: int, item: dict, size: str, picture) -> dict:
         media = "pic"
     credit = (ed.get("card_image") or {}).get("credit") or item.get("image_credit") or item.get("source", "")
     return {"id": index, "uid": item["id"], "cat": section, "sz": size, "media": media, "len": round(length, 2), "min": max(1, round(length / 60)),
-            "j": WRITER[section], "kick": ed.get("kick") or kicker(ed["t"], section), "t": ed["t"], "dek": ed.get("dek", ""), "gist": list(ed.get("gist") or []),
+            "kick": ed.get("kick") or kicker(ed["t"], section), "t": ed["t"], "dek": ed.get("dek", ""), "gist": list(ed.get("gist") or []),
             "body": list(ed.get("body") or []), "why": ed.get("why", ""), "src": [item.get("source", ""), item.get("link", "")], "picture": picture, "credit": credit}
 
 

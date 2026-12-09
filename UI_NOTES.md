@@ -14,7 +14,7 @@ Deep links: `#paper`, `#radio`, `#advertise`, `#spec`. In production add `#paper
 | --- | --- |
 | `index.html` | App shell: app bar, the four views, tab bar, reader, sheet, overlay, toasts |
 | `styles.css` | Design tokens (day and night), type system, every component, motion |
-| `js/data.stories.js` | Sections, writers and the empty lists an issue fills |
+| `js/data.stories.js` | Sections and the empty lists an issue fills |
 | `js/issue.js` | Loads `issues/index.json` and `issues/<date>/issue.json`, language switching |
 | `js/data.template.js` | The fixed newspaper template, weekday themes, the 6 + 8 ad spots, reserves, auction rules, lifecycle, FAQ |
 | `js/core.js` | Helpers, IST clock, day/night, router, app shell, scroll motion, toasts, soft fade-in (`Fade`), sheet |
