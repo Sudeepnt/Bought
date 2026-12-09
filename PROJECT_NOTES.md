@@ -139,9 +139,39 @@ only read who the account is and post nothing. Films: 9:16 for YouTube, Instagra
 posting API: posts are prepared, someone posts them by hand and clicks Mark as posted. TikTok posts are private until audited; YouTube uploads from an unverified project may be forced
 private; Pinterest trial pins are visible to the owner only; X is paid per post. Everything is written from the networks' documentation and tested against fakes only.
 
+### Morning send per reader time zone (2026-12-09)
+
+The sign-up form now also posts the browser's time zone (`Intl` name, `timezone` field; `main.js?v=tz3`, look unchanged); stored in `subscribers.timezone` next to `country`
+(`mailer.clean_timezone` drops anything that is not a real zone name). A reader's zone: browser zone, unless it belongs to a different country than the one they chose;
+else the country's own zone (the middle one by offset when it has several); else the publish zone. Desk settings `mail_mode` (`morning` default, or `at_publish` = the old
+blast at go-live; going live in morning mode sends nothing, the desk's Send button still sends to everyone who has not had it) and `mail_morning` (`07:00` local).
+VPS job: `bought-mail.timer` (every 10 min) runs `python -m pipeline mail-morning` (`mailer.run_morning`): latest live issue (needs `issues.live_at`), a reader is due at the first time
+their clock shows `mail_morning` after both the issue going live and their own confirming (a new reader waits for their next morning), never for an issue older than 36 h.
+No double mail: the address is claimed in `email_log` as `sending` BEFORE the mail goes out (one winner, a run that dies leaves the row, so that reader at worst misses one issue),
+then `sent` or `failed`; failed ones are retried after 30 min; a file lock stops overlapping runs. Tests: `pipeline/tests/test_mail_morning.py`.
+Deploy: `git pull` on the VPS, `setup.sh` installs the units (or copy `deploy/bought-mail.*` to /etc/systemd/system, `systemctl daemon-reload`, `systemctl enable --now bought-mail.timer`),
+restart bought.service, rebuild the `.br`/`.gz` copies of public/js/main.js and index.html. Needs the mail settings (Resend) and the site address set, else the job says "skipped".
+
+### Where the data lives, and every way it is backed up (2026-12-09)
+
+Subscribers (email, status, token, country, timezone, dates) and the send log (`email_log`) are plain SQLite in `pipeline/data/desk.db` on the VPS. There is NO Postgres on the VPS:
+the only Postgres is Supabase (hosted outside the VPS): ad accounts, ads, bids, wallets, payments, results (15 `bought_*` tables) and the sign-in accounts (Supabase Auth). Story text,
+videos and pictures are on Cloudflare R2 and are not backed up here. Backups:
+- **Supabase** (`pipeline/supabase_backup.py`): `python -m pipeline supabase-backup` reads every table and every auth account with the service-role key (read page by page, each table's count re-checked,
+  re-read if it moved) into `pipeline/data/supabase/` (`tables/*.json`, `auth_users.json`, `restore.sql`, `manifest.json`, `status.json`). A failed run keeps the last good copy and the dashboard "Keep a copy" card warns
+  (also when never saved or older than 2 days). It runs before every nightly backup (`bought-backup.service` ExecStartPre) and before every "Download a copy", so the zip and `backups/<date>/supabase/` carry it.
+  New table in a migration: add it to `TABLES` (a test fails otherwise). Restore into a NEW project: apply `backend/supabase/migrations`, `python -m pipeline supabase-restore [--db-url postgres://…]` (makes the auth accounts with their old ids,
+  then loads `restore.sql` with psql, or run that file in the SQL editor). The SQL part is tested against the real migration in PGlite (`backend/tests/support/restore-check.mjs`); the REST reads and the auth-admin calls are tested against fakes only,
+  never against a live Supabase (the VPS has no keys yet): check one real run, and one restore into a scratch project.
+- **Mailing list file**: `/admin/email` > "Mailing list file" downloads `subscribers.csv` and `send-log.csv` and imports them back (`pipeline/subscriber_file.py`: add-only, never undoes an unsubscribe/bounce/complaint,
+  keeps tokens so old unsubscribe links work, the send log import stops an old issue being mailed again, formula-looking cells are marked with a leading `'` that import strips).
+- **Keep a copy** (dashboard): one zip with every SQLite database, the Supabase files above, the issues; import with undo.
+- **Nightly** `deploy/backup.py` into `/srv/bought/backups` (14 kept): same disk as the server, so it does not survive losing the VPS. Off-server copy NOT done yet (needs a private bucket).
+- Never in a backup: keys (`/etc/bought/bought.env`, `backend/.env`) and the desk password.
+
 ### Morning email (2026-12-05)
 
-Sending: `pipeline/mailer.py` over SMTP. 2026-12-09: using Resend for now (~100 transactional mails a day; SES is still under consideration): `BOUGHT_SMTP_HOST=smtp.resend.com`, `PORT=587`, `USER=resend`, `PASS=<Resend API key>`, `FROM` on a domain verified in Resend (the key lives only in /etc/bought/bought.env, never in git). Tested from onboarding@resend.dev to the owner. Amazon SES notes (mail.bought.media sub-domain, Easy DKIM, custom MAIL FROM, DMARC) apply if we switch back. Settings: `BOUGHT_SMTP_HOST/PORT/USER/PASS/FROM`.
+Sending: `pipeline/mailer.py` over SMTP. 2026-12-09: using Resend for now (~100 transactional mails a day; SES is still under consideration): `BOUGHT_SMTP_HOST=smtp.resend.com`, `PORT=587`, `USER=resend`, `PASS=<Resend API key>`. The owner chose `BOUGHT_SMTP_FROM="Bought. <daily@bought.media>"`; use it only after `bought.media` is verified in Resend (the key lives only in /etc/bought/bought.env, never in git). Tested from onboarding@resend.dev to the owner. Amazon SES notes (mail.bought.media sub-domain, Easy DKIM, custom MAIL FROM, DMARC) apply if we switch back. Settings: `BOUGHT_SMTP_HOST/PORT/USER/PASS/FROM`.
 Double opt-in (confirm by POST so link scanners cannot confirm), one-click unsubscribe, one email per reader per issue (email_log). Bounces and complaints: SES -> SNS topic ->
 `POST /api/mail-events/<BOUGHT_MAIL_WEBHOOK_SECRET>` (the secret is in the address; the SNS subscription is confirmed by Bought itself, only Amazon's host is fetched; optional
 `BOUGHT_SES_TOPIC_ARN` pins the topic). Hard bounces and complaints become status bounced / complained and are never mailed or re-subscribed. Signed Resend (svix) events also work at `/api/mail-events`.

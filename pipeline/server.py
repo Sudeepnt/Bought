@@ -36,7 +36,7 @@ import urllib.request
 from urllib.parse import parse_qs, urlparse
 
 from . import admin_pages as pages
-from . import analytics, copies, dashboard as dash, dash_pages
+from . import analytics, copies, subscriber_file, supabase_backup, dashboard as dash, dash_pages
 from . import db, desk as dk, geo, mailer, daily_release
 from . import security as sec
 from .config import load_config, load_sources
@@ -68,7 +68,7 @@ SITE_HEADERS = {
     "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
 }
 from .editorial import desk_pages as ed_pages                                   # noqa: E402
-DESK_CSP = sec.desk_csp([sec.script_hash(pages.REVIEW_JS), sec.script_hash(dash_pages.TIP_JS), sec.script_hash(dash_pages.COPY_JS), sec.script_hash(ed_pages.COPY_JS)])
+DESK_CSP = sec.desk_csp([sec.script_hash(pages.REVIEW_JS), sec.script_hash(dash_pages.TIP_JS), sec.script_hash(dash_pages.COPY_JS), sec.script_hash(pages.LIST_JS), sec.script_hash(ed_pages.COPY_JS)])
 DESK_PORT = int(os.environ.get("BOUGHT_DESK_PORT", "8100"))
 
 
@@ -421,9 +421,13 @@ class App:
     def issue_page(self, date: str) -> dict:
         return json.loads((dk.public_dir() / "issues" / date / "issue.json").read_text())
 
-    def send_emails(self, desk, date: str) -> dict:
-        """Skips quietly, with the reason on the dashboard, until mail and the site address are set."""
+    def send_emails(self, desk, date: str, manual: bool = False) -> dict:
+        """Skips quietly, with the reason on the dashboard, until mail and the site address are set. In morning mode (the default) going live
+        sends nothing: the timer on the server (`python -m pipeline mail-morning`) sends to each reader in their own morning. The desk's
+        Send button (manual) still sends to everyone who has not had this issue."""
         settings = dk.get_settings(desk)
+        if settings["mail_mode"] == "morning" and not manual:
+            return {"sent": 0, "failed": 0, "deferred": True}
         if not (self.box or mailer.can_send()) or not settings["site_url"]:
             return {"sent": 0, "failed": 0, "skipped": True}
         res = mailer.send_issue(desk, self.issue_page(date), settings["site_url"], self.clock(), box=self.box, address=settings["mail_address"])
@@ -799,6 +803,8 @@ class Handler(RangeHandler):
             failures = desk.execute("SELECT * FROM email_log WHERE status='failed' ORDER BY at DESC LIMIT 20").fetchall()
             latest = (dk.public_dir() / "issues" / "index.json")
             return self._send(pages.email(subs=subs, sends=sends, failures=failures, mail_ready=mailer.can_send(), has_issue=latest.exists(), **common))
+        if path in ("/admin/email/subscribers.csv", "/admin/email/send-log.csv"):
+            return self._mail_csv(desk, path)
         if path == "/admin/email/preview":
             return self._preview(desk, s)
         if path == "/admin/settings":
@@ -1171,7 +1177,7 @@ class Handler(RangeHandler):
             r=dash.readers(stats, today, days), flow=flow, top=dash.top_stories(stats, news, dash.day_list(today, days)[0]), issue_rows=dash.issues(desk, stats),
             subs=dash.subscribers(desk, today, days), server=server, ads=ads, warnings=warnings, days=days,
             publish_hour=due.astimezone(dash.IST).hour, publish_label=dk.publish_label(s), now=now, date=common["date"],
-            copy={"last": s.get("copy_downloaded_at"), "point": copies.restore_point()}, message=common["message"], error=common["error"], lead=lead)
+            copy={"last": s.get("copy_downloaded_at"), "point": copies.restore_point(), "supa": supabase_backup.status(now)}, message=common["message"], error=common["error"], lead=lead)
         return self._send(body)
 
     def _lead(self, desk, news, now):
@@ -1184,6 +1190,34 @@ class Handler(RangeHandler):
         res = sig.lead_times(news, ids)
         res["label"] = label
         return res
+
+    def _mail_csv(self, desk, path):
+        """The mailing list or the send log as a CSV file (pipeline/subscriber_file.py)."""
+        subs = path.endswith("subscribers.csv")
+        data = (subscriber_file.export_subscribers if subs else subscriber_file.export_log)(desk).encode()
+        stamp = self.app.clock().astimezone(dash.IST).strftime("%Y-%m-%d-%H%M")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/csv; charset=utf-8")
+        self.send_header("Content-Disposition", f'attachment; filename="bought-{"subscribers" if subs else "send-log"}-{stamp}-IST.csv"')
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _mail_import(self):
+        """The body is the whole CSV file (up to 64 MB), so it is read here and not by _form."""
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 64 << 20:
+            return self._json({"error": "That file is too large (64 MB at most)."}, 413)
+        body = self.rfile.read(n) if n else b""
+        try:
+            res = subscriber_file.import_file(self.app.desk(), body.decode("utf-8-sig"), self.app.clock())
+        except UnicodeDecodeError:
+            return self._json({"error": "That file is not text (UTF-8 CSV)."}, 400)
+        except ValueError as e:
+            return self._json({"error": str(e)}, 400)
+        return self._json({"ok": True, "message": subscriber_file.summary(res), **res})
 
     def _news_csv(self, news, q):
         out = io.StringIO()
@@ -1232,6 +1266,11 @@ class Handler(RangeHandler):
         try:
             copies.clean()
             app.stats.flush()                                   # the last few seconds of reader counts go in too
+            if supabase_backup.configured():
+                try:
+                    supabase_backup.refresh(now)                # the ads database rides along; if it fails the last good one does, and the dashboard says so
+                except supabase_backup.BackupError:
+                    log.exception("supabase backup failed during a copy")
             dest = copies.home() / f".export-{secrets.token_hex(8)}.zip"
             copies.export(dest, now)
         except (copies.CopyError, OSError, sqlite3.Error) as e:
@@ -1398,6 +1437,8 @@ class Handler(RangeHandler):
             return self._json({"error": "refused"}, 403)
         if url.path == "/admin/import":
             return self._import_upload()
+        if url.path == "/admin/email/import":
+            return self._mail_import()
         if url.path == "/admin/copy/check":
             return self._copy_check()                    # its body is the whole file: read before _form could
         return self._admin_post(url.path)
@@ -1477,7 +1518,7 @@ class Handler(RangeHandler):
         if not app.signups.allow(self._ip()):
             return self._json({"error": "Too many tries. Please try again later."}, 429)
         try:
-            mailer.subscribe(app.desk(), form.get("email", ""), app.clock(), form.get("country", ""))
+            mailer.subscribe(app.desk(), form.get("email", ""), app.clock(), form.get("country", ""), form.get("timezone", ""))
         except ValueError as e:
             return self._json({"error": str(e)}, 400)
         desk = app.desk()
@@ -1607,7 +1648,7 @@ class Handler(RangeHandler):
                     box.close()
                 return back("/email", m=f"Test sent to {to}.")
             if path == "/admin/email/retry":
-                res = app.send_emails(desk, date)
+                res = app.send_emails(desk, date, manual=True)
                 return back("/email", m="Mail or the site address is not set yet." if res.get("skipped") else f"Sent {res['sent']}, failed {res['failed']}.")
             if path in ("/admin/explainers/decide", "/admin/explainers/rerender"):
                 return self._explainers_post(path, form, news, desk, date)

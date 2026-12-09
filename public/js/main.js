@@ -54,13 +54,13 @@ const Country=(()=>{
   let c="";try{const r=await fetch("api/geo?tz="+encodeURIComponent(zone()),{cache:"no-store"});if(r.ok)c=(await r.json()).country||""}catch{}
   if(!touched)set(c);
  }
- return{init,value:()=>sel?sel.value:""};
+ return{init,value:()=>sel?sel.value:"",zone};
 })();
 Country.init();
 $("subform").addEventListener("submit",async e=>{e.preventDefault();const v=$("email").value.trim(),t=$("toast-sub");t.hidden=false;
  if(!/^\S+@\S+\.\S+$/.test(v)){t.textContent="Enter a full email address, like you@company.com.";return}
  t.textContent="Signing you up…";
- try{const r=await fetch("api/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:v,country:Country.value()})}),d=await r.json();t.textContent=d.message||d.error||"Couldn't sign you up. Please try again."}
+ try{const r=await fetch("api/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:v,country:Country.value(),timezone:Country.zone()})}),d=await r.json();t.textContent=d.message||d.error||"Couldn't sign you up. Please try again."}
  catch{t.textContent="Couldn't sign you up right now. Please try again later."}
 });
 document.addEventListener("visibilitychange",()=>{if(document.hidden)Vids.stop();else if(READER_ID===null&&VIEW==="paper")Vids.wake()});

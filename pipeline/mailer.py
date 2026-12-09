@@ -20,14 +20,19 @@ import secrets
 import smtplib
 import ssl
 import time
-from datetime import datetime, timezone
+from pathlib import Path
+from datetime import datetime, time as dtime, timedelta, timezone
 from email.message import EmailMessage
 from email.utils import make_msgid
+from zoneinfo import ZoneInfo
 
 from . import geo
-from .desk import stamp
+from .desk import ZONES, stamp
 
 EMAIL = re.compile(r"^[^@\s<>\"',;]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
+ZONE_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_+\-]*(/[A-Za-z0-9_+\-]+){0,2}$")
+MAX_ISSUE_AGE = timedelta(hours=36)         # an issue older than this is never sent as "this morning's" (the next one is due)
+RETRY_AFTER = timedelta(minutes=30)         # a failed send is tried again, but not on every run
 SECTION_ORDER = ("AI", "Technology", "Business", "Founders", "Launches", "Geopolitics")
 
 
@@ -102,16 +107,29 @@ def clean_country(value) -> str | None:
     return code if code in geo.COUNTRIES else None
 
 
-def subscribe(desk, email: str, now: datetime, country: str = "") -> dict:
-    """Add a pending subscriber. Someone already confirmed stays confirmed (and keeps their country: a stranger typing their
-    address must not change it); someone who left has to confirm again."""
+def clean_timezone(value) -> str | None:
+    """The browser's time zone name (like "America/New_York"), or None when it is not a real one: a convenience, never a reason to refuse."""
+    name = str(value or "").strip()
+    if len(name) > 64 or not ZONE_NAME.match(name):
+        return None
+    try:
+        ZoneInfo(name)
+    except Exception:
+        return None
+    return name
+
+
+def subscribe(desk, email: str, now: datetime, country: str = "", timezone: str = "") -> dict:
+    """Add a pending subscriber. Someone already confirmed stays confirmed (and keeps their country and time zone: a stranger typing
+    their address must not change them); someone who left has to confirm again."""
     email = clean_email(email)
     country = clean_country(country)
+    timezone = clean_timezone(timezone)
     row = desk.execute("SELECT * FROM subscribers WHERE email=?", (email,)).fetchone()
     if row is None:
-        desk.execute("INSERT INTO subscribers (email, status, token, created_at, country) VALUES (?,?,?,?,?)", (email, "pending", secrets.token_urlsafe(24), stamp(now), country))
+        desk.execute("INSERT INTO subscribers (email, status, token, created_at, country, timezone) VALUES (?,?,?,?,?,?)", (email, "pending", secrets.token_urlsafe(24), stamp(now), country, timezone))
     elif row["status"] == "unsubscribed":
-        desk.execute("UPDATE subscribers SET status='pending', confirm_sent_at=NULL, country=COALESCE(?, country) WHERE email=?", (country, email))
+        desk.execute("UPDATE subscribers SET status='pending', confirm_sent_at=NULL, country=COALESCE(?, country), timezone=COALESCE(?, timezone) WHERE email=?", (country, timezone, email))
     return dict(desk.execute("SELECT * FROM subscribers WHERE email=?", (email,)).fetchone())
 
 
@@ -277,7 +295,7 @@ def issue_message(page: dict, to: str, site: str, unsubscribe_url: str, address:
 def send_issue(desk, page: dict, site: str, now: datetime, box=None, address: str = "", pause: float = 0.0) -> dict:
     """Send to every confirmed subscriber not yet sent this issue. Each send is logged, so rerunning after a crash never sends twice."""
     date = page["issue"]
-    rows = desk.execute("SELECT s.* FROM subscribers s WHERE s.status='confirmed' AND s.email NOT IN (SELECT email FROM email_log WHERE issue=? AND status='sent')", (date,)).fetchall()
+    rows = desk.execute("SELECT s.* FROM subscribers s WHERE s.status='confirmed' AND s.email NOT IN (SELECT email FROM email_log WHERE issue=? AND status IN ('sent','sending'))", (date,)).fetchall()
     mine = box or Mailbox()
     sent = failed = 0
     try:
@@ -295,6 +313,129 @@ def send_issue(desk, page: dict, site: str, now: datetime, box=None, address: st
         if not box:
             mine.close()
     return {"sent": sent, "failed": failed}
+
+
+# ---------- the morning send: each reader gets the issue in their own morning ----------
+
+def reader_zone(row, publish_zone: str = "UTC") -> ZoneInfo:
+    """The time zone a subscriber's morning is counted in. The browser's zone when we have it (a country can span several), unless
+    it belongs to a different country than the one the reader chose; else the country's own zone (the middle one when it has
+    several); else the publish zone."""
+    country, tz = (row["country"] or "").upper(), row["timezone"] or ""
+    if tz and not (country and geo.zone_country(tz) not in ("", country)):
+        try:
+            return ZoneInfo(tz)
+        except Exception:
+            pass
+    return country_zone(country) or ZoneInfo(ZONES.get(publish_zone, "UTC"))
+
+
+def country_zone(country: str) -> ZoneInfo | None:
+    zones = []
+    names = geo.zones_of(country)
+    for name in sorted([n for n in names if "/" in n] or names):         # the Region/City names, not the old aliases ("Japan")
+        try:
+            z = ZoneInfo(name)
+        except Exception:
+            continue
+        zones.append((datetime(2026, 1, 15, 12, tzinfo=timezone.utc).astimezone(z).utcoffset(), name, z))
+    if not zones:
+        return None
+    zones.sort(key=lambda t: (t[0], t[1]))
+    return zones[len(zones) // 2][2]
+
+
+def morning_instant(zone: ZoneInfo, morning: str, start: datetime) -> datetime:
+    """The first moment at or after `start` when the clock in `zone` shows `morning` ("07:00")."""
+    h, m = (int(x) for x in morning.split(":"))
+    day = start.astimezone(zone).date()
+    for plus in range(3):
+        at = datetime.combine(day + timedelta(days=plus), dtime(h, m), tzinfo=zone).astimezone(timezone.utc)
+        if at >= start:
+            return at
+    return at                                                    # unreachable: one of the next three mornings is always later
+
+
+def parse_stamp(value: str | None) -> datetime | None:
+    try:
+        return datetime.strptime(value or "", "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def due_subscribers(desk, date: str, live_at: datetime, now: datetime, morning: str = "07:00", publish_zone: str = "UTC") -> list:
+    """Confirmed readers whose morning has come for this issue and who have not had it. A reader's morning is the first time their clock
+    shows `morning` after both the issue going live and their own confirming, so a new reader waits for their next morning
+    instead of getting an old issue the minute they confirm."""
+    if now < live_at or now - live_at > MAX_ISSUE_AGE:
+        return []
+    rows = desk.execute("SELECT s.* FROM subscribers s WHERE s.status='confirmed' AND s.email NOT IN (SELECT email FROM email_log WHERE issue=? AND status IN ('sent','sending'))", (date,)).fetchall()
+    due = []
+    for r in rows:
+        start = max(live_at, parse_stamp(r["confirmed_at"]) or live_at)
+        if morning_instant(reader_zone(r, publish_zone), morning, start) <= now:
+            due.append(r)
+    return due
+
+
+def claim(desk, date: str, email: str, now: datetime) -> bool:
+    """Write "sending" in the log BEFORE the mail goes out. Only one run can win it, and a run that dies mid-send leaves the row behind, so
+    the next run skips that address: at worst one reader misses an issue, never gets it twice. A failed send is claimed again after a pause."""
+    if desk.execute("INSERT OR IGNORE INTO email_log VALUES (?,?,?,?,?)", (date, email, "sending", None, stamp(now))).rowcount:
+        return True
+    return desk.execute("UPDATE email_log SET status='sending', error=NULL, at=? WHERE issue=? AND email=? AND status='failed' AND at<=?",
+                        (stamp(now), date, email, stamp(now - RETRY_AFTER))).rowcount > 0
+
+
+def send_morning(desk, page: dict, site: str, now: datetime, live_at: datetime, morning: str = "07:00", publish_zone: str = "UTC",
+                 box=None, address: str = "", pause: float = 0.0) -> dict:
+    date = page["issue"]
+    rows = due_subscribers(desk, date, live_at, now, morning, publish_zone)
+    out = {"issue": date, "due": len(rows), "sent": 0, "failed": 0}
+    if not rows:
+        return out
+    mine = box or Mailbox()
+    try:
+        for r in rows:
+            if not claim(desk, date, r["email"], now):
+                continue
+            try:
+                mine.send(issue_message(page, r["email"], site, f"{site}/unsubscribe?t={r['token']}", address))
+                desk.execute("UPDATE email_log SET status='sent', error=NULL, at=? WHERE issue=? AND email=?", (stamp(now), date, r["email"]))
+                out["sent"] += 1
+            except Exception as ex:                  # one bad address must not stop the rest
+                desk.execute("UPDATE email_log SET status='failed', error=?, at=? WHERE issue=? AND email=?", (f"{type(ex).__name__}: {ex}"[:300], stamp(now), date, r["email"]))
+                out["failed"] += 1
+            if pause:
+                time.sleep(pause)
+    finally:
+        if not box:
+            mine.close()
+    return out
+
+
+def run_morning(desk, public: Path, now: datetime | None = None, box=None, pause: float = 0.0) -> dict:
+    """What the VPS timer runs every few minutes: find the live issue, send it to everyone whose morning has come. Quiet when there is nothing to do."""
+    from . import desk as dk
+    now = now or now_utc()
+    settings = dk.get_settings(desk)
+    if settings["mail_mode"] != "morning":
+        return {"skipped": "mail mode is not morning"}
+    if not (box or can_send()) or not settings["site_url"]:
+        return {"skipped": "mail or the site address is not set"}
+    index = public / "issues" / "index.json"
+    if not index.exists():
+        return {"skipped": "no live issue"}
+    date = json.loads(index.read_text()).get("latest")
+    row = desk.execute("SELECT live_at FROM issues WHERE date=? AND state='live'", (date,)).fetchone() if date else None
+    live_at = parse_stamp(row["live_at"]) if row else None
+    page_file = public / "issues" / str(date) / "issue.json"
+    if not live_at or not page_file.exists():
+        return {"skipped": "the latest issue is not live on the desk"}
+    res = send_morning(desk, json.loads(page_file.read_text()), settings["site_url"], now, live_at, settings["mail_morning"], settings["publish_zone"], box=box, address=settings["mail_address"], pause=pause)
+    if res["sent"]:
+        desk.execute("UPDATE issues SET emailed_at=? WHERE date=?", (stamp(now), date))
+    return res
 
 
 def now_utc() -> datetime:

@@ -1,0 +1,34 @@
+# /etc/systemd/system/bought-mail.service, run every 10 minutes by bought-mail.timer
+# One pass of the morning send (pipeline/mailer.py run_morning): email the live issue to each confirmed reader whose own morning has come
+# (their browser's time zone, else their country's). Every send is logged in the desk's email_log before it goes out, so nobody gets an issue twice.
+[Unit]
+Description=Bought morning email (each reader's own morning)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=bought
+Group=bought
+WorkingDirectory=/srv/bought
+EnvironmentFile=-/etc/bought/bought.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/srv/bought/.venv/bin/python -m pipeline mail-morning
+TimeoutStartSec=15min
+Nice=10
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ReadWritePaths=/srv/bought/pipeline/data
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX

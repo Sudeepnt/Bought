@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import subprocess
@@ -336,6 +337,47 @@ def cmd_social(args) -> int:
     return 0
 
 
+def cmd_supabase_backup(args) -> int:
+    from . import supabase_backup as sb
+    try:
+        m = sb.refresh()
+    except sb.BackupError as e:
+        print(f"supabase backup failed: {e}", file=sys.stderr)
+        return 1
+    print(json.dumps({"saved": sb.folder().as_posix(), "made_at": m["made_at"], "auth_users": m["auth_users"], "rows": sum(m["rows"].values())}))
+    return 0
+
+
+def cmd_supabase_restore(args) -> int:
+    from pathlib import Path
+    from . import supabase_backup as sb
+    try:
+        res = sb.restore(Path(args.folder) if args.folder else sb.folder(), args.db_url)
+    except (sb.BackupError, OSError, ValueError) as e:
+        print(f"supabase restore failed: {e}", file=sys.stderr)
+        return 1
+    print(json.dumps(res, indent=1))
+    if not res["applied"]:
+        print(f"Next: run {res['sql']} in the Supabase SQL editor (or pass --db-url to do it here).")
+    return 1 if res["auth"]["failed"] else 0
+
+
+def cmd_mail_morning(args) -> int:
+    """One pass of the morning send. A lock keeps two passes from overlapping, and the send log (email_log) keeps anyone from getting an issue twice."""
+    import fcntl
+    from . import desk as dk, mailer
+    dk.data_dir().mkdir(parents=True, exist_ok=True)
+    lock = open(dk.data_dir() / "mail-morning.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("another mail-morning run is going; skipping")
+        return 0
+    res = mailer.run_morning(dk.connect(), dk.public_dir(), pause=args.pause)
+    print(json.dumps(res))
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pipeline", description=__doc__)
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -380,6 +422,12 @@ def main(argv=None) -> int:
     pso.add_argument("--issue", help="issue date YYYY-MM-DD (default: today in IST)")
     pso.add_argument("--now", action="store_true", help="plan: schedule the posts from this moment instead of the issue's go-live time")
     _add_common(pso)
+    pm = sub.add_parser("mail-morning", help="email the live issue to every reader whose morning has come (the VPS timer runs this every 10 minutes)")
+    pm.add_argument("--pause", type=float, default=0.2, help="seconds between mails")
+    pb = sub.add_parser("supabase-backup", help="save every Supabase table and sign-in account into pipeline/data/supabase (the nightly backup and Keep a copy carry it)")
+    pr = sub.add_parser("supabase-restore", help="put saved sign-in accounts back into the Supabase in the environment, then load restore.sql")
+    pr.add_argument("folder", nargs="?", help="a pipeline/data/supabase folder (default: this machine's)")
+    pr.add_argument("--db-url", default="", help="the project's Postgres connection string: runs restore.sql with psql; without it, paste restore.sql in the SQL editor")
     pst = sub.add_parser("stream", help="an always-on listener: bluesky (Jetstream), see pipeline/stream/bluesky.py")
     pst.add_argument("name", choices=["bluesky"])
     pst.add_argument("--seconds", type=float, default=None, help="stop after this long (a soak test); default: run for ever")
@@ -397,7 +445,7 @@ def main(argv=None) -> int:
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     try:
         return {"run": cmd_run, "show": cmd_show, "podcast": cmd_podcast, "badges": cmd_badges, "translate": cmd_translate, "funnel": cmd_funnel, "explainer": cmd_explainer, "serve": cmd_serve,
-                "stream": cmd_stream, "social": cmd_social}[args.cmd](args)
+                "stream": cmd_stream, "social": cmd_social, "mail-morning": cmd_mail_morning, "supabase-backup": cmd_supabase_backup, "supabase-restore": cmd_supabase_restore}[args.cmd](args)
     except ConfigError as e:
         print(f"config error: {e}", file=sys.stderr)
         return 2

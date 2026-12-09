@@ -6,4 +6,7 @@ Description=Back up Bought's databases and admin secrets
 Type=oneshot
 User=bought
 WorkingDirectory=/srv/bought
+EnvironmentFile=-/etc/bought/bought.env
+# the ads database (Supabase) is read first and saved under pipeline/data/supabase; a failure here must not stop the SQLite backup (the dashboard warns)
+ExecStartPre=-/srv/bought/.venv/bin/python -m pipeline supabase-backup
 ExecStart=/srv/bought/.venv/bin/python deploy/backup.py /srv/bought/backups --keep 14

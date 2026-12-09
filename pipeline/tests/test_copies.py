@@ -323,3 +323,55 @@ def test_no_import_while_a_job_runs(web, env):
 
 def test_the_page_script_is_allowed_by_the_policy():
     assert server.sec.script_hash(server.dash_pages.COPY_JS) in server.DESK_CSP
+
+
+def test_the_mailing_list_files_over_the_desk(web, env):
+    mailer.subscribe(env.desk, "late@example.com", NOW, "IN", "Asia/Kolkata")
+    page = web.call("GET", "/admin/email", cookie=web.cookie).text
+    assert 'id="list-file"' in page and "/admin/email/subscribers.csv" in page and "<th>Time zone</th>" in page and "Asia/Kolkata" in page
+    assert server.sec.script_hash(server.pages.LIST_JS) in server.DESK_CSP        # the page's script is allowed to run
+    assert f"<script>{server.pages.LIST_JS}</script>" in page
+    r = web.call("GET", "/admin/email/subscribers.csv", cookie=web.cookie)
+    assert r.status == 200 and r.headers["Content-Type"].startswith("text/csv") and "attachment" in r.headers["Content-Disposition"]
+    assert "late@example.com" in r.text and "Asia/Kolkata" in r.text
+    assert web.call("GET", "/admin/email/send-log.csv", cookie=web.cookie).status == 200
+    out = web.call("GET", "/admin/email/subscribers.csv")
+    assert out.status == 303 and out.headers["Location"].startswith("/admin/login") and out.body == b""      # not without signing in
+    env.desk.execute("DELETE FROM subscribers WHERE email='late@example.com'")
+    assert web.call("POST", "/admin/email/import", r.body, cookie=web.cookie, origin=False, ctype="text/csv").status == 403
+    r2 = web.call("POST", "/admin/email/import", r.body, cookie=web.cookie, ctype="text/csv")
+    got = json.loads(r2.text)
+    assert r2.status == 200 and got["ok"] and got["added"] == 1 and "1 added" in got["message"]
+    assert env.desk.execute("SELECT timezone FROM subscribers WHERE email='late@example.com'").fetchone()[0] == "Asia/Kolkata"
+    assert web.call("POST", "/admin/email/import", b"hello", cookie=web.cookie, ctype="text/csv").status == 400
+
+
+def test_the_ads_database_rides_in_every_copy_and_the_dashboard_says_when_it_does_not(web, env, monkeypatch):
+    import zipfile
+    from pipeline import supabase_backup as sb
+    page = lambda: web.call("GET", "/admin/dashboard", cookie=web.cookie).text
+    assert "not safely saved" not in page() and "are in the copy too" not in page()           # not set up here: nothing to say
+    monkeypatch.setenv("SUPABASE_URL", "https://abc.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "k")
+    calls = []
+
+    def down(method, url, key, body=None, extra=None):
+        calls.append(url)
+        return 500, {}, {"message": "paused project"}
+    monkeypatch.setattr(sb, "http", down)
+    assert "are not safely saved" in page() and "Not saved yet" in page()
+    r = web.call("GET", "/admin/copy/export?t=abc123", cookie=web.cookie)
+    assert r.status == 200 and calls                                  # Supabase is down: the copy still downloads
+    assert "paused project" in page() or "Could not read" in page()
+
+    def up(method, url, key, body=None, extra=None):
+        if "/auth/v1/" in url:
+            return 200, {}, {"users": [{"id": "u1", "email": "a@x.test"}]}
+        return 200, {"Content-Range": "*/0"}, []
+    monkeypatch.setattr(sb, "http", up)
+    r = web.call("GET", "/admin/copy/export?t=abc124", cookie=web.cookie)
+    zf = env.tmp / "with-supabase.zip"
+    zf.write_bytes(r.body)
+    names = zipfile.ZipFile(zf).namelist()
+    assert "data/supabase/restore.sql" in names and "data/supabase/auth_users.json" in names and "data/supabase/tables/bought_accounts.json" in names
+    assert "are not safely saved" not in page() and "are in the copy too" in page()

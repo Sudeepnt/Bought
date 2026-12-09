@@ -97,7 +97,7 @@ def login(error="", code=False) -> str:
 def dashboard(data, jobs, issues, mail_ready, date, stage, settings, row, job, now, message, error) -> str:
     stat = lambda n, label: f'<div class="stat"><b>{n:,}</b><span>{label}</span></div>' if isinstance(n, int) else f'<div class="stat"><b>{e(str(n))}</b><span>{label}</span></div>'
     src = "".join(f'<tr><td>{e(s["name"])}{f"""<br><small style="color:var(--red)">{e(str(s["error"])[:120])}</small>""" if s["error"] else ""}</td><td class="n">{s["today"]:,}</td><td class="n">{s["total"]:,}</td><td class="n">{"–" if s["last_seen"] is None else s["last_seen"]}</td><td class="n">{"–" if s["last_new"] is None else s["last_new"]}</td><td>{ist(s["last_ok"])}</td></tr>' for s in data["sources"])
-    job_rows = "".join(f'<tr><td>{e(j["kind"])}{" · " + e(j["issue"]) if j["issue"] else ""}</td><td>{e(j["status"])}</td><td>{ist(j["started_at"])}</td><td>{ist(j["ended_at"])}</td><td><a href="/admin/log?job={j["id"]}">Log</a></td></tr>' for j in jobs) or '<tr><td colspan="5" class="empty">Nothing has run from here yet.</td></tr>'
+    job_rows = "".join(f'<tr><td>{e(j["kind"])}{" · " + e(j["issue"]) if j["issue"] else ""}</td><td>{e(j["status"])}</td><td>{ist(j["started_at"])}</td><td>{ist(j["ended_at"])}</td><td><a href="/admin/log?job={j["id"]}">Log</a></td></tr>' for j in jobs) or '<tr><td colspan="6" class="empty">Nothing has run from here yet.</td></tr>'
     issue_rows = "".join(f'<tr><td><a href="/admin/final?date={e(i["date"])}">{day(i["date"])}</a></td><td>{e(i["state"])}</td><td class="n">{len(json.loads(i["list"])) if i["list"] else 0}</td><td>{ist(i["live_at"])}</td><td>{ist(i["emailed_at"])}</td></tr>' for i in issues) or '<tr><td colspan="5" class="empty">No issue has gone through the desk yet.</td></tr>'
     subs = data["subscribers"]
     warn = ""
@@ -225,18 +225,28 @@ def final(stories, due, date, stage, settings, row, job, now, message, error, ed
     return shell("Publish", "final", body, date, refresh=refresh)
 
 
+LIST_JS = r"""(function(){const f=document.getElementById("list-in"),o=document.getElementById("list-out");f.addEventListener("change",function(){const x=f.files[0];if(!x)return;o.hidden=false;o.textContent="Reading "+x.name+"…";
+fetch("/admin/email/import",{method:"POST",headers:{"Content-Type":"text/csv"},body:x}).then(function(r){return r.json().catch(function(){return{error:"The server answered "+r.status+"."}})}).then(function(a){o.textContent=a.message||a.error||"That did not work.";f.value="";if(a.ok)setTimeout(function(){location.reload()},2500)}).catch(function(){o.textContent="Could not reach the server."})})})()"""
+
+
 def email(subs, sends, failures, mail_ready, has_issue, date, stage, settings, row, job, now, message, error) -> str:
     status = '<div class="note ok">Mail is set up.</div>' if mail_ready else """<div class="note warn"><b>Mail is not set up, so nothing can be sent.</b> On the server set BOUGHT_SMTP_HOST and BOUGHT_SMTP_FROM, plus BOUGHT_SMTP_USER, BOUGHT_SMTP_PASS and BOUGHT_SMTP_PORT if your service needs them, then restart. People can still subscribe and will wait as pending.</div>"""
     site = "" if settings["site_url"] else '<div class="note warn">Set the site address in <a href="/admin/settings">Settings</a> too: email links need it.</div>'
     send_rows = "".join(f'<tr><td>{e(s["issue"])}</td><td class="n">{s["sent"] or 0}</td><td class="n">{s["failed"] or 0}</td></tr>' for s in sends) or '<tr><td colspan="3" class="empty">No issue emailed yet.</td></tr>'
     fail_rows = "".join(f'<tr><td>{e(f["issue"])}</td><td>{e(f["email"])}</td><td>{e(f["error"] or "")}</td></tr>' for f in failures)
-    sub_rows = "".join(f'<tr><td>{e(s["email"])}</td><td>{e(s["country"] or "")}</td><td>{e(s["status"])}</td><td>{ist(s["created_at"])}</td><td>{ist(s["confirmed_at"])}</td></tr>' for s in subs) or '<tr><td colspan="5" class="empty">No subscribers yet.</td></tr>'
+    sub_rows = "".join(f'<tr><td>{e(s["email"])}</td><td>{e(s["country"] or "")}</td><td>{e(s["timezone"] or "")}</td><td>{e(s["status"])}</td><td>{ist(s["created_at"])}</td><td>{ist(s["confirmed_at"])}</td></tr>' for s in subs) or '<tr><td colspan="5" class="empty">No subscribers yet.</td></tr>'
     tools = f"""<div class="card"><h2>The email</h2><div class="row"><a class="b g" href="/admin/email/preview" target="_blank" rel="noopener">Preview the latest issue's email</a></div>
 <form method="post" action="/admin/email/test" style="margin-top:12px"><input type="hidden" name="date" value="{date}"><label for="to">Send a test to</label><div class="row"><input id="to" type="email" name="to" required placeholder="you@company.com"><button class="b g"{"" if mail_ready else " disabled"}>Send test</button></div></form>
 <form method="post" action="/admin/email/retry" style="margin-top:12px"><input type="hidden" name="date" value="{date}"><button class="b g"{"" if mail_ready and stage == "live" else " disabled"}>Send {day(date)} to anyone not sent yet</button><p class="hint">Never sends the same issue to the same person twice.</p></form></div>""" if has_issue else ""
-    body = f"""{notes(message, error)}<h1>Email</h1><p class="sub">The issue goes to confirmed subscribers as soon as it goes live.</p>{status}{site}{tools}
+    backup = f"""<div class="card" id="list-file"><h2>Mailing list file <small>download it, keep it, import it back</small></h2>
+<p class="hint" style="font-size:13.5px;margin-bottom:12px">Every subscriber with everything we know about them (address, status, country, time zone, when they signed up and confirmed, their unsubscribe token), and the log of who got which issue. Keep a copy off this server: if it is lost, import these two files into a new one and the list comes back, without anyone getting an old issue again. Importing only adds people: someone already here, or who unsubscribed, bounced or complained, is never changed back. The whole server (every database, issues, videos) is under <a href="/admin/dashboard#copy">Keep a copy</a> on the dashboard.</p>
+<div class="row"><a class="b" href="/admin/email/subscribers.csv">Download subscribers.csv</a><a class="b g" href="/admin/email/send-log.csv">Download send-log.csv</a></div>
+<h3 class="h3" style="margin-top:18px">Import a file</h3>
+<div class="row"><input type="file" id="list-in" accept=".csv,text/csv"></div><p class="hint" id="list-out" style="margin-top:8px" hidden></p>
+<script>{LIST_JS}</script></div>"""
+    body = f"""{notes(message, error)}<h1>Email</h1><p class="sub">Each confirmed subscriber gets the issue in their own morning (their time zone, else their country's).</p>{status}{site}{tools}{backup}
 <div class="card"><h2>Sent</h2><div class="wrap"><table><tr><th>Issue</th><th class="n">Sent</th><th class="n">Failed</th></tr>{send_rows}</table></div>{f'<h2 style="margin-top:16px">Failures</h2><div class="wrap"><table><tr><th>Issue</th><th>Address</th><th>Why</th></tr>{fail_rows}</table></div>' if fail_rows else ""}</div>
-<div class="card"><h2>Subscribers</h2><div class="wrap"><table><tr><th>Address</th><th>Country</th><th>Status</th><th>Signed up</th><th>Confirmed</th></tr>{sub_rows}</table></div></div>"""
+<div class="card"><h2>Subscribers</h2><div class="wrap"><table><tr><th>Address</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Confirmed</th></tr>{sub_rows}</table></div></div>"""
     return shell("Email", "email", body, date)
 
 

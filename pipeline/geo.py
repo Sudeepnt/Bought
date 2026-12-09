@@ -180,6 +180,13 @@ def zone_country(tz: str) -> str:
     return _zones.get(str(tz or "").strip(), "")
 
 
+def zones_of(country: str) -> list:
+    """Every time zone name listed for a country code (from the same zone.tab list; old names included)."""
+    zone_country("")
+    code = str(country or "").upper()
+    return [name for name, cc in (_zones or {}).items() if cc == code]
+
+
 def make_zones(root: Path = Path("/usr/share/zoneinfo")) -> int:
     zones = {}
     for line in (root / "zone.tab").read_text().splitlines():

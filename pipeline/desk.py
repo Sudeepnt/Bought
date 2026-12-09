@@ -22,7 +22,7 @@ from .funnel import publish as fp
 PKG = Path(__file__).resolve().parent
 ROOT = PKG.parent
 ZONES = {"IST": "Asia/Kolkata", "UTC": "UTC"}
-DEFAULTS = {"publish_time": "06:00", "publish_zone": "UTC", "reader_hours": "4", "auto_fetch_minutes": "0", "site_url": os.environ.get("SITE_URL", ""), "mail_address": "", "target_stories": "50",
+DEFAULTS = {"publish_time": "06:00", "publish_zone": "UTC", "reader_hours": "4", "auto_fetch_minutes": "0", "site_url": os.environ.get("SITE_URL", ""), "mail_address": "", "mail_mode": "morning", "mail_morning": "07:00", "target_stories": "50",
             "fast_lane": "1", "fast_lane_in_reader_hours": "0", "x_monthly_budget_usd": "0", "x_daily_cap_usd": "0", "reddit_approved": "0"}
 STAGES = ("review", "finalized", "building", "ready", "live")
 
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT
 CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, stats TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS fast_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, stats TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS subscribers (
-    email TEXT PRIMARY KEY, status TEXT NOT NULL, token TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, confirm_sent_at TEXT, confirmed_at TEXT, unsubscribed_at TEXT, country TEXT);
+    email TEXT PRIMARY KEY, status TEXT NOT NULL, token TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, confirm_sent_at TEXT, confirmed_at TEXT, unsubscribed_at TEXT, country TEXT, timezone TEXT);
 CREATE TABLE IF NOT EXISTS email_log (issue TEXT NOT NULL, email TEXT NOT NULL, status TEXT NOT NULL, error TEXT, at TEXT NOT NULL, PRIMARY KEY (issue, email));
 """
 
@@ -60,8 +60,10 @@ def connect(path=None) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(SCHEMA)
-    if "country" not in {r["name"] for r in conn.execute("PRAGMA table_info(subscribers)")}:
-        conn.execute("ALTER TABLE subscribers ADD COLUMN country TEXT")      # databases made before the sign-up form asked for it
+    have = {r["name"] for r in conn.execute("PRAGMA table_info(subscribers)")}
+    for column in ("country", "timezone"):
+        if column not in have:
+            conn.execute(f"ALTER TABLE subscribers ADD COLUMN {column} TEXT")      # databases made before the sign-up form asked for it
     return conn
 
 
@@ -100,6 +102,13 @@ def save_settings(desk, values: dict) -> dict:
         if url and not url.startswith(("https://", "http://")):
             raise ValueError("the site address must start with https://")
         clean["site_url"] = url
+    if "mail_mode" in values:
+        if values["mail_mode"] not in ("morning", "at_publish"):
+            raise ValueError("mail mode is morning (each reader's own morning) or at_publish (everyone when the issue goes live)")
+        clean["mail_mode"] = values["mail_mode"]
+    if "mail_morning" in values:
+        datetime.strptime(values["mail_morning"], "%H:%M")
+        clean["mail_morning"] = values["mail_morning"]
     if "mail_address" in values:
         clean["mail_address"] = values["mail_address"].strip()[:300]
     for flag in ("fast_lane", "fast_lane_in_reader_hours", "reddit_approved"):     # the Sources page's switches

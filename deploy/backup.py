@@ -1,4 +1,4 @@
-"""Copies every SQLite database in pipeline/data (subscribers, the desk, the news) plus the admin secrets into one dated
+"""Copies every SQLite database in pipeline/data (subscribers, the desk, the news), the saved Supabase data (pipeline/data/supabase) plus the admin secrets into one dated
 folder, using SQLite's own backup so a copy taken while the server writes is still consistent. Keeps the newest --keep.
 
   python deploy/backup.py /srv/bought/backups --keep 14
@@ -25,6 +25,10 @@ def backup(data: Path, dest_root: Path, keep: int, now: datetime) -> Path:
             src.backup(out)
         src.close()
         out.close()
+    if (data / "supabase").is_dir():                      # the ads database, saved just before (python -m pipeline supabase-backup)
+        shutil.copytree(data / "supabase", dest / "supabase", dirs_exist_ok=True)
+        for p in [dest / "supabase", *(dest / "supabase").rglob("*")]:
+            os.chmod(p, 0o700 if p.is_dir() else 0o600)
     for name in ("admin_password.txt", "admin_session_key", "translations.json"):
         if (data / name).exists():
             shutil.copy2(data / name, dest / name)

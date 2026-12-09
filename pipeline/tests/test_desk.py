@@ -161,6 +161,7 @@ def test_it_waits_for_the_time_then_goes_live_and_emails_once(env, monkeypatch):
     times = [NOW]
     app, box = app_for(env, lambda: times[0])
     monkeypatch.setattr(app, "put_live", lambda desk, date: fp.publish(app.cfg(), date, env.news, 2, out_root=env.tmp / "out", public_root=env.tmp / "public", build_share=False))
+    dk.save_settings(env.desk, {"mail_mode": "at_publish"})      # the old way: everyone at go-live (the default is each reader's morning, see test_mail_morning.py)
     for addr in ("a@x.test", "b@x.test"):
         mailer.subscribe(env.desk, addr, NOW)
     mailer.confirm(env.desk, env.desk.execute("SELECT token FROM subscribers WHERE email='a@x.test'").fetchone()[0], NOW)
@@ -184,6 +185,19 @@ def test_it_waits_for_the_time_then_goes_live_and_emails_once(env, monkeypatch):
     app.send_emails(env.desk, D)
     app.tick()
     assert len(box.sent) == count                                # nobody gets it twice
+
+
+def test_in_morning_mode_going_live_sends_nothing_but_the_desk_button_still_does(env):
+    app, box = app_for(env, lambda: NOW)
+    dk.save_settings(env.desk, {"site_url": "https://bought.test"})
+    mailer.subscribe(env.desk, "a@x.test", NOW)
+    mailer.confirm(env.desk, env.desk.execute("SELECT token FROM subscribers WHERE email='a@x.test'").fetchone()[0], NOW)
+    index = env.tmp / "public" / "issues"
+    (index / D).mkdir(parents=True, exist_ok=True)
+    (index / D / "issue.json").write_text(json.dumps({"issue": D, "stories": [{"uid": "a", "sz": "lead", "cat": "AI", "t": "T", "dek": "", "src": ["S"]}]}))
+    assert dk.get_settings(env.desk)["mail_mode"] == "morning"
+    assert app.send_emails(env.desk, D) == {"sent": 0, "failed": 0, "deferred": True} and box.sent == []
+    assert app.send_emails(env.desk, D, manual=True)["sent"] == 1
 
 
 def test_a_failed_build_can_be_retried_and_does_not_go_live(env):

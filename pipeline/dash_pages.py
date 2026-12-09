@@ -151,9 +151,17 @@ def copy_card(copy: dict) -> str:
         what = "the last import" if point.get("label") == "before-import" else "the last undo"
         undo = (f'<form method="post" action="/admin/copy/undo" id="copy-undo" class="row" style="margin-top:14px"><button class="b g">Undo {what}</button>'
                 f'<span class="hint">Puts back what this server held before {what} ({pages.ist(point.get("made_at"))}).</span></form>')
+    supa = copy.get("supa")
+    supa_line = ""
+    if supa:
+        if supa["error"] or supa["stale"]:
+            why = supa["error"] or ("Not saved yet." if not supa["ok_at"] else "Not saved for more than 2 days.")
+            supa_line = f'<p class="note warn" style="margin:0 0 12px"><b>Ads and sign-in accounts (Supabase) are not safely saved.</b> {e(why)}{" Last good copy: " + e(pages.ist(supa["ok_at"])) + "." if supa["ok_at"] else ""}</p>'
+        else:
+            supa_line = f'<p class="hint" style="font-size:13.5px;margin-bottom:12px">Ads, wallets and sign-in accounts (Supabase) are in the copy too: saved {e(pages.ist(supa["ok_at"]))}, and again with every download and every night.</p>'
     return f"""<div class="card copy" id="copy"><h2>Keep a copy <small>everything on this server, in one file</small></h2>
-<p class="hint" style="font-size:13.5px;margin-bottom:12px">One zip with every database (subscribers, the desk, every stored story, reader counts), every issue the funnel made and the site published, the videos, pictures, podcasts, translations and logs, plus a checksum for each file. If this server is lost, set up a new one and import the file here: it comes back exactly as it was when the copy was made. Not in the file: the desk password and the keys in bought.env (R2, mail, payments, sign-in code), so keep those in your password manager. Ad accounts and bids live in Supabase, and ad and issue videos in Cloudflare R2, so they don't depend on this server.</p>
-<div class="row"><a class="b" href="/admin/copy/export" data-export>Download a copy</a><span class="hint">Last downloaded: {e(last)}</span></div>
+<p class="hint" style="font-size:13.5px;margin-bottom:12px">One zip with every database (subscribers, the desk, every stored story, reader counts), every issue the funnel made and the site published, the videos, pictures, podcasts, translations and logs, plus a checksum for each file. If this server is lost, set up a new one and import the file here: it comes back exactly as it was when the copy was made. Not in the file: the desk password and the keys in bought.env (R2, mail, payments, sign-in code), so keep those in your password manager. Ad accounts, bids and wallets live in Supabase (their rows are saved into the copy, see below), and ad and issue videos in Cloudflare R2, which don't depend on this server.</p>
+{supa_line}<div class="row"><a class="b" href="/admin/copy/export" data-export>Download a copy</a><span class="hint">Last downloaded: {e(last)}</span></div>
 <h3 class="h3" style="margin-top:18px">Import a copy</h3>
 <p class="hint" style="font-size:13.5px">Choose a copy you downloaded. It is checked first; nothing changes until you confirm.</p>
 <p><input type="file" id="copy-file" accept=".zip,application/zip"></p><div id="copy-result"></div>{undo}</div>"""
