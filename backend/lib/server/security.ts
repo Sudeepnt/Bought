@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { HttpError, origin, required } from './config';
+import { HttpError, origin, required, setting } from './config';
 
 let cachedDatabase: SupabaseClient | null = null;
 let cachedDatabaseCredentials = '';
@@ -37,8 +37,30 @@ export function sameOrigin(request: Request) {
     throw new HttpError(403, 'Request origin was not accepted.');
 }
 
+// One server process (the VPS) keeps its own fixed-window counters when Upstash is not configured.
+const windows = new Map<string, { n: number; until: number }>();
+
+function localRateLimit(key: string, limit: number, seconds: number) {
+  const now = Date.now();
+  if (windows.size > 5000)
+    for (const [k, w] of windows) if (w.until <= now) windows.delete(k);
+  let w = windows.get(key);
+  if (!w || w.until <= now) {
+    w = { n: 0, until: now + seconds * 1000 };
+    windows.set(key, w);
+  }
+  w.n += 1;
+  if (w.n > limit)
+    throw new HttpError(
+      429,
+      'Too many attempts. Please wait a minute and try again.',
+    );
+}
+
 export async function rateLimit(key: string, limit = 30, seconds = 60) {
-  // INCR and expiry are atomic; a missing limiter fails closed for writes.
+  if (!setting('UPSTASH_REDIS_REST_URL') || !setting('UPSTASH_REDIS_REST_TOKEN'))
+    return localRateLimit(key, limit, seconds);
+  // INCR and expiry are atomic; a configured limiter that fails closes for writes.
   const response = await fetch(required('UPSTASH_REDIS_REST_URL'), {
     method: 'POST',
     headers: {

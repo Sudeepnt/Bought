@@ -22,6 +22,8 @@ export function required(name: string): string {
   return value;
 }
 
+// UPSTASH_REDIS_REST_URL / _TOKEN are optional: with them the rate limiter is shared (Upstash Redis), without them
+// each server process keeps its own counters (see rateLimit in security.ts), which is right for one VPS.
 const commonKeys = [
   'SUPABASE_URL',
   'SUPABASE_PUBLISHABLE_KEY',
@@ -30,8 +32,6 @@ const commonKeys = [
   'R2_ACCESS_KEY_ID',
   'R2_SECRET_ACCESS_KEY',
   'R2_BUCKET',
-  'UPSTASH_REDIS_REST_URL',
-  'UPSTASH_REDIS_REST_TOKEN',
   'APP_ORIGIN',
   'CRON_SECRET',
 ];
