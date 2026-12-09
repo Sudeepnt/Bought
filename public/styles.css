@@ -1301,5 +1301,5 @@ body.booting main{visibility:hidden}
 @keyframes rwwave{25%{transform:rotate(-18deg) scale(1.15)}75%{transform:rotate(18deg) scale(1.15)}}
 @keyframes rwfall{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:1}80%{opacity:1}100%{transform:translateY(calc(min(320px,55vh) + 50px)) rotate(var(--r));opacity:0}}
 
-/* Sample content stays off until there is a server for it: no sample comments, polls, reactions or Advertise tab. live.js drops .nosamples when the backend is on. */
-.nosamples .cmt,.nosamples .thr,.nosamples .talk,.nosamples .pulse,.nosamples .poll,.nosamples .rx,.nosamples .sampnote,.nosamples [data-go="advertise"]{display:none!important}
+/* Sample content stays off until there is a server for it: no sample comments, polls or reactions. live.js drops .nosamples when the backend is on. The Advertise tab is always shown: Bought is open to readers and advertisers alike. */
+.nosamples .cmt,.nosamples .thr,.nosamples .talk,.nosamples .pulse,.nosamples .poll,.nosamples .rx,.nosamples .sampnote{display:none!important}
