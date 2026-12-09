@@ -36,7 +36,7 @@ import urllib.request
 from urllib.parse import parse_qs, urlparse
 
 from . import admin_pages as pages
-from . import analytics, copies, subscriber_file, supabase_backup, dashboard as dash, dash_pages
+from . import analytics, copies, readers, subscriber_file, supabase_backup, dashboard as dash, dash_pages
 from . import db, desk as dk, geo, mailer, daily_release
 from . import security as sec
 from .config import load_config, load_sources
@@ -68,7 +68,7 @@ SITE_HEADERS = {
     "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
 }
 from .editorial import desk_pages as ed_pages                                   # noqa: E402
-DESK_CSP = sec.desk_csp([sec.script_hash(pages.REVIEW_JS), sec.script_hash(dash_pages.TIP_JS), sec.script_hash(dash_pages.COPY_JS), sec.script_hash(pages.LIST_JS), sec.script_hash(ed_pages.COPY_JS)])
+DESK_CSP = sec.desk_csp([sec.script_hash(pages.REVIEW_JS), sec.script_hash(dash_pages.TIP_JS), sec.script_hash(dash_pages.COPY_JS), sec.script_hash(pages.LIST_JS), sec.script_hash(pages.READERS_JS), sec.script_hash(ed_pages.COPY_JS)])
 DESK_PORT = int(os.environ.get("BOUGHT_DESK_PORT", "8100"))
 
 
@@ -803,6 +803,9 @@ class Handler(RangeHandler):
             failures = desk.execute("SELECT * FROM email_log WHERE status='failed' ORDER BY at DESC LIMIT 20").fetchall()
             latest = (dk.public_dir() / "issues" / "index.json")
             return self._send(pages.email(subs=subs, sends=sends, failures=failures, mail_ready=mailer.can_send(), has_issue=latest.exists(), **common))
+        if path == "/admin/readers":
+            lst = readers.listing(desk, q.get("status", ""), q.get("country", ""), q.get("q", ""), q.get("page") or 1)
+            return self._send(pages.readers_page(over=readers.overview(desk), lst=lst, mail_ready=mailer.can_send(), **common))
         if path in ("/admin/email/subscribers.csv", "/admin/email/send-log.csv"):
             return self._mail_csv(desk, path)
         if path == "/admin/email/preview":
@@ -1190,6 +1193,20 @@ class Handler(RangeHandler):
         res = sig.lead_times(news, ids)
         res["label"] = label
         return res
+
+    def _readers_post(self, action, form, desk, now):
+        keep = "&".join(f"{k}={pages.quote(str(form[k]))}" for k in ("status", "country", "q", "page") if form.get(k))
+        go = lambda m="", e="": self._redirect("/admin/readers" + ("?" + keep if keep else "") + ("&" if keep else "?") + (f"m={pages.quote(m)}" if m else f"e={pages.quote(e)}"))
+        try:
+            email = mailer.clean_email(form.get("email", ""))
+        except ValueError as ex:
+            return go(e=str(ex))
+        if action == "block":
+            how = mailer.block(desk, email, now)
+            return go(m=f"{email} is blocked: it will never be emailed and cannot sign up again." if how == "blocked" else f"{email} was not on the list. It is blocked in advance now.")
+        if action == "unblock":
+            return go(m=f"{email} is unblocked. They are marked unsubscribed and must sign up and confirm again." if mailer.unblock(desk, email) else f"{email} was not blocked.")
+        return go(m=f"{email} is confirmed and will get the next issue in their morning." if mailer.confirm_by_owner(desk, email, now) else f"{email} was not waiting to confirm.")
 
     def _mail_csv(self, desk, path):
         """The mailing list or the send log as a CSV file (pipeline/subscriber_file.py)."""
@@ -1584,6 +1601,8 @@ class Handler(RangeHandler):
             if path == "/admin/api/decide":
                 dk.decide(news, desk, form.get("id", ""), form.get("action", ""), date, now)
                 return self._json({"ok": True})
+            if path in ("/admin/readers/block", "/admin/readers/unblock", "/admin/readers/confirm"):
+                return self._readers_post(path.rsplit("/", 1)[1], form, desk, now)
             if path == "/admin/copy/import":
                 return self._copy_import(form)
             if path == "/admin/copy/undo":

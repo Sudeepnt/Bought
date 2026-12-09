@@ -69,7 +69,7 @@ pre{white-space:pre-wrap;word-break:break-word;font:12px/1.5 ui-monospace,Menlo,
 
 
 def shell(title: str, active: str, body: str, date="", refresh=False) -> str:
-    nav = "".join(f'<a href="/admin{p}{"?date=" + date if date and p not in ("/settings", "/dashboard", "/news", "/sources", "/signals", "/tips", "/social") else ""}" class="{"on" if active == k else ""}">{t}</a>' for k, p, t in (("dash", "/dashboard", "Dashboard"), ("home", "", "Today's issue"), ("review", "/review", "Review"), ("final", "/final", "Publish"), ("news", "/news", "All news"), ("sources", "/sources", "Sources"), ("signals", "/signals", "Signals"), ("tips", "/tips", "Tips"), ("social", "/social", "Social"), ("explainers", "/explainers", "Explainers"), ("email", "/email", "Email"), ("ads", "/ads", "Ads"), ("settings", "/settings", "Settings")))
+    nav = "".join(f'<a href="/admin{p}{"?date=" + date if date and p not in ("/settings", "/dashboard", "/readers", "/news", "/sources", "/signals", "/tips", "/social") else ""}" class="{"on" if active == k else ""}">{t}</a>' for k, p, t in (("dash", "/dashboard", "Dashboard"), ("home", "", "Today's issue"), ("review", "/review", "Review"), ("final", "/final", "Publish"), ("news", "/news", "All news"), ("sources", "/sources", "Sources"), ("signals", "/signals", "Signals"), ("tips", "/tips", "Tips"), ("social", "/social", "Social"), ("explainers", "/explainers", "Explainers"), ("readers", "/readers", "Readers"), ("email", "/email", "Email"), ("ads", "/ads", "Ads"), ("settings", "/settings", "Settings")))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{e(title)} · Bought. admin</title>{'<meta http-equiv="refresh" content="10">' if refresh else ''}<style>{CSS}</style></head><body>
 <header class="top"><b>Bought<i>.</i> admin</b><nav>{nav}</nav><form method="post" action="/admin/logout"><button>Sign out</button></form></header><main>{body}</main></body></html>"""
 
@@ -229,6 +229,69 @@ LIST_JS = r"""(function(){const f=document.getElementById("list-in"),o=document.
 fetch("/admin/email/import",{method:"POST",headers:{"Content-Type":"text/csv"},body:x}).then(function(r){return r.json().catch(function(){return{error:"The server answered "+r.status+"."}})}).then(function(a){o.textContent=a.message||a.error||"That did not work.";f.value="";if(a.ok)setTimeout(function(){location.reload()},2500)}).catch(function(){o.textContent="Could not reach the server."})})})()"""
 
 
+READERS_JS = r"""(function(){var dn=null;try{dn=new Intl.DisplayNames(["en"],{type:"region"})}catch(e){}
+document.querySelectorAll("[data-cc]").forEach(function(el){var c=el.getAttribute("data-cc");if(!c)return;var n=c;try{n=(dn&&dn.of(c))||c}catch(e){}
+var f=String.fromCodePoint.apply(null,c.split("").map(function(x){return 127397+x.charCodeAt(0)}));el.textContent=f+" "+n});
+document.querySelectorAll("form[data-confirm]").forEach(function(f){f.addEventListener("submit",function(ev){if(!confirm(f.getAttribute("data-confirm")))ev.preventDefault()})})})()"""
+
+
+def _flag(code: str, empty: str = "Not known") -> str:
+    return f'<span data-cc="{e(code)}">{e(code)}</span>' if code else f'<span class="hint">{e(empty)}</span>'
+
+
+def readers_page(over: dict, lst: dict, mail_ready: bool, date: str, message: str, error: str, **_) -> str:
+    """Everyone who signed up: counts by status and by country, a searchable list, and block / unblock / confirm."""
+    from .readers import LABEL, STATUS_ORDER
+    cur = {"status": lst["status"], "country": lst["country"], "q": lst["q"]}
+    link = lambda **kw: "/admin/readers?" + "&".join(f"{k}={_quote(str(v))}" for k, v in {**cur, **kw}.items() if v not in ("", None))
+    stats = "".join(f'<a class="stat{" on" if lst["status"] == k else ""}" href="{link(status="" if lst["status"] == k else k, page=1)}"><span>{e(LABEL[k])}</span><b>{over["status"][k]:,}</b></a>' for k in STATUS_ORDER)
+    note = ""
+    if not mail_ready:
+        note = ('<div class="note warn"><b>Mail is not set up on this server, so no confirmation email can go out.</b> Everyone who signs up stays "Waiting to confirm" '
+                'until mail is set up (or you press Confirm on their row, only for people who asked you directly).</div>')
+    by_country = "".join(
+        f'<tr><td><a href="{link(country=c["c"] or "none", page=1)}">{_flag(c["c"], "No country given")}</a></td><td class="n">{c["confirmed"]:,}</td><td class="n">{c["total"]:,}</td></tr>' for c in over["countries"]
+    ) or '<tr><td colspan="3" class="empty">Nobody has signed up yet.</td></tr>'
+    hidden = "".join(f'<input type="hidden" name="{k}" value="{e(str(v))}">' for k, v in {**cur, "page": lst["page"]}.items() if v not in ("", None))
+
+    def acts(r) -> str:
+        def form(action, label, cls, ask=""):
+            return (f'<form method="post" action="/admin/readers/{action}" class="inl"{f" data-confirm={chr(34)}{e(ask)}{chr(34)}" if ask else ""}>'
+                    f'<input type="hidden" name="email" value="{e(r["email"])}">{hidden}<button class="b {cls}">{label}</button></form>')
+        out = []
+        if r["status"] == "pending":
+            out.append(form("confirm", "Confirm", "g", f"Confirm {r['email']} without a confirmation email? Only do this for someone who asked you to add them."))
+        if r["status"] in ("pending", "confirmed", "unsubscribed"):
+            out.append(form("block", "Block", "danger", f"Block {r['email']}? They will never be emailed and cannot sign up again."))
+        if r["status"] == "blocked":
+            out.append(form("unblock", "Unblock", "g", f"Unblock {r['email']}? They go back to unsubscribed and must sign up and confirm again themselves."))
+        return "".join(out)
+
+    rows = "".join(
+        f'<tr><td>{e(r["email"])}</td><td>{_flag(r["country"] or "")}</td><td>{e(r["timezone"] or "")}</td><td><span class="tag st-{e(r["status"])}">{e(LABEL.get(r["status"], r["status"]))}</span></td>'
+        f'<td>{ist(r["created_at"])}</td><td>{ist(r["confirmed_at"])}</td><td class="n">{r["sent"] or 0}</td><td class="acts">{acts(r)}</td></tr>' for r in lst["rows"]
+    ) or '<tr><td colspan="8" class="empty">No one matches.</td></tr>'
+    options = '<option value="">Any country</option><option value="none"' + (" selected" if lst["country"] == "none" else "") + ">No country given</option>" + "".join(
+        f'<option value="{e(c["c"])}"{" selected" if lst["country"] == c["c"] else ""} data-cc="{e(c["c"])}">{e(c["c"])}</option>' for c in over["countries"] if c["c"])
+    pager = ""
+    if lst["pages"] > 1:
+        pager = (f'<p class="hint" style="margin-top:10px">Page {lst["page"]} of {lst["pages"]} · {lst["total"]:,} readers ' +
+                 (f'<a href="{link(page=lst["page"] - 1)}">Previous</a> ' if lst["page"] > 1 else "") + (f'<a href="{link(page=lst["page"] + 1)}">Next</a>' if lst["page"] < lst["pages"] else "") + "</p>")
+    filt = (f'<form method="get" action="/admin/readers" class="row"><input type="text" name="q" value="{e(lst["q"])}" placeholder="Search an email address" style="max-width:260px">'
+            f'<select name="status"><option value="">Any status</option>' + "".join(f'<option value="{k}"{" selected" if lst["status"] == k else ""}>{e(LABEL[k])}</option>' for k in STATUS_ORDER) +
+            f'</select><select name="country" id="rd-country">{options}</select><button class="b g">Show</button><a class="hint" href="/admin/readers">Clear</a></form>')
+    body = f"""{notes(message, error)}<h1>Readers</h1><p class="sub">Everyone who signed up for the daily email: {over["total"]:,} in all. Only <b>Confirmed</b> readers are emailed, each in their own morning. Anyone who clicks Unsubscribe in an email stops at once, and a blocked address is never emailed and can never sign up again.</p>{note}
+<div class="stats">{stats}</div>
+<div class="card"><h2>Readers</h2>{filt}<div class="wrap"><table><tr><th>Email</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Confirmed</th><th class="n">Issues sent</th><th></th></tr>{rows}</table></div>{pager}</div>
+<div class="card"><h2>Block an address</h2><p class="hint" style="font-size:13.5px;margin-bottom:8px">For an address that caused a problem, or one you never want on the list. It does not need to be on the list already.</p>
+<form method="post" action="/admin/readers/block" class="row" data-confirm="Block this address? It will never be emailed and cannot sign up again."><input type="email" name="email" required placeholder="name@example.com" style="max-width:300px"><button class="b danger">Block</button></form></div>
+<div class="card"><h2>By country</h2><div class="wrap"><table><tr><th>Country</th><th class="n">Confirmed</th><th class="n">Signed up</th></tr>{by_country}</table></div><p class="hint">{over["no_zone"]:,} reader{"s" if over["no_zone"] != 1 else ""} without a saved time zone are emailed in their country's time zone, or the publish time zone when no country is known.</p></div>
+<div class="card"><h2>Take the list with you</h2><div class="row"><a class="b" href="/admin/email/subscribers.csv">Download subscribers.csv</a><a class="b g" href="/admin/email/send-log.csv">Download send-log.csv</a><a class="hint" href="/admin/email#list-file">Import a file</a></div></div>
+<script>{READERS_JS}</script>"""
+    css = "<style>.stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.stat{display:block;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;text-decoration:none;color:inherit;min-width:120px}.stat span{display:block;font-size:12px;color:var(--muted)}.stat b{font:600 20px Georgia,serif}.stat.on{border-color:#1d1b18;box-shadow:0 0 0 1px #1d1b18}form.inl{display:inline}.b.danger{background:#9b3a26;color:#fff}.tag.st-confirmed{background:#d7e8dc;color:#215a39}.tag.st-blocked,.tag.st-complained,.tag.st-bounced{background:#f6dcd6;color:#7c2b1b}.tag.st-pending{background:#f5e8c8;color:#7a5a12}td.acts{white-space:nowrap}</style>"
+    return shell("Readers", "readers", css + body, date)
+
+
 def email(subs, sends, failures, mail_ready, has_issue, date, stage, settings, row, job, now, message, error) -> str:
     status = '<div class="note ok">Mail is set up.</div>' if mail_ready else """<div class="note warn"><b>Mail is not set up, so nothing can be sent.</b> On the server set BOUGHT_SMTP_HOST and BOUGHT_SMTP_FROM, plus BOUGHT_SMTP_USER, BOUGHT_SMTP_PASS and BOUGHT_SMTP_PORT if your service needs them, then restart. People can still subscribe and will wait as pending.</div>"""
     site = "" if settings["site_url"] else '<div class="note warn">Set the site address in <a href="/admin/settings">Settings</a> too: email links need it.</div>'
@@ -246,7 +309,7 @@ def email(subs, sends, failures, mail_ready, has_issue, date, stage, settings, r
 <script>{LIST_JS}</script></div>"""
     body = f"""{notes(message, error)}<h1>Email</h1><p class="sub">Each confirmed subscriber gets the issue in their own morning (their time zone, else their country's).</p>{status}{site}{tools}{backup}
 <div class="card"><h2>Sent</h2><div class="wrap"><table><tr><th>Issue</th><th class="n">Sent</th><th class="n">Failed</th></tr>{send_rows}</table></div>{f'<h2 style="margin-top:16px">Failures</h2><div class="wrap"><table><tr><th>Issue</th><th>Address</th><th>Why</th></tr>{fail_rows}</table></div>' if fail_rows else ""}</div>
-<div class="card"><h2>Subscribers</h2><div class="wrap"><table><tr><th>Address</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Confirmed</th></tr>{sub_rows}</table></div></div>"""
+<div class="card"><h2>Subscribers <small><a href="/admin/readers">open the Readers page for everyone, by country, with block</a></small></h2><div class="wrap"><table><tr><th>Address</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Confirmed</th></tr>{sub_rows}</table></div></div>"""
     return shell("Email", "email", body, date)
 
 

@@ -4,7 +4,7 @@ This is the readable backup of the mailing list (the zip under "Keep a copy" on 
 subscribers.csv has every column of the subscribers table, the unsubscribe token included, so links in mails already sent keep working
 after a restore. send-log.csv is the record of who got which issue, so a restored list never mails an old issue again.
 
-Importing only ever ADDS: an address that is already here is left as it is (a person who unsubscribed, bounced or complained
+Importing only ever ADDS: an address that is already here is left as it is (a person who unsubscribed, was blocked, bounced or complained
 stays that way, even if an old file says otherwise), except that a missing country or time zone is filled in. Nothing is deleted.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ from . import mailer
 
 SUB_COLUMNS = ("email", "status", "token", "created_at", "confirm_sent_at", "confirmed_at", "unsubscribed_at", "country", "timezone")
 LOG_COLUMNS = ("issue", "email", "status", "error", "at")
-STATUSES = {"pending", "confirmed", "unsubscribed", "bounced", "complained"}
+STATUSES = {"pending", "confirmed", "unsubscribed", "bounced", "complained", "blocked"}
 LOG_STATUSES = {"sent", "sending", "failed"}
 MAX_ROWS = 2_000_000
 STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")

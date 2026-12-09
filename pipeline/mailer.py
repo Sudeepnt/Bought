@@ -157,7 +157,38 @@ def confirm(desk, token: str, now: datetime) -> bool:
 
 
 def unsubscribe(desk, token: str, now: datetime) -> bool:
-    return desk.execute("UPDATE subscribers SET status='unsubscribed', unsubscribed_at=? WHERE token=?", (stamp(now), token)).rowcount > 0
+    """True when the link is one of ours (also when they already left, so a second click still says "done"). Only someone waiting or
+    confirmed is moved: a blocked, bounced or complained address stays as it is, so a link can never undo a block."""
+    row = desk.execute("SELECT status FROM subscribers WHERE token=?", (token,)).fetchone()
+    if row is None:
+        return False
+    if row["status"] in ("pending", "confirmed"):
+        desk.execute("UPDATE subscribers SET status='unsubscribed', unsubscribed_at=? WHERE token=?", (stamp(now), token))
+    return True
+
+
+# ---------- the owner's own controls (the Readers page) ----------
+
+def block(desk, email: str, now: datetime) -> str:
+    """Never mail this address and never take it again, whoever types it into the form. Works for an address that is not on the list too.
+    Returns "blocked" (it was on the list) or "added" (it was not, and is now blocked in advance)."""
+    email = clean_email(email)
+    row = desk.execute("SELECT status FROM subscribers WHERE email=?", (email,)).fetchone()
+    if row is None:
+        desk.execute("INSERT INTO subscribers (email, status, token, created_at, unsubscribed_at) VALUES (?,?,?,?,?)", (email, "blocked", secrets.token_urlsafe(24), stamp(now), stamp(now)))
+        return "added"
+    desk.execute("UPDATE subscribers SET status='blocked', unsubscribed_at=COALESCE(unsubscribed_at, ?) WHERE email=?", (stamp(now), email))
+    return "blocked"
+
+
+def unblock(desk, email: str) -> bool:
+    """Lifts a block. They go back to "unsubscribed", not to subscribed: they have to sign up and confirm again themselves."""
+    return desk.execute("UPDATE subscribers SET status='unsubscribed' WHERE email=? AND status='blocked'", (clean_email(email),)).rowcount > 0
+
+
+def confirm_by_owner(desk, email: str, now: datetime) -> bool:
+    """For someone who asked the owner directly (or the owner's own test address) while no confirmation mail can be sent."""
+    return desk.execute("UPDATE subscribers SET status='confirmed', confirmed_at=? WHERE email=? AND status='pending'", (stamp(now), clean_email(email))).rowcount > 0
 
 
 # ---------- bounces and spam complaints (the mail service tells us afterwards; sending on to them ruins the name of the domain) ----------

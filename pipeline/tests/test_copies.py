@@ -6,7 +6,7 @@ import sqlite3
 import threading
 import time
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -375,3 +375,47 @@ def test_the_ads_database_rides_in_every_copy_and_the_dashboard_says_when_it_doe
     names = zipfile.ZipFile(zf).namelist()
     assert "data/supabase/restore.sql" in names and "data/supabase/auth_users.json" in names and "data/supabase/tables/bought_accounts.json" in names
     assert "are not safely saved" not in page() and "are in the copy too" in page()
+
+
+def test_the_readers_page_lists_blocks_and_unblocks_over_the_desk(web, env):
+    for e, c, tz in (("in@x.test", "IN", "Asia/Kolkata"), ("us@x.test", "US", ""), ("<b>x</b>@x.test", "", "")):
+        try:
+            mailer.subscribe(env.desk, e, NOW, c, tz)
+        except ValueError:
+            pass
+    page = web.call("GET", "/admin/readers", cookie=web.cookie).text
+    assert "<h1>Readers</h1>" in page and "in@x.test" in page and "Asia/Kolkata" in page and "Waiting to confirm" in page
+    assert "Mail is not set up on this server" in page                                             # why they stay waiting
+    assert 'href="/admin#' not in page and "/admin/readers/block" in page
+    assert server.sec.script_hash(server.pages.READERS_JS) in server.DESK_CSP and f"<script>{server.pages.READERS_JS}</script>" in page
+    assert '<a href="/admin/readers" class="">Readers' in page or 'class="on">Readers' in page      # in the menu
+    assert "in@x.test" in web.call("GET", "/admin/readers?country=IN", cookie=web.cookie).text
+    assert "us@x.test" not in web.call("GET", "/admin/readers?country=IN", cookie=web.cookie).text
+    assert "in@x.test" in web.call("GET", "/admin/readers?q=IN%40", cookie=web.cookie).text
+    out = web.call("GET", "/admin/readers")
+    assert out.status == 303 and out.body == b""                                                    # signed out: nothing
+    form = "email=in%40x.test&status=&country=IN"
+    assert web.call("POST", "/admin/readers/block", form, cookie=web.cookie, origin=False).status == 403
+    r = web.call("POST", "/admin/readers/block", form, cookie=web.cookie)
+    assert r.status == 303 and "country=IN" in r.headers["Location"] and "m=" in r.headers["Location"]
+    assert env.desk.execute("SELECT status FROM subscribers WHERE email='in@x.test'").fetchone()[0] == "blocked"
+    assert "Unblock" in web.call("GET", "/admin/readers?status=blocked", cookie=web.cookie).text
+    web.call("POST", "/admin/readers/confirm", "email=us%40x.test", cookie=web.cookie)
+    assert env.desk.execute("SELECT status FROM subscribers WHERE email='us@x.test'").fetchone()[0] == "confirmed"
+    web.call("POST", "/admin/readers/block", "email=never%40x.test", cookie=web.cookie)               # blocked before it ever signed up
+    assert env.desk.execute("SELECT status FROM subscribers WHERE email='never@x.test'").fetchone()[0] == "blocked"
+    r = web.call("POST", "/admin/readers/block", "email=garbage", cookie=web.cookie)
+    assert r.status == 303 and "e=" in r.headers["Location"]
+    web.call("POST", "/admin/readers/unblock", "email=in%40x.test", cookie=web.cookie)
+    assert env.desk.execute("SELECT status FROM subscribers WHERE email='in@x.test'").fetchone()[0] == "unsubscribed"
+
+
+def test_a_reader_who_clicks_unsubscribe_in_the_email_is_stopped_at_once(web, env):
+    s = mailer.subscribe(env.desk, "gone@x.test", NOW, "IN")
+    mailer.confirm(env.desk, s["token"], NOW)
+    page = web.call("GET", f"/unsubscribe?t={s['token']}").text
+    assert "Unsubscribe" in page and env.desk.execute("SELECT status FROM subscribers WHERE email='gone@x.test'").fetchone()[0] == "confirmed"   # opening the link alone changes nothing
+    r = web.call("POST", f"/unsubscribe?t={s['token']}", "List-Unsubscribe=One-Click")                    # what a mail app's one-click button sends
+    assert r.status == 200 and "unsubscribed" in r.text.lower()
+    assert env.desk.execute("SELECT status FROM subscribers WHERE email='gone@x.test'").fetchone()[0] == "unsubscribed"
+    assert mailer.due_subscribers(env.desk, "2026-11-11", NOW - timedelta(hours=1), NOW + timedelta(hours=20)) == []
