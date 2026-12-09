@@ -5,7 +5,11 @@ Record subsequent owner instructions here before applying them. These directions
 supersede conflicting older video style instructions, including the editorial
 brief's preference for mostly 2D scenes and new recipes for every story.
 
-## Latest owner update — 3D-only story previews, 9 December 2026
+## Latest owner update — causal hooks and female voice, 9 December 2026
+
+Increase the current female narration pace by **5%** (about 134.4 words/minute versus the 128 baseline), preserving natural pitch. Open with the surprising visible event, explain what causes it and why it matters, then earn renewed curiosity in the middle with a factual question or reveal. Finish with the concrete consequence. Allow up to 40 seconds; no invented capabilities, sensational claims or filler. Apply this to the local camera-story revision; retain 3D-only visuals and do not publish or alter the live newspaper.
+
+## Earlier owner update — 3D-only story previews, 9 December 2026
 
 The owner now requests videos using **3D structures only** and rejects the
 image-and-voice auditions. For this new review batch, replace source-image shots
