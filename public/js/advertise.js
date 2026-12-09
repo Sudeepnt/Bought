@@ -1,6 +1,8 @@
 /* Bought. Daily — Advertise view: issue picker, template map, spot detail, bid flow, My bids, rules, receipts, reports */
 
 const ADV={tab:"spots",date:null,spot:"top"};
+const adsUnavailable=()=>!Live.on&&/^(www\.)?bought\.media$/i.test(location.hostname);
+const unavailableMessage=()=>toast("Advertising is temporarily unavailable. No ad or bid has been submitted.");
 
 /* ---------- small parts ---------- */
 const closeText=(d,k)=>{const c=closeOf(d,k);return `${timeIST(c)} IST ${istISO(c)===istISO(now())?"today":"on "+dayShort(istISO(c))}`};
@@ -12,7 +14,7 @@ function statusPill(e){
 const reviewPill=e=>e.adState==="rejected"?`<span class="pill sub out">Ad needs a new file</span>`:e.adState==="processing"?`<span class="pill sub">Video processing</span>`:e.adState==="draft"?`<span class="pill sub">Ad not uploaded yet</span>`:`<span class="pill sub ok">Ad ready</span>`;
 const needsRaise=e=>e.status==="outbid"||e.status==="out";
 function demoHTML(){
- if(Live.on)return "";
+ if(Live.on||adsUnavailable())return "";
  const pend=[...new Set(AU.past.filter(e=>e.status==="won").map(e=>e.d))][0];
  return `<section class="demo"><div><b>Prototype controls</b><p>${AU.ff?`Clock moved to ${timeIST(now())} IST. Late bids now extend each spot's close by 5 minutes.`:"These stand in for time passing. They're not part of the product."}</p></div><div class="demo-b">
   <button type="button" class="chip-btn" data-demo="ff"${AU.ff?" disabled":""}>Skip to 5 min before close</button>
@@ -219,7 +221,7 @@ function suggestions(about){
 }
 const Bid={
  st:null,
- open(st){Bid.st=st;Sheet.open("",{label:st.gate?"Your account":"Bid for "+SPOTS[st.k].name,onClose:()=>{Rec.cancel();Bid.st=null}});Bid.render();Live.restoreDraft(st)},
+ open(st){if(adsUnavailable()){unavailableMessage();return}Bid.st=st;Sheet.open("",{label:st.gate?"Your account":"Bid for "+SPOTS[st.k].name,onClose:()=>{Rec.cancel();Bid.st=null}});Bid.render();Live.restoreDraft(st)},
  start(k,dates){
   if(dates&&dates.length===1&&myBid(dates[0],k)&&isOpenSpot(dates[0],k)){Bid.raise(dates[0],k);return}
   const ds=(dates&&dates.length?dates:[ADV.date]).filter(d=>AU.dates.includes(d)&&isOpenSpot(d,k)&&!myBid(d,k));
@@ -317,6 +319,7 @@ const Bid={
  },
  back(){const st=Bid.st;Bid.collect();st.err="";if(st.i>0)st.i--;Bid.render()},
  submit(){
+  if(adsUnavailable()){unavailableMessage();return}
   const st=Bid.st, cre={...st.cre,adv:st.acct.name};
   if(SPOTS[st.k].fmt==="video"&&!(cre.img&&!cre.file)){cre.script=cre.about?[cre.about,`${st.acct.name}.`]:[cre.thumb];cre.line=cre.about||cre.thumb;cre.sub=cre.who}
   if(SPOTS[st.k].fmt==="video"){cre.web=normUrl(cre.web);cre.social=normUrl(cre.social);cre.email=(cre.email||"").trim();cre.cta=hostOf(cre.web)}
@@ -613,10 +616,11 @@ const Reward={
  }
 };
 const Me={
- signedIn(){return Live.on?!!(Live.user&&AU.acct):!!AU.acct},
- restore(){const a=store.get("bought-sim-acct",null);if(a&&!Live.on)AU.acct=a},
+ signedIn(){return Live.on?!!(Live.user&&AU.acct):!adsUnavailable()&&!!AU.acct},
+ restore(){if(adsUnavailable())return;const a=store.get("bought-sim-acct",null);if(a&&!Live.on)AU.acct=a},
  paint(){const b=$("ab-me");if(!b)return;const on=Me.signedIn();b.classList.toggle("in",on);b.setAttribute("aria-label",on?"Your account":"Sign in")},
  click(){
+  if(adsUnavailable()){unavailableMessage();return}
   if(Me.signedIn()){Me.open();return}
   if(Live.on){Live.gate(()=>{});return}
   /* the prototype has no real sign-in: the same steps, kept in this browser */
