@@ -33,10 +33,31 @@ document.addEventListener("keydown",e=>{
   if(e.key==="ArrowRight"){e.preventDefault();Pager.next()}else if(e.key==="ArrowLeft"){e.preventDefault();Pager.prev()}
  }
 });
+/* the country box beside the email: the server guesses it from the IP address (api/geo), else from the browser's time zone; the reader can change it */
+const Country=(()=>{
+ const CODES="AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
+ let dn=null;try{dn=new Intl.DisplayNames(["en"],{type:"region"})}catch{}
+ const name=c=>{try{return(dn&&dn.of(c))||c}catch{return c}};
+ const flag=c=>String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)));
+ const GLOBE='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 8h12M8 2c2 1.8 2 10.2 0 12M8 2c-2 1.8-2 10.2 0 12" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+ let sel,touched=false;
+ function paint(){const c=sel.value;$("ctry-f").innerHTML=c?flag(c):GLOBE;$("ctry-c").textContent=c||"";sel.title=c?name(c):"Choose your country"}
+ function set(c){c=String(c||"").toUpperCase();if(CODES.includes(c)){sel.value=c;paint()}}
+ function zone(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch{return""}}
+ async function init(){
+  sel=$("country");
+  sel.innerHTML='<option value="">Choose your country</option>'+CODES.map(c=>[c,name(c)]).sort((a,b)=>a[1].localeCompare(b[1])).map(([c,n])=>`<option value="${c}">${n}</option>`).join("");
+  sel.addEventListener("change",()=>{touched=true;paint()});paint();
+  let c="";try{const r=await fetch("api/geo?tz="+encodeURIComponent(zone()),{cache:"no-store"});if(r.ok)c=(await r.json()).country||""}catch{}
+  if(!touched)set(c);
+ }
+ return{init,value:()=>sel?sel.value:""};
+})();
+Country.init();
 $("subform").addEventListener("submit",async e=>{e.preventDefault();const v=$("email").value.trim(),t=$("toast-sub");t.hidden=false;
  if(!/^\S+@\S+\.\S+$/.test(v)){t.textContent="Enter a full email address, like you@company.com.";return}
  t.textContent="Signing you up…";
- try{const r=await fetch("api/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:v})}),d=await r.json();t.textContent=d.message||d.error||"Couldn't sign you up. Please try again."}
+ try{const r=await fetch("api/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:v,country:Country.value()})}),d=await r.json();t.textContent=d.message||d.error||"Couldn't sign you up. Please try again."}
  catch{t.textContent="Couldn't sign you up right now. Please try again later."}
 });
 document.addEventListener("visibilitychange",()=>{if(document.hidden)Vids.stop();else if(READER_ID===null&&VIEW==="paper")Vids.wake()});
@@ -61,7 +82,7 @@ $("lang").addEventListener("change",e=>Data.setLang(e.target.value));
  Motion.init();Shell.init();Pager.init();
  go(link?"paper":VIEWS.includes(h)?h:h==="listen"?"radio":store.get("bought-view","paper"));
  }finally{document.body.classList.remove("booting")}   /* the page appears once, drawn: no empty frame first */
- BOOTED=true;Stats.visit(VIEW);Me.paint();
+ BOOTED=true;Stats.visit(VIEW);Me.paint();Data.watch();
  if(link){const s=S.find(x=>x.uid===link[2]);if(s)Reader.open(s.id)}
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>Paper.balance());
  tickCountdowns();

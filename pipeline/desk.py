@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT
 CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, stats TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS fast_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, stats TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS subscribers (
-    email TEXT PRIMARY KEY, status TEXT NOT NULL, token TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, confirm_sent_at TEXT, confirmed_at TEXT, unsubscribed_at TEXT);
+    email TEXT PRIMARY KEY, status TEXT NOT NULL, token TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, confirm_sent_at TEXT, confirmed_at TEXT, unsubscribed_at TEXT, country TEXT);
 CREATE TABLE IF NOT EXISTS email_log (issue TEXT NOT NULL, email TEXT NOT NULL, status TEXT NOT NULL, error TEXT, at TEXT NOT NULL, PRIMARY KEY (issue, email));
 """
 
@@ -60,6 +60,8 @@ def connect(path=None) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(SCHEMA)
+    if "country" not in {r["name"] for r in conn.execute("PRAGMA table_info(subscribers)")}:
+        conn.execute("ALTER TABLE subscribers ADD COLUMN country TEXT")      # databases made before the sign-up form asked for it
     return conn
 
 

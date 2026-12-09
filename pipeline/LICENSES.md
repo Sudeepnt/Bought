@@ -67,3 +67,7 @@ Not verified: licenses of newer versions pulled by a fresh `pip install` on the 
 | Chromium (installed by Playwright) | BSD-3-Clause and others | The renderer's browser |
 | Caddy | Apache-2.0 | HTTPS and static files on the VPS |
 | ctranslate2, sentencepiece (models venv) | MIT, Apache-2.0 | Running the translation model |
+
+## Data
+
+`pipeline/geo.py` (country for a sign-up, looked up on our own machine, no IP address leaves it) uses the free **DB-IP Lite** country database ([db-ip.com](https://db-ip.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); credit: "IP Geolocation by DB-IP", also on the privacy page), in the CSV form packaged by [sapics/ip-location-db](https://github.com/sapics/ip-location-db). Downloaded by `python -m pipeline.geo update` (and by the server itself when the file is missing or a month old) into `pipeline/data/geo/` (git-ignored); the code has no extra dependency. `pipeline/geo_zones.json` (browser time zone to country, the fallback) is made from the system's public-domain tz database by `python -m pipeline.geo zones`.

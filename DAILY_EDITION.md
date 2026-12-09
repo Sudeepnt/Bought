@@ -1,0 +1,137 @@
+# Bought daily edition — owner schedule, 6 December 2026
+
+Production scope: prepare and publish the next real newspaper automatically.
+Never advance the date on yesterday's content. Read AGENTS.md and VIDEO_RULES.md
+before choosing or making any video.
+
+## Release and numbering
+
+- Release: **06:00 UTC**, which is **11:30 India time**, every day.
+- The complete edition must be checked and staged by **03:00 UTC / 08:30 India**.
+- Start preparation at **18:00 UTC / 23:30 India on the previous evening**.
+  A **02:00 UTC / 07:30 India** follow-up checks readiness and resumes incomplete work.
+- The first public issue is **6 December 2026, No. 01**. Increment once for each
+  newly published edition. Rebuilding an existing issue preserves its number.
+  Earlier demo editions are labelled Preview; preserve advertising invoice IDs.
+- Prepare in private. The always-on server's existing clock releases a ready
+  edition at the selected time. Preparing a future issue never publishes it early.
+- This uses the local Codex editor and existing local rendering/TTS, not paid
+  model API calls. Preparation requires this Mac/Codex to be available. Once
+  staged, release runs on the VPS independently of this Mac.
+
+## Required editing and preparation
+
+1. Inspect today's live and private edition before selecting the target date.
+   Resume an incomplete dated edition first, including after 06:00 UTC, while
+   its sources still pass the original release's freshness checks. Do not skip
+   an unfinished edition merely because the release time passed. Otherwise
+   target the next 06:00 UTC release (today before 06:00 UTC; tomorrow after it).
+   Retain real preparation and release times on a late catch-up; never claim
+   the missed readiness or release deadline was met.
+2. On the VPS (`root@179.67.229.9`, `/srv/bought`), inspect desk settings,
+   finalized/held issues, jobs and published issue JSON before changing anything.
+   Respect a held issue and any owner-finalized story choices. If the target is
+   already live or has a valid ready manifest, verify it and avoid duplicate work.
+3. Fetch current configured sources with `python -m pipeline funnel intake`.
+   Use the service environment `/etc/bought/bought.env`; never print secrets.
+   Source collection also runs automatically every two hours outside reader hours.
+4. Review about 100 candidates. Select up to 50 distinct, relevant stories with
+   sufficient source evidence. Verify publication dates on original pages; a new
+   Hacker News submission does not make an old story new. Prefer original reports
+   and official announcements from the preceding 48 hours. Exclude satire,
+   unsupported allegations, duplicates and previously published stories. Publish
+   fewer text stories rather than inventing material to reach 50.
+5. Write accurate paraphrased titles, summaries and useful body text, preserving
+   source links, dates, names, numbers and attribution. Save source evidence.
+   Freeze the editorial list in the desk and `out/issues/DATE/issue.json` plus
+   `feed.json`; source intake must not move a finalized list.
+6. Choose **10 newspaper stories for 16:9** and **5 DIFFERENT stories for 9:16
+   Clips**. Record explicit `clip_story_ids` in the feed; no overlapping IDs.
+   Render one one-minute video per assigned story, only its assigned format.
+7. Reuse the approved local fast-cut workflow and meaningful scene components:
+   `/Users/sudeepnt/.codex/visualizations/2026/11/28/01a222e2-7fcb-7880-b3da-b0a5e1d4b7b8/edition-15-2026-12-05/`.
+   Create a new dated artifact folder, new source-backed scripts and scene data.
+   Never carry over old hard-coded figures, names, images or captions. Follow all
+   VIDEO_RULES.md requirements including two distinct 3D families per video,
+   object-anchored labels, tight authentic source imagery, brisk voices, music,
+   maps synchronized to country names and separate Clips stories.
+   **From 10 December 2026 onward**, apply the latest owner update at the top of
+   VIDEO_RULES.md: narration and visual pacing about 10% slower than 9 December,
+   approximately 30 visual beats/minute, and more varied genuine source imagery
+   (working target 30 seconds/minute). Keep videos 60 seconds; shorten scripts
+   rather than normalizing the same dense narration back to the previous speed.
+   Do not apply this change to the already-published 9 December edition.
+8. Generate local Kokoro speech using `~/.cache/bought/tts/venv/bin/python`.
+   Align captions and mix the local score with
+   `/Users/sudeepnt/Desktop/bought-3d/fw/bin/python`. Use the repository's
+   Playwright/Three.js/FFmpeg rendering. No paid API and no account-credential
+   copying to the VPS. Save timelines, asset provenance and verification.
+9. Fully decode every export; verify duration, aspect, audio/video sync, source
+   evidence, credits, actual country borders and their timing, caption spelling,
+   object-label positions and source-image framing. Inspect decoded frames.
+   Check newspaper and Clips assignment sets are disjoint.
+10. Copy the finished feed, its frozen issue and relative explainer media to
+    `/srv/bought/pipeline/out/issues/DATE/`, owned by `bought:bought`. Use new
+    media filenames for revised exports. Keep backups of any replaced drafts.
+    On the VPS, under the existing service environment and user, run:
+    `python -m pipeline.daily_release prepare --issue DATE`.
+    This validates source freshness and the 15 videos, uploads via the existing
+    R2 publisher, builds a private ready-public tree, hashes it and records
+    readiness in the desk. It must succeed by 03:00 UTC.
+11. Check `python -m pipeline.daily_release status --issue DATE`: state ready,
+    correct release_at/ready_by, deadline_met true, 10 newspaper videos, 5 Clips.
+    Do not call release early and do not bypass failed checks. Resume interrupted
+    work from verified assets instead of regenerating everything.
+12. The `bought` systemd service's clock switches the checked files into place and
+    updates the public index last at 06:00 UTC. Existing held/go-now controls still
+    apply. This new preparation workflow does not send subscriber emails or
+    social posts; those require the owner's separate instruction.
+
+## Recovery and evidence
+
+A missing or failed preparation must never be hidden by redating old content.
+Report an actual failure and the specific work needed. The morning follow-up can
+resume incomplete work before the three-hour readiness deadline. Preserve the
+previous live edition while validation fails. A staged edition whose feed or files
+change is blocked until prepared and checked again.
+
+Preparation is not complete when scripts or speech files exist locally. Complete
+the exports, delivery checks, server copy and successful `prepare` command, then
+verify the server's ready manifest. If a scheduled run is interrupted, resume
+verified intermediates on its next run. A missed readiness deadline is a failure
+to report even when source intake and the release service are healthy. The VPS
+cannot create the locally authored edition when this Mac/Codex is unavailable;
+the active preparation schedule alone is not evidence that an edition is ready.
+
+Code: `pipeline/daily_release.py`; integration: `pipeline/server.py`.
+Regression tests cover private staging/release timing, corruption, rollback,
+launch numbering and idempotency. Deployment rollback files live under
+`/srv/bought/backups/daily-launch-20261206/before/`.
+
+## Reusable renderer inputs and deployment notes
+
+The latest reusable engine and examples are in the dated **2026-12-06** artifact
+folder beside the older approved reference. Copy the engine files (not old story
+scripts or rendered outputs) into the next dated folder. Write fresh
+`stories.json`, `tts-jobs.json`, source evidence, and `edition-meta.json` with the
+new issue date and an immutable media revision. Story inputs supply narration,
+source image/credit, chosen scene families, `scene_labels`, verified `scene_data`
+for numeric diagrams, timed `facts`, voice and assigned format. Follow the dated
+folder's README for the concrete commands. Old authoring files are evidence of
+that edition, not scripts to run unchanged for another date.
+
+To run preparation on the VPS with its existing environment, use a transient
+systemd unit as the `bought` user, `WorkingDirectory=/srv/bought`,
+`EnvironmentFile=/etc/bought/bought.env`, and `BOUGHT_HOME=/srv/bought/models`.
+The executable is `/srv/bought/.venv/bin/python -m pipeline.daily_release prepare
+--issue DATE`. Inspect the unit's result and the ready manifest, not just the
+successful start of the unit.
+
+The daily Codex automation is active in this chat, named **Prepare Bought's daily
+newspaper**, ID `1d88e859-a307-4414-aa5b-485eeae54308`. Update that automation
+rather than creating another schedule for the same work.
+
+When deploying modified public JavaScript, rebuild its matching `.br` and `.gz`
+files and change its cache version in `public/index.html`. Caddy serves those
+precompressed files to browsers. Check compressed responses against the source;
+a successful uncompressed curl alone does not prove the browser received the fix.

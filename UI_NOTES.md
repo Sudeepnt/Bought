@@ -85,3 +85,7 @@ Rival bidders, the clock ("Prototype controls" fast-forward and close), payments
 - Accounts: sign in with an email code, Google or Facebook; a new account gives only a name and a role, and gets 100 free points with a welcome. No payment details at sign-in.
 - Engagement: one vote and one reaction per reader, rate-limited.
 - Accessibility: keep the keyboard paths (Esc closes, arrows move between stories in the reader), focus return, and reduced-motion handling.
+
+## Country beside the newsletter email
+
+A small pill between the email field and Subscribe shows the reader's country (flag and code) and is a drop-down: a real `<select id="country">` sits invisibly over the pill, so phone and desktop pickers, typing to jump and the keyboard work. The guess comes from `GET api/geo` (the IP address looked up in `pipeline/geo.py`, on our own machine), else the browser's time zone (so local testing, where the address is 127.0.0.1, still shows the right country); the reader can change it. `Country` in `js/main.js`; the country is sent with the email and kept in `subscribers.country` (shown in the desk's Email page). The markup is also in `web/pages/index.tsx` (the Next.js page, which needs `npm --prefix web run build`). The list is made by `python -m pipeline.geo update`.

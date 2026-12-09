@@ -1,4 +1,5 @@
 import json
+import pytest
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -45,6 +46,20 @@ def test_each_story_appears_once_even_though_the_feed_repeats_the_top():
     top = item(1, video=True)
     feed = {"prime": [top, item(2)], "cards": [item(3)], "glance": [top]}
     assert [i["id"] for i in fp.unique_items(feed)] == ["id1", "id2", "id3"]
+
+
+def test_public_numbering_starts_at_launch_and_is_stable_on_republish(tmp_path):
+    old = tmp_path / "issues" / "2026-12-05"
+    old.mkdir(parents=True)
+    (old / "issue.json").write_text(json.dumps({"issue": "2026-12-05"}))
+    assert fp.public_issue_numbers(tmp_path, "2026-12-05") == {}
+    assert fp.public_issue_numbers(tmp_path, "2026-12-06") == {"2026-12-06": 1}
+    launch = tmp_path / "issues" / "2026-12-06"
+    launch.mkdir()
+    (launch / "issue.json").write_text(json.dumps({"issue": "2026-12-06", "issue_number": 1}))
+    (tmp_path / "issues" / "index.json").write_text(json.dumps({"issue_numbers": {"2026-12-06": 1}}))
+    assert fp.public_issue_numbers(tmp_path, "2026-12-06") == {"2026-12-06": 1}
+    assert fp.public_issue_numbers(tmp_path, "2026-12-07") == {"2026-12-06": 1, "2026-12-07": 2}
 
 
 def test_lead_is_the_first_story_with_a_video_and_a_video_is_never_a_brief():
@@ -115,6 +130,35 @@ def test_a_picture_that_cannot_be_fetched_is_left_out(tmp_path):
     assert json.loads((tmp_path / "pub/issues/2026-11-05/issue.json").read_text())["stories"][0]["media"] == "none"
 
 
+def test_publish_independent_clips_do_not_create_newspaper_videos(tmp_path):
+    base = tmp_path / "out" / "issues" / "2026-11-05"
+    explainer_files(base, 1)
+    explainer_files(base, 2)
+    wide, portrait = item(1, video=True), item(2, video=True)
+    for key in ("video_url", "poster_url", "image_url"):
+        portrait.pop(key, None)
+    portrait["script"] = "This is a different news story for Clips."
+    feed = {"prime": [wide, portrait], "cards": [], "glance": [], "clip_story_ids": ["id2"]}
+    (base / "feed.json").write_text(json.dumps(feed))
+    conn = SimpleNamespace(execute=lambda q, a=(): SimpleNamespace(fetchone=lambda: [0]))
+    result = fp.publish(SimpleNamespace(user_agent="t"), "2026-11-05", conn, 1, out_root=tmp_path / "out", public_root=tmp_path / "pub", keep=lambda *a: False, build_share=False)
+    page = json.loads((tmp_path / "pub/issues/2026-11-05/issue.json").read_text())
+    by_uid = {s["uid"]: s for s in page["stories"]}
+    assert by_uid["id1"]["video"] and not by_uid["id2"].get("video")
+    assert by_uid["id2"]["reel"].startswith("issues/2026-11-05/explainers/id2/9x16.mp4?v=")
+    assert page["clips"] == [by_uid["id2"]["id"]]
+    assert by_uid["id2"]["cc"] == ["This is a different news story for Clips."]
+    assert result["videos"] == 2
+
+
+def test_explicit_clips_reject_duplicate_or_overlapping_story_selections():
+    wide = item(1, video=True)
+    with pytest.raises(ValueError, match="duplicates a newspaper"):
+        fp.clip_ids({"prime": [wide], "clip_story_ids": ["id1"]})
+    with pytest.raises(ValueError, match="unique"):
+        fp.clip_ids({"prime": [wide], "clip_story_ids": ["id1", "id1"]})
+
+
 def test_a_video_story_s_source_picture_goes_to_the_library_too(tmp_path):
     base = tmp_path / "out" / "issues" / "2026-11-05"
     explainer_files(base)
@@ -148,3 +192,14 @@ def test_captions_follow_the_script_in_short_pieces():
     assert all(len(p) <= 78 for p in parts)
     assert " ".join(parts) == " ".join(script.split())
     assert fp.captions("") == []
+
+
+def test_funnel_stats_count_the_sources_that_were_really_read():
+    import sqlite3
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE articles (id TEXT, source TEXT, status TEXT, reject_reason TEXT)")
+    rows = [("a", "Wired", "new", None), ("b", "Wired", "new", None), ("c", "Verge", "new", "duplicate_of:a"), ("d", "Techmeme", "expired", None), ("e", "Ars", "new", "rules:off")]
+    conn.executemany("INSERT INTO articles VALUES (?,?,?,?)", rows)
+    st = fp.funnel_stats(conn, 5, {"items": []})
+    assert st["read"] == 5 and st["sources"] == 4        # four names in the data, whatever the loaded list says
+    assert st["unique"] == 4 and st["on_brief"] == 2

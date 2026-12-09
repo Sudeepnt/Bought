@@ -96,7 +96,15 @@ const TODAY_ADS={
 };
 /* Bought's own ads for spots nobody bought, when the site is live. Empty: unsold spots stay empty.
    Same shape as TODAY_ADS (adv, line, sub, web, kind, img or the presenter fields); HOUSE_CLS like CLS_TODAY. */
-const HOUSE_ADS={};
+const HOUSE=(adv,line,sub,file,thumb,len)=>({adv,line,sub,file,poster:file.replace(/\.mp4$/,".jpg"),thumb,len,script:[""],web:"https://bought.media",cta:"bought.media"});
+const HOUSE_ADS={
+ top:HOUSE("Bought. Ads","Your video, first on every reader's screen.","The top banner. Bids start at 1 point.","ads/house-top.mp4","Your video goes here",12),
+ front:HOUSE("Bought. Daily","Today's AI news, in short videos.","Every story has one you can watch in under a minute.","ads/house-front.mp4","AI news in short videos",12),
+ "feed-a":HOUSE("Bought. Listen","Prefer to listen? The whole paper, read aloud.","Tap Listen at the top of the page.","ads/house-feeda.mp4","Prefer to listen",12),
+ half:HOUSE("Bought. Ads","Buy a spot in the paper. Only the winner pays.","Pick a spot, bid, add your video. Highest bid wins.","ads/house-half.mp4","Buy a spot in the paper",14),
+ "feed-e":HOUSE("Bought. Ads","Launching something? Show it right here.","Between the launch stories, from 1 point.","ads/house-feede.mp4","Launching something",12),
+ clip:HOUSE("Bought. Ads","Your 60 seconds, between the clips.","From 1 point.","ads/house-clip.mp4","Your 60 seconds",12)
+};
 const HOUSE_CLS=[];
 const TODAY_PRICE={top:46,front:31,"feed-a":12,half:38,"feed-e":9,clip:14};
 /* Today's 8 classified lines, in rank order: [price paid, line, advertiser]. */

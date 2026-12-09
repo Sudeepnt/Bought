@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 from email.message import EmailMessage
 from email.utils import make_msgid
 
+from . import geo
 from .desk import stamp
 
 EMAIL = re.compile(r"^[^@\s<>\"',;]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
@@ -94,14 +95,22 @@ def clean_email(value: str) -> str:
     return email
 
 
-def subscribe(desk, email: str, now: datetime) -> dict:
-    """Add a pending subscriber. Someone already confirmed stays confirmed; someone who left has to confirm again."""
+def clean_country(value) -> str | None:
+    """A two-letter country code, or None when there is none (or it is not one): the country is a convenience, never a reason to refuse."""
+    code = str(value or "").strip().upper()
+    return code if code in geo.COUNTRIES else None
+
+
+def subscribe(desk, email: str, now: datetime, country: str = "") -> dict:
+    """Add a pending subscriber. Someone already confirmed stays confirmed (and keeps their country: a stranger typing their
+    address must not change it); someone who left has to confirm again."""
     email = clean_email(email)
+    country = clean_country(country)
     row = desk.execute("SELECT * FROM subscribers WHERE email=?", (email,)).fetchone()
     if row is None:
-        desk.execute("INSERT INTO subscribers (email, status, token, created_at) VALUES (?,?,?,?)", (email, "pending", secrets.token_urlsafe(24), stamp(now)))
+        desk.execute("INSERT INTO subscribers (email, status, token, created_at, country) VALUES (?,?,?,?,?)", (email, "pending", secrets.token_urlsafe(24), stamp(now), country))
     elif row["status"] == "unsubscribed":
-        desk.execute("UPDATE subscribers SET status='pending', confirm_sent_at=NULL WHERE email=?", (email,))
+        desk.execute("UPDATE subscribers SET status='pending', confirm_sent_at=NULL, country=COALESCE(?, country) WHERE email=?", (country, email))
     return dict(desk.execute("SELECT * FROM subscribers WHERE email=?", (email,)).fetchone())
 
 

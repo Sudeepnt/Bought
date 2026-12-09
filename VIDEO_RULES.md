@@ -1,0 +1,249 @@
+# Mandatory Bought video rules
+
+Owner directions consolidated 5 December 2026. Read this before EVERY video task.
+Record subsequent owner instructions here before applying them. These directions
+supersede conflicting older video style instructions, including the editorial
+brief's preference for mostly 2D scenes and new recipes for every story.
+
+## Latest owner update — short-form revamp, 9 December 2026 evening
+
+The owner requests SIX local review videos: three **30-second 16:9 newspaper
+videos** and three **15-second 9:16 Clips**, on different stories. This instruction
+supersedes the earlier 60-second format and slower-edit targets for these previews.
+Do not publish the review batch or replace today's edition without the owner's
+instruction. Preserve the existing daily release schedule and advertising feature.
+
+- Start with a concrete news hook, then essential context and the consequence or
+  limitation. Energetic journalist delivery, plain language and short sentences;
+  remove generic AI hype, padded intros, exaggerated claims and repetitive endings.
+  Take editorial inspiration from https://tldr.tech/ without copying its branding
+  or prose. Shorten the reporting; do not squeeze a minute-long script into 15 s.
+- Source imagery is mandatory and prominent, including in the middle. Prefer
+  several distinct relevant authentic photographs/footage or clearly credited
+  genuine product screenshots; avoid logos as filler. Show each asset once per
+  video, with purposeful crops and motion. No repeated clips or looping edits.
+- Build a distinct visual treatment for each of the six videos, with fresh
+  story-specific explanatory scenes. Do not recycle the previous template shot
+  sequences or mechanically alternate the same models. Colour or camera changes
+  alone are insufficient. Keep at least two genuinely distinct explanatory 3D
+  scene families per video, unless subsequently changed by the owner.
+- Keep visuals moving with purposeful, varied cuts (roughly 1–2.5 s when useful),
+  rather than a fixed metronomic sequence. Maintain readable captions, clear
+  source credits and natural, intelligible speech. No arbitrary speed-up to fill
+  the short duration. Retain object-anchored labels and synchronized real country
+  outlines whenever countries are named.
+- Deliver three landscape and three independently composed portrait MP4s,
+  timelines, source provenance and export checks. Review actual decoded frames
+  and audio; do not describe proposed source/3D percentages as measured results.
+
+## Earlier owner update — 10 December pacing proposal (superseded above for review previews)
+
+Owner feedback received 9 December: the videos now feel a little too fast.
+Reduce the pace by **10%** and use **more source imagery**, starting with the
+**10 December newspaper and its Clips**. Do not rebuild, slow, replace or republish
+any of the 9 December videos. This update overrides older fast-pacing and visual
+mix targets below where they conflict.
+
+- Reduce both the effective narration rate and visual change rate to about
+  **90% of the 9 December edition**. Its measured narration averaged 190.32
+  words/minute (range 182.1–200.2), so aim for about **171 words/minute**, with
+  story-specific targets around **164–180 words/minute**. Preserve natural pitch,
+  expression and clear names and numbers.
+- Keep each video **60 seconds**. Write roughly 10% fewer spoken words and rebuild
+  the narration, pauses, captions, music accents and scene timing. Do not merely
+  lower the TTS speed and then compress the same dense script back into a minute:
+  the renderer's existing audio normalization can cancel that speed change.
+- Plan approximately **30 purposeful visual beats per minute**, rather than the
+  previous 33. Average shot length is about 2 seconds; allow short source shots
+  time to register, while avoiding long static holds. Keep country highlights
+  synchronized to the new spoken timings and identifying labels above/on objects.
+- Increase genuine source-photo/footage screen time and asset variety. Working
+  allocation per minute: **30 seconds source imagery**, **24 seconds meaningful
+  3D**, and **up to 6 seconds for maps and brief text beats together**. Adapt that
+  allocation when the story needs more map time; retain at least two distinct 3D
+  scene families and keep full-screen text limited.
+- Seek multiple relevant source assets, preferably 3–5 distinct photographs or
+  footage selections when available, including authentic portraits when naming
+  people. Spread them through the edit, including its middle. Keep tight,
+  deliberate crops, gentle motion, source credits and image provenance.
+- Do not meet the increased imagery target by extending a logo, code screenshot
+  or headline card, repeating one picture throughout, or inventing source images.
+  When appropriate authentic material is unavailable, document the shortfall and
+  use useful explanatory scenes; never misrepresent illustrations as real images.
+- Check the final measured narration rate, shot cadence, source-imagery time and
+  distinct source-asset count before staging. Apply this to both the 10 newspaper
+  stories and the five separate Clips. The release schedule remains unchanged.
+
+## Approved baseline — owner approval, 5 December 2026
+
+The owner approved the fast-cut drafts (Atlas / Rapid, Signal / Cut, Deadline).
+Keep that direction as the baseline; improve variety without returning to slow
+narration, long static holds, or text-heavy scenes.
+
+- Approved reference: 60 seconds, 163 scripted words (about 164 words/minute),
+  33 visual beats, average 1.82 seconds per shot, longest shot 2.69 seconds.
+- Preserve brisk, intelligible speech, short pauses, natural pitch, moving source
+  portraits, readable short captions, clean maps and meaningful 3D explanation.
+- The approved mix was 31.04 s actual 3D, 17.37 s real portraits, 8.52 s flat
+  geographic maps, 3.07 s text-only. This is a working reference, not an exact
+  quota. Count flat maps separately; do not report them as 3D or source photos.
+- Add more genuinely different visual themes and explanatory scene families.
+  The owner explicitly noticed repeated treatments. A new palette or camera
+  angle on the same GPU board/server model is insufficient variety.
+- Default to ONE finished video per single-story request. Make multiple
+  alternative videos only when requested. Follow the separate newspaper/Clips
+  story assignments for an edition batch.
+
+## Object labels, source framing and Clips — owner update, 5 December 2026
+
+- Put identifying text directly above/on the corresponding 3D building or
+  object (for example Nvidia, Computer makers, Data centres), anchored to its
+  position as the camera moves. Avoid a detached explanatory line underneath.
+  Keep narration captions separate and readable at the bottom.
+- Zoom authentic source images in closer. Make the person/product the focus
+  with deliberate crops and gentle movement; preserve faces and source credits.
+- Newspaper videos and Clips cover DIFFERENT news stories. A Clip is not simply
+  the newspaper's 16:9 video exported again in 9:16. Choose and track the two
+  editorial sets separately, with no duplicate story IDs between them unless
+  the owner explicitly requests an exception.
+- Current batch request: 15 news stories/videos across the entire newspaper
+  and Clips. Inspect the finalized edition and its existing assignments before
+  choosing the split; do not silently turn this into 15 duplicate aspect pairs.
+
+## Visual storytelling
+
+- Every video must contain at least TWO genuinely different types of 3D scene.
+  Different camera angles or colours on one model do not satisfy this rule.
+  Examples: geographic globe/map plus GPU hardware; physical supply chain plus
+  a scientific structure. Models must explain the actual story.
+- When narration mentions countries (for example India or Singapore), show a
+  world map/globe with that country's actual geographic shape highlighted and
+  its borders glowing. Align highlights with the spoken country names.
+  Use a regional zoom/inset for tiny countries such as Singapore, retaining
+  world context. A generic dot is insufficient. Do not draw disputed shipment
+  routes as established facts. Label disputed claims as claims.
+- Mix scenes through the video. Do not hold one 3D world for the entire story.
+- Include prominent real source images/footage in the middle of the video.
+  When naming someone such as Jensen Huang, use an authentic portrait when
+  available. Source pictures should occupy a substantial portion of the frame.
+  Credit sources and identify archive portraits; never present them as footage
+  of the current event. Respect clearance and licensing requirements.
+- Limit full-screen text. Use short headline/number/question beats; avoid
+  paragraphs and slides that merely repeat narration. Captions, names and
+  small useful labels over imagery are allowed.
+- Current working target for 60 seconds: 30 seconds 3D (50%), 24 seconds source
+  imagery/footage (40%), 6 seconds text-only (10%). This was the proposed
+  working balance; the owner explicitly requires more varied 3D and less text.
+  Count overlays by the underlying visual; a caption does not make 3D text-only.
+- Reuse meaningful models, themes and scene components across future stories
+  by changing data, narration, labels and cameras. GPU stories can reuse GPU
+  assets. Reusability does not excuse identical edits or irrelevant visuals.
+
+## Pacing update — owner feedback, 5 December 2026
+
+- Narration must sound brisk and energetic. The previous slow documentary
+  delivery was explicitly rejected. Use a clear newsroom pace (working target
+  165–185 spoken words per minute), natural pitch, short pauses and no padding.
+- Images, camera setups and visual treatments must change quickly. Plan
+  meaningful visual beats about every 1.5–3 seconds; avoid long static portraits,
+  long map holds and slow reveals. Switch scene types throughout the edit.
+  Keep names, numbers and geographic highlights readable at the faster pace.
+- Use the owner's supplied world-map image as a visual reference: a clean,
+  flat world silhouette, visible country boundaries and strong blue land on a
+  light background. Recreate this using geographic data, then animate actual
+  country fills and borders. Preserve a Singapore outline inset when needed.
+- Faster pacing must be rebuilt into narration, music, captions and the edit;
+  do not leave a long silent tail or stretch a short script to fill a minute.
+
+## Voice and sound
+
+- Include narration and background music. Local Kokoro is acceptable.
+  Male newsroom and female documentary voices have both been requested.
+- Match music mood to the story (investigation, explanation, discovery, etc.).
+  Use restrained transitions, sound accents and changes at meaningful moments;
+  keep speech clear with music ducking. Avoid continuous loud effects.
+- Preserve natural vocal pitch when adjusting duration.
+
+## Editorial and delivery
+
+- Use news scraped and finalized for Bought. Paraphrase accurately, create
+  clear titles, preserve names/numbers and attribution; do not invent facts.
+- Allegations and contested accounts must remain attributed. Geography and
+  diagrams must not turn a disputed allegation into a confirmed event.
+- Default length is one minute. Use 16:9 for newspaper video stories and
+  compose independent Clips stories in 9:16. When explicitly requested, provide
+  both ratios for a single preview, without treating that pair as two news items.
+- Deliver one video by default. When the owner explicitly asks for theme
+  alternatives, keep the story/narration comparable across those alternatives.
+- Show actual playable videos, not only plans, mockups or screenshots.
+- Prefer local code-based 3D, rendering, voice, music and effects to minimize
+  recurring costs. Do not incur paid external generation/API costs without
+  authorization. Do not pretend Codex subscription usage is API usage.
+- Production changes must remain limited to the requested scope. Review
+  variants locally first; publish/replace production media when requested.
+
+## Required pre-delivery checks
+
+Verify duration, narration/music, both aspect ratios, at least two distinct 3D
+families, real country outlines and synchronized highlights, prominent source
+imagery in the middle, source credits, and the text-only time budget. Inspect
+frames decoded from the final MP4s and check playback. Save the scene timeline
+and asset provenance with the output.
+
+## Repeatable local workflow and approved reference files
+
+1. Read these rules and the finalized Bought story; write or reuse an accurate,
+   attributed narration. Keep source evidence and asset provenance with the edit.
+2. Local Kokoro can generate one clip per line. The approved fast draft used
+   `bf_emma`, generation speed 1.12, 0.12 s lead and 0.08 s line gaps; narration
+   ended at 59.65 s. Small pitch-preserving tempo adjustments are acceptable.
+   Judge the resulting rate, clarity and pauses, not just the TTS speed setting.
+3. Align short captions to the voice. Local ASR supplies timing; the canonical
+   script supplies the words. Correct recognizer spelling rather than burning
+   errors into captions. Never claim ASR is a human listening check.
+4. Plan around 30–35 purposeful visual beats/minute, generally 1.5–3 seconds.
+   Mark each beat's scene family, camera setup, source credit and purpose.
+   Synchronize country highlights and key numbers to the actual spoken words.
+5. Mix multiple explanatory 3D worlds, authentic source portraits, clean blue
+   maps with real geographic borders, and brief fact/number beats. Vary the
+   explanatory device as well as the framing. Reuse library components when
+   they fit; do not use the same hardware model as filler for every sentence.
+6. Render deterministic Three.js/HTML scenes with Chromium/Playwright and
+   FFmpeg. Approved exports were H.264, yuv420p, 24 fps, AAC, fast-start MP4,
+   1080×1920 and 1920×1080. Compose both layouts deliberately.
+7. Original local score/SFX come from `pipeline/film3d/score.py` and `sfx.py`.
+   Duck music beneath narration; use restrained accents at meaningful changes.
+8. Verify actual exports: full decode, audio/video duration and playback,
+   caption spelling and timing, country highlights, framing in both ratios,
+   middle-of-video source images, visual variety and limited text-only time.
+
+Approved complete working reference (local, outside production source code):
+`/Users/sudeepnt/.codex/visualizations/2026/11/28/01a222e2-7fcb-7880-b3da-b0a5e1d4b7b8/three-fast-cuts/`
+
+It contains `build.py`, `edit.js`, `style.css`, `prepare_audio.py`, `render.cjs`,
+`caption-words.json`, narration/source assets, scene manifests, verification and
+both aspect-ratio videos. Treat this as a method/reference library; create more
+scene variety rather than copying its full shot sequence into every story.
+
+## Additional scene library
+
+`VIDEO_THEME_LIBRARY.json` records reusable draft scene families, their editorial
+purpose, visual treatment and the local renderer source. Current additions are
+Silicon Macro, Export Checkpoint, Buyer Chain and Visibility Gap. Choose families
+that explain a story; do not rotate them mechanically or treat a colour change
+as a new theme. The library can grow while preserving the approved fast pacing.
+
+Latest edition implementation (object-anchored labels, tighter source framing,
+10 newspaper stories plus 5 different Clips stories):
+`/Users/sudeepnt/.codex/visualizations/2026/11/28/01a222e2-7fcb-7880-b3da-b0a5e1d4b7b8/edition-15-2026-12-05/`
+
+The publisher uses explicit `clip_story_ids` for this edition. These IDs must be
+unique, have portrait media, and must not also have newspaper video media.
+Historical issues without an explicit selection retain their original behavior.
+
+## Daily edition schedule — owner update, 6 December 2026
+
+For automatic daily batches, follow DAILY_EDITION.md: 10 newspaper videos and
+5 different Clips, completely validated and staged by 03:00 UTC for 06:00 UTC
+release. Reuse components with fresh source-backed scripts and data. Never
+advance an old video's news date to fill a missing edition.

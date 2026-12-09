@@ -37,7 +37,7 @@ from urllib.parse import parse_qs, urlparse
 
 from . import admin_pages as pages
 from . import analytics, copies, dashboard as dash, dash_pages
-from . import db, desk as dk, mailer
+from . import db, desk as dk, geo, mailer, daily_release
 from . import security as sec
 from .config import load_config, load_sources
 from .funnel import publish as fp
@@ -397,12 +397,16 @@ class App:
 
     # ---------- going live ----------
     def put_live(self, desk, date: str) -> dict:
+        if daily_release.pending(date):
+            row = desk.execute("SELECT go_now FROM issues WHERE date=?", (date,)).fetchone()
+            return daily_release.release(date, now=self.clock(), allow_early=bool(row and row["go_now"]))
         settings = dk.get_settings(desk)
         return fp.publish(self.cfg(), date, self.news(), len(self.sources()), out_root=dk.out_dir(), public_root=dk.public_dir(), site=settings["site_url"] or None,
                           media=r2.store())
 
     def go_live(self, desk, date: str) -> None:
         try:
+            prepared = daily_release.pending(date)
             self.put_live(desk, date)
         except Exception as e:
             log.exception("publish failed")
@@ -411,7 +415,8 @@ class App:
         dk.set_issue(desk, date, state="live", live_at=dk.stamp(self.clock()), go_now=0)
         self.write_label(desk)
         self.backend_call("POST", "admin/live", {"issue": date})  # the ads that won this issue go public with it
-        self.send_emails(desk, date)
+        if not prepared:
+            self.send_emails(desk, date)
 
     def issue_page(self, date: str) -> dict:
         return json.loads((dk.public_dir() / "issues" / date / "issue.json").read_text())
@@ -705,6 +710,9 @@ class Handler(RangeHandler):
         m = re.fullmatch(r"/oauth/([a-z]{1,12})/callback", url.path)
         if m:
             return self._oauth_callback(m.group(1), q)
+        if url.path == "/api/geo":
+            # a guess for the sign-up form: the address first, the browser's time zone when the address says nothing; the address itself is not kept
+            return self._json({"country": geo.country(self._ip()) or geo.zone_country(q.get("tz", ""))})
         if url.path == "/healthz":
             if not self.desk:
                 return self._json({"ok": True})                         # the public learns only that the site is up
@@ -1469,7 +1477,7 @@ class Handler(RangeHandler):
         if not app.signups.allow(self._ip()):
             return self._json({"error": "Too many tries. Please try again later."}, 429)
         try:
-            mailer.subscribe(app.desk(), form.get("email", ""), app.clock())
+            mailer.subscribe(app.desk(), form.get("email", ""), app.clock(), form.get("country", ""))
         except ValueError as e:
             return self._json({"error": str(e)}, 400)
         desk = app.desk()
@@ -1893,6 +1901,7 @@ class PublicHandler(Handler):
 
 def serve(host: str, port: int, config=None, sources=None, desk_host: str = "127.0.0.1", desk_port: int = DESK_PORT) -> int:
     app = App(config=config, sources=sources)
+    geo.refresh_in_background()                      # the country list for the sign-up form, when missing or two weeks old
     backend = app.start_backend()
     if backend:
         atexit.register(backend.terminate)

@@ -33,9 +33,13 @@ const dayLong=iso=>new Date(iso+"T00:00:00Z").toLocaleDateString("en-GB",{weekda
 const dayNum=iso=>new Date(iso+"T00:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
 const timeIST=t=>new Date(t+IST_MS).toISOString().slice(11,16);
 const issueNo=iso=>287+Math.round((Date.parse(iso)-Date.parse("2026-10-25"))/864e5);
+/* Public newspaper numbering starts with launch; advertiser receipt identifiers keep their existing sequence. */
+const FIRST_PUBLIC_ISSUE="2026-12-06";
+let PUBLIC_ISSUE_NUMBERS={};
+const newspaperNo=iso=>iso<FIRST_PUBLIC_ISSUE?"Preview":String(PUBLIC_ISSUE_NUMBERS[iso]||Math.round((Date.parse(iso)-Date.parse(FIRST_PUBLIC_ISSUE))/864e5)+1).padStart(2,"0");
 const hms=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1e3);return[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,"0")).join(":")};
 const ago=t=>{const m=Math.round((now()-t)/6e4);return m<1?"just now":m<60?m+" min ago":Math.round(m/60)+" h ago"};
-const TODAY=istISO(Date.now());
+let TODAY=istISO(Date.now());
 let EDITION=THEMES[wdOf(TODAY)];
 
 /* ---------- day / night ---------- */

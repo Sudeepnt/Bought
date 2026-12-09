@@ -105,6 +105,9 @@ as_bought env NEXT_TELEMETRY_DISABLED=1 npm --prefix web run build    # without 
 npx --yes playwright-core install-deps chromium >/dev/null
 as_bought npx playwright-core install chromium
 
+say "country list for the sign-up form (a missing list only means the form falls back to the browser's region)"
+[ -f pipeline/data/geo/country.bin ] || as_bought .venv/bin/python -m pipeline.geo update || echo "could not download the country list: run: .venv/bin/python -m pipeline.geo update"
+
 say "models"
 missing=0
 for f in tts/kokoro-v1.0.int8.onnx tts/voices-v1.0.bin m2m100_ct2/model.bin; do

@@ -27,7 +27,7 @@ const Radio={
   $("achapters").innerHTML=Radio.chapters.map((c,i)=>`<li data-i="${i}"><span>${PODCAST?fmt(c.start):""}</span>${esc(c.s.t)}<em class="ch-pg">p.${pageOfStory(c.s.id)+1}</em></li>`).join("");
   const mins=Math.max(1,Math.round(Radio.total/60));
   $("pod-sub").textContent=!S.length?"Today's issue isn't out yet.":PODCAST?`${S.length} stories in ${mins} minutes. Press play and go about your morning.`:`${S.length} stories. Today's audio is still being made.`;
-  $("st-n").textContent=S.length;$("r-issue").textContent="Issue "+issueNo(ISSUE_DAY);$("ach").textContent=S.length+" stories";
+  $("st-n").textContent=S.length;$("r-issue").textContent="Issue "+newspaperNo(ISSUE_DAY);$("ach").textContent=S.length+" stories";
   $("atotal").textContent=fmt(Radio.total);$("st-min").textContent=PODCAST?mins+" min":"–";
   $("aplay").disabled=!PODCAST;
   Radio.tick();

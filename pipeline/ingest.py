@@ -11,6 +11,7 @@ from calendar import timegm
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
+from http.cookiejar import DefaultCookiePolicy
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urljoin, urlsplit
@@ -299,6 +300,17 @@ def parse_tldr(content: bytes, published: datetime) -> list:
     return items
 
 
+class _HeaderSafeCookiePolicy(DefaultCookiePolicy):
+    """Reject malformed publisher cookies before they can poison later requests."""
+
+    def set_ok(self, cookie, request):
+        try:
+            (cookie.name + "=" + (cookie.value or "")).encode("ascii")
+        except UnicodeError:
+            return False
+        return super().set_ok(cookie, request)
+
+
 class LiveFetcher:
     """HTTP access with timeouts, retries, robots.txt, and a per-host delay for page fetches."""
 
@@ -308,6 +320,7 @@ class LiveFetcher:
             headers={"User-Agent": cfg.user_agent}, timeout=cfg.http_timeout_seconds,
             follow_redirects=True,
         )
+        self.client.cookies.jar.set_policy(_HeaderSafeCookiePolicy())
         self._robots: dict = {}
         self._last_hit: dict = {}
 

@@ -53,9 +53,9 @@ function card(s,opt={}){
 }
 
 /* ---------- ad slots: same grid as the news, quiet tint, one small "Sponsored" mark ---------- */
-/* Live, a spot nobody won stays empty, or carries Bought's own ad if HOUSE_ADS has one for it. The sample ads
+/* A spot nobody won stays empty, or carries Bought's own ad if HOUSE_ADS has one for it (live or not). The sample ads
    (TODAY_ADS) appear only in the local simulation and as format previews on the Advertise page. */
-const isHouse=k=>Live.on&&!PREVIEW[k]&&!ISSUE_ADS[k]&&!!HOUSE_ADS[k];
+const isHouse=k=>!PREVIEW[k]&&!ISSUE_ADS[k]&&!!HOUSE_ADS[k];
 const spotEmpty=k=>!PREVIEW[k]&&!ISSUE_ADS[k]&&!HOUSE_ADS[k];
 const adCre=(k,sample)=>PREVIEW[k]?.cre||ISSUE_ADS[k]?.cre||(sample?TODAY_ADS[k]:HOUSE_ADS[k]);
 const emptySpot=(k,lay)=>`<span hidden data-spot="${k}" data-layout="${lay}"></span>`;
@@ -98,7 +98,7 @@ const Paper={
   document.body.classList.toggle("no-issue",!S.length);
   $("m-date").innerHTML=`<span class="d-long">${dayLong(ISSUE_DAY)}</span><span class="d-short">${dayShort(ISSUE_DAY)}</span>`;
   $("m-edition").textContent=EDITION.name;
-  $("m-issue").textContent="Issue No. "+issueNo(ISSUE_DAY);Issue.nav();$("engine").innerHTML=engineHTML(ISSUE_DAY);
+  $("m-issue").textContent="Issue No. "+newspaperNo(ISSUE_DAY);Issue.nav();$("engine").innerHTML=engineHTML(ISSUE_DAY);
   if(!S.length){$("lead").innerHTML=`<p class="no-issue-note">Today's issue isn't out yet. The next one arrives at ${esc(PUBLISH_LABEL)}.</p>`;return}
   $("top-spot").innerHTML=spotHTML("top","banner");
   const L=S[0];$("lead").style.setProperty("--c",catColor(L.cat));
@@ -252,7 +252,7 @@ const Reader={
 /* ---------- the issue: one continuous paper, eight sections. As you scroll, the paper's tint fades
    from one section colour to the next. The page strip follows along and jumps with a smooth scroll. ---------- */
 function pageOfStory(id){if(id<=3)return 0;const k=CATS.findIndex(c=>LAYOUT[c.name].main.includes(id)||LAYOUT[c.name].briefs.includes(id));return k<0?0:k+1}
-function runHead(n){return `<div class="runhead" aria-hidden="true"><span class="rh-b">Bought<i>.</i></span><span class="rh-d">${dayShort(ISSUE_DAY)} · No. ${issueNo(ISSUE_DAY)}</span><span class="rh-p">Page ${n+1} · ${esc(PAGES[n].short)}</span></div>`}
+function runHead(n){return `<div class="runhead" aria-hidden="true"><span class="rh-b">Bought<i>.</i></span><span class="rh-d">${dayShort(ISSUE_DAY)} · No. ${newspaperNo(ISSUE_DAY)}</span><span class="rh-p">Page ${n+1} · ${esc(PAGES[n].short)}</span></div>`}
 const Pager={
  i:-1,raf:0,
  list(){return $$("#pages > .page, #sections > .page").sort((a,b)=>a.dataset.page-b.dataset.page)},
@@ -307,7 +307,8 @@ const atBottom=()=>scrollY+innerHeight>=document.documentElement.scrollHeight-3;
 const Issue={
  calMonth:null,
  async go(d){
-  if(d==="today")d=LATEST;
+  if(d==="today"){try{await Data.refreshIndex()}catch{}d=LATEST}
+  Data.followLatest=d===LATEST;
   if(!ISSUES.includes(d)||d===ISSUE_DAY){Issue.nav();return}
   Sheet.close();Reader.close();Ov.close();
   if(!await Data.load(d)){toast("That issue could not be loaded.");Issue.nav();return}
@@ -321,10 +322,10 @@ const Issue={
  step(n){const k=ISSUES.indexOf(ISSUE_DAY)-n;if(ISSUES[k])Issue.go(ISSUES[k])},   /* the list is newest first */
  nav(){
   const arch=!!LATEST&&ISSUE_DAY!==LATEST, k=ISSUES.indexOf(ISSUE_DAY);
-  $("inav-lab").textContent=arch?`No. ${issueNo(ISSUE_DAY)}`:ISSUE_DAY===TODAY?"Today":"Latest";
+  $("inav-lab").textContent=arch?`No. ${newspaperNo(ISSUE_DAY)}`:ISSUE_DAY===TODAY?"Today":"Latest";
   $$(".inav-b").forEach(b=>{b.disabled=+b.dataset.issueStep<0?k<0||k>=ISSUES.length-1:k<=0});
   const a=$("arch");a.hidden=!arch;
-  if(arch)a.innerHTML=`<span><b>From the archive</b> · Issue ${issueNo(ISSUE_DAY)}, ${dayLong(ISSUE_DAY)} · ${esc(THEMES[wdOf(ISSUE_DAY)].name)}</span><button type="button" class="chip-btn" data-issue-go="today">Latest issue →</button>`;
+  if(arch)a.innerHTML=`<span><b>From the archive</b> · Issue ${newspaperNo(ISSUE_DAY)}, ${dayLong(ISSUE_DAY)} · ${esc(THEMES[wdOf(ISSUE_DAY)].name)}</span><button type="button" class="chip-btn" data-issue-go="today">Latest issue →</button>`;
  },
  cal(m){
   const cur=m||Issue.calMonth||ISSUE_DAY.slice(0,7);Issue.calMonth=cur;
@@ -333,11 +334,11 @@ const Issue={
   const title=new Date(first+"T00:00:00Z").toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
   let cells="";for(let i=0;i<lead;i++)cells+=`<span></span>`;
   for(let n=1;n<=days;n++){const d=`${cur}-${String(n).padStart(2,"0")}`, ok=ISSUES.includes(d);
-   cells+=ok?`<button type="button" class="cd${d===TODAY?" today":""}${d===ISSUE_DAY?" on":""}" data-issue-go="${d}" style="--th:${THEMES[wdOf(d)].hue}" aria-label="Issue ${issueNo(d)}, ${dayLong(d)}${d===TODAY?", today":""}"><b>${n}</b><i></i></button>`:`<span class="cd off" aria-hidden="true"><b>${n}</b></span>`}
+   cells+=ok?`<button type="button" class="cd${d===TODAY?" today":""}${d===ISSUE_DAY?" on":""}" data-issue-go="${d}" style="--th:${THEMES[wdOf(d)].hue}" aria-label="Issue ${newspaperNo(d)}, ${dayLong(d)}${d===TODAY?", today":""}"><b>${n}</b><i></i></button>`:`<span class="cd off" aria-hidden="true"><b>${n}</b></span>`}
   const week=ISSUES.slice(0,7);
   const html=`<div class="sh-top"><div><span class="eyebrow">The archive · ${ISSUES.length} issue${ISSUES.length===1?"":"s"}</span><h3>Read any issue</h3></div><button type="button" class="chip-btn" data-x>Close</button></div>
   <div class="sh-body cal">
-   <div class="cal-week">${week.map(d=>`<button type="button" class="${d===ISSUE_DAY?"on":""}" data-issue-go="${d}" style="--th:${THEMES[wdOf(d)].hue}"><small>${d===TODAY?"Today":new Date(d+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"short",timeZone:"UTC"})}</small><b>${dayNum(d)}</b><em>No. ${issueNo(d)}</em></button>`).join("")}</div>
+   <div class="cal-week">${week.map(d=>`<button type="button" class="${d===ISSUE_DAY?"on":""}" data-issue-go="${d}" style="--th:${THEMES[wdOf(d)].hue}"><small>${d===TODAY?"Today":new Date(d+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"short",timeZone:"UTC"})}</small><b>${dayNum(d)}</b><em>No. ${newspaperNo(d)}</em></button>`).join("")}</div>
    <div class="cal-h"><button type="button" class="inav-b" data-cal-m="${prevM}" ${!ISSUES.length||first<=ISSUES[ISSUES.length-1]?"disabled":""} aria-label="Previous month">‹</button><b>${title}</b><button type="button" class="inav-b" data-cal-m="${nextM}" ${nextM>TODAY.slice(0,7)?"disabled":""} aria-label="Next month">›</button></div>
    <div class="cal-g" role="grid">${["M","T","W","T","F","S","S"].map(x=>`<small>${x}</small>`).join("")}${cells}</div>
    <p class="hint">Each dot is that day's edition colour. Every published issue stays here.</p>

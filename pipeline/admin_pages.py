@@ -230,13 +230,13 @@ def email(subs, sends, failures, mail_ready, has_issue, date, stage, settings, r
     site = "" if settings["site_url"] else '<div class="note warn">Set the site address in <a href="/admin/settings">Settings</a> too: email links need it.</div>'
     send_rows = "".join(f'<tr><td>{e(s["issue"])}</td><td class="n">{s["sent"] or 0}</td><td class="n">{s["failed"] or 0}</td></tr>' for s in sends) or '<tr><td colspan="3" class="empty">No issue emailed yet.</td></tr>'
     fail_rows = "".join(f'<tr><td>{e(f["issue"])}</td><td>{e(f["email"])}</td><td>{e(f["error"] or "")}</td></tr>' for f in failures)
-    sub_rows = "".join(f'<tr><td>{e(s["email"])}</td><td>{e(s["status"])}</td><td>{ist(s["created_at"])}</td><td>{ist(s["confirmed_at"])}</td></tr>' for s in subs) or '<tr><td colspan="4" class="empty">No subscribers yet.</td></tr>'
+    sub_rows = "".join(f'<tr><td>{e(s["email"])}</td><td>{e(s["country"] or "")}</td><td>{e(s["status"])}</td><td>{ist(s["created_at"])}</td><td>{ist(s["confirmed_at"])}</td></tr>' for s in subs) or '<tr><td colspan="5" class="empty">No subscribers yet.</td></tr>'
     tools = f"""<div class="card"><h2>The email</h2><div class="row"><a class="b g" href="/admin/email/preview" target="_blank" rel="noopener">Preview the latest issue's email</a></div>
 <form method="post" action="/admin/email/test" style="margin-top:12px"><input type="hidden" name="date" value="{date}"><label for="to">Send a test to</label><div class="row"><input id="to" type="email" name="to" required placeholder="you@company.com"><button class="b g"{"" if mail_ready else " disabled"}>Send test</button></div></form>
 <form method="post" action="/admin/email/retry" style="margin-top:12px"><input type="hidden" name="date" value="{date}"><button class="b g"{"" if mail_ready and stage == "live" else " disabled"}>Send {day(date)} to anyone not sent yet</button><p class="hint">Never sends the same issue to the same person twice.</p></form></div>""" if has_issue else ""
     body = f"""{notes(message, error)}<h1>Email</h1><p class="sub">The issue goes to confirmed subscribers as soon as it goes live.</p>{status}{site}{tools}
 <div class="card"><h2>Sent</h2><div class="wrap"><table><tr><th>Issue</th><th class="n">Sent</th><th class="n">Failed</th></tr>{send_rows}</table></div>{f'<h2 style="margin-top:16px">Failures</h2><div class="wrap"><table><tr><th>Issue</th><th>Address</th><th>Why</th></tr>{fail_rows}</table></div>' if fail_rows else ""}</div>
-<div class="card"><h2>Subscribers</h2><div class="wrap"><table><tr><th>Address</th><th>Status</th><th>Signed up</th><th>Confirmed</th></tr>{sub_rows}</table></div></div>"""
+<div class="card"><h2>Subscribers</h2><div class="wrap"><table><tr><th>Address</th><th>Country</th><th>Status</th><th>Signed up</th><th>Confirmed</th></tr>{sub_rows}</table></div></div>"""
     return shell("Email", "email", body, date)
 
 

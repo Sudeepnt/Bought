@@ -16,6 +16,7 @@ Safe to rerun at any time: the issue's numbers are kept from the first publish, 
 """
 from __future__ import annotations
 
+import sqlite3
 import hashlib
 import json
 import logging
@@ -31,6 +32,23 @@ PKG = Path(__file__).resolve().parents[1]
 ROOT = PKG.parent
 PUBLIC = Path(os.environ.get("BOUGHT_PUBLIC") or ROOT / "public")
 OUT = Path(os.environ.get("BOUGHT_OUT") or PKG / "out")
+FIRST_PUBLIC_ISSUE = "2026-12-06"
+
+
+def public_issue_numbers(public: Path, date: str) -> dict:
+    """Launch numbering excludes demo editions and stays stable when an issue is republished."""
+    index = public / "issues" / "index.json"
+    numbers = dict(json.loads(index.read_text()).get("issue_numbers") or {}) if index.exists() else {}
+    numbers = {day: int(number) for day, number in numbers.items() if day >= FIRST_PUBLIC_ISSUE}
+    for path in sorted((public / "issues").glob("*/issue.json")):
+        day = path.parent.name
+        if day < FIRST_PUBLIC_ISSUE or day in numbers:
+            continue
+        saved = json.loads(path.read_text()).get("issue_number")
+        numbers[day] = int(saved) if saved else max(numbers.values(), default=0) + 1
+    if date >= FIRST_PUBLIC_ISSUE and date not in numbers:
+        numbers[date] = max(numbers.values(), default=0) + 1
+    return numbers
 
 SECTIONS = {"AI": "AI", "Technology": "Technology", "Tech business": "Business", "Founders & startups": "Founders",
             "Product launches": "Launches", "Tech geopolitics": "Geopolitics"}
@@ -318,15 +336,31 @@ def funnel_stats(conn, sources: int, feed: dict) -> dict:
     rules = count("SELECT COUNT(*) FROM articles WHERE reject_reason LIKE 'rules:%'")
     expired = count("SELECT COUNT(*) FROM articles WHERE status='expired'")
     items = unique_items(feed)
+    try:                                               # the sources the items really came from, not the length of whichever list was loaded
+        sources = count("SELECT COUNT(DISTINCT source) FROM articles") or sources
+    except sqlite3.OperationalError:
+        pass
     return {"read": read, "sources": sources, "duplicates": dupes, "unique": read - dupes, "on_brief": read - dupes - rules - expired, "off_brief": rules,
-            "expired": expired, "published": len(items), "videos": sum(1 for i in items if i.get("video_url"))}
+            "expired": expired, "published": len(items), "videos": sum(1 for i in items if i.get("video_url") or i.get("reel_url"))}
 
 
-CLIPS = 6    # stories in the clips rail; each plays its explainer's 9:16 file
+CLIPS = 6    # legacy issues without an explicit independent Clips selection
 
 
 def clip_ids(feed: dict) -> list:
-    """The stories the clips rail shows: the first ones with a video, in page order."""
+    """Independent portrait stories when selected explicitly; legacy fallback otherwise."""
+    if "clip_story_ids" in feed:
+        selected = feed["clip_story_ids"]
+        if not isinstance(selected, list) or any(not isinstance(uid, str) for uid in selected) or len(selected) != len(set(selected)):
+            raise ValueError("clip_story_ids must be a list of unique story IDs")
+        items = {item["id"]: item for item, _ in lay_out(feed)}
+        for uid in selected:
+            item = items.get(uid)
+            if not item or not item.get("reel_url"):
+                raise ValueError(f"Clip story {uid} has no portrait video")
+            if item.get("video_url"):
+                raise ValueError(f"Clip story {uid} duplicates a newspaper video")
+        return selected
     return [item["id"] for item, _ in lay_out(feed) if item.get("video_url")][:CLIPS]
 
 
@@ -336,9 +370,10 @@ def build_page(date: str, feed: dict, pictures: dict, stats: dict, podcast, tran
         entry = story_entry(n, item, size, pictures.get(item["id"]))
         if item.get("video_url"):
             entry["video"], entry["poster"] = pictures["video:" + item["id"]]
+        if item.get("video_url") or item.get("reel_url"):
             entry["cc"] = captions(item.get("script", ""))
-            if "reel:" + item["id"] in pictures:                 # the clips rail plays the 9:16 explainer
-                entry["reel"], entry["reel_poster"] = pictures["reel:" + item["id"]]
+        if "reel:" + item["id"] in pictures:
+            entry["reel"], entry["reel_poster"] = pictures["reel:" + item["id"]]
         entry["share"] = item["id"] in share
         stories.append(entry)
     by_size = lambda *sizes: [s for s in stories if s["sz"] in sizes]
@@ -351,8 +386,13 @@ def build_page(date: str, feed: dict, pictures: dict, stats: dict, podcast, tran
             value = re.sub(r"\s+", "", m[0]).replace("billion", "B").replace("million", "M").replace("trillion", "T")
             nums.append([re.sub(r"(\d)([bmkt])\b", lambda x: x[1] + x[2].upper(), value), short_label(s["t"], 44), s["id"]])
     polls, rx = {}, {}      # no made-up vote or reaction counts: polls and reactions return when a server counts real ones
+    if "clip_story_ids" in feed:
+        selected_clip_ids = {s["uid"]: s["id"] for s in stories if s.get("reel")}
+        clips = [selected_clip_ids[uid] for uid in clip_ids(feed) if uid in selected_clip_ids]
+    else:
+        clips = [s["id"] for s in stories if s.get("video")][:CLIPS]
     return {"issue": date, "generated_at": feed.get("generated_at", ""), "stories": stories, "brief": [[s["id"], sentence(short_label(s["t"], 96))] for s in pool[:3]], "nums": nums,
-            "clips": [s["id"] for s in stories if s.get("video")][:CLIPS], "polls": polls, "rx": {str(k): v for k, v in rx.items()},
+            "clips": clips, "polls": polls, "rx": {str(k): v for k, v in rx.items()},
             "podcast": podcast, "translations": translations, "stats": stats}
 
 
@@ -373,6 +413,8 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
             for k in ("video_url", "poster_url", "reel_url", "reel_poster_url", "captions_url", "plan_url", "explainer"):
                 item.pop(k, None)
             item["image_url"] = None if str(item.get("image_url", "")).startswith("explainers/") else item.get("image_url")
+    if "clip_story_ids" in feed:
+        feed["clip_story_ids"] = [uid for uid in feed["clip_story_ids"] if uid not in hold]
     page_path = target / "issue.json"
     old = json.loads(page_path.read_text()) if page_path.exists() else {}
 
@@ -397,14 +439,17 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
             folder = f"explainers/{item['id']}"
             put = lambda rel: _place(base / rel, date, target, media, folder)
             pictures["video:" + item["id"]] = (put(item["video_url"]), put(item["poster_url"]))
+        elif kept:
+            pictures[item["id"]] = url
+            card_pictures.append({"article_id": item["id"], "picture": url, "article": item.get("link", ""), "credit": item.get("image_credit") or ""})
+        if item.get("video_url") or item.get("reel_url"):
+            folder = f"explainers/{item['id']}"
+            put = lambda rel: _place(base / rel, date, target, media, folder)
             if item.get("reel_url") and (base / item["reel_url"]).exists() and (base / item["reel_poster_url"]).exists():
                 pictures["reel:" + item["id"]] = (put(item["reel_url"]), put(item["reel_poster_url"]))
             for extra in ("captions_url", "plan_url"):          # captions and the plan beside the videos, for anyone who checks
                 if item.get(extra) and (base / item[extra]).exists():
                     put(item[extra])
-        elif kept:
-            pictures[item["id"]] = url
-            card_pictures.append({"article_id": item["id"], "picture": url, "article": item.get("link", ""), "credit": item.get("image_credit") or ""})
 
     review_path = base / "rights_review.json"
     if review_path.exists():                          # the legal list covers every publisher picture shown, on cards too
@@ -431,6 +476,9 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
     stats = old.get("stats") or funnel_stats(conn, sources, feed)
     share = {i["id"] for i in unique_items(feed) if i.get("video_url")} if build_share else set()
     page = build_page(date, feed, pictures, stats, podcast, translations, share)
+    numbers = public_issue_numbers(public, date)
+    if date in numbers:
+        page["issue_number"] = numbers[date]
     if build_share:
         from ..share_pages import issue_pages
         issue_pages(page, base, public, site=site)               # the posters as the funnel made them, wherever readers get them
@@ -441,8 +489,9 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
     dates = sorted({p.parent.name for p in (public / "issues").glob("*/issue.json")}, reverse=True)
     index = public / "issues" / "index.json"
     label = json.loads(index.read_text()).get("publish_label") if index.exists() else None
-    write_json(index, {"latest": dates[0], "dates": dates, **({"publish_label": label} if label else {})})
-    return {"stories": len(page["stories"]), "videos": sum(1 for s in page["stories"] if s.get("video")), "pictures": len(card_pictures), "media": "r2" if media else "site",
+    write_json(index, {"latest": dates[0], "dates": dates, **({"publish_label": label} if label else {}),
+                       **({"issue_numbers": numbers, "first_issue_date": FIRST_PUBLIC_ISSUE} if numbers else {})})
+    return {"stories": len(page["stories"]), "videos": sum(1 for s in page["stories"] if s.get("video") or s.get("reel")), "pictures": len(card_pictures), "media": "r2" if media else "site",
             "podcast": bool(podcast), "translations": translations, "translations_refused": refused, "path": str(page_path)}
 
 

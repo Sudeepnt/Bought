@@ -1,0 +1,97 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="../../public/fonts/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#f3eee4}
+#f{position:relative;width:var(--W);height:var(--H);overflow:hidden;font-family:Fraunces,Georgia,serif;color:#2a2723;background:#f3eee4}
+.bg{position:absolute;inset:-10%;background:radial-gradient(60% 60% at var(--bx) var(--by),#fbf6e9 0,#f3eee4 60%,#eadfc9 100%)}
+.rule{position:absolute;left:0;right:0;height:1px;background:#d2c9b7}
+.mark{position:absolute;left:calc(var(--u)*4);top:calc(var(--u)*3.2);font:700 calc(var(--u)*3.4)/1 Fraunces,serif;letter-spacing:-.02em}
+.mark i{color:#b4432b;font-style:normal}
+.kick{font:500 calc(var(--u)*1.7)/1 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#7c766b}
+.hl{font-weight:600;letter-spacing:-.025em;line-height:1.04}
+.w{display:inline-block;will-change:transform,opacity}
+.mk{background:linear-gradient(#f3e6c2,#f3e6c2) 0 88%/var(--m,0%) 46% no-repeat;padding:0 .08em}
+.acc{color:#b4432b}
+.sub{font:400 calc(var(--u)*2.7)/1.35 Newsreader,Georgia,serif;color:#4a453e}
+.pill{display:inline-block;border:1.5px solid #2a2723;border-radius:99px;padding:.35em .9em;font:600 calc(var(--u)*2)/1 Geist,sans-serif}
+.pill.on{background:#2a2723;color:#faf7f0}
+.card{position:absolute;background:#fffdf9;border:1px solid #d2c9b7;border-radius:calc(var(--u)*1);box-shadow:0 calc(var(--u)*.4) calc(var(--u)*2) rgba(48,36,16,.10)}
+.bar{position:absolute;left:0;bottom:0;height:calc(var(--u)*.6);background:#b4432b}
+</style>
+<div id="f"></div>
+<script>
+const q=new URLSearchParams(location.search), AD=q.get("ad"), W=+q.get("w"), H=+q.get("h");
+const U=W/100; // 1u
+document.documentElement.style.setProperty("--W",W+"px");document.documentElement.style.setProperty("--H",H+"px");document.documentElement.style.setProperty("--u",U+"px");
+const F=document.getElementById("f");
+const clamp=x=>Math.max(0,Math.min(1,x)), ease=x=>1-Math.pow(1-clamp(x),3), inout=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const seg=(t,a,d)=>ease((t-a)/d);
+/* words: each word slides up in turn; mark = indices to highlight */
+function words(text,t,start,{gap=.07,dur=.5,mark=[],acc=[],lift=1.6}={}){
+ return text.split(" ").map((w,i)=>{const p=seg(t,start+i*gap,dur),m=mark.includes(i)?clamp((t-(start+i*gap+.25))/.5):0;
+  return `<span class="w${mark.includes(i)?" mk":""}${acc.includes(i)?" acc":""}" style="opacity:${p};transform:translateY(${(1-p)*lift*U}px);${mark.includes(i)?`--m:${m*100}%`:""}">${w}</span>`}).join(" ");
+}
+const fade=(t,a,b,fi=.35,fo=.35)=>clamp(Math.min((t-a)/fi,(b-t)/fo));
+/* ---------------- ads: list of scenes {a,b,draw(t)} ; t is seconds into the film ---------------- */
+const ADS={
+ /* 16:9 */
+ top(){return {dur:12,scenes:[
+  {a:0,b:3.4,d:t=>`<div style="position:absolute;left:${6*U}px;top:${27*U}px;width:${60*U}px"><div class="kick" style="opacity:${seg(t,.1,.4)}">Advertise on Bought.</div>
+    <div class="hl" style="font-size:${6.6*U}px;margin-top:${2*U}px">${words("Every reader sees this spot first.",t,.35,{mark:[4,5]})}</div></div>
+    <div class="card" style="right:${6*U}px;top:${11*U}px;width:${26*U}px;height:${12*U}px;opacity:${seg(t,.6,.5)};transform:translateY(${(1-seg(t,.6,.6))*3*U}px)"><div style="position:absolute;inset:0;display:grid;place-items:center;font:700 ${3.4*U}px Fraunces,serif"><span>Bought<span class="acc">.</span></span></div></div>
+    <div class="card" style="right:${6*U}px;top:${26*U}px;width:${26*U}px;height:${8*U}px;opacity:${seg(t,.9,.5)};border:2.5px solid #b4432b"><div class="kick" style="position:absolute;inset:0;display:grid;place-items:center;color:#b4432b">Top banner · yours</div></div>
+    <div class="card" style="right:${6*U}px;top:${37*U}px;width:${26*U}px;height:${5*U}px;opacity:${seg(t,1.1,.5)*.6}"></div>
+    <div class="card" style="right:${6*U}px;top:${45*U}px;width:${26*U}px;height:${5*U}px;opacity:${seg(t,1.3,.5)*.6}"></div>`},
+  {a:3.4,b:7.4,d:t=>{const n=Math.min(10,1+Math.floor(clamp((t-3.7)/2.6)*9));return `<div style="position:absolute;left:${6*U}px;top:${14*U}px;width:${88*U}px"><div class="kick" style="opacity:${seg(t,3.5,.4)}">Every spot starts at</div>
+    <div style="font:700 ${22*U}px/1 Fraunces,serif;letter-spacing:-.04em;margin-top:${2*U}px;opacity:${seg(t,3.55,.5)}"><span class="acc">${n}</span><span style="font-size:${8*U}px;letter-spacing:0;margin-left:${2*U}px">point${n>1?"s":""}</span></div>
+    <div class="sub" style="margin-top:${3*U}px;opacity:${seg(t,4.4,.5)}">and rises one point at a time. <b style="font-weight:600">Only the winner pays.</b></div></div>`}},
+  {a:7.4,b:12,d:t=>`<div style="position:absolute;left:${6*U}px;top:${24*U}px;width:${88*U}px"><div class="hl" style="font-size:${7.4*U}px">${words("Put your video here.",t,7.6,{mark:[3],acc:[3]})}</div>
+    <div class="sub" style="margin-top:${3*U}px;opacity:${seg(t,8.6,.5)}">Record it or upload it. Up to 60 seconds. No review.</div>
+    <div style="margin-top:${5*U}px;opacity:${seg(t,9.4,.5)};transform:translateY(${(1-seg(t,9.4,.5))*2*U}px)"><span class="pill on">Open Advertise</span> &nbsp;<span class="kick" style="font-size:${1.9*U}px">bought.media</span></div></div>`}]}},
+ front(){return {dur:12,scenes:[
+  {a:0,b:4.2,d:t=>{const cards=[0,1,2].map(i=>`<div class="card" style="left:${6+i*30}%;top:${31*U}px;width:27%;height:${21*U}px;opacity:${seg(t,.5+i*.25,.5)};transform:translateY(${(1-seg(t,.5+i*.25,.6))*4*U}px)">
+     <div style="position:absolute;left:${1.2*U}px;right:${1.2*U}px;top:${1.2*U}px;height:${10*U}px;border-radius:${.7*U}px;background:${["#6553c4","#2a7385","#b4432b"][i]};opacity:.9;display:grid;place-items:center"><span style="width:${5*U}px;height:${5*U}px;border-radius:50%;background:#fff;display:grid;place-items:center"><i style="border-left:${1.5*U}px solid #111;border-top:${1*U}px solid transparent;border-bottom:${1*U}px solid transparent;margin-left:${.4*U}px"></i></span></div>
+     <div style="position:absolute;left:${1.2*U}px;right:${1.2*U}px;top:${12.8*U}px;height:${1.1*U}px;background:#2a2723;border-radius:2px"></div><div style="position:absolute;left:${1.2*U}px;width:55%;top:${15.4*U}px;height:${1.1*U}px;background:#9f988c;border-radius:2px"></div></div>`).join("");
+   return `<div style="position:absolute;left:${6*U}px;top:${14*U}px;width:${88*U}px"><div class="kick" style="opacity:${seg(t,.1,.4)}">Bought. Daily</div>
+    <div class="hl" style="font-size:${6.2*U}px;margin-top:${1.6*U}px">${words("Today's AI news, in short videos.",t,.3,{mark:[5,6]})}</div></div>${cards}`}},
+  {a:4.2,b:8.2,d:t=>`<div style="position:absolute;left:${6*U}px;top:${22*U}px;width:${88*U}px"><div class="hl" style="font-size:${6.8*U}px">${words("Every story has a video you can watch in under a minute.",t,4.4,{gap:.06,mark:[9,10],lift:1.4})}</div>
+    <div class="sub" style="margin-top:${3.5*U}px;opacity:${seg(t,5.9,.5)}">Read it, watch it, or have it read to you.</div></div>`},
+  {a:8.2,b:12,d:t=>`<div style="position:absolute;left:${6*U}px;top:${24*U}px;width:${88*U}px;text-align:left"><div class="hl" style="font-size:${9*U}px;letter-spacing:-.03em">${words("Bought",t,8.4,{lift:2})}<span class="acc w" style="opacity:${seg(t,8.9,.3)}">.</span></div>
+    <div class="sub" style="margin-top:${3*U}px;opacity:${seg(t,9.2,.5)}">Open every day. Free to read.</div><div class="kick" style="margin-top:${5*U}px;opacity:${seg(t,9.8,.5)}">bought.media</div></div>`}]}},
+ feeda(){return {dur:12,scenes:[
+  {a:0,b:4.4,d:t=>{const bars=Array.from({length:34},(_,i)=>{const h=(.25+.75*Math.abs(Math.sin(i*.55+t*5.2)*Math.cos(i*.21+t*2.1)))*clamp((t-.3-i*.02)/.5);return `<i style="position:absolute;left:${i*2.9}%;width:1.5%;top:50%;height:${h*18*U}px;transform:translateY(-50%);background:${i%5==0?"#b4432b":"#2a2723"};border-radius:99px"></i>`}).join("");
+   return `<div style="position:absolute;left:${6*U}px;top:${15*U}px;width:${88*U}px"><div class="kick" style="opacity:${seg(t,.1,.4)}">Listen</div><div class="hl" style="font-size:${6.8*U}px;margin-top:${1.6*U}px">${words("Prefer to listen?",t,.3,{mark:[2],acc:[2]})}</div></div>
+   <div style="position:absolute;left:${6*U}px;width:${88*U}px;top:${32*U}px;height:${20*U}px">${bars}</div>`}},
+  {a:4.4,b:8.6,d:t=>`<div style="position:absolute;left:${6*U}px;top:${22*U}px;width:${88*U}px"><div class="hl" style="font-size:${6.6*U}px">${words("The whole paper, read aloud, ready for your commute.",t,4.6,{gap:.06,mark:[6,7]})}</div><div class="sub" style="margin-top:${3.5*U}px;opacity:${seg(t,6.2,.5)}">Press play and carry on.</div></div>`},
+  {a:8.6,b:12,d:t=>`<div style="position:absolute;left:${6*U}px;top:${25*U}px;width:${88*U}px"><div class="hl" style="font-size:${8*U}px">${words("Tap Listen.",t,8.8,{acc:[1]})}</div><div class="sub" style="margin-top:${3*U}px;opacity:${seg(t,9.5,.5)}">It's in the bar at the top of the page.</div></div>`}]}},
+ half(){return {dur:14,scenes:[
+  {a:0,b:3.6,d:t=>`<div style="position:absolute;left:${6*U}px;top:${22*U}px;width:${88*U}px"><div class="kick" style="opacity:${seg(t,.1,.4)}">Bought. Ads</div><div class="hl" style="font-size:${7*U}px;margin-top:${2*U}px">${words("Buy a spot in the paper.",t,.3,{mark:[2]})}</div><div class="hl acc" style="font-size:${7*U}px">${words("Only the winner pays.",t,1.2,{})}</div></div>`},
+  {a:3.6,b:10.4,d:t=>{const S=[["1","Pick a spot","Six display spots and eight classified lines in every issue."],["2","Bid and add your ad","Record or upload a video of up to 60 seconds. Or a picture."],["3","Highest bid wins","At 11:15 IST. It runs from 11:30 IST with your price printed beside it."]];
+    return `<div style="position:absolute;left:${6*U}px;top:${9.5*U}px" class="kick"><span style="opacity:${seg(t,3.7,.4)}">How it works</span></div>`+S.map((s,i)=>{const p=seg(t,3.9+i*1.5,.6);return `<div style="position:absolute;left:${6*U}px;top:${(15+i*13)*U}px;width:${88*U}px;opacity:${p};transform:translateX(${(1-p)*-3*U}px)"><span style="display:inline-grid;place-items:center;width:${5.4*U}px;height:${5.4*U}px;border-radius:50%;background:#2a2723;color:#faf7f0;font:700 ${2.9*U}px Fraunces,serif;vertical-align:top;margin-right:${2.2*U}px">${s[0]}</span><span style="display:inline-block;width:${78*U}px"><b style="font:600 ${3.9*U}px/1.1 Fraunces,serif;display:block">${s[1]}</b><span class="sub" style="font-size:${2.4*U}px;display:block;margin-top:${.4*U}px">${s[2]}</span></span></div>`}).join("")}},
+  {a:10.4,b:14,d:t=>`<div style="position:absolute;left:${6*U}px;top:${24*U}px;width:${88*U}px"><div class="hl" style="font-size:${7.4*U}px">${words("Every spot starts at 1 point.",t,10.6,{mark:[4,5],acc:[4,5]})}</div><div class="sub" style="margin-top:${3*U}px;opacity:${seg(t,11.7,.5)}">New advertisers get 100 free points.</div><div style="margin-top:${5*U}px;opacity:${seg(t,12.3,.5)}"><span class="pill on">Open Advertise</span></div></div>`}]}},
+ feede(){return {dur:12,scenes:[
+  {a:0,b:4.6,d:t=>{const y=seg(t,1.2,.9);return `<div style="position:absolute;left:${6*U}px;top:${11*U}px;width:${88*U}px"><div class="kick" style="opacity:${seg(t,.1,.4)}">Launches</div><div class="hl" style="font-size:${6.4*U}px;margin-top:${1.6*U}px">${words("Launching something?",t,.3,{mark:[1],acc:[1]})}</div></div>
+   <div class="card" style="left:${6*U}px;width:${27*U}px;top:${32*U}px;height:${16*U}px;opacity:${seg(t,.6,.5)}"><i style="position:absolute;left:${1.4*U}px;right:${1.4*U}px;top:${1.6*U}px;height:${1.2*U}px;background:#2a2723;border-radius:2px"></i><i style="position:absolute;left:${1.4*U}px;width:50%;top:${4.4*U}px;height:${1.2*U}px;background:#9f988c;border-radius:2px"></i></div>
+   <div class="card" style="left:${6*U}px;width:0"></div>
+   <div class="card" style="left:${37*U}px;width:${27*U}px;top:${32*U}px;height:${16*U}px;border:2.5px solid #b4432b;background:#fff7ec;opacity:${seg(t,1.3,.6)};transform:translateY(${(1-y)*-4*U}px)"><div class="kick" style="position:absolute;inset:0;display:grid;place-items:center;color:#b4432b">Your launch</div></div>
+   <div class="card" style="left:${68*U}px;width:${26*U}px;top:${32*U}px;height:${16*U}px;opacity:${seg(t,.8,.5)}"><i style="position:absolute;left:${1.4*U}px;right:${1.4*U}px;top:${1.6*U}px;height:${1.2*U}px;background:#2a2723;border-radius:2px"></i><i style="position:absolute;left:${1.4*U}px;width:50%;top:${4.4*U}px;height:${1.2*U}px;background:#9f988c;border-radius:2px"></i></div>`}},
+  {a:4.6,b:8.4,d:t=>`<div style="position:absolute;left:${6*U}px;top:${22*U}px;width:${88*U}px"><div class="hl" style="font-size:${6.8*U}px">${words("Show it right between the launch stories.",t,4.8,{gap:.06,mark:[5,6]})}</div><div class="sub" style="margin-top:${3.5*U}px;opacity:${seg(t,6.2,.5)}">A video of you, a link, and your price beside it.</div></div>`},
+  {a:8.4,b:12,d:t=>`<div style="position:absolute;left:${6*U}px;top:${24*U}px;width:${88*U}px"><div class="hl" style="font-size:${7.6*U}px">${words("From 1 point.",t,8.6,{mark:[1,2],acc:[1,2]})}</div><div class="sub" style="margin-top:${3*U}px;opacity:${seg(t,9.4,.5)}">Open Advertise and pick this spot.</div><div class="kick" style="margin-top:${5*U}px;opacity:${seg(t,10,.5)}">bought.media</div></div>`}]}},
+ /* 9:16 */
+ clip(){return {dur:12,scenes:[
+  {a:0,b:4,d:t=>`<div style="position:absolute;left:${9*U}px;right:${9*U}px;top:${62*U}px"><div class="kick" style="font-size:${3*U}px;opacity:${seg(t,.1,.4)}">Advertise on Bought.</div><div class="hl" style="font-size:${15*U}px;margin-top:${4*U}px;line-height:1">${words("Your 60 seconds.",t,.3,{mark:[2],gap:.12})}</div></div>`},
+  {a:4,b:8.2,d:t=>`<div style="position:absolute;left:${9*U}px;right:${9*U}px;top:${58*U}px"><div class="hl" style="font-size:${12*U}px;line-height:1.02">${words("Right between the clips.",t,4.2,{mark:[3],acc:[3],gap:.12})}</div><div class="sub" style="font-size:${5.4*U}px;margin-top:${5*U}px;opacity:${seg(t,5.4,.5)}">The fourth tile in the clip rail, on the back page.</div></div>`},
+  {a:8.2,b:12,d:t=>`<div style="position:absolute;left:${9*U}px;right:${9*U}px;top:${58*U}px"><div class="hl" style="font-size:${14*U}px;line-height:1">${words("From 1 point.",t,8.4,{mark:[1,2],acc:[1,2],gap:.12})}</div><div class="sub" style="font-size:${5.4*U}px;margin-top:${5*U}px;opacity:${seg(t,9.3,.5)}">Open Advertise and bid.</div><div style="margin-top:${8*U}px;opacity:${seg(t,9.9,.5)}"><span class="pill on" style="font-size:${4.2*U}px">bought.media</span></div></div>`}]}}
+};
+const AD_DEF=ADS[AD]();
+window.DUR=AD_DEF.dur;
+window.render=function(t){
+ const bx=50+Math.sin(t*.4)*18, by=40+Math.cos(t*.33)*14;
+ let body="";
+ for(const s of AD_DEF.scenes){ if(t>=s.a&&t<s.b){const o=fade(t,s.a,s.b,.3,.3);body+=`<div style="position:absolute;inset:0;opacity:${t<.3&&s.a===0?1:o}">${s.d(t)}</div>`} }
+ F.style.setProperty("--bx",bx+"%");F.style.setProperty("--by",by+"%");
+ F.innerHTML=`<div class="bg" style="--bx:${bx}%;--by:${by}%"></div><div class="mark">Bought<i>.</i></div>${body}<div class="bar" style="width:${clamp(t/AD_DEF.dur)*100}%"></div>`;
+};
+window.render(0);
+</script>

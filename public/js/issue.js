@@ -4,9 +4,16 @@ let PUBLISH_LABEL="06:00 UTC", ISSUES=[], LATEST=null, PODCAST=null, ISSUE_STATS
 const getJSON=async u=>{const b=booted(u);if(b!==undefined)return b;const r=await fetch(u,{cache:"no-cache"});if(!r.ok)throw new Error(u+" "+r.status);return r.json()};
 const clearObj=o=>Object.keys(o).forEach(k=>delete o[k]);
 const Data={
+ followLatest:true,checking:false,
+ async refreshIndex(){
+  const idx=await getJSON("issues/index.json");ISSUES=idx.dates||[];LATEST=idx.latest||ISSUES[0]||null;
+  PUBLIC_ISSUE_NUMBERS=idx.issue_numbers||{};if(idx.publish_label)PUBLISH_LABEL=idx.publish_label;
+  TODAY=istISO();$$("[data-next-time]").forEach(el=>{el.textContent=PUBLISH_LABEL});return idx;
+ },
  /* the list of issues, then the newest (or the one a shared link asks for) */
  async boot(want){
-  try{const idx=await getJSON("issues/index.json");ISSUES=idx.dates||[];LATEST=idx.latest||ISSUES[0]||null;if(idx.publish_label)PUBLISH_LABEL=idx.publish_label}catch{ISSUES=[];LATEST=null}
+  try{await Data.refreshIndex()}catch{ISSUES=[];LATEST=null}
+  Data.followLatest=!want||want===LATEST||!ISSUES.includes(want);
   $$("[data-next-time]").forEach(el=>{el.textContent=PUBLISH_LABEL});
   if(!LATEST)return false;
   return await Data.load(ISSUES.includes(want)?want:LATEST)||(want&&await Data.load(LATEST));
@@ -49,5 +56,16 @@ const Data={
   BRIEF.forEach(b=>{const s=S[b[0]];if(s)b[1]=tr&&s.t!==s._en.t?s.t:(ISSUE_META.brief.find(o=>o[0]===b[0])||b)[1]});
   LANG=l;$("lang").value=l;
  },
- async setLang(l){store.set("bought-lang",l);await Data.applyLang(l);if(S.length){Reader.close();Paper.render();Radio.load();Issue.settle()}}
+ async setLang(l){store.set("bought-lang",l);await Data.applyLang(l);if(S.length){Reader.close();Paper.render();Radio.load();Issue.settle()}},
+ async checkLatest(){
+  if(Data.checking||document.hidden)return;Data.checking=true;
+  try{
+   await Data.refreshIndex();
+   const occupied=["reader","sheetwrap","ov"].some(id=>$(id)&&!$(id).hidden)||$$('video').some(v=>!v.paused&&!(v.muted&&v.loop));
+   if(Data.followLatest&&LATEST&&ISSUE_DAY!==LATEST&&!occupied)await Issue.go("today");
+   else Issue.nav();
+  }catch{/* keep the currently readable edition during a temporary network failure */}
+  finally{Data.checking=false}
+ },
+ watch(){setInterval(Data.checkLatest,5*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)Data.checkLatest()});window.addEventListener("focus",Data.checkLatest)}
 };

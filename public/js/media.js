@@ -188,7 +188,7 @@ function personSVG(p,shape){
 
 function bvHTML(key,cre,shape){
  BVREG[key]=cre;const st=ap(key), p=PEOPLE[cre.p||"me"], still=!!cre.img&&!cre.file;
- const media=cre.file?`<video class="uv" src="${cre.file}" muted playsinline preload="metadata"></video>`:cre.hosted?`<video class="uv"${cre.poster?` poster="${esc(cre.poster)}"`:""} muted playsinline preload="none"></video>`:cre.img?`<img class="uv" src="${cre.img}" alt="${esc(cre.line||cre.adv||"Ad image")}">`:personSVG(p,shape);
+ const media=cre.file?`<video class="uv" src="${cre.file}"${cre.poster?` poster="${esc(cre.poster)}"`:""} muted playsinline preload="metadata"></video>`:cre.hosted?`<video class="uv"${cre.poster?` poster="${esc(cre.poster)}"`:""} muted playsinline preload="none"></video>`:cre.img?`<img class="uv" src="${cre.img}" alt="${esc(cre.line||cre.adv||"Ad image")}">`:personSVG(p,shape);
  return `<div class="bv ${shape}${st.playing?" playing":""}${still?" still":""}" data-bv="${key}" role="${still?"img":"button"}" ${still?"":'tabindex="0"'} aria-label="${still?"Image ad":"Play ad"} from ${esc(cre.adv||"advertiser")}">
   ${media}<span class="bv-tag">${still?"Ad":`Ad · ${fmt(cre.len||30)}`}</span>
   <div class="tt"><b>${markText(cre)}</b>${cre.who?`<small>${esc(cre.who)}</small>`:""}</div>

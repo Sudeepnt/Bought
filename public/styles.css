@@ -348,6 +348,7 @@ code{font:500 .86em var(--f-mono);background:color-mix(in srgb,var(--ink) 6%,tra
 .bv:hover .bv-play{transform:scale(1.08)}
 .bv-play i{width:0;height:0;border-left:9px solid #111;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:3px}
 .bv-cc{position:absolute;left:6%;right:6%;bottom:12px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+.bv-cc span:empty{display:none}
 .bv-cc span{background:rgba(0,0,0,.7);color:#fff;font:500 clamp(10px,3cqw,15px)/1.45 var(--f-ui);padding:2px 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .bv-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.3);opacity:0}
 .bv-bar i{display:block;height:100%;width:0;background:#fff}
@@ -376,8 +377,16 @@ code{font:500 .86em var(--f-mono);background:color-mix(in srgb,var(--ink) 6%,tra
 /* ---------- subscribe · done · footer ---------- */
 .subrow{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:40px;padding:18px;border:1px solid var(--rule);border-radius:var(--r);background:var(--sheet)}
 .subrow>p{margin:0;font:500 18px/1.35 var(--f-head)}
-.subrow form{display:flex;gap:8px;flex:1 1 300px;max-width:400px;min-width:0}
+.subrow form{display:flex;gap:8px;flex:1 1 300px;max-width:470px;min-width:0}
 .subrow input{flex:1;min-width:0;font:15px var(--f-ui);color:var(--ink);background:var(--paper);border:1px solid var(--rule-2);border-radius:999px;padding:10px 14px}
+/* the small country box beside the email: shows the guessed country; the real select sits invisibly on top so the phone and desktop pickers, search-by-typing and the keyboard all work */
+.ctry{position:relative;flex:none;display:flex}
+.ctry-v{display:flex;align-items:center;gap:6px;padding:0 24px 0 12px;font:600 13px var(--f-ui);letter-spacing:.04em;color:var(--ink);white-space:nowrap;background:var(--paper);border:1px solid var(--rule-2);border-radius:999px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 13px) 50%,calc(100% - 9px) 50%;background-size:4px 4px;background-repeat:no-repeat}
+.ctry-v b{font:400 16px/1 var(--f-ui)}
+.ctry-v i{font-style:normal}
+.ctry-v svg{width:15px;height:15px;color:var(--muted)}
+.ctry select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+.ctry:focus-within .ctry-v{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 10%,transparent)}
 .toast-sub{flex-basis:100%;margin:0;font:13px var(--f-ui);color:var(--muted)}
 .done{text-align:center;padding-block:44px 0}
 .done .seal{width:84px;height:84px;margin:0 auto 12px;border-radius:50%;border:1.5px dashed var(--accent);display:grid;place-items:center;font:600 12px/1.15 var(--f-ui);letter-spacing:.1em;color:var(--accent);transform:rotate(-8deg)}
@@ -386,6 +395,7 @@ code{font:500 .86em var(--f-mono);background:color-mix(in srgb,var(--ink) 6%,tra
 .foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:44px;padding-top:14px;border-top:1px solid var(--rule);font:12px/1.5 var(--f-ui);color:var(--muted)}
 .foot nav{display:flex;gap:16px}
 @media (max-width:760px){.subrow form{flex-basis:100%;max-width:none}}
+@media (max-width:520px){.subrow form{flex-wrap:wrap}.subrow input{flex-basis:100%}.subrow .btn{flex:1}}
 
 /* ---------- reader ---------- */
 .scrim{position:fixed;inset:0;z-index:30;background:rgba(10,8,6,.45);animation:fade .25s ease-out}

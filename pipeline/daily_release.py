@@ -1,0 +1,119 @@
+"""Prepare a complete public edition in private, then switch it live at the release time.
+
+The scheduled Codex editor supplies fresh text and 15 checked videos. This module
+uses only local files and the existing R2 publisher; it never calls a model API.
+"""
+from __future__ import annotations
+import argparse,fcntl,hashlib,json,os,shutil,subprocess
+from datetime import datetime,timedelta,timezone
+from pathlib import Path
+from . import desk as dk,db,r2
+from .config import load_config,load_sources
+from .funnel import publish as fp
+
+
+def clock():return datetime.now(timezone.utc)
+def digest(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+def write(path,data):fp.write_json(Path(path),data)
+def root_for(date,out=None):
+    datetime.strptime(date,'%Y-%m-%d')
+    return Path(out or dk.out_dir())/'issues'/date
+
+def pending(date,out=None):
+    p=root_for(date,out)/'edition-ready.json'
+    if not p.exists():return False
+    m=json.loads(p.read_text())
+    if m.get('issue')!=date:raise ValueError('Prepared edition date does not match')
+    return m.get('state')=='ready'
+
+def validate(date,base,news,now):
+    feed=json.loads((base/'feed.json').read_text());assert feed.get('issue')==date,'Feed date does not match'
+    items=fp.unique_items(feed);wide=[s for s in items if s.get('video_url')];clip_ids=fp.clip_ids(feed)
+    assert len(wide)==10 and len(clip_ids)==5,'Require 10 newspaper stories and 5 independent Clips'
+    selected={s['id']:s for s in items if s.get('video_url') or s['id'] in clip_ids};assert len(selected)==15
+    cutoff=dk.due_at(date,dk.get_settings(dk.connect()))-timedelta(hours=48)
+    for item in items:
+        uid=item['id']
+        row=news.execute('SELECT published_at,status,reject_reason FROM articles WHERE id=?',(uid,)).fetchone()
+        assert row is not None,'Unknown source story'
+        published=datetime.fromisoformat(row['published_at'].replace('Z','+00:00'))
+        assert cutoff<=published<=now+timedelta(minutes=5),'A selected story is stale or future-dated'
+        assert row['status']!='used' or row['reject_reason']==f'issue:{date}','Story already belongs to another edition'
+        if uid not in selected:continue
+        rel=item['video_url'] if uid not in clip_ids else item['reel_url'];media=(base/rel).resolve()
+        assert media.is_relative_to(base.resolve()) and media.is_file(),'Missing or unsafe media path'
+        meta=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(media)]))
+        v=next(x for x in meta['streams'] if x['codec_type']=='video');a=next(x for x in meta['streams'] if x['codec_type']=='audio')
+        assert abs(float(meta['format']['duration'])-60)<.2,'Video is not one minute'
+        assert (v['width']<v['height'])==(uid in clip_ids),'Wrong format for story assignment'
+        assert abs(float(v['duration'])-float(a['duration']))<.2,'Audio/video timing mismatch'
+        subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(media),'-f','null','-'],capture_output=True,check=True)
+    return feed
+
+def prepare(date,now=None):
+    fixed_now=now;now=now or clock();started_at=now;base=root_for(date);desk=dk.connect();settings=dk.get_settings(desk)
+    assert not (dk.public_dir()/'issues'/date/'issue.json').exists(),'This edition is already live; do not rebuild it automatically'
+    news=db.connect(dk.data_dir()/'news.db');feed_sha=digest(base/'feed.json');validate(date,base,news,now);draft=base/'ready-public';draft.mkdir(exist_ok=True)
+    live_index=dk.public_dir()/'issues/index.json'
+    if live_index.exists():
+        (draft/'issues').mkdir(exist_ok=True);shutil.copy2(live_index,draft/'issues/index.json')
+    result=fp.publish(load_config(),date,news,len(load_sources()),out_root=dk.out_dir(),public_root=draft,build_share=True,site=settings.get('site_url') or 'https://bought.media',media=r2.store())
+    page=json.loads((draft/'issues'/date/'issue.json').read_text());assert sum(bool(s.get('video')) for s in page['stories'])==10
+    assert len(page['clips'])==5 and not {s['uid'] for s in page['stories'] if s.get('video')}&{page['stories'][i]['uid'] for i in page['clips']}
+    files={str(p.relative_to(draft)):digest(p) for p in draft.rglob('*') if p.is_file() and p.relative_to(draft).as_posix()!='issues/index.json'}
+    assert digest(base/'feed.json')==feed_sha,'Feed changed during preparation'
+    now=fixed_now or clock()  # readiness means the finished uploads/checks, not when preparation began
+    due=dk.due_at(date,settings);ready_by=due-timedelta(hours=3)
+    manifest=dict(issue=date,state='ready',started_at=dk.stamp(started_at),prepared_at=dk.stamp(now),release_at=dk.stamp(due),ready_by=dk.stamp(ready_by),deadline_met=now<=ready_by,feed_sha256=feed_sha,files=files,newspaper=10,clips=5)
+    write(base/'edition-ready.json',manifest);dk.set_issue(desk,date,state='ready',ready_at=dk.stamp(now),error=None,stats=json.dumps({**result,'daily_ready':True,'ready_by':dk.stamp(ready_by),'deadline_met':manifest['deadline_met']}));print(json.dumps(manifest,indent=2));return manifest
+
+def release(date,now=None,out=None,public=None,allow_early=False):
+    now=now or clock();base=root_for(date,out);public=Path(public or dk.public_dir());desk=dk.connect();settings=dk.get_settings(desk);due=dk.due_at(date,settings)
+    if now<due and not allow_early:raise PermissionError('The edition is ready, but its release time has not arrived')
+    data=dk.data_dir();data.mkdir(parents=True,exist_ok=True)
+    with (data/'daily-release.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX);manifest=json.loads((base/'edition-ready.json').read_text());target=public/'issues'/date/'issue.json'
+        if manifest.get('state')=='released':return {'already_live':True,'issue':date}
+        assert manifest.get('state')=='ready' and manifest.get('issue')==date
+        assert digest(base/'feed.json')==manifest['feed_sha256'],'Feed changed after validation'
+        draft=base/'ready-public';blobs={}
+        for rel,want in manifest['files'].items():
+            src=(draft/rel).resolve();dest=(public/rel).resolve();assert src.is_relative_to(draft.resolve()) and dest.is_relative_to(public.resolve())
+            assert rel.startswith((f'issues/{date}/','s/','share/')),'Unexpected file in prepared edition'
+            assert digest(src)==want,'Prepared file changed';blobs[rel]=src.read_bytes()
+        page=json.loads(blobs[f'issues/{date}/issue.json']);numbers=fp.public_issue_numbers(public,date);page['issue_number']=numbers[date];blobs[f'issues/{date}/issue.json']=(json.dumps(page,ensure_ascii=False,indent=1)+'\n').encode()
+        if target.exists():
+            # A restart between the file switch and manifest update may leave our own
+            # identical files live. Resume only that case; never replace an owner's edit.
+            assert all(not (public/rel).exists() or (public/rel).read_bytes()==blob for rel,blob in blobs.items()),'An existing edition cannot be overwritten by the automatic release'
+        previous=json.loads((public/'issues/index.json').read_text()) if (public/'issues/index.json').exists() else {};dates=sorted(set(previous.get('dates',[]))|{date},reverse=True)
+        index={**previous,'latest':dates[0],'dates':dates,'publish_label':dk.publish_label(settings),'issue_numbers':numbers,'first_issue_date':fp.FIRST_PUBLIC_ISSUE}
+        backup=base/'release-backup';saved=[];created=[]
+        def atomic(dest,blob):
+            dest.parent.mkdir(parents=True,exist_ok=True);tmp=dest.with_name(dest.name+'.release.tmp');tmp.write_bytes(blob);os.chmod(tmp,0o644);os.replace(tmp,dest)
+        try:
+            for rel in [*blobs,'issues/index.json']:
+                dest=public/rel
+                if dest.exists():
+                    old=backup/rel;old.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(dest,old);saved.append((dest,old))
+                else:created.append(dest)
+            for rel,blob in blobs.items():atomic(public/rel,blob)
+            atomic(public/'issues/index.json',(json.dumps(index,ensure_ascii=False,indent=1)+'\n').encode())
+        except BaseException:
+            for dest,old in saved:
+                if not dest.exists() or dest.read_bytes()!=old.read_bytes():atomic(dest,old.read_bytes())
+            for dest in created:dest.unlink(missing_ok=True)
+            raise
+        manifest.update(state='released',released_at=dk.stamp(now),issue_number=page['issue_number']);write(base/'edition-ready.json',manifest)
+        return dict(issue=date,issue_number=page['issue_number'],newspaper=10,clips=5,published_at=dk.stamp(now))
+
+def status(date):
+    p=root_for(date)/'edition-ready.json';m=json.loads(p.read_text()) if p.exists() else {'issue':date,'state':'not_prepared'}
+    settings=dk.get_settings(dk.connect());due=dk.due_at(date,settings);m.update(release_at=dk.stamp(due),ready_by=dk.stamp(due-timedelta(hours=3)));return m
+
+def main():
+    ap=argparse.ArgumentParser();ap.add_argument('action',choices=['prepare','release','status']);ap.add_argument('--issue',required=True);a=ap.parse_args()
+    if a.action=='prepare':prepare(a.issue)
+    elif a.action=='release':print(json.dumps(release(a.issue),indent=2))
+    else:print(json.dumps(status(a.issue),indent=2))
+if __name__=='__main__':main()

@@ -50,6 +50,24 @@ def test_conditional_get_sends_validators_and_handles_304():
     assert seen["if-none-match"] == "v1" and "if-modified-since" in seen
 
 
+def test_malformed_publisher_cookie_does_not_break_redirects_or_later_pages():
+    cookies = []
+
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text="User-agent: *\nAllow: /\n")
+        if request.url.path == "/start":
+            return httpx.Response(302, headers=[(b"location", b"/story"),
+                (b"set-cookie", b"bad=gr\xfcn; Path=/"), (b"set-cookie", b"good=ok; Path=/")])
+        cookies.append(request.headers.get("cookie", ""))
+        return httpx.Response(200, text="<html><head><title>Fresh story</title></head></html>")
+
+    f = fetcher(handler)
+    assert f.page_title("https://example.test/start") == "Fresh story"
+    assert f.page_title("https://example.test/another") == "Fresh story"
+    assert cookies and all("good=ok" in value and "bad=" not in value for value in cookies)
+
+
 def page(html, status=200):
     def h(r):
         if r.url.path == "/robots.txt":
