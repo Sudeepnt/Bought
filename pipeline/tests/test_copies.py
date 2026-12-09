@@ -419,3 +419,12 @@ def test_a_reader_who_clicks_unsubscribe_in_the_email_is_stopped_at_once(web, en
     assert r.status == 200 and "unsubscribed" in r.text.lower()
     assert env.desk.execute("SELECT status FROM subscribers WHERE email='gone@x.test'").fetchone()[0] == "unsubscribed"
     assert mailer.due_subscribers(env.desk, "2026-11-11", NOW - timedelta(hours=1), NOW + timedelta(hours=20)) == []
+
+
+def test_signup_fills_in_the_country_itself_when_the_form_sends_none(web, env):
+    post = lambda body: web.call("POST", "/api/subscribe", json.dumps(body), ctype="application/json")
+    assert post({"email": "tz@x.test", "country": "", "timezone": "Asia/Kolkata"}).status == 200
+    assert post({"email": "chosen@x.test", "country": "FR", "timezone": "Asia/Kolkata"}).status == 200       # what the reader picked wins
+    assert post({"email": "none@x.test", "country": "", "timezone": ""}).status == 200
+    got = {r["email"]: (r["country"], r["timezone"]) for r in env.desk.execute("SELECT * FROM subscribers")}
+    assert got["tz@x.test"] == ("IN", "Asia/Kolkata") and got["chosen@x.test"] == ("FR", "Asia/Kolkata") and got["none@x.test"] == (None, None)

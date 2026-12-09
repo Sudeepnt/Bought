@@ -1535,7 +1535,9 @@ class Handler(RangeHandler):
         if not app.signups.allow(self._ip()):
             return self._json({"error": "Too many tries. Please try again later."}, 429)
         try:
-            mailer.subscribe(app.desk(), form.get("email", ""), app.clock(), form.get("country", ""), form.get("timezone", ""))
+            tz, country = mailer.clean_timezone(form.get("timezone", "")), mailer.clean_country(form.get("country", ""))
+            country = country or geo.country(self._ip()) or geo.zone_country(tz or "")      # the form's box can be empty or hidden: the readers list by country must not depend on it
+            mailer.subscribe(app.desk(), form.get("email", ""), app.clock(), country or "", tz or "")
         except ValueError as e:
             return self._json({"error": str(e)}, 400)
         desk = app.desk()
