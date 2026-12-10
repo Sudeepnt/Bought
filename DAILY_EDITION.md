@@ -22,6 +22,18 @@ audio was never built; that must never happen again.
   `prepare` again, and report it to the owner. Never bypass or hide it, and never
   call an edition ready without `listen_audio: true`.
 
+## Owner correction — a full newspaper has at least 50 stories
+
+From 10 December onward, preparation and release require at least **50 distinct
+news stories**. Exactly five have 16:9 newspaper videos and five different
+stories have 9:16 Clips. The remaining stories are ordinary source-linked news:
+use a source image when available and verified, and allow text-only cards when
+there is no suitable image. Listen must cover the full issue, including all 50
+stories. The December 10 issue initially went live with only ten stories and
+was corrected in place while preserving its date, issue number and release record.
+Historical December 4 and 6–9 issues need their missing Listen audio attached;
+December 5 already had audio and should be checked for playback.
+
 ## Owner update — preparation resumed 10 December 2026
 
 The owner requested the 10 December newspaper now: scrape and assemble the

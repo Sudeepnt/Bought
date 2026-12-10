@@ -14,6 +14,8 @@ from .funnel import publish as fp
 
 
 LISTEN_REQUIRED='2026-12-10'   # from this edition on: no Listen audio = not ready, not released
+FULL_PAPER_REQUIRED='2026-12-10'
+MIN_STORIES=50
 def needs_audio(date):return date>=LISTEN_REQUIRED
 
 def missing_audio(desk,date,why):
@@ -41,6 +43,8 @@ def validate(date,base,news,now):
     feed=json.loads((base/'feed.json').read_text());assert feed.get('issue')==date,'Feed date does not match'
     feed=fp.newspaper_feed(date,feed,base)
     items=fp.unique_items(feed);wide=[s for s in items if s.get('video_url')];clip_ids=fp.clip_ids(feed)
+    if date>=FULL_PAPER_REQUIRED:
+        assert len(items)>=MIN_STORIES,f'Require at least {MIN_STORIES} distinct news stories'
     count=fp.newspaper_video_count(date)
     assert len(wide)==count and len(clip_ids)==5,f'Require {count} newspaper stories and 5 independent Clips'
     selected={s['id']:s for s in items if s.get('video_url') or s['id'] in clip_ids};assert len(selected)==count+5
@@ -89,6 +93,8 @@ def prepare(date,now=None):
     result=fp.publish(cfg,date,news,len(load_sources(dk.PKG/'sources.live.yaml',sourcelist.edits(desk))),out_root=dk.out_dir(),public_root=draft,build_share=True,site=settings.get('site_url') or 'https://bought.media',media=r2.store())
     count=fp.newspaper_video_count(date)
     page=json.loads((draft/'issues'/date/'issue.json').read_text());assert sum(bool(s.get('video')) for s in page['stories'])==count
+    if date>=FULL_PAPER_REQUIRED:
+        assert len(page['stories'])>=MIN_STORIES and len({s['uid'] for s in page['stories']})>=MIN_STORIES,f'Prepared edition needs at least {MIN_STORIES} distinct stories'
     assert len(page['clips'])==5 and not {s['uid'] for s in page['stories'] if s.get('video')}&{page['stories'][i]['uid'] for i in page['clips']}
     if needs_audio(date) and not page.get('podcast'):missing_audio(desk,date,'the published page has no podcast (episode built from different stories?)')
     files={str(p.relative_to(draft)):digest(p) for p in draft.rglob('*') if p.is_file() and p.relative_to(draft).as_posix()!='issues/index.json'}
@@ -114,6 +120,7 @@ def release(date,now=None,out=None,public=None,allow_early=False):
             assert digest(src)==want,'Prepared file changed';blobs[rel]=src.read_bytes()
         page=json.loads(blobs[f'issues/{date}/issue.json']);numbers=fp.public_issue_numbers(public,date);page['issue_number']=numbers[date];blobs[f'issues/{date}/issue.json']=(json.dumps(page,ensure_ascii=False,indent=1)+'\n').encode()
         if date>=fp.FIVE_VIDEO_ISSUE:
+            assert len(page['stories'])>=MIN_STORIES and len({s['uid'] for s in page['stories']})>=MIN_STORIES,f'Prepared edition needs at least {MIN_STORIES} distinct stories'
             assert sum(bool(s.get('video')) for s in page['stories'])==fp.newspaper_video_count(date),'Prepared edition must have five newspaper videos; prepare it again'
             assert len(page['clips'])==5,'Prepared edition must have five Clips'
         if needs_audio(date):assert page.get('podcast'),'LISTEN AUDIO MISSING: the prepared edition has no Listen audio; prepare it again'

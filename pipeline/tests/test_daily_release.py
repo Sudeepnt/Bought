@@ -101,7 +101,7 @@ def test_december_tenth_prepares_five_newspaper_videos_and_five_clips(ready, mon
     monkeypatch.setattr(daily, 'validate', lambda *a: {})
     monkeypatch.setattr(daily.r2, 'store', lambda: None)
     def publish(*a, **kw):
-        stories = [{'uid': str(i), 'video': 'video' if i < 5 else ''} for i in range(15)]
+        stories = [{'uid': str(i), 'video': 'video' if i < 5 else ''} for i in range(50)]
         daily.write(kw['public_root'] / 'issues' / day / 'issue.json',
                     {'stories': stories, 'clips': list(range(10, 15)), 'podcast': {'audio_url': 'x.mp3'}})
         return {'stories': 15}
@@ -118,12 +118,13 @@ def test_validation_checks_only_five_wide_and_five_distinct_clips(ready, monkeyp
     base.mkdir(parents=True)
     stories = [{'id': str(i), 'category': 'AI', 'video_url': f'{i}.mp4'} for i in range(10)]
     stories += [{'id': str(i), 'category': 'AI', 'reel_url': f'{i}.mp4'} for i in range(10, 15)]
+    stories += [{'id': str(i), 'category': 'AI'} for i in range(15, 50)]
     feed = {'issue': day, 'prime': stories, 'clip_story_ids': [str(i) for i in range(10, 15)]}
     daily.write(base / 'feed.json', feed)
     news = sqlite3.connect(':memory:'); news.row_factory = sqlite3.Row
     news.execute('CREATE TABLE articles(id TEXT, published_at TEXT, status TEXT, reject_reason TEXT)')
     news.executemany('INSERT INTO articles VALUES (?,?,?,?)',
-                     [(str(i), '2026-12-10T01:00:00Z', 'selected', None) for i in range(15)])
+                     [(str(i), '2026-12-10T01:00:00Z', 'selected', None) for i in range(50)])
     checked = []
     for i in list(range(5)) + list(range(10, 15)):
         (base / f'{i}.mp4').write_bytes(b'test media')
@@ -137,9 +138,13 @@ def test_validation_checks_only_five_wide_and_five_distinct_clips(ready, monkeyp
     monkeypatch.setattr(daily.subprocess, 'run', lambda *a, **kw: None)
     result = daily.validate(day, base, news, datetime(2026, 12, 10, 3, tzinfo=timezone.utc))
     assert checked == list(range(5)) + list(range(10, 15))
-    assert len(result['prime']) == 15
+    assert len(result['prime']) == 50
     assert all(not s.get('video_url') for s in result['prime'][5:10])
     assert json.loads((base / 'feed.json').read_text()) == feed
+    short = {**result, 'prime': result['prime'][:-1]}
+    daily.write(base / 'feed.json', short)
+    with pytest.raises(AssertionError, match='at least 50 distinct news stories'):
+        daily.validate(day, base, news, datetime(2026, 12, 10, 3, tzinfo=timezone.utc))
     result['prime'][0].pop('video_url')
     daily.write(base / 'feed.json', result)
     with pytest.raises(AssertionError, match='Require 5 newspaper'):
@@ -153,7 +158,7 @@ def test_release_enforces_new_video_count_even_for_previously_staged_pages(ready
     daily.write(base / 'feed.json', {})
     draft = base / 'ready-public'
     page = draft / 'issues' / day / 'issue.json'
-    stories = [{'uid': str(i), 'video': 'video' if i < count else ''} for i in range(15)]
+    stories = [{'uid': str(i), 'video': 'video' if i < count else ''} for i in range(50)]
     daily.write(page, {'issue': day, 'stories': stories, 'clips': list(range(10, 15)), 'podcast': {'audio_url': 'x.mp3'}})
     daily.write(base / 'edition-ready.json', {
         'issue': day, 'state': 'ready', 'feed_sha256': daily.digest(base / 'feed.json'),
@@ -167,6 +172,23 @@ def test_release_enforces_new_video_count_even_for_previously_staged_pages(ready
     else:
         result = daily.release(day, now=now)
         assert result['newspaper'] == 5 and result['clips'] == 5
+
+
+def test_release_refuses_49_story_page(ready):
+    day = '2026-12-10'
+    base = daily.root_for(day)
+    daily.write(base / 'feed.json', {})
+    draft = base / 'ready-public'
+    page = draft / 'issues' / day / 'issue.json'
+    stories = [{'uid': str(i), 'video': 'video' if i < 5 else ''} for i in range(49)]
+    daily.write(page, {'issue': day, 'stories': stories, 'clips': list(range(10, 15)),
+                       'podcast': {'audio_url': 'x.mp3'}})
+    daily.write(base / 'edition-ready.json', {
+        'issue': day, 'state': 'ready', 'feed_sha256': daily.digest(base / 'feed.json'),
+        'files': {str(page.relative_to(draft)): daily.digest(page)}})
+    with pytest.raises(AssertionError, match='at least 50 distinct stories'):
+        daily.release(day, now=datetime(2026, 12, 10, 6, tzinfo=timezone.utc))
+    assert not (ready.public / 'issues' / day / 'issue.json').exists()
 
 
 def test_prepare_builds_listen_audio_before_publishing(ready, monkeypatch):
@@ -189,7 +211,7 @@ def test_prepare_builds_listen_audio_before_publishing(ready, monkeypatch):
 def _publish(day,podcast):
     n=daily.fp.newspaper_video_count(day) if hasattr(daily.fp,'newspaper_video_count') else 10
     def publish(cfg,*a,**kw):
-        stories=[{'uid':str(i),'video':'video' if i<n else ''} for i in range(15)]
+        stories=[{'uid':str(i),'video':'video' if i<n else ''} for i in range(50)]
         daily.write(kw['public_root']/'issues'/day/'issue.json',{'stories':stories,'clips':list(range(10,15)),'podcast':podcast})
         return {'stories':15}
     return publish
@@ -225,7 +247,7 @@ def test_page_without_podcast_is_not_staged(ready,monkeypatch):
 def test_release_refuses_a_staged_edition_without_audio(ready):
     day='2026-12-10';base=daily.root_for(day);(base/'feed.json').parent.mkdir(parents=True,exist_ok=True);(base/'feed.json').write_text('{}')
     draft=base/'ready-public';page=draft/'issues'/day/'issue.json'
-    stories=[{'uid':str(i),'video':'video' if i<5 else ''} for i in range(15)]
+    stories=[{'uid':str(i),'video':'video' if i<5 else ''} for i in range(50)]
     daily.write(page,{'issue':day,'stories':stories,'clips':list(range(10,15)),'podcast':None})
     daily.write(base/'edition-ready.json',dict(issue=day,state='ready',feed_sha256=daily.digest(base/'feed.json'),files={str(page.relative_to(draft)):daily.digest(page)}))
     with pytest.raises(AssertionError,match='LISTEN AUDIO MISSING'):daily.release(day,now=datetime(2026,12,10,7,tzinfo=timezone.utc))
