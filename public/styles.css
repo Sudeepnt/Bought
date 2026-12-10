@@ -1278,7 +1278,7 @@ body.booting main{visibility:hidden}
    (reduced motion: red, no pulse) */
 .cdx.urgent{color:var(--urgent);transform-origin:left center;animation:cdx-pulse 1s ease-in-out infinite}
 @keyframes cdx-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
-/* profile: one anime picture for everyone (no uploads); a green ring once signed in */
+/* profile: one blank placeholder for everyone (no uploads); a green ring once signed in */
 .ab-me{width:36px;height:36px;padding:0;border-radius:50%;border:1px solid var(--rule);background:var(--sheet);overflow:hidden;cursor:pointer;display:grid;place-items:center;flex:none;transition:transform .3s var(--ease),border-color .2s,box-shadow .2s}
 .ab-me:active{transform:scale(.94)}
 .ab-me img{width:100%;height:100%;object-fit:cover;display:block}

@@ -580,10 +580,10 @@ const Wallet={
 
 
 /* =========================================================
-   Profile: the round picture in the top bar. Everyone gets the same anime picture; nothing is uploaded.
+   Profile: the round picture in the top bar. Everyone gets the same blank placeholder; nothing is uploaded.
    Signed out it opens the usual sign-in steps in the sheet; signed in, the account with its wallet and a sign-out.
    ========================================================= */
-const AVATAR="img/avatar.webp?v=1";
+const AVATAR="img/avatar.svg?v=2";
 /* a new account's welcome: coins fall across the screen for a moment (nothing under reduced motion) */
 function celebrate(){
  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
