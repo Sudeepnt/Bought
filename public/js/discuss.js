@@ -161,6 +161,7 @@ const Discuss={
   (CMX.mine[tid]=CMX.mine[tid]||[]).push({id,parent,body,n:nm,t:now()});
   CMX.votes[id]=0;delete CMX.votes[id];cmSave();
   const ui=cmUI(tid);if(parent)ui.collapsed.delete(parent);
+  form.body.value="";
   Discuss.refresh(tid);requestAnimationFrame(()=>Discuss.scrollTo(tid,id));
   if(!parent)Discuss.simReply(tid,id);
   return true;
