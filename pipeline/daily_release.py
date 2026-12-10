@@ -18,6 +18,13 @@ FULL_PAPER_REQUIRED='2026-12-10'
 MIN_STORIES=50
 def needs_audio(date):return date>=LISTEN_REQUIRED
 
+def audio_covers_page(page):
+    """The Listen episode must have one chapter for every distinct newspaper story."""
+    chapters=(page.get('podcast') or {}).get('chapters') or []
+    stories=page.get('stories') or []
+    ids=[c.get('id') for c in chapters]
+    return bool(stories) and len(chapters)==len(stories) and len(set(ids))==len(ids) and set(ids)=={s['uid'] for s in stories}
+
 def missing_audio(desk,date,why):
     """Loud on purpose: the editor (Codex) and the desk must both see it. The edition stays unstaged."""
     msg=(f'LISTEN AUDIO MISSING for {date}: the edition is NOT ready and will NOT be released. '
@@ -96,7 +103,7 @@ def prepare(date,now=None):
     if date>=FULL_PAPER_REQUIRED:
         assert len(page['stories'])>=MIN_STORIES and len({s['uid'] for s in page['stories']})>=MIN_STORIES,f'Prepared edition needs at least {MIN_STORIES} distinct stories'
     assert len(page['clips'])==5 and not {s['uid'] for s in page['stories'] if s.get('video')}&{page['stories'][i]['uid'] for i in page['clips']}
-    if needs_audio(date) and not page.get('podcast'):missing_audio(desk,date,'the published page has no podcast (episode built from different stories?)')
+    if needs_audio(date) and not audio_covers_page(page):missing_audio(desk,date,'the episode does not cover every story in the prepared page')
     files={str(p.relative_to(draft)):digest(p) for p in draft.rglob('*') if p.is_file() and p.relative_to(draft).as_posix()!='issues/index.json'}
     assert digest(base/'feed.json')==feed_sha,'Feed changed during preparation'
     now=fixed_now or clock()  # readiness means the finished uploads/checks, not when preparation began
@@ -123,7 +130,7 @@ def release(date,now=None,out=None,public=None,allow_early=False):
             assert len(page['stories'])>=MIN_STORIES and len({s['uid'] for s in page['stories']})>=MIN_STORIES,f'Prepared edition needs at least {MIN_STORIES} distinct stories'
             assert sum(bool(s.get('video')) for s in page['stories'])==fp.newspaper_video_count(date),'Prepared edition must have five newspaper videos; prepare it again'
             assert len(page['clips'])==5,'Prepared edition must have five Clips'
-        if needs_audio(date):assert page.get('podcast'),'LISTEN AUDIO MISSING: the prepared edition has no Listen audio; prepare it again'
+        if needs_audio(date):assert audio_covers_page(page),'LISTEN AUDIO MISSING: the prepared edition has no complete Listen audio; prepare it again'
         if target.exists():
             # A restart between the file switch and manifest update may leave our own
             # identical files live. Resume only that case; never replace an owner's edit.

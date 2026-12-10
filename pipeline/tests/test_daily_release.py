@@ -103,7 +103,8 @@ def test_december_tenth_prepares_five_newspaper_videos_and_five_clips(ready, mon
     def publish(*a, **kw):
         stories = [{'uid': str(i), 'video': 'video' if i < 5 else ''} for i in range(50)]
         daily.write(kw['public_root'] / 'issues' / day / 'issue.json',
-                    {'stories': stories, 'clips': list(range(10, 15)), 'podcast': {'audio_url': 'x.mp3'}})
+                    {'stories': stories, 'clips': list(range(10, 15)),
+                     'podcast': {'audio_url': 'x.mp3', 'chapters': [{'id': str(i)} for i in range(50)]}})
         return {'stories': 15}
     monkeypatch.setattr(daily.fp, 'publish', publish)
     result = daily.prepare(day, now=datetime(2026, 12, 10, 2, tzinfo=timezone.utc))
@@ -159,7 +160,8 @@ def test_release_enforces_new_video_count_even_for_previously_staged_pages(ready
     draft = base / 'ready-public'
     page = draft / 'issues' / day / 'issue.json'
     stories = [{'uid': str(i), 'video': 'video' if i < count else ''} for i in range(50)]
-    daily.write(page, {'issue': day, 'stories': stories, 'clips': list(range(10, 15)), 'podcast': {'audio_url': 'x.mp3'}})
+    daily.write(page, {'issue': day, 'stories': stories, 'clips': list(range(10, 15)),
+                       'podcast': {'audio_url': 'x.mp3', 'chapters': [{'id': str(i)} for i in range(50)]}})
     daily.write(base / 'edition-ready.json', {
         'issue': day, 'state': 'ready', 'feed_sha256': daily.digest(base / 'feed.json'),
         'files': {str(page.relative_to(draft)): daily.digest(page)}})
@@ -187,6 +189,23 @@ def test_release_refuses_49_story_page(ready):
         'issue': day, 'state': 'ready', 'feed_sha256': daily.digest(base / 'feed.json'),
         'files': {str(page.relative_to(draft)): daily.digest(page)}})
     with pytest.raises(AssertionError, match='at least 50 distinct stories'):
+        daily.release(day, now=datetime(2026, 12, 10, 6, tzinfo=timezone.utc))
+    assert not (ready.public / 'issues' / day / 'issue.json').exists()
+
+
+def test_release_refuses_incomplete_listen_chapters(ready):
+    day = '2026-12-10'
+    base = daily.root_for(day)
+    daily.write(base / 'feed.json', {})
+    draft = base / 'ready-public'
+    page = draft / 'issues' / day / 'issue.json'
+    stories = [{'uid': str(i), 'video': 'video' if i < 5 else ''} for i in range(50)]
+    daily.write(page, {'issue': day, 'stories': stories, 'clips': list(range(10, 15)),
+                       'podcast': {'audio_url': 'x.mp3', 'chapters': [{'id': str(i)} for i in range(10)]}})
+    daily.write(base / 'edition-ready.json', {
+        'issue': day, 'state': 'ready', 'feed_sha256': daily.digest(base / 'feed.json'),
+        'files': {str(page.relative_to(draft)): daily.digest(page)}})
+    with pytest.raises(AssertionError, match='LISTEN AUDIO MISSING'):
         daily.release(day, now=datetime(2026, 12, 10, 6, tzinfo=timezone.utc))
     assert not (ready.public / 'issues' / day / 'issue.json').exists()
 
