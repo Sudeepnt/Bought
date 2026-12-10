@@ -31,8 +31,10 @@ use a source image when available and verified, and allow text-only cards when
 there is no suitable image. Listen must cover the full issue, including all 50
 stories. The December 10 issue initially went live with only ten stories and
 was corrected in place while preserving its date, issue number and release record.
-Historical December 4 and 6–9 issues need their missing Listen audio attached;
-December 5 already had audio and should be checked for playback.
+The missing Listen audio was restored in place for December 4 and 6–9.
+December 5 already had audio. Public range requests and chapter IDs were
+checked for every available December 4–10 issue; each episode covers every
+story in its own published issue. December 5 is an earlier 35-story preview.
 
 ## Owner update — preparation resumed 10 December 2026
 
