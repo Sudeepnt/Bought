@@ -31,7 +31,6 @@ EXPL = ROOT / "pipeline" / "explainer"
 CFG = load_config()
 STORY = json.loads((FIX / "story.json").read_text())
 RECORDED = json.loads((FIX / "haiku_response.json").read_text())
-CHROMIUM = (ROOT / "node_modules" / "playwright-core").exists() and any(Path.home().glob("Library/Caches/ms-playwright/chromium*")) or any(Path("/root/.cache/ms-playwright").glob("chromium*")) if Path("/root").exists() else False
 needs_browser = pytest.mark.skipif(not shutil.which("node") or not (ROOT / "node_modules" / "playwright-core").exists(), reason="node and playwright-core needed")
 needs_ffmpeg = pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg needed")
 
