@@ -17,6 +17,7 @@ Safe to rerun at any time: the issue's numbers are kept from the first publish, 
 from __future__ import annotations
 
 import hashlib
+from copy import deepcopy
 import json
 import logging
 import os
@@ -32,6 +33,12 @@ ROOT = PKG.parent
 PUBLIC = Path(os.environ.get("BOUGHT_PUBLIC") or ROOT / "public")
 OUT = Path(os.environ.get("BOUGHT_OUT") or PKG / "out")
 FIRST_PUBLIC_ISSUE = "2026-12-06"
+FIVE_VIDEO_ISSUE = "2026-12-10"
+
+
+def newspaper_video_count(date: str) -> int:
+    """Keep historical editions' contract; five landscape stories from 10 December."""
+    return 5 if date >= FIVE_VIDEO_ISSUE else 10
 
 
 def public_issue_numbers(public: Path, date: str) -> dict:
@@ -272,6 +279,38 @@ def originals(base: Path, feed: dict) -> dict:
     return out
 
 
+def newspaper_feed(date: str, feed: dict, base: Path) -> dict:
+    """Convert surplus landscape assignments to source-image stories in a private copy.
+
+    Frozen editorial order chooses the five retained assignments. Independent
+    Clips stay unchanged; neither the frozen input nor existing media is deleted.
+    """
+    if date < FIVE_VIDEO_ISSUE:
+        return feed
+    feed = deepcopy(feed)
+    wide = [item['id'] for item in unique_items(feed) if item.get('video_url')]
+    surplus = set(wide[newspaper_video_count(date):])
+    if not surplus:
+        return feed
+    # Reject invalid overlapping Clips instead of hiding an assignment mistake.
+    clip_ids(feed)
+    pictures = originals(base, feed)
+    for slot in ('prime', 'cards', 'glance'):
+        for item in feed.get(slot, []):
+            if item['id'] not in surplus:
+                continue
+            picture = pictures.get(item['id'])
+            if picture in {imagelib.hotlink(item.get('poster_url')), imagelib.hotlink(item.get('reel_poster_url'))}:
+                picture = None
+            for key in ('video_url', 'poster_url', 'reel_url', 'reel_poster_url',
+                        'captions_url', 'plan_url', 'explainer', 'duration_s'):
+                item.pop(key, None)
+            item['image_url'] = picture
+    if 'videos' in feed:
+        feed['videos'] = [uid for uid in feed['videos'] if uid not in surplus]
+    return feed
+
+
 def picture_context(date: str, item: dict) -> dict:
     """What the library notes beside a picture: enough to find it again and to know what it shows."""
     headline = clean_headline(item["headline"], item.get("source", ""))
@@ -399,7 +438,7 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
     feed_path = base / "feed.json"
     if not feed_path.exists():
         raise FileNotFoundError(f"no feed for {date}: run the funnel build first")
-    feed = json.loads(feed_path.read_text())
+    feed = newspaper_feed(date, json.loads(feed_path.read_text()), base)
     if not unique_items(feed):
         raise ValueError(f"issue {date} has no stories")
     hold = held(conn, date) if conn is not None else set()
@@ -469,6 +508,8 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
             log.warning("translation %s refused: it fails the number and copy checks", path.stem)
 
     stats = old.get("stats") or funnel_stats(conn, sources, feed)
+    if date >= FIVE_VIDEO_ISSUE:
+        stats = {**stats, "videos": sum(bool(i.get("video_url") or i.get("reel_url")) for i in unique_items(feed))}
     share = {i["id"] for i in unique_items(feed) if i.get("video_url")} if build_share else set()
     page = build_page(date, feed, pictures, stats, podcast, translations, share)
     numbers = public_issue_numbers(public, date)

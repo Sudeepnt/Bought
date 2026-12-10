@@ -159,6 +159,57 @@ def test_explicit_clips_reject_duplicate_or_overlapping_story_selections():
         fp.clip_ids({"prime": [wide], "clip_story_ids": ["id1", "id1"]})
 
 
+@pytest.mark.parametrize('date,count', [('2026-12-09', 10), ('2026-12-10', 5)])
+def test_five_video_policy_keeps_source_cards_and_independent_clips(tmp_path, date, count):
+    base = tmp_path / 'out' / 'issues' / date
+    base.mkdir(parents=True)
+    wide = [item(i, video=True) for i in range(10)]
+    clips = [item(i, video=True) for i in range(10, 15)]
+    for story in clips:
+        for key in ('video_url', 'poster_url', 'image_url'):
+            story.pop(key, None)
+    feed = {'issue': date, 'prime': wide + clips, 'cards': [], 'glance': wide[:],
+            'clip_story_ids': [s['id'] for s in clips]}
+    original = json.dumps(feed)
+    (base / 'feed.json').write_text(original)
+    (base / 'issue.json').write_text(json.dumps({'prime': [item(i, picture=True) for i in range(15)]}))
+    # Converted stories deliberately have no media files: publishing must use their source pictures.
+    for i in list(range(count)) + list(range(10, 15)):
+        explainer_files(base, i)
+    conn = SimpleNamespace(execute=lambda q, a=(): SimpleNamespace(fetchone=lambda: [0]))
+    public = tmp_path / 'public'
+    fp.publish(SimpleNamespace(user_agent='t'), date, conn, 1, out_root=tmp_path / 'out',
+               public_root=public, keep=lambda *a: True, build_share=False)
+    page = json.loads((public / 'issues' / date / 'issue.json').read_text())
+    by_uid = {s['uid']: s for s in page['stories']}
+    assert len(by_uid) == 15
+    assert {s['uid'] for s in page['stories'] if s.get('video')} == {f'id{i}' for i in range(count)}
+    assert {page['stories'][i]['uid'] for i in page['clips']} == {f'id{i}' for i in range(10, 15)}
+    for i in range(count, 10):
+        story = by_uid[f'id{i}']
+        assert story['media'] == 'pic' and story['picture'] == f'https://x.test/{i}.jpg'
+        assert story['src'][1] == f'https://x.test/{i}'
+        assert not any(story.get(k) for k in ('video', 'poster', 'reel', 'cc'))
+        assert story['len'] == 0
+    assert page['stats']['videos'] == count + 5
+    assert (base / 'feed.json').read_text() == original  # frozen inputs remain intact
+    normalized = fp.newspaper_feed(date, feed, base)
+    assert json.dumps(feed) == original
+    if count == 5:
+        assert all(not s.get('video_url') for s in normalized['glance'][5:])
+
+
+@pytest.mark.parametrize('remote_poster', [False, True])
+def test_converted_story_without_source_image_does_not_use_video_poster(tmp_path, remote_poster):
+    feed = {'prime': [item(i, video=True) for i in range(6)], 'clip_story_ids': []}
+    if remote_poster:
+        feed['prime'][5].update(image_url='https://cdn.test/poster.jpg', poster_url='https://cdn.test/poster.jpg')
+    result = fp.newspaper_feed('2026-12-10', feed, tmp_path)
+    story = result['prime'][5]
+    assert story['image_url'] is None and not story.get('video_url') and not story.get('reel_url')
+    assert story['link'] == feed['prime'][5]['link']
+
+
 def test_a_video_story_s_source_picture_goes_to_the_library_too(tmp_path):
     base = tmp_path / "out" / "issues" / "2026-11-05"
     explainer_files(base)

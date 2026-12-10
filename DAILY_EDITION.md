@@ -22,6 +22,23 @@ audio was never built; that must never happen again.
   `prepare` again, and report it to the owner. Never bypass or hide it, and never
   call an edition ready without `listen_audio: true`.
 
+## Owner update — preparation resumed 10 December 2026
+
+The owner requested the 10 December newspaper now: scrape and assemble the
+source-backed issue first, then five distinct 16:9 newspaper videos and five
+different 9:16 Clips. The earlier local-only preparation hold is lifted for this
+issue. Preserve the release validation and report any missed deadline truthfully;
+do not release incomplete work or redate an older issue.
+
+## Owner update — 10 December 2026
+
+From this issue onward: **5 newspaper videos in 16:9**, **5 different Clips in
+9:16**. The other five former landscape video stories remain ordinary news
+with original source-image hotlinks and article links. Do not drop the stories.
+Keep older editions unchanged. At the time this direction was given, only local
+code changes and review were authorized; the subsequent update above resumed
+preparation. The schedule below describes the normal workflow.
+
 ## Release and numbering
 
 - Release: **06:00 UTC**, which is **11:30 India time**, every day.
@@ -63,7 +80,7 @@ audio was never built; that must never happen again.
    source links, dates, names, numbers and attribution. Save source evidence.
    Freeze the editorial list in the desk and `out/issues/DATE/issue.json` plus
    `feed.json`; source intake must not move a finalized list.
-6. Choose **10 newspaper stories for 16:9** and **5 DIFFERENT stories for 9:16
+6. Choose **5 newspaper stories for 16:9** and **5 DIFFERENT stories for 9:16
    Clips**. Record explicit `clip_story_ids` in the feed; no overlapping IDs.
    Render one one-minute video per assigned story, only its assigned format.
 7. Reuse the approved local fast-cut workflow and meaningful scene components:
@@ -93,11 +110,11 @@ audio was never built; that must never happen again.
     media filenames for revised exports. Keep backups of any replaced drafts.
     On the VPS, under the existing service environment and user, run:
     `python -m pipeline.daily_release prepare --issue DATE`.
-    This validates source freshness and the 15 videos, builds the Listen audio, uploads via the existing
+    This validates source freshness and the 10 videos, builds the Listen audio, uploads via the existing
     R2 publisher, builds a private ready-public tree, hashes it and records
     readiness in the desk. It must succeed by 03:00 UTC.
 11. Check `python -m pipeline.daily_release status --issue DATE`: state ready,
-    correct release_at/ready_by, deadline_met true, 10 newspaper videos, 5 Clips,
+    correct release_at/ready_by, deadline_met true, 5 newspaper videos, 5 Clips,
     **listen_audio true** (exit code 2 / LISTEN AUDIO MISSING means not done).
     Do not call release early and do not bypass failed checks. Resume interrupted
     work from verified assets instead of regenerating everything.

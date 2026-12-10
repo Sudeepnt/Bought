@@ -5,7 +5,26 @@ Record subsequent owner instructions here before applying them. These directions
 supersede conflicting older video style instructions, including the editorial
 brief's preference for mostly 2D scenes and new recipes for every story.
 
-## Latest owner update — causal hooks and female voice, 9 December 2026
+## Latest owner update — resume the 10 December newspaper
+
+The owner has resumed creation of the **10 December 2026 newspaper**. Fetch and
+select fresh news first, then create **five 16:9 newspaper videos and five 9:16
+Clips** on different stories. Give every video a genuinely distinct theme and
+story-specific visual treatment. Show recognizable subjects (a car as a car,
+not a labelled box), useful moving explanations and accurate source evidence.
+The preceding preparation hold is lifted for this request. Keep the established
+readiness and release checks; do not publish an incomplete or stale edition.
+
+## Earlier owner update — five newspaper videos, 10 December 2026
+
+The newspaper now has **five 16:9 video stories**, not ten. Convert the other
+five former video assignments to ordinary source-image-and-link news stories;
+keep their reporting and source links. Keep **five separate 9:16 Clips** on
+different stories. This is a confirmed requirement, not a proposal. Preserve
+historical editions. At the time this direction was given, work was **local code
+and review only**, pending the owner's instruction to resume preparation above.
+
+## Earlier owner update — causal hooks and female voice, 9 December 2026
 
 Increase the current female narration pace by **5%** (about 134.4 words/minute versus the 128 baseline), preserving natural pitch. Open with the surprising visible event, explain what causes it and why it matters, then earn renewed curiosity in the middle with a factual question or reveal. Finish with the concrete consequence. Allow up to 40 seconds; no invented capabilities, sensational claims or filler. Apply this to the local camera-story revision; retain 3D-only visuals and do not publish or alter the live newspaper.
 

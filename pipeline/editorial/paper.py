@@ -69,7 +69,7 @@ def video_ids(desk, date: str, cfg) -> list:
     the first funnel_video_count of the list, the old rule)."""
     chosen = picks(desk, date)
     if chosen:
-        return chosen
+        return chosen[:cfg.funnel_video_count]
     if dk.get_settings(desk).get("video_auto") == "1":
         return dk.final_list(desk, date)[:cfg.funnel_video_count]
     return []

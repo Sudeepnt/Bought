@@ -33,6 +33,7 @@ audio_base_url: "/media"
 media_time_budget_seconds: 900
 media_max_attempts: 3
 script_max_chars: 600
+funnel_video_count: 5     # newspaper 16:9 stories; five independent Clips are selected separately
 
 # Badges on stories (New, Exclusive, and Most viewed / read / glanced once the page's collector writes engagement_file).
 badges_enabled: true

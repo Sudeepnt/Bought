@@ -94,7 +94,7 @@ class Config:
     badges_max_per_type: int = 3           # AI / New go to the first few stories only, so badges stay special
     engagement_file: str = ""
     # The source -> video funnel (funnel/README.md). Videos are explainers drawn by code (pipeline/explainer/README.md).
-    funnel_video_count: int = 10               # stories that get an explainer video, from the top of the issue
+    funnel_video_count: int = 5                # newspaper stories with video; other stories retain source-image cards
     funnel_time_budget_seconds: float = 5400   # a build stops starting new stories after this; rerun to continue
     funnel_publisher_images: bool = True       # the article's own picture on its card (never in a video). Each issue lists these in rights_review.json
     funnel_voices: tuple = ("af_heart", "am_michael", "bf_emma", "af_nova", "am_adam", "bf_isabella", "af_bella", "bm_george", "af_sky", "am_liam",

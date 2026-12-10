@@ -315,6 +315,15 @@ def test_no_videos_chosen_means_no_videos(world):
     world.desk.execute("INSERT OR REPLACE INTO settings VALUES ('video_auto', '1')")          # the old rule, only when switched on
     assert ep.video_ids(world.desk, DATE, CFG) == ids[:CFG.funnel_video_count]
 
+
+def test_existing_ten_video_picks_are_capped_without_deleting_owner_choices(world):
+    ids = add_stories(world)
+    finalize(world, ids)
+    ep.connect(world.desk)
+    world.desk.executemany('INSERT INTO video_picks VALUES (?,?)', [(DATE, uid) for uid in ids])
+    assert ep.video_ids(world.desk, DATE, CFG) == ids[:5]
+    assert ep.picks(world.desk, DATE) == ids
+
 # ---------------------------------------------------------------- the paper file: checks, normalising, merging
 
 
@@ -629,7 +638,7 @@ def test_the_editor_file_on_the_desk_over_http(web):
         store.save_context(env.news, aid, f"https://x.test/{aid}", b"<article><p>" + b"The company said the new plan would start soon and change how it works. " * 4 + b"</p></article>")
     assert web.call("POST", "/admin/video", f"date={D}&id={ids[0]}&on=1", cookie=cookie).status == 303
     final = web.call("GET", "/admin/final?date=" + D, cookie=cookie).text
-    assert "1 of at most 10 stories get a video" in final and "Export bundle" in final and "Publish these" not in final
+    assert f"1 of at most {CFG.funnel_video_count} stories get a video" in final and "Export bundle" in final and "Publish these" not in final
     r = web.call("POST", "/admin/export", f"date={D}&parts=1", cookie=cookie)
     assert r.status == 303 and "m=Exported" in r.headers["Location"]
     z = http_get_bytes(web, f"/admin/editorial/file?date={D}&name=zip", cookie)

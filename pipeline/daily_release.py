@@ -1,6 +1,6 @@
 """Prepare a complete public edition in private, then switch it live at the release time.
 
-The scheduled Codex editor supplies fresh text and 15 checked videos. This module
+The scheduled Codex editor supplies fresh text and checked newspaper/Clips videos. This module
 uses only local files and the existing R2 publisher; it never calls a model API.
 """
 from __future__ import annotations
@@ -39,9 +39,11 @@ def pending(date,out=None):
 
 def validate(date,base,news,now):
     feed=json.loads((base/'feed.json').read_text());assert feed.get('issue')==date,'Feed date does not match'
+    feed=fp.newspaper_feed(date,feed,base)
     items=fp.unique_items(feed);wide=[s for s in items if s.get('video_url')];clip_ids=fp.clip_ids(feed)
-    assert len(wide)==10 and len(clip_ids)==5,'Require 10 newspaper stories and 5 independent Clips'
-    selected={s['id']:s for s in items if s.get('video_url') or s['id'] in clip_ids};assert len(selected)==15
+    count=fp.newspaper_video_count(date)
+    assert len(wide)==count and len(clip_ids)==5,f'Require {count} newspaper stories and 5 independent Clips'
+    selected={s['id']:s for s in items if s.get('video_url') or s['id'] in clip_ids};assert len(selected)==count+5
     cutoff=dk.due_at(date,dk.get_settings(dk.connect()))-timedelta(hours=48)
     for item in items:
         uid=item['id']
@@ -85,14 +87,15 @@ def prepare(date,now=None):
     cfg=load_config();audio=episode(cfg,date)
     if needs_audio(date) and not audio.get('complete'):missing_audio(desk,date,audio)
     result=fp.publish(cfg,date,news,len(load_sources(dk.PKG/'sources.live.yaml',sourcelist.edits(desk))),out_root=dk.out_dir(),public_root=draft,build_share=True,site=settings.get('site_url') or 'https://bought.media',media=r2.store())
-    page=json.loads((draft/'issues'/date/'issue.json').read_text());assert sum(bool(s.get('video')) for s in page['stories'])==10
+    count=fp.newspaper_video_count(date)
+    page=json.loads((draft/'issues'/date/'issue.json').read_text());assert sum(bool(s.get('video')) for s in page['stories'])==count
     assert len(page['clips'])==5 and not {s['uid'] for s in page['stories'] if s.get('video')}&{page['stories'][i]['uid'] for i in page['clips']}
     if needs_audio(date) and not page.get('podcast'):missing_audio(desk,date,'the published page has no podcast (episode built from different stories?)')
     files={str(p.relative_to(draft)):digest(p) for p in draft.rglob('*') if p.is_file() and p.relative_to(draft).as_posix()!='issues/index.json'}
     assert digest(base/'feed.json')==feed_sha,'Feed changed during preparation'
     now=fixed_now or clock()  # readiness means the finished uploads/checks, not when preparation began
     due=dk.due_at(date,settings);ready_by=due-timedelta(hours=3)
-    manifest=dict(issue=date,state='ready',started_at=dk.stamp(started_at),prepared_at=dk.stamp(now),release_at=dk.stamp(due),ready_by=dk.stamp(ready_by),deadline_met=now<=ready_by,feed_sha256=feed_sha,files=files,newspaper=10,clips=5,podcast=bool(page.get('podcast')),podcast_build=audio)
+    manifest=dict(issue=date,state='ready',started_at=dk.stamp(started_at),prepared_at=dk.stamp(now),release_at=dk.stamp(due),ready_by=dk.stamp(ready_by),deadline_met=now<=ready_by,feed_sha256=feed_sha,files=files,newspaper=count,clips=5,podcast=bool(page.get('podcast')),podcast_build=audio)
     write(base/'edition-ready.json',manifest);dk.set_issue(desk,date,state='ready',ready_at=dk.stamp(now),error=None,stats=json.dumps({**result,'daily_ready':True,'ready_by':dk.stamp(ready_by),'deadline_met':manifest['deadline_met']}));print(json.dumps(manifest,indent=2));return manifest
 
 def release(date,now=None,out=None,public=None,allow_early=False):
@@ -110,6 +113,9 @@ def release(date,now=None,out=None,public=None,allow_early=False):
             assert rel.startswith((f'issues/{date}/','s/','share/')),'Unexpected file in prepared edition'
             assert digest(src)==want,'Prepared file changed';blobs[rel]=src.read_bytes()
         page=json.loads(blobs[f'issues/{date}/issue.json']);numbers=fp.public_issue_numbers(public,date);page['issue_number']=numbers[date];blobs[f'issues/{date}/issue.json']=(json.dumps(page,ensure_ascii=False,indent=1)+'\n').encode()
+        if date>=fp.FIVE_VIDEO_ISSUE:
+            assert sum(bool(s.get('video')) for s in page['stories'])==fp.newspaper_video_count(date),'Prepared edition must have five newspaper videos; prepare it again'
+            assert len(page['clips'])==5,'Prepared edition must have five Clips'
         if needs_audio(date):assert page.get('podcast'),'LISTEN AUDIO MISSING: the prepared edition has no Listen audio; prepare it again'
         if target.exists():
             # A restart between the file switch and manifest update may leave our own
@@ -134,7 +140,7 @@ def release(date,now=None,out=None,public=None,allow_early=False):
             for dest in created:dest.unlink(missing_ok=True)
             raise
         manifest.update(state='released',released_at=dk.stamp(now),issue_number=page['issue_number']);write(base/'edition-ready.json',manifest)
-        return dict(issue=date,issue_number=page['issue_number'],newspaper=10,clips=5,published_at=dk.stamp(now))
+        return dict(issue=date,issue_number=page['issue_number'],newspaper=sum(bool(s.get('video')) for s in page['stories']),clips=len(page['clips']),published_at=dk.stamp(now))
 
 def status(date):
     p=root_for(date)/'edition-ready.json';m=json.loads(p.read_text()) if p.exists() else {'issue':date,'state':'not_prepared'}
