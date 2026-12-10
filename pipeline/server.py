@@ -1576,9 +1576,13 @@ class Handler(RangeHandler):
 
     def _mail_action(self, action, q):
         token = q.get("t", "")
-        self._body()
+        form = self._form()
         desk, now = self.app.desk(), self.app.clock()
-        done = (mailer.confirm if action == "confirm" else mailer.unsubscribe)(desk, token, now)
+        if action == "confirm":
+            tz = mailer.clean_timezone(form.get("timezone", ""))
+            done = mailer.confirm(desk, token, now, geo.zone_country(tz or "") or geo.country(self._ip()), tz or "")
+        else:
+            done = mailer.unsubscribe(desk, token, now)
         return self._send(pages.mail_done(action, done))
 
     def _login(self):

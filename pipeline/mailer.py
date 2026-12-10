@@ -147,13 +147,17 @@ def subscribe(desk, email: str, now: datetime, country: str = "", timezone: str 
     row = desk.execute("SELECT * FROM subscribers WHERE email=?", (email,)).fetchone()
     if row is None:
         desk.execute("INSERT INTO subscribers (email, status, token, created_at, country, timezone) VALUES (?,?,?,?,?,?)", (email, "pending", secrets.token_urlsafe(24), stamp(now), country, timezone))
+    elif row["status"] == "pending":
+        desk.execute("UPDATE subscribers SET country=COALESCE(NULLIF(country,''), ?), timezone=COALESCE(NULLIF(timezone,''), ?) WHERE email=?", (country, timezone, email))
     elif row["status"] == "unsubscribed":
         desk.execute("UPDATE subscribers SET status='pending', confirm_sent_at=NULL, country=COALESCE(?, country), timezone=COALESCE(?, timezone) WHERE email=?", (country, timezone, email))
     return dict(desk.execute("SELECT * FROM subscribers WHERE email=?", (email,)).fetchone())
 
 
-def confirm(desk, token: str, now: datetime) -> bool:
-    return desk.execute("UPDATE subscribers SET status='confirmed', confirmed_at=? WHERE token=? AND status IN ('pending','confirmed')", (stamp(now), token)).rowcount > 0
+def confirm(desk, token: str, now: datetime, country: str = "", timezone: str = "") -> bool:
+    timezone = clean_timezone(timezone)
+    country = clean_country(country) or geo.zone_country(timezone or "")
+    return desk.execute("UPDATE subscribers SET status='confirmed', confirmed_at=COALESCE(confirmed_at, ?), country=COALESCE(NULLIF(country,''), ?), timezone=COALESCE(NULLIF(timezone,''), ?) WHERE token=? AND status IN ('pending','confirmed')", (stamp(now), country or None, timezone, token)).rowcount > 0
 
 
 def unsubscribe(desk, token: str, now: datetime) -> bool:

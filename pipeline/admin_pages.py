@@ -366,7 +366,8 @@ def _plain(title: str, inner: str) -> str:
 def mail_page(action: str, token: str) -> str:
     """A button, not an automatic action: mail scanners open every link, and that must not confirm or unsubscribe anyone."""
     text, label = ("Confirm your subscription to the daily issue.", "Confirm") if action == "confirm" else ("Stop the daily issue going to this address?", "Unsubscribe")
-    return _plain(label, f'<p>{text}</p><form method="post" action="/{action}?t={quote(token)}"><button class="b">{label}</button></form>')
+    zone = '<input type="hidden" name="timezone"><script src="/js/mail-confirm.js" defer></script>' if action == "confirm" else ""
+    return _plain(label, f'<p>{text}</p><form method="post" action="/{action}?t={quote(token)}">{zone}<button class="b">{label}</button></form>')
 
 
 def mail_done(action: str, ok: bool) -> str:
