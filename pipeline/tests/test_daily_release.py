@@ -6,12 +6,14 @@ import pytest
 from pipeline import daily_release as daily, desk as dk, server
 
 DAY='2026-12-06'
+REAL_EPISODE=daily.episode
 def at(hour):return datetime(2026,12,6,hour,tzinfo=timezone.utc)
 
 @pytest.fixture
 def ready(tmp_path,monkeypatch):
     for key,folder in [('BOUGHT_DATA','data'),('BOUGHT_OUT','out'),('BOUGHT_PUBLIC','public')]:
         monkeypatch.setenv(key,str(tmp_path/folder))
+    monkeypatch.setattr(daily,'episode',lambda *a:{'complete':False,'skipped':'test'})
     desk=dk.connect();dk.save_settings(desk,{'publish_time':'06:00','publish_zone':'UTC','reader_hours':'0','fast_lane':'0'})
     base=daily.root_for(DAY);base.mkdir(parents=True);(base/'feed.json').write_text('{}')
     draft=base/'ready-public';page=draft/'issues'/DAY/'issue.json';page.parent.mkdir(parents=True)
@@ -90,3 +92,35 @@ def test_existing_owner_edit_is_not_overwritten(ready):
     daily.write(target,{'issue':DAY,'stories':['owner edit']})
     with pytest.raises(AssertionError,match='cannot be overwritten'):daily.release(DAY,now=at(6))
     assert json.loads(target.read_text())['stories']==['owner edit']
+
+
+def test_prepare_builds_listen_audio_before_publishing(ready, monkeypatch):
+    """Since 6 Dec every edition went out with podcast: null because prepare never made the episode."""
+    order=[]
+    monkeypatch.setattr(daily,'validate',lambda *a:{})
+    monkeypatch.setattr(daily.r2,'store',lambda:None)
+    monkeypatch.setattr(daily.fp,'build_audio',lambda cfg,date,out_root=None:order.append('audio') or {'complete':True})
+    monkeypatch.setattr(daily,"episode",REAL_EPISODE)
+    def publish(cfg,*a,**kw):
+        order.append('publish')
+        stories=[{'uid':str(i),'video':'video' if i<10 else ''} for i in range(15)]
+        daily.write(kw['public_root']/'issues'/DAY/'issue.json',{'stories':stories,'clips':list(range(10,15)),'podcast':{'audio_url':'x.mp3'}})
+        return {'stories':15}
+    monkeypatch.setattr(daily.fp,'publish',publish)
+    result=daily.prepare(DAY,now=at(2))
+    assert order==['audio','publish'] and result['podcast'] is True
+
+
+def test_audio_failure_still_prepares_the_paper(ready, monkeypatch):
+    monkeypatch.setattr(daily,'validate',lambda *a:{})
+    monkeypatch.setattr(daily.r2,'store',lambda:None)
+    def broken(*a,**kw):raise RuntimeError('kokoro missing')
+    monkeypatch.setattr(daily.fp,'build_audio',broken)
+    monkeypatch.setattr(daily,'episode',REAL_EPISODE)
+    def publish(cfg,*a,**kw):
+        stories=[{'uid':str(i),'video':'video' if i<10 else ''} for i in range(15)]
+        daily.write(kw['public_root']/'issues'/DAY/'issue.json',{'stories':stories,'clips':list(range(10,15)),'podcast':None})
+        return {'stories':15}
+    monkeypatch.setattr(daily.fp,'publish',publish)
+    result=daily.prepare(DAY,now=at(2))
+    assert result['state']=='ready' and result['podcast'] is False and 'kokoro missing' in result['podcast_build']['error']

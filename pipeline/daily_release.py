@@ -51,6 +51,20 @@ def validate(date,base,news,now):
         subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(media),'-f','null','-'],capture_output=True,check=True)
     return feed
 
+def episode(cfg,date):
+    """The Listen tab's audio: every story read aloud (podcast.mp3 + chapters in out/issues/<date>/media/).
+    publish() only attaches an episode that already exists, so it must be built first. Never blocks the paper."""
+    if not cfg.tts_command:return {'complete':False,'skipped':'no tts_command'}
+    res={}
+    try:
+        for _ in range(3):                         # a time budget can stop part-way: segments are cached, so go again
+            res=fp.build_audio(cfg,date,out_root=dk.out_dir())
+            if res.get('complete'):break
+    except Exception as e:
+        res={'complete':False,'error':str(e)[:300]}
+    if not res.get('complete'):print(f'WARNING: no Listen audio for {date}: {res}',flush=True)
+    return res
+
 def prepare(date,now=None):
     fixed_now=now;now=now or clock();started_at=now;base=root_for(date);desk=dk.connect();settings=dk.get_settings(desk)
     assert not (dk.public_dir()/'issues'/date/'issue.json').exists(),'This edition is already live; do not rebuild it automatically'
@@ -58,14 +72,15 @@ def prepare(date,now=None):
     live_index=dk.public_dir()/'issues/index.json'
     if live_index.exists():
         (draft/'issues').mkdir(exist_ok=True);shutil.copy2(live_index,draft/'issues/index.json')
-    result=fp.publish(load_config(),date,news,len(load_sources(dk.PKG/'sources.live.yaml',sourcelist.edits(desk))),out_root=dk.out_dir(),public_root=draft,build_share=True,site=settings.get('site_url') or 'https://bought.media',media=r2.store())
+    cfg=load_config();audio=episode(cfg,date)
+    result=fp.publish(cfg,date,news,len(load_sources(dk.PKG/'sources.live.yaml',sourcelist.edits(desk))),out_root=dk.out_dir(),public_root=draft,build_share=True,site=settings.get('site_url') or 'https://bought.media',media=r2.store())
     page=json.loads((draft/'issues'/date/'issue.json').read_text());assert sum(bool(s.get('video')) for s in page['stories'])==10
     assert len(page['clips'])==5 and not {s['uid'] for s in page['stories'] if s.get('video')}&{page['stories'][i]['uid'] for i in page['clips']}
     files={str(p.relative_to(draft)):digest(p) for p in draft.rglob('*') if p.is_file() and p.relative_to(draft).as_posix()!='issues/index.json'}
     assert digest(base/'feed.json')==feed_sha,'Feed changed during preparation'
     now=fixed_now or clock()  # readiness means the finished uploads/checks, not when preparation began
     due=dk.due_at(date,settings);ready_by=due-timedelta(hours=3)
-    manifest=dict(issue=date,state='ready',started_at=dk.stamp(started_at),prepared_at=dk.stamp(now),release_at=dk.stamp(due),ready_by=dk.stamp(ready_by),deadline_met=now<=ready_by,feed_sha256=feed_sha,files=files,newspaper=10,clips=5)
+    manifest=dict(issue=date,state='ready',started_at=dk.stamp(started_at),prepared_at=dk.stamp(now),release_at=dk.stamp(due),ready_by=dk.stamp(ready_by),deadline_met=now<=ready_by,feed_sha256=feed_sha,files=files,newspaper=10,clips=5,podcast=bool(page.get('podcast')),podcast_build=audio)
     write(base/'edition-ready.json',manifest);dk.set_issue(desk,date,state='ready',ready_at=dk.stamp(now),error=None,stats=json.dumps({**result,'daily_ready':True,'ready_by':dk.stamp(ready_by),'deadline_met':manifest['deadline_met']}));print(json.dumps(manifest,indent=2));return manifest
 
 def release(date,now=None,out=None,public=None,allow_early=False):
