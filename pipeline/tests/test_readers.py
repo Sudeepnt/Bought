@@ -26,6 +26,7 @@ def status(d, email):
 
 def test_old_signup_gets_a_location_when_it_is_retried_or_confirmed(tmp_path):
     d = new_desk(tmp_path)
+    assert mailer.clean_timezone("Asia/Calcutta") == "Asia/Kolkata"
     mailer.subscribe(d, "pending@x.test", NOW)
     mailer.subscribe(d, "pending@x.test", NOW, "IN", "Asia/Kolkata")
     row = d.execute("SELECT country, timezone FROM subscribers WHERE email='pending@x.test'").fetchone()
@@ -34,7 +35,7 @@ def test_old_signup_gets_a_location_when_it_is_retried_or_confirmed(tmp_path):
     old = mailer.subscribe(d, "old@x.test", NOW)
     assert mailer.confirm(d, old["token"], NOW, timezone="Asia/Calcutta")
     first = d.execute("SELECT country, timezone, confirmed_at FROM subscribers WHERE email='old@x.test'").fetchone()
-    assert (first["country"], first["timezone"]) == ("IN", "Asia/Calcutta")
+    assert (first["country"], first["timezone"]) == ("IN", "Asia/Kolkata")
     assert mailer.confirm(d, old["token"], NOW + timedelta(minutes=1), timezone="America/New_York")
     again = d.execute("SELECT country, timezone, confirmed_at FROM subscribers WHERE email='old@x.test'").fetchone()
     assert tuple(again) == tuple(first)

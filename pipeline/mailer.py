@@ -129,6 +129,7 @@ def clean_country(value) -> str | None:
 def clean_timezone(value) -> str | None:
     """The browser's time zone name (like "America/New_York"), or None when it is not a real one: a convenience, never a reason to refuse."""
     name = str(value or "").strip()
+    name = {"Asia/Calcutta": "Asia/Kolkata"}.get(name, name)  # Chromium can send the old IANA name; some servers only carry the newer one.
     if len(name) > 64 or not ZONE_NAME.match(name):
         return None
     try:
