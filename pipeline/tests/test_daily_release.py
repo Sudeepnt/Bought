@@ -13,7 +13,7 @@ def at(hour):return datetime(2026,12,6,hour,tzinfo=timezone.utc)
 def ready(tmp_path,monkeypatch):
     for key,folder in [('BOUGHT_DATA','data'),('BOUGHT_OUT','out'),('BOUGHT_PUBLIC','public')]:
         monkeypatch.setenv(key,str(tmp_path/folder))
-    monkeypatch.setattr(daily,'episode',lambda *a:{'complete':False,'skipped':'test'})
+    monkeypatch.setattr(daily,'episode',lambda *a:{'complete':True,'stubbed':True})
     desk=dk.connect();dk.save_settings(desk,{'publish_time':'06:00','publish_zone':'UTC','reader_hours':'0','fast_lane':'0'})
     base=daily.root_for(DAY);base.mkdir(parents=True);(base/'feed.json').write_text('{}')
     draft=base/'ready-public';page=draft/'issues'/DAY/'issue.json';page.parent.mkdir(parents=True)
@@ -111,16 +111,55 @@ def test_prepare_builds_listen_audio_before_publishing(ready, monkeypatch):
     assert order==['audio','publish'] and result['podcast'] is True
 
 
-def test_audio_failure_still_prepares_the_paper(ready, monkeypatch):
+def _publish(day,podcast):
+    n=daily.fp.newspaper_video_count(day) if hasattr(daily.fp,'newspaper_video_count') else 10
+    def publish(cfg,*a,**kw):
+        stories=[{'uid':str(i),'video':'video' if i<n else ''} for i in range(15)]
+        daily.write(kw['public_root']/'issues'/day/'issue.json',{'stories':stories,'clips':list(range(10,15)),'podcast':podcast})
+        return {'stories':15}
+    return publish
+
+
+@pytest.mark.parametrize('failure',['raises','incomplete'])
+def test_missing_audio_stops_the_edition_loudly(ready,monkeypatch,capsys,failure):
+    day='2026-12-10';base=daily.root_for(day);daily.write(base/'feed.json',{})
     monkeypatch.setattr(daily,'validate',lambda *a:{})
     monkeypatch.setattr(daily.r2,'store',lambda:None)
-    def broken(*a,**kw):raise RuntimeError('kokoro missing')
-    monkeypatch.setattr(daily.fp,'build_audio',broken)
     monkeypatch.setattr(daily,'episode',REAL_EPISODE)
-    def publish(cfg,*a,**kw):
-        stories=[{'uid':str(i),'video':'video' if i<10 else ''} for i in range(15)]
-        daily.write(kw['public_root']/'issues'/DAY/'issue.json',{'stories':stories,'clips':list(range(10,15)),'podcast':None})
-        return {'stories':15}
-    monkeypatch.setattr(daily.fp,'publish',publish)
-    result=daily.prepare(DAY,now=at(2))
-    assert result['state']=='ready' and result['podcast'] is False and 'kokoro missing' in result['podcast_build']['error']
+    def audio(*a,**kw):
+        if failure=='raises':raise RuntimeError('kokoro missing')
+        return {'complete':False,'have':3}
+    monkeypatch.setattr(daily.fp,'build_audio',audio)
+    published=[];monkeypatch.setattr(daily.fp,'publish',lambda *a,**kw:published.append(1))
+    with pytest.raises(AssertionError,match='LISTEN AUDIO MISSING'):daily.prepare(day,now=datetime(2026,12,10,2,tzinfo=timezone.utc))
+    assert not published and not (base/'edition-ready.json').exists()
+    assert 'LISTEN AUDIO MISSING' in capsys.readouterr().out
+    assert 'LISTEN AUDIO MISSING' in dk.issue_row(dk.connect(),day)['error']
+
+
+def test_page_without_podcast_is_not_staged(ready,monkeypatch):
+    day='2026-12-10';base=daily.root_for(day);daily.write(base/'feed.json',{})
+    monkeypatch.setattr(daily,'validate',lambda *a:{})
+    monkeypatch.setattr(daily.r2,'store',lambda:None)
+    monkeypatch.setattr(daily,'episode',lambda *a:{'complete':True})
+    monkeypatch.setattr(daily.fp,'publish',_publish(day,None))
+    with pytest.raises(AssertionError,match='LISTEN AUDIO MISSING'):daily.prepare(day,now=datetime(2026,12,10,2,tzinfo=timezone.utc))
+    assert not (base/'edition-ready.json').exists()
+
+
+def test_release_refuses_a_staged_edition_without_audio(ready):
+    day='2026-12-10';base=daily.root_for(day);(base/'feed.json').parent.mkdir(parents=True,exist_ok=True);(base/'feed.json').write_text('{}')
+    draft=base/'ready-public';page=draft/'issues'/day/'issue.json'
+    stories=[{'uid':str(i),'video':'video' if i<5 else ''} for i in range(15)]
+    daily.write(page,{'issue':day,'stories':stories,'clips':list(range(10,15)),'podcast':None})
+    daily.write(base/'edition-ready.json',dict(issue=day,state='ready',feed_sha256=daily.digest(base/'feed.json'),files={str(page.relative_to(draft)):daily.digest(page)}))
+    with pytest.raises(AssertionError,match='LISTEN AUDIO MISSING'):daily.release(day,now=datetime(2026,12,10,7,tzinfo=timezone.utc))
+    assert not (ready.public/'issues'/day/'issue.json').exists()
+
+
+def test_status_warns_when_the_live_page_is_silent(ready):
+    daily.write(ready.public/'issues'/DAY/'issue.json',{'issue':DAY,'podcast':None})
+    m=daily.status(DAY)
+    assert m['listen_audio'] is False and 'LISTEN AUDIO MISSING' in m['WARNING']
+    daily.write(ready.public/'issues'/DAY/'issue.json',{'issue':DAY,'podcast':{'audio_url':'x.mp3'}})
+    assert daily.status(DAY)['listen_audio'] is True and 'WARNING' not in daily.status(DAY)

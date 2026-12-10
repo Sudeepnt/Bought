@@ -4,6 +4,24 @@ Production scope: prepare and publish the next real newspaper automatically.
 Never advance the date on yesterday's content. Read AGENTS.md and VIDEO_RULES.md
 before choosing or making any video.
 
+
+## Owner rule — Listen audio is REQUIRED (10 December 2026)
+
+Every edition must ship with its Listen audio (the whole issue read aloud,
+`podcast` in issue.json). Issues 6–9 December went out silent because the
+audio was never built; that must never happen again.
+
+- `daily_release prepare` builds the audio on the VPS (local Kokoro,
+  `tts_command`) before publishing. If it cannot, it prints
+  **LISTEN AUDIO MISSING**, records it on the desk and does NOT stage the edition.
+- The 06:00 UTC release refuses any staged edition without audio.
+- `daily_release status` shows `listen_audio` and exits with code 2 and a
+  **LISTEN AUDIO MISSING** banner when the audio is absent.
+- On LISTEN AUDIO MISSING: stop, fix the audio (check Kokoro under
+  `$BOUGHT_HOME/tts`, `out/issues/DATE/media/podcast.mp3` + `podcast.json`), run
+  `prepare` again, and report it to the owner. Never bypass or hide it, and never
+  call an edition ready without `listen_audio: true`.
+
 ## Release and numbering
 
 - Release: **06:00 UTC**, which is **11:30 India time**, every day.
@@ -75,11 +93,12 @@ before choosing or making any video.
     media filenames for revised exports. Keep backups of any replaced drafts.
     On the VPS, under the existing service environment and user, run:
     `python -m pipeline.daily_release prepare --issue DATE`.
-    This validates source freshness and the 15 videos, uploads via the existing
+    This validates source freshness and the 15 videos, builds the Listen audio, uploads via the existing
     R2 publisher, builds a private ready-public tree, hashes it and records
     readiness in the desk. It must succeed by 03:00 UTC.
 11. Check `python -m pipeline.daily_release status --issue DATE`: state ready,
-    correct release_at/ready_by, deadline_met true, 10 newspaper videos, 5 Clips.
+    correct release_at/ready_by, deadline_met true, 10 newspaper videos, 5 Clips,
+    **listen_audio true** (exit code 2 / LISTEN AUDIO MISSING means not done).
     Do not call release early and do not bypass failed checks. Resume interrupted
     work from verified assets instead of regenerating everything.
 12. The `bought` systemd service's clock switches the checked files into place and

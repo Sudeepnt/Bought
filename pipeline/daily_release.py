@@ -13,6 +13,16 @@ from . import sourcelist
 from .funnel import publish as fp
 
 
+LISTEN_REQUIRED='2026-12-10'   # from this edition on: no Listen audio = not ready, not released
+def needs_audio(date):return date>=LISTEN_REQUIRED
+
+def missing_audio(desk,date,why):
+    """Loud on purpose: the editor (Codex) and the desk must both see it. The edition stays unstaged."""
+    msg=(f'LISTEN AUDIO MISSING for {date}: the edition is NOT ready and will NOT be released. '
+         f'Make the audio (Kokoro tts_command -> out/issues/{date}/media/podcast.mp3 + podcast.json) and run prepare again. Detail: {why}')
+    bar='!'*78;print(f'\n{bar}\n{msg}\n{bar}\n',flush=True)
+    dk.set_issue(desk,date,error=msg[:300]);raise AssertionError(msg)
+
 def clock():return datetime.now(timezone.utc)
 def digest(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 def write(path,data):fp.write_json(Path(path),data)
@@ -53,7 +63,7 @@ def validate(date,base,news,now):
 
 def episode(cfg,date):
     """The Listen tab's audio: every story read aloud (podcast.mp3 + chapters in out/issues/<date>/media/).
-    publish() only attaches an episode that already exists, so it must be built first. Never blocks the paper."""
+    publish() only attaches an episode that already exists, so it must be built first. From LISTEN_REQUIRED on, prepare stops without it."""
     if not cfg.tts_command:return {'complete':False,'skipped':'no tts_command'}
     res={}
     try:
@@ -73,9 +83,11 @@ def prepare(date,now=None):
     if live_index.exists():
         (draft/'issues').mkdir(exist_ok=True);shutil.copy2(live_index,draft/'issues/index.json')
     cfg=load_config();audio=episode(cfg,date)
+    if needs_audio(date) and not audio.get('complete'):missing_audio(desk,date,audio)
     result=fp.publish(cfg,date,news,len(load_sources(dk.PKG/'sources.live.yaml',sourcelist.edits(desk))),out_root=dk.out_dir(),public_root=draft,build_share=True,site=settings.get('site_url') or 'https://bought.media',media=r2.store())
     page=json.loads((draft/'issues'/date/'issue.json').read_text());assert sum(bool(s.get('video')) for s in page['stories'])==10
     assert len(page['clips'])==5 and not {s['uid'] for s in page['stories'] if s.get('video')}&{page['stories'][i]['uid'] for i in page['clips']}
+    if needs_audio(date) and not page.get('podcast'):missing_audio(desk,date,'the published page has no podcast (episode built from different stories?)')
     files={str(p.relative_to(draft)):digest(p) for p in draft.rglob('*') if p.is_file() and p.relative_to(draft).as_posix()!='issues/index.json'}
     assert digest(base/'feed.json')==feed_sha,'Feed changed during preparation'
     now=fixed_now or clock()  # readiness means the finished uploads/checks, not when preparation began
@@ -98,6 +110,7 @@ def release(date,now=None,out=None,public=None,allow_early=False):
             assert rel.startswith((f'issues/{date}/','s/','share/')),'Unexpected file in prepared edition'
             assert digest(src)==want,'Prepared file changed';blobs[rel]=src.read_bytes()
         page=json.loads(blobs[f'issues/{date}/issue.json']);numbers=fp.public_issue_numbers(public,date);page['issue_number']=numbers[date];blobs[f'issues/{date}/issue.json']=(json.dumps(page,ensure_ascii=False,indent=1)+'\n').encode()
+        if needs_audio(date):assert page.get('podcast'),'LISTEN AUDIO MISSING: the prepared edition has no Listen audio; prepare it again'
         if target.exists():
             # A restart between the file switch and manifest update may leave our own
             # identical files live. Resume only that case; never replace an owner's edit.
@@ -125,11 +138,17 @@ def release(date,now=None,out=None,public=None,allow_early=False):
 
 def status(date):
     p=root_for(date)/'edition-ready.json';m=json.loads(p.read_text()) if p.exists() else {'issue':date,'state':'not_prepared'}
-    settings=dk.get_settings(dk.connect());due=dk.due_at(date,settings);m.update(release_at=dk.stamp(due),ready_by=dk.stamp(due-timedelta(hours=3)));return m
+    settings=dk.get_settings(dk.connect());due=dk.due_at(date,settings);m.update(release_at=dk.stamp(due),ready_by=dk.stamp(due-timedelta(hours=3)))
+    live=dk.public_dir()/'issues'/date/'issue.json'
+    m['listen_audio']=bool(json.loads(live.read_text()).get('podcast')) if live.exists() else bool(m.get('podcast'))
+    if not m['listen_audio']:m['WARNING']=f'LISTEN AUDIO MISSING for {date}: readers get a silent Listen tab. Build it and prepare again.'
+    return m
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('action',choices=['prepare','release','status']);ap.add_argument('--issue',required=True);a=ap.parse_args()
     if a.action=='prepare':prepare(a.issue)
     elif a.action=='release':print(json.dumps(release(a.issue),indent=2))
-    else:print(json.dumps(status(a.issue),indent=2))
+    else:
+        m=status(a.issue);print(json.dumps(m,indent=2))
+        if m.get('WARNING'):print('\n'+'!'*78+'\n'+m['WARNING']+'\n'+'!'*78,flush=True);raise SystemExit(2)
 if __name__=='__main__':main()
