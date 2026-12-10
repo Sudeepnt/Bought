@@ -151,12 +151,12 @@ def test_an_old_issue_is_not_sent_as_this_mornings(tmp_path):
     assert due(d, LIVE - timedelta(hours=1)) == []
 
 
-def test_unsubscribed_and_unconfirmed_get_nothing(tmp_path):
+def test_unsubscribed_get_nothing_and_new_signup_is_due(tmp_path):
     d = desk(tmp_path)
     reader(d, "gone@x.test", "GB", "Europe/London")
     mailer.unsubscribe(d, d.execute("SELECT token FROM subscribers WHERE email='gone@x.test'").fetchone()["token"], LIVE)
     mailer.subscribe(d, "pending@x.test", LIVE, "GB", "Europe/London")
-    assert due(d, LIVE + timedelta(hours=3)) == []
+    assert due(d, LIVE + timedelta(hours=3)) == ["pending@x.test"]
 
 
 def test_the_job_finds_the_live_issue_and_marks_it_emailed(tmp_path, monkeypatch):

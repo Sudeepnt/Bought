@@ -221,9 +221,9 @@ def dashboard(r: dict, flow: dict, top: list, issue_rows: list, subs: dict, serv
                       [[f'<a href="/admin/final?date={e(i["date"])}">{e(ch.long_day(i["date"]))}</a>', f'<span class="pill {"ok" if i["state"] == "live" else "bad" if i["state"] == "failed" else "now"}">{e(i["state"])}</span>',
                         num(i["stories"]), num(i["visits"]), num(i["reads"]), secs(i["avg_secs"]), num(i["sent"]), num(i["failed"])] for i in issue_rows], (2, 3, 4, 5, 6, 7)) if issue_rows else '<p class="empty">No issue has gone through the desk yet.</p>'
 
-    subs_chart = (ch.line(subs["line"], lambda k, v: f"{ch.long_day(k)} · {num(v)} confirmed subscribers", "Confirmed subscribers", height=180)
-                  if any(v for _, v in subs["line"]) else '<p class="empty">The subscriber chart starts with the first confirmed subscriber.</p>')
-    mail_facts = "".join(f'<div><span>{label}</span><b>{num(v)}</b></div>' for label, v in (("Confirmed", status.get("confirmed", 0)), ("Waiting to confirm", status.get("pending", 0)),
+    subs_chart = (ch.line(subs["line"], lambda k, v: f"{ch.long_day(k)} · {num(v)} subscribers", "Subscribers", height=180)
+                  if any(v for _, v in subs["line"]) else '<p class="empty">The subscriber chart starts with the first subscriber.</p>')
+    mail_facts = "".join(f'<div><span>{label}</span><b>{num(v)}</b></div>' for label, v in (("Subscribed", status.get("confirmed", 0)),
                                                                                          ("Unsubscribed", status.get("unsubscribed", 0)), ("Emails sent", subs["sent"]), ("Emails failed", subs["failed"])))
 
     if ads.get("live"):

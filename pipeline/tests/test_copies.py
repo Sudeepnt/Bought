@@ -384,8 +384,9 @@ def test_the_readers_page_lists_blocks_and_unblocks_over_the_desk(web, env):
         except ValueError:
             pass
     page = web.call("GET", "/admin/readers", cookie=web.cookie).text
-    assert "<h1>Readers</h1>" in page and "in@x.test" in page and "Asia/Kolkata" in page and "Waiting to confirm" in page
-    assert "Mail is not set up on this server" in page                                             # why they stay waiting
+    assert "<h1>Readers</h1>" in page and "in@x.test" in page and "Asia/Kolkata" in page and "Subscribed" in page
+    assert "Waiting to confirm" not in page and "/admin/readers/confirm" not in page
+    assert "Mail is not set up on this server" in page
     assert 'href="/admin#' not in page and "/admin/readers/block" in page
     assert server.sec.script_hash(server.pages.READERS_JS) in server.DESK_CSP and f"<script>{server.pages.READERS_JS}</script>" in page
     assert '<a href="/admin/readers" class="">Readers' in page or 'class="on">Readers' in page      # in the menu
@@ -400,7 +401,6 @@ def test_the_readers_page_lists_blocks_and_unblocks_over_the_desk(web, env):
     assert r.status == 303 and "country=IN" in r.headers["Location"] and "m=" in r.headers["Location"]
     assert env.desk.execute("SELECT status FROM subscribers WHERE email='in@x.test'").fetchone()[0] == "blocked"
     assert "Unblock" in web.call("GET", "/admin/readers?status=blocked", cookie=web.cookie).text
-    web.call("POST", "/admin/readers/confirm", "email=us%40x.test", cookie=web.cookie)
     assert env.desk.execute("SELECT status FROM subscribers WHERE email='us@x.test'").fetchone()[0] == "confirmed"
     web.call("POST", "/admin/readers/block", "email=never%40x.test", cookie=web.cookie)               # blocked before it ever signed up
     assert env.desk.execute("SELECT status FROM subscribers WHERE email='never@x.test'").fetchone()[0] == "blocked"
@@ -418,7 +418,7 @@ def test_a_reader_who_clicks_unsubscribe_in_the_email_is_stopped_at_once(web, en
     r = web.call("POST", f"/unsubscribe?t={s['token']}", "List-Unsubscribe=One-Click")                    # what a mail app's one-click button sends
     assert r.status == 200 and "unsubscribed" in r.text.lower()
     assert env.desk.execute("SELECT status FROM subscribers WHERE email='gone@x.test'").fetchone()[0] == "unsubscribed"
-    assert mailer.due_subscribers(env.desk, "2026-11-11", NOW - timedelta(hours=1), NOW + timedelta(hours=20)) == []
+    assert all(r["email"] != "gone@x.test" for r in mailer.due_subscribers(env.desk, "2026-11-11", NOW - timedelta(hours=1), NOW + timedelta(hours=20)))
 
 
 def test_signup_fills_in_the_country_itself_when_the_form_sends_none(web, env):
@@ -428,3 +428,10 @@ def test_signup_fills_in_the_country_itself_when_the_form_sends_none(web, env):
     assert post({"email": "none@x.test", "country": "", "timezone": ""}).status == 200
     got = {r["email"]: (r["country"], r["timezone"]) for r in env.desk.execute("SELECT * FROM subscribers")}
     assert got["tz@x.test"] == ("IN", "Asia/Kolkata") and got["chosen@x.test"] == ("FR", "Asia/Kolkata") and got["none@x.test"] == (None, None)
+
+
+def test_blocklisted_address_cannot_subscribe_through_the_site(web, env):
+    mailer.block(env.desk, "blocked@x.test", NOW)
+    response = web.call("POST", "/api/subscribe", json.dumps({"email": "blocked@x.test"}), ctype="application/json")
+    assert response.status == 403 and "cannot subscribe" in response.text
+    assert env.desk.execute("SELECT status FROM subscribers WHERE email='blocked@x.test'").fetchone()[0] == "blocked"

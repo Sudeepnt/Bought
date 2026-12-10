@@ -66,6 +66,9 @@ def connect(path=None) -> sqlite3.Connection:
     for column in ("country", "timezone"):
         if column not in have:
             conn.execute(f"ALTER TABLE subscribers ADD COLUMN {column} TEXT")      # databases made before the sign-up form asked for it
+    # Old signups waited for an email confirmation. Subscription is now immediate;
+    # preserve their original signup time so no stale issue is sent on migration.
+    conn.execute("UPDATE subscribers SET status='confirmed', confirmed_at=COALESCE(confirmed_at, created_at) WHERE status='pending'")
     return conn
 
 

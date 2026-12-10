@@ -1,11 +1,11 @@
-"""Email: subscribing (with a confirmation, so nobody can sign up someone else), the daily issue, and unsubscribing.
+"""Email: immediate subscription, the daily issue, and unsubscribing.
 
 Sends over plain SMTP, so any mail service works. Right now we use Resend (host smtp.resend.com, port 587, user "resend", password = the Resend API key,
 BOUGHT_SMTP_FROM on a domain verified in Resend; before that, only onboarding@resend.dev to the account owner works). Amazon SES is the other option (host email-smtp.<region>.amazonaws.com, port 587, the SMTP user and password
 made in the SES console, not the AWS keys). Set these before anything can go out:
   BOUGHT_SMTP_HOST, BOUGHT_SMTP_FROM   (e.g. "Bought. <issue@yourdomain.com>")
   BOUGHT_SMTP_PORT (default 587), BOUGHT_SMTP_USER, BOUGHT_SMTP_PASS
-Without a host nothing is sent: people can still subscribe and wait as pending, and the admin page says so.
+Without a host, people can subscribe but no issue can be sent until mail is set up.
 """
 from __future__ import annotations
 
@@ -34,17 +34,16 @@ ZONE_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_+\-]*(/[A-Za-z0-9_+\-]+){0,2}$")
 MAX_ISSUE_AGE = timedelta(hours=36)         # an issue older than this is never sent as "this morning's" (the next one is due)
 RETRY_AFTER = timedelta(minutes=30)
 
-# Resend's free plan: 100 emails a day (UTC day) and 3,000 a month, confirmations included. A few are kept back for confirmations,
-# so a big edition send can never leave a new reader without their confirmation link.
+# Resend's free plan: 100 emails a day (UTC day) and 3,000 a month. A few are kept back for other messages on the same account.
 DAY_CAP, MONTH_CAP, RESERVE = 100, 3000, 10
 
 
 def budget(desk, now: datetime, kind: str = "issue") -> int:
-    """How many more messages of this kind may go out right now. "confirm" may use everything; "issue" leaves the reserve."""
+    """How many more messages may go out. Issue sends leave a small reserve for other mail."""
     now = now.astimezone(timezone.utc)
     day, month = now.replace(hour=0, minute=0, second=0, microsecond=0), now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     used = lambda since: desk.execute("SELECT COUNT(*) FROM mail_out WHERE at>=?", (stamp(since),)).fetchone()[0]
-    keep = 0 if kind == "confirm" else RESERVE
+    keep = RESERVE if kind == "issue" else 0
     return max(0, min(DAY_CAP - keep - used(day), MONTH_CAP - keep - used(month)))
 
 
@@ -140,18 +139,22 @@ def clean_timezone(value) -> str | None:
 
 
 def subscribe(desk, email: str, now: datetime, country: str = "", timezone: str = "") -> dict:
-    """Add a pending subscriber. Someone already confirmed stays confirmed (and keeps their country and time zone: a stranger typing
-    their address must not change them); someone who left has to confirm again."""
+    """Subscribe immediately. A repeat signup cannot change an active reader's location.
+    Unsubscribed readers may opt back in; blocked and suppressed addresses stay stopped."""
     email = clean_email(email)
     country = clean_country(country)
     timezone = clean_timezone(timezone)
     row = desk.execute("SELECT * FROM subscribers WHERE email=?", (email,)).fetchone()
     if row is None:
-        desk.execute("INSERT INTO subscribers (email, status, token, created_at, country, timezone) VALUES (?,?,?,?,?,?)", (email, "pending", secrets.token_urlsafe(24), stamp(now), country, timezone))
+        desk.execute("INSERT INTO subscribers (email, status, token, created_at, confirmed_at, country, timezone) VALUES (?,?,?,?,?,?,?)", (email, "confirmed", secrets.token_urlsafe(24), stamp(now), stamp(now), country, timezone))
     elif row["status"] == "pending":
-        desk.execute("UPDATE subscribers SET country=COALESCE(NULLIF(country,''), ?), timezone=COALESCE(NULLIF(timezone,''), ?) WHERE email=?", (country, timezone, email))
+        desk.execute("UPDATE subscribers SET status='confirmed', confirmed_at=COALESCE(confirmed_at, created_at), country=COALESCE(NULLIF(country,''), ?), timezone=COALESCE(NULLIF(timezone,''), ?) WHERE email=?", (country, timezone, email))
     elif row["status"] == "unsubscribed":
-        desk.execute("UPDATE subscribers SET status='pending', confirm_sent_at=NULL, country=COALESCE(?, country), timezone=COALESCE(?, timezone) WHERE email=?", (country, timezone, email))
+        desk.execute("UPDATE subscribers SET status='confirmed', confirmed_at=?, unsubscribed_at=NULL, country=COALESCE(?, country), timezone=COALESCE(?, timezone) WHERE email=?", (stamp(now), country, timezone, email))
+    elif row["status"] == "confirmed":
+        if row["country"] and timezone and geo.zone_country(timezone) not in ("", row["country"]):
+            timezone = None
+        desk.execute("UPDATE subscribers SET country=COALESCE(NULLIF(country,''), ?), timezone=COALESCE(NULLIF(timezone,''), ?) WHERE email=?", (country, timezone, email))
     return dict(desk.execute("SELECT * FROM subscribers WHERE email=?", (email,)).fetchone())
 
 
@@ -187,13 +190,8 @@ def block(desk, email: str, now: datetime) -> str:
 
 
 def unblock(desk, email: str) -> bool:
-    """Lifts a block. They go back to "unsubscribed", not to subscribed: they have to sign up and confirm again themselves."""
+    """Lifts a block. They go back to unsubscribed and must sign up again themselves."""
     return desk.execute("UPDATE subscribers SET status='unsubscribed' WHERE email=? AND status='blocked'", (clean_email(email),)).rowcount > 0
-
-
-def confirm_by_owner(desk, email: str, now: datetime) -> bool:
-    """For someone who asked the owner directly (or the owner's own test address) while no confirmation mail can be sent."""
-    return desk.execute("UPDATE subscribers SET status='confirmed', confirmed_at=? WHERE email=? AND status='pending'", (stamp(now), clean_email(email))).rowcount > 0
 
 
 # ---------- bounces and spam complaints (the mail service tells us afterwards; sending on to them ruins the name of the domain) ----------
@@ -275,37 +273,6 @@ def _footer_text(address: str) -> str:
     return address or ""
 
 
-def confirmation_message(to: str, token: str, site: str) -> EmailMessage:
-    link = f"{site}/confirm?t={token}"
-    msg = EmailMessage()
-    msg["To"], msg["Subject"], msg["Message-ID"] = to, "Confirm your Bought. subscription", make_msgid()
-    msg.set_content(f"Someone asked to send the daily Bought. issue to this address.\n\nConfirm here: {link}\n\nIf it wasn't you, ignore this email and nothing more will come.\n")
-    msg.add_alternative(f'<p>Someone asked to send the daily <b>Bought.</b> issue to this address.</p><p><a href="{html.escape(link)}">Confirm my subscription</a></p><p style="color:#777">If it wasn\'t you, ignore this email and nothing more will come.</p>', subtype="html")
-    return msg
-
-
-def send_confirmations(desk, site: str, now: datetime, box=None, limit=200) -> int:
-    """Send to anyone still waiting. Does nothing until mail and the site address are set."""
-    if not site or not (box or can_send()):
-        return 0
-    rows = desk.execute("SELECT * FROM subscribers WHERE status='pending' AND confirm_sent_at IS NULL LIMIT ?", (limit,)).fetchall()
-    mine = box or Mailbox()
-    sent = 0
-    try:
-        room = budget(desk, now, "confirm")
-        for r in rows:
-            if sent >= room:                          # out of the free plan's allowance: the rest wait for the next run
-                break
-            mine.send(confirmation_message(r["email"], r["token"], site))
-            note_sent(desk, now, "confirm")
-            desk.execute("UPDATE subscribers SET confirm_sent_at=? WHERE email=?", (stamp(now), r["email"]))
-            sent += 1
-    finally:
-        if not box:
-            mine.close()
-    return sent
-
-
 # ---------- the issue ----------
 
 def issue_links(page: dict, site: str):
@@ -352,7 +319,7 @@ def issue_message(page: dict, to: str, site: str, unsubscribe_url: str, address:
 
 
 def send_issue(desk, page: dict, site: str, now: datetime, box=None, address: str = "", pause: float = 0.0) -> dict:
-    """Send to every confirmed subscriber not yet sent this issue. Each send is logged, so rerunning after a crash never sends twice."""
+    """Send to every subscribed reader not yet sent this issue. Each send is logged, so rerunning after a crash never sends twice."""
     date = page["issue"]
     rows = desk.execute("SELECT s.* FROM subscribers s WHERE s.status='confirmed' AND s.email NOT IN (SELECT email FROM email_log WHERE issue=? AND status IN ('sent','sending'))", (date,)).fetchall()
     mine = box or Mailbox()
@@ -427,9 +394,8 @@ def parse_stamp(value: str | None) -> datetime | None:
 
 
 def due_subscribers(desk, date: str, live_at: datetime, now: datetime, morning: str = "07:00", publish_zone: str = "UTC") -> list:
-    """Confirmed readers whose morning has come for this issue and who have not had it. A reader's morning is the first time their clock
-    shows `morning` after both the issue going live and their own confirming, so a new reader waits for their next morning
-    instead of getting an old issue the minute they confirm."""
+    """Subscribed readers whose morning has come for this issue and who have not had it. A reader's morning is the first time their clock
+    shows `morning` after both the issue going live and their own signup, so a new reader waits for their next morning."""
     if now < live_at or now - live_at > MAX_ISSUE_AGE:
         return []
     rows = desk.execute("SELECT s.* FROM subscribers s WHERE s.status='confirmed' AND s.email NOT IN (SELECT email FROM email_log WHERE issue=? AND status IN ('sent','sending'))", (date,)).fetchall()

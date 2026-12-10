@@ -88,7 +88,7 @@ article (`card_pictures`). To stop one publisher's pictures add `image_rights: l
  finalized   the list is fixed and shown for a last look. Back to review is still possible
  building    Publish clicked: `funnel prepare` makes videos and audio from exactly that list, then languages
  ready       waits for the publish time in Settings. Hold, or Publish now
- live        on the site; the email goes to confirmed subscribers, each logged so nobody gets it twice
+ live        on the site; the email goes to subscribers, each logged so nobody gets it twice
 ```
 
 Stories that ran are marked `used`, so a later issue can't run them again. A story held for tomorrow runs tomorrow even if it has aged out of the window.

@@ -102,6 +102,8 @@ def _one_subscriber(desk, email, r, now, res):
     if status not in STATUSES:
         res["skipped"] += 1
         return
+    if status == "pending":  # accept old backups without restoring the retired confirmation step
+        status = "confirmed"
     country, tz = mailer.clean_country(_plain(r.get("country", ""))), mailer.clean_timezone(_plain(r.get("timezone", "")))
     have = desk.execute("SELECT country, timezone FROM subscribers WHERE email=?", (email,)).fetchone()
     if have is None:
@@ -109,7 +111,7 @@ def _one_subscriber(desk, email, r, now, res):
             token = mailer.secrets.token_urlsafe(24)           # no usable token in the file: make one (old unsubscribe links will not work)
         created = _stamp(r.get("created_at", "")) or now.strftime("%Y-%m-%dT%H:%M:%SZ")
         desk.execute("INSERT INTO subscribers (email, status, token, created_at, confirm_sent_at, confirmed_at, unsubscribed_at, country, timezone) VALUES (?,?,?,?,?,?,?,?,?)",
-                     (email, status, token, created, _stamp(r.get("confirm_sent_at", "")), _stamp(r.get("confirmed_at", "")), _stamp(r.get("unsubscribed_at", "")), country, tz))
+                     (email, status, token, created, _stamp(r.get("confirm_sent_at", "")), _stamp(r.get("confirmed_at", "")) or (created if status == "confirmed" else None), _stamp(r.get("unsubscribed_at", "")), country, tz))
         res["added"] += 1
         return
     fill = [(c, v) for c, v in (("country", country), ("timezone", tz)) if v and not have[c]]

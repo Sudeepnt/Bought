@@ -24,7 +24,7 @@ def status(d, email):
     return d.execute("SELECT status FROM subscribers WHERE email=?", (email,)).fetchone()[0]
 
 
-def test_old_signup_gets_a_location_when_it_is_retried_or_confirmed(tmp_path):
+def test_signup_is_immediate_and_a_retry_fills_missing_location(tmp_path):
     d = new_desk(tmp_path)
     assert mailer.clean_timezone("Asia/Calcutta") == "Asia/Kolkata"
     mailer.subscribe(d, "pending@x.test", NOW)
@@ -32,11 +32,11 @@ def test_old_signup_gets_a_location_when_it_is_retried_or_confirmed(tmp_path):
     row = d.execute("SELECT country, timezone FROM subscribers WHERE email='pending@x.test'").fetchone()
     assert (row["country"], row["timezone"]) == ("IN", "Asia/Kolkata")
 
-    old = mailer.subscribe(d, "old@x.test", NOW)
-    assert mailer.confirm(d, old["token"], NOW, timezone="Asia/Calcutta")
+    old = mailer.subscribe(d, "old@x.test", NOW, "IN", "Asia/Calcutta")
     first = d.execute("SELECT country, timezone, confirmed_at FROM subscribers WHERE email='old@x.test'").fetchone()
     assert (first["country"], first["timezone"]) == ("IN", "Asia/Kolkata")
-    assert mailer.confirm(d, old["token"], NOW + timedelta(minutes=1), timezone="America/New_York")
+    assert old["status"] == "confirmed" and old["confirmed_at"] == old["created_at"]
+    mailer.subscribe(d, "old@x.test", NOW + timedelta(minutes=1), "US", "America/New_York")
     again = d.execute("SELECT country, timezone, confirmed_at FROM subscribers WHERE email='old@x.test'").fetchone()
     assert tuple(again) == tuple(first)
 
@@ -52,7 +52,6 @@ def test_a_blocked_address_is_never_mailed_never_confirmed_and_cannot_sign_up_ag
     assert not mailer.confirm(d, s["token"], NOW) and status(d, "a@x.test") == "blocked"           # an old confirm link does nothing
     assert mailer.unsubscribe(d, s["token"], NOW) is True and status(d, "a@x.test") == "blocked"    # nor does an unsubscribe link: still blocked, and it says "done"
     assert mailer.suppress(d, "a@x.test", "bounced", NOW) is False and status(d, "a@x.test") == "blocked"   # a bounce report cannot rewrite it either
-    assert mailer.send_confirmations(d, "https://b.test", NOW, box=type("B", (), {"send": lambda *a: (_ for _ in ()).throw(AssertionError("mailed a blocked address"))})()) == 0
 
 
 def test_an_address_can_be_blocked_before_it_ever_signs_up(tmp_path):
@@ -70,7 +69,7 @@ def test_unblocking_means_unsubscribed_not_subscribed(tmp_path):
     assert mailer.unblock(d, "a@x.test") and status(d, "a@x.test") == "unsubscribed"
     assert not mailer.unblock(d, "a@x.test")                                    # only a blocked address can be unblocked
     assert mailer.due_subscribers(d, "2026-12-09", NOW - timedelta(hours=1), NOW + timedelta(hours=20)) == []
-    assert mailer.subscribe(d, "a@x.test", NOW)["status"] == "pending"          # to come back they sign up and confirm themselves
+    assert mailer.subscribe(d, "a@x.test", NOW)["status"] == "confirmed"          # signing up again resumes delivery
 
 
 def test_unsubscribing_stops_the_mail_and_a_second_click_still_says_done(tmp_path):
@@ -80,39 +79,41 @@ def test_unsubscribing_stops_the_mail_and_a_second_click_still_says_done(tmp_pat
     assert mailer.unsubscribe(d, s["token"], NOW)
     assert mailer.due_subscribers(d, "2026-12-09", NOW - timedelta(hours=1), NOW + timedelta(hours=20)) == []
     assert not mailer.unsubscribe(d, "not-a-real-token", NOW)
-    b = person(d, "b@x.test", "pending")
-    assert mailer.unsubscribe(d, b["token"], NOW) and status(d, "b@x.test") == "unsubscribed"       # even before confirming
+    b = person(d, "b@x.test")
+    assert mailer.unsubscribe(d, b["token"], NOW) and status(d, "b@x.test") == "unsubscribed"
     c = person(d, "c@x.test")
     mailer.suppress(d, "c@x.test", "complained", NOW)
     mailer.unsubscribe(d, c["token"], NOW)
     assert status(d, "c@x.test") == "complained"                                # a spam complaint is not softened into a plain unsubscribe
 
 
-def test_the_owner_can_confirm_a_waiting_address_by_hand(tmp_path):
+def test_old_pending_addresses_are_activated_without_owner_action(tmp_path):
     d = new_desk(tmp_path)
-    person(d, "a@x.test", "pending")
-    assert mailer.confirm_by_owner(d, "a@x.test", NOW) and status(d, "a@x.test") == "confirmed"
-    assert not mailer.confirm_by_owner(d, "a@x.test", NOW)
+    d.execute("INSERT INTO subscribers (email,status,token,created_at) VALUES (?,?,?,?)", ("a@x.test", "pending", "old-token", dk.stamp(NOW)))
     person(d, "gone@x.test", "unsubscribed")
-    assert not mailer.confirm_by_owner(d, "gone@x.test", NOW) and status(d, "gone@x.test") == "unsubscribed"      # not for someone who left
+    d.close()
+    d = new_desk(tmp_path)
+    assert status(d, "a@x.test") == "confirmed"
+    assert d.execute("SELECT confirmed_at FROM subscribers WHERE email='a@x.test'").fetchone()[0] == dk.stamp(NOW)
+    assert status(d, "gone@x.test") == "unsubscribed"
 
 
 def test_the_list_counts_filters_and_searches(tmp_path):
     d = new_desk(tmp_path)
     person(d, "in1@x.test", "confirmed", "IN", "Asia/Kolkata")
-    person(d, "in2@x.test", "pending", "IN")
+    person(d, "in2@x.test", "confirmed", "IN")
     person(d, "us1@x.test", "confirmed", "US", "America/Chicago")
-    person(d, "none@x.test", "pending")
+    person(d, "none@x.test")
     person(d, "left@x.test", "unsubscribed", "GB")
     mailer.block(d, "bad_guy@x.test", NOW)
     over = readers.overview(d)
-    assert over["status"] == {"confirmed": 2, "pending": 2, "unsubscribed": 1, "blocked": 1, "bounced": 0, "complained": 0} and over["total"] == 6
-    assert {c["c"]: (c["confirmed"], c["total"]) for c in over["countries"]} == {"IN": (1, 2), "US": (1, 1), "GB": (0, 1), "": (0, 2)}
+    assert over["status"] == {"confirmed": 4, "unsubscribed": 1, "blocked": 1, "bounced": 0, "complained": 0} and over["total"] == 6
+    assert {c["c"]: (c["confirmed"], c["total"]) for c in over["countries"]} == {"IN": (2, 2), "US": (1, 1), "GB": (0, 1), "": (1, 2)}
     assert over["no_zone"] == 4
     emails = lambda **kw: sorted(r["email"] for r in readers.listing(d, **kw)["rows"])
     assert emails() == sorted(["in1@x.test", "in2@x.test", "us1@x.test", "none@x.test", "left@x.test", "bad_guy@x.test"])
     assert emails(country="IN") == ["in1@x.test", "in2@x.test"] and emails(country="none") == ["bad_guy@x.test", "none@x.test"]
-    assert emails(status="pending") == ["in2@x.test", "none@x.test"] and emails(status="blocked") == ["bad_guy@x.test"]
+    assert emails(status="confirmed") == ["in1@x.test", "in2@x.test", "none@x.test", "us1@x.test"] and emails(status="blocked") == ["bad_guy@x.test"]
     assert emails(q="US1") == ["us1@x.test"] and emails(q="_") == ["bad_guy@x.test"]            # _ is a letter to look for, not a wildcard
     assert emails(q="%") == [] and emails(status="nonsense", country="x'; drop table subscribers;--") == emails()
     assert readers.listing(d, status="confirmed", country="IN")["rows"][0]["sent"] == 0

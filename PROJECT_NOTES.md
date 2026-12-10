@@ -146,7 +146,7 @@ The sign-up form now also posts the browser's time zone (`Intl` name, `timezone`
 else the country's own zone (the middle one by offset when it has several); else the publish zone. Desk settings `mail_mode` (`morning` default, or `at_publish` = the old
 blast at go-live; going live in morning mode sends nothing, the desk's Send button still sends to everyone who has not had it) and `mail_morning` (`07:00` local).
 VPS job: `bought-mail.timer` (every 10 min) runs `python -m pipeline mail-morning` (`mailer.run_morning`): latest live issue (needs `issues.live_at`), a reader is due at the first time
-their clock shows `mail_morning` after both the issue going live and their own confirming (a new reader waits for their next morning), never for an issue older than 36 h.
+their clock shows `mail_morning` after both the issue going live and their signup (a new reader waits for their next morning), never for an issue older than 36 h.
 No double mail: the address is claimed in `email_log` as `sending` BEFORE the mail goes out (one winner, a run that dies leaves the row, so that reader at worst misses one issue),
 then `sent` or `failed`; failed ones are retried after 30 min; a file lock stops overlapping runs. Tests: `pipeline/tests/test_mail_morning.py`.
 Deploy: `git pull` on the VPS, `setup.sh` installs the units (or copy `deploy/bought-mail.*` to /etc/systemd/system, `systemctl daemon-reload`, `systemctl enable --now bought-mail.timer`),
@@ -172,7 +172,7 @@ videos and pictures are on Cloudflare R2 and are not backed up here. Backups:
 ### Morning email (2026-12-05)
 
 Sending: `pipeline/mailer.py` over SMTP. 2026-12-09: using Resend for now (~100 transactional mails a day; SES is still under consideration): `BOUGHT_SMTP_HOST=smtp.resend.com`, `PORT=587`, `USER=resend`, `PASS=<Resend API key>`. The owner chose `BOUGHT_SMTP_FROM="Bought. <daily@bought.media>"`; use it only after `bought.media` is verified in Resend (the key lives only in /etc/bought/bought.env, never in git). Tested from onboarding@resend.dev to the owner. Amazon SES notes (mail.bought.media sub-domain, Easy DKIM, custom MAIL FROM, DMARC) apply if we switch back. Settings: `BOUGHT_SMTP_HOST/PORT/USER/PASS/FROM`.
-Double opt-in (confirm by POST so link scanners cannot confirm), one-click unsubscribe, one email per reader per issue (email_log). Bounces and complaints: SES -> SNS topic ->
+Signup is immediate (2026-12-10); former pending readers are activated on startup. Blocklisted, bounced and complained addresses cannot subscribe. One-click unsubscribe and one email per reader per issue (email_log) remain. Bounces and complaints: SES -> SNS topic ->
 `POST /api/mail-events/<BOUGHT_MAIL_WEBHOOK_SECRET>` (the secret is in the address; the SNS subscription is confirmed by Bought itself, only Amazon's host is fetched; optional
 `BOUGHT_SES_TOPIC_ARN` pins the topic). Hard bounces and complaints become status bounced / complained and are never mailed or re-subscribed. Signed Resend (svix) events also work at `/api/mail-events`.
 New SES accounts are in a sandbox until production access is granted (owner requests it). A postal address for the footer (`mail_address` desk setting) is still needed by law. Newsletter design stays in Python

@@ -164,11 +164,10 @@ def test_it_waits_for_the_time_then_goes_live_and_emails_once(env, monkeypatch):
     dk.save_settings(env.desk, {"mail_mode": "at_publish"})      # the old way: everyone at go-live (the default is each reader's morning, see test_mail_morning.py)
     for addr in ("a@x.test", "b@x.test"):
         mailer.subscribe(env.desk, addr, NOW)
-    mailer.confirm(env.desk, env.desk.execute("SELECT token FROM subscribers WHERE email='a@x.test'").fetchone()[0], NOW)
     publish_flow(env, app)
     assert dk.stage(env.desk, D) == "ready"
     assert not (env.tmp / "public" / "issues" / D).exists()      # not on the site before its time
-    box.sent.clear()                                             # confirmation mail is not the issue
+    box.sent.clear()
 
     dk.set_issue(env.desk, D, held=1)
     times[0] = datetime(2026, 11, 6, 2, 0, tzinfo=timezone.utc)
@@ -179,7 +178,7 @@ def test_it_waits_for_the_time_then_goes_live_and_emails_once(env, monkeypatch):
     assert dk.stage(env.desk, D) == "live"
     assert json.loads((env.tmp / "public/issues/index.json").read_text())["latest"] == D
     issue_mails = [m for m in box.sent if "unsubscribe" in m.get_body(("plain",)).get_content().lower()]
-    assert [m["To"] for m in issue_mails] == ["a@x.test"]        # the unconfirmed address gets no issue
+    assert [m["To"] for m in issue_mails] == ["a@x.test", "b@x.test"]
     assert issue_mails[0]["List-Unsubscribe"].startswith("<https://bought.test/unsubscribe?t=")
     count = len(box.sent)
     app.send_emails(env.desk, D)
@@ -233,14 +232,14 @@ def test_addresses_are_checked():
     assert mailer.clean_email(" You@Company.COM ") == "you@company.com"
 
 
-def test_leaving_means_no_more_mail_and_coming_back_needs_a_new_confirmation(env):
+def test_leaving_means_no_more_mail_and_coming_back_is_immediate(env):
     s = mailer.subscribe(env.desk, "a@x.test", NOW)
-    assert s["status"] == "pending"
+    assert s["status"] == "confirmed"
     assert not mailer.unsubscribe(env.desk, "wrong-token", NOW)
     mailer.confirm(env.desk, s["token"], NOW)
     assert mailer.subscribe(env.desk, "a@x.test", NOW)["status"] == "confirmed"
     mailer.unsubscribe(env.desk, s["token"], NOW)
-    assert mailer.subscribe(env.desk, "a@x.test", NOW)["status"] == "pending"
+    assert mailer.subscribe(env.desk, "a@x.test", NOW)["status"] == "confirmed"
 
 
 def test_a_bad_address_does_not_stop_the_rest(env):
@@ -285,11 +284,11 @@ def test_real_smtp_conversation():
     srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Sink)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     box = mailer.Mailbox({"host": "127.0.0.1", "port": srv.server_address[1], "user": "", "password": "", "from": "Bought. <issue@x.test>"})
-    box.send(mailer.confirmation_message("a@x.test", "tok", "https://b.test"))
+    box.send(mailer.issue_message({"issue": D, "stories": [{"uid": "u", "t": "A story", "sz": "lead", "cat": "AI", "dek": "A summary", "src": ["Source"]}]}, "a@x.test", "https://b.test", "https://b.test/unsubscribe?t=tok"))
     box.close()
     srv.shutdown()
     text = "\n".join(got)
-    assert "To: a@x.test" in text and "From: Bought. <issue@x.test>" in text and "confirm?t=3Dtok" in text.replace("=\n", "")
+    assert "To: a@x.test" in text and "From: Bought. <issue@x.test>" in text and "unsubscribe?t=3Dtok" in text.replace("=\n", "")
 
 
 def test_a_password_is_not_sent_without_encryption():
@@ -305,7 +304,7 @@ def test_a_password_is_not_sent_without_encryption():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     box = mailer.Mailbox({"host": "127.0.0.1", "port": srv.server_address[1], "user": "u", "password": "p", "from": "x@x.test"})
     with pytest.raises(RuntimeError):
-        box.send(mailer.confirmation_message("a@x.test", "t", "https://b.test"))
+        box.send(mailer.issue_message({"issue": D, "stories": [{"uid": "u", "t": "A story", "sz": "lead", "cat": "AI", "dek": "A summary", "src": ["Source"]}]}, "a@x.test", "https://b.test", "https://b.test/unsubscribe?t=t"))
     srv.shutdown()
 
 
@@ -407,9 +406,10 @@ def test_subscribing_from_the_site(web):
     first = web.call("POST", "/api/subscribe", json.dumps({"email": "a@x.test"}), ctype="application/json", ip="1.1.1.1")
     again = web.call("POST", "/api/subscribe", json.dumps({"email": "a@x.test"}), ctype="application/json", ip="1.1.1.1")
     assert first.status == 200 and first.text == again.text                            # can't be used to see who subscribes
+    assert "You're subscribed" in first.text and "confirm" not in first.text.lower()
     token = web.env.desk.execute("SELECT token FROM subscribers").fetchone()[0]
     assert web.call("GET", f"/confirm?t={token}").status == 200                        # a mail scanner opening the link
-    assert web.env.desk.execute("SELECT status FROM subscribers").fetchone()[0] == "pending"
+    assert web.env.desk.execute("SELECT status FROM subscribers").fetchone()[0] == "confirmed"
     assert "You're subscribed" in web.call("POST", f"/confirm?t={token}", "").text
     assert web.env.desk.execute("SELECT status FROM subscribers").fetchone()[0] == "confirmed"
     assert "unsubscribed" in web.call("POST", f"/unsubscribe?t={token}", "List-Unsubscribe=One-Click").text

@@ -55,8 +55,7 @@ def test_import_never_brings_back_someone_who_left_and_only_fills_gaps(tmp_path)
     old = sf.export_subscribers(d)
     mailer.suppress(d, "a@x.test", "complained", NOW)                       # they complained after the file was made
     mailer.subscribe(d, "e@x.test", NOW)                                    # no country or zone yet
-    with_zone = old.replace("c@x.test,pending", "c@x.test,pending")         # (c has none in the file either)
-    res = sf.import_file(d, with_zone, NOW)
+    res = sf.import_file(d, old, NOW)
     assert d.execute("SELECT status FROM subscribers WHERE email='a@x.test'").fetchone()[0] == "complained"
     assert d.execute("SELECT status FROM subscribers WHERE email='d@x.test'").fetchone()[0] == "unsubscribed"
     assert res["added"] == 0
@@ -79,6 +78,7 @@ def test_bad_rows_are_skipped_and_a_wrong_file_is_refused_before_anything_change
     assert (res["added"], res["skipped"]) == (2, 2)
     row = d.execute("SELECT * FROM subscribers WHERE email='tok@x.test'").fetchone()
     assert len(row["token"]) >= 16 and row["country"] is None and row["timezone"] is None       # a bad token is replaced, bad country/zone dropped
+    assert row["status"] == "confirmed" and row["confirmed_at"] == row["created_at"]  # old pending exports become active
     assert d.execute("SELECT country, timezone FROM subscribers WHERE email='good@x.test'").fetchone()[:] == ("IN", "Asia/Kolkata")
     for bad in ("hello\nworld\n", "", "name,phone\nx,1\n"):
         with pytest.raises(ValueError, match="not a subscribers.csv"):

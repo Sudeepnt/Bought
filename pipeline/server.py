@@ -475,11 +475,6 @@ class App:
                 self.social_at = now
                 social_run.tick(desk, now, settings["site_url"], dk.public_dir())
             tipbox.forget_emails(desk, now)
-            if settings["site_url"] and (self.box or mailer.can_send()):
-                try:
-                    mailer.send_confirmations(desk, settings["site_url"], now, box=self.box)
-                except Exception as e:
-                    log.warning("confirmation emails failed: %s", str(e)[:200])
         finally:
             self.tick_lock.release()
 
@@ -1205,8 +1200,8 @@ class Handler(RangeHandler):
             how = mailer.block(desk, email, now)
             return go(m=f"{email} is blocked: it will never be emailed and cannot sign up again." if how == "blocked" else f"{email} was not on the list. It is blocked in advance now.")
         if action == "unblock":
-            return go(m=f"{email} is unblocked. They are marked unsubscribed and must sign up and confirm again." if mailer.unblock(desk, email) else f"{email} was not blocked.")
-        return go(m=f"{email} is confirmed and will get the next issue in their morning." if mailer.confirm_by_owner(desk, email, now) else f"{email} was not waiting to confirm.")
+            return go(m=f"{email} is unblocked. They are marked unsubscribed and must sign up again." if mailer.unblock(desk, email) else f"{email} was not blocked.")
+        return go(e="Unknown action.")
 
     def _mail_csv(self, desk, path):
         """The mailing list or the send log as a CSV file (pipeline/subscriber_file.py)."""
@@ -1537,13 +1532,13 @@ class Handler(RangeHandler):
         try:
             tz, country = mailer.clean_timezone(form.get("timezone", "")), mailer.clean_country(form.get("country", ""))
             country = country or geo.country(self._ip()) or geo.zone_country(tz or "")      # the form's box can be empty or hidden: the readers list by country must not depend on it
-            mailer.subscribe(app.desk(), form.get("email", ""), app.clock(), country or "", tz or "")
+            reader = mailer.subscribe(app.desk(), form.get("email", ""), app.clock(), country or "", tz or "")
         except ValueError as e:
             return self._json({"error": str(e)}, 400)
-        desk = app.desk()
-        ready = bool(app.box or mailer.can_send()) and bool(dk.get_settings(desk)["site_url"])
+        if reader["status"] != "confirmed":
+            return self._json({"error": "This address cannot subscribe."}, 403)
         # the answer is the same for a new and a known address, so the form can't be used to check who subscribes
-        return self._json({"ok": True, "message": "Almost done: check your inbox to confirm." if ready else "You're on the list. We'll email you a link to confirm."})
+        return self._json({"ok": True, "message": "You're subscribed. The daily issue will reach you in your morning."})
 
     def _mail_events(self, secret=""):
         """Bounces and spam complaints from the mail service. Amazon SES arrives through SNS at /api/mail-events/<our secret>;
@@ -1607,7 +1602,7 @@ class Handler(RangeHandler):
             if path == "/admin/api/decide":
                 dk.decide(news, desk, form.get("id", ""), form.get("action", ""), date, now)
                 return self._json({"ok": True})
-            if path in ("/admin/readers/block", "/admin/readers/unblock", "/admin/readers/confirm"):
+            if path in ("/admin/readers/block", "/admin/readers/unblock"):
                 return self._readers_post(path.rsplit("/", 1)[1], form, desk, now)
             if path == "/admin/copy/import":
                 return self._copy_import(form)

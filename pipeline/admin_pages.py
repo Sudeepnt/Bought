@@ -114,7 +114,7 @@ def dashboard(data, jobs, issues, mail_ready, date, stage, settings, row, job, n
 <h2>Where the news went</h2><div class="grid" style="margin-bottom:14px">
 {stat(data["scraped_today"], "scraped today")}{stat(data["scraped_total"], "scraped, all stored")}{stat(data["duplicates"], "duplicates removed")}{stat(data["off_brief"], "off brief or promotions")}{stat(data["too_old"], "too old")}{stat(data["on_brief"], "important: on brief now")}{stat(data["chosen"], "chosen for this issue")}{stat(data["left"], "left over")}{stat(data["tomorrow"], "held for later")}{stat(data["ignored"], "ignored in this issue")}{stat(data["finalized"], "finalized")}{stat(data["used"], "already used in issues")}
 </div>
-<h2>Readers</h2><div class="grid" style="margin-bottom:14px">{stat(subs.get("confirmed", 0), "subscribers confirmed")}{stat(subs.get("pending", 0), "waiting to confirm")}{stat(subs.get("unsubscribed", 0), "unsubscribed")}</div>
+<h2>Readers</h2><div class="grid" style="margin-bottom:14px">{stat(subs.get("confirmed", 0), "subscribed")}{stat(subs.get("unsubscribed", 0), "unsubscribed")}</div>
 <div class="card"><h2>Issues</h2><div class="wrap"><table><tr><th>Date</th><th>Stage</th><th class="n">Stories</th><th>Live</th><th>Emailed</th></tr>{issue_rows}</table></div></div>
 <details class="card sources-panel"><summary><h2>Sources</h2><span class="sources-toggle"><span class="expand">Expand</span><span class="minimize">Minimize</span></span></summary><div class="wrap"><table><tr><th>Source</th><th class="n">Today</th><th class="n">Stored</th><th class="n">Last fetch saw</th><th class="n">New</th><th>Last OK</th></tr>{src}</table></div></details>
 <div class="card"><h2>Jobs</h2><div class="wrap"><table><tr><th>Job</th><th>Status</th><th>Started</th><th>Ended</th><th></th></tr>{job_rows}</table></div></div>"""
@@ -240,15 +240,14 @@ def _flag(code: str, empty: str = "Not known") -> str:
 
 
 def readers_page(over: dict, lst: dict, mail_ready: bool, date: str, message: str, error: str, **_) -> str:
-    """Everyone who signed up: counts by status and by country, a searchable list, and block / unblock / confirm."""
+    """Everyone who signed up: counts by status and by country, a searchable list, and block / unblock."""
     from .readers import LABEL, STATUS_ORDER
     cur = {"status": lst["status"], "country": lst["country"], "q": lst["q"]}
     link = lambda **kw: "/admin/readers?" + "&".join(f"{k}={_quote(str(v))}" for k, v in {**cur, **kw}.items() if v not in ("", None))
     stats = "".join(f'<a class="stat{" on" if lst["status"] == k else ""}" href="{link(status="" if lst["status"] == k else k, page=1)}"><span>{e(LABEL[k])}</span><b>{over["status"][k]:,}</b></a>' for k in STATUS_ORDER)
     note = ""
     if not mail_ready:
-        note = ('<div class="note warn"><b>Mail is not set up on this server, so no confirmation email can go out.</b> Everyone who signs up stays "Waiting to confirm" '
-                'until mail is set up (or you press Confirm on their row, only for people who asked you directly).</div>')
+        note = '<div class="note warn"><b>Mail is not set up on this server.</b> New readers are subscribed immediately, but daily emails cannot go out until SMTP is configured.</div>'
     by_country = "".join(
         f'<tr><td><a href="{link(country=c["c"] or "none", page=1)}">{_flag(c["c"], "No country given")}</a></td><td class="n">{c["confirmed"]:,}</td><td class="n">{c["total"]:,}</td></tr>' for c in over["countries"]
     ) or '<tr><td colspan="3" class="empty">Nobody has signed up yet.</td></tr>'
@@ -259,12 +258,10 @@ def readers_page(over: dict, lst: dict, mail_ready: bool, date: str, message: st
             return (f'<form method="post" action="/admin/readers/{action}" class="inl"{f" data-confirm={chr(34)}{e(ask)}{chr(34)}" if ask else ""}>'
                     f'<input type="hidden" name="email" value="{e(r["email"])}">{hidden}<button class="b {cls}">{label}</button></form>')
         out = []
-        if r["status"] == "pending":
-            out.append(form("confirm", "Confirm", "g", f"Confirm {r['email']} without a confirmation email? Only do this for someone who asked you to add them."))
-        if r["status"] in ("pending", "confirmed", "unsubscribed"):
+        if r["status"] in ("confirmed", "unsubscribed"):
             out.append(form("block", "Block", "danger", f"Block {r['email']}? They will never be emailed and cannot sign up again."))
         if r["status"] == "blocked":
-            out.append(form("unblock", "Unblock", "g", f"Unblock {r['email']}? They go back to unsubscribed and must sign up and confirm again themselves."))
+            out.append(form("unblock", "Unblock", "g", f"Unblock {r['email']}? They go back to unsubscribed and must sign up again themselves."))
         return "".join(out)
 
     rows = "".join(
@@ -280,12 +277,12 @@ def readers_page(over: dict, lst: dict, mail_ready: bool, date: str, message: st
     filt = (f'<form method="get" action="/admin/readers" class="row"><input type="text" name="q" value="{e(lst["q"])}" placeholder="Search an email address" style="max-width:260px">'
             f'<select name="status"><option value="">Any status</option>' + "".join(f'<option value="{k}"{" selected" if lst["status"] == k else ""}>{e(LABEL[k])}</option>' for k in STATUS_ORDER) +
             f'</select><select name="country" id="rd-country">{options}</select><button class="b g">Show</button><a class="hint" href="/admin/readers">Clear</a></form>')
-    body = f"""{notes(message, error)}<h1>Readers</h1><p class="sub">Everyone who signed up for the daily email: {over["total"]:,} in all. Only <b>Confirmed</b> readers are emailed, each in their own morning. Anyone who clicks Unsubscribe in an email stops at once, and a blocked address is never emailed and can never sign up again.</p>{note}
+    body = f"""{notes(message, error)}<h1>Readers</h1><p class="sub">Everyone who signed up for the daily email: {over["total"]:,} in all. <b>Subscribed</b> readers are emailed in their own morning. Anyone who clicks Unsubscribe in an email stops at once, and a blocked address is never emailed and can never sign up again.</p>{note}
 <div class="stats">{stats}</div>
-<div class="card"><h2>Readers</h2>{filt}<div class="wrap"><table><tr><th>Email</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Confirmed</th><th class="n">Issues sent</th><th></th></tr>{rows}</table></div>{pager}</div>
+<div class="card"><h2>Readers</h2>{filt}<div class="wrap"><table><tr><th>Email</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Active since</th><th class="n">Issues sent</th><th></th></tr>{rows}</table></div>{pager}</div>
 <div class="card"><h2>Block an address</h2><p class="hint" style="font-size:13.5px;margin-bottom:8px">For an address that caused a problem, or one you never want on the list. It does not need to be on the list already.</p>
 <form method="post" action="/admin/readers/block" class="row" data-confirm="Block this address? It will never be emailed and cannot sign up again."><input type="email" name="email" required placeholder="name@example.com" style="max-width:300px"><button class="b danger">Block</button></form></div>
-<div class="card"><h2>By country</h2><div class="wrap"><table><tr><th>Country</th><th class="n">Confirmed</th><th class="n">Signed up</th></tr>{by_country}</table></div><p class="hint">{over["no_zone"]:,} reader{"s" if over["no_zone"] != 1 else ""} without a saved time zone are emailed in their country's time zone, or the publish time zone when no country is known.</p></div>
+<div class="card"><h2>By country</h2><div class="wrap"><table><tr><th>Country</th><th class="n">Subscribed</th><th class="n">Signed up</th></tr>{by_country}</table></div><p class="hint">{over["no_zone"]:,} reader{"s" if over["no_zone"] != 1 else ""} without a saved time zone are emailed in their country's time zone, or the publish time zone when no country is known.</p></div>
 <div class="card"><h2>Take the list with you</h2><div class="row"><a class="b" href="/admin/email/subscribers.csv">Download subscribers.csv</a><a class="b g" href="/admin/email/send-log.csv">Download send-log.csv</a><a class="hint" href="/admin/email#list-file">Import a file</a></div></div>
 <script>{READERS_JS}</script>"""
     css = "<style>.stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.stat{display:block;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;text-decoration:none;color:inherit;min-width:120px}.stat span{display:block;font-size:12px;color:var(--muted)}.stat b{font:600 20px Georgia,serif}.stat.on{border-color:#1d1b18;box-shadow:0 0 0 1px #1d1b18}form.inl{display:inline}.b.danger{background:#9b3a26;color:#fff}.tag.st-confirmed{background:#d7e8dc;color:#215a39}.tag.st-blocked,.tag.st-complained,.tag.st-bounced{background:#f6dcd6;color:#7c2b1b}.tag.st-pending{background:#f5e8c8;color:#7a5a12}td.acts{white-space:nowrap}</style>"
@@ -293,23 +290,24 @@ def readers_page(over: dict, lst: dict, mail_ready: bool, date: str, message: st
 
 
 def email(subs, sends, failures, mail_ready, has_issue, date, stage, settings, row, job, now, message, error) -> str:
-    status = '<div class="note ok">Mail is set up.</div>' if mail_ready else """<div class="note warn"><b>Mail is not set up, so nothing can be sent.</b> On the server set BOUGHT_SMTP_HOST and BOUGHT_SMTP_FROM, plus BOUGHT_SMTP_USER, BOUGHT_SMTP_PASS and BOUGHT_SMTP_PORT if your service needs them, then restart. People can still subscribe and will wait as pending.</div>"""
+    status = '<div class="note ok">Mail is set up.</div>' if mail_ready else """<div class="note warn"><b>Mail is not set up, so nothing can be sent.</b> On the server set BOUGHT_SMTP_HOST and BOUGHT_SMTP_FROM, plus BOUGHT_SMTP_USER, BOUGHT_SMTP_PASS and BOUGHT_SMTP_PORT if your service needs them, then restart. People can still subscribe immediately.</div>"""
     site = "" if settings["site_url"] else '<div class="note warn">Set the site address in <a href="/admin/settings">Settings</a> too: email links need it.</div>'
     send_rows = "".join(f'<tr><td>{e(s["issue"])}</td><td class="n">{s["sent"] or 0}</td><td class="n">{s["failed"] or 0}</td></tr>' for s in sends) or '<tr><td colspan="3" class="empty">No issue emailed yet.</td></tr>'
     fail_rows = "".join(f'<tr><td>{e(f["issue"])}</td><td>{e(f["email"])}</td><td>{e(f["error"] or "")}</td></tr>' for f in failures)
-    sub_rows = "".join(f'<tr><td>{e(s["email"])}</td><td>{e(s["country"] or "")}</td><td>{e(s["timezone"] or "")}</td><td>{e(s["status"])}</td><td>{ist(s["created_at"])}</td><td>{ist(s["confirmed_at"])}</td></tr>' for s in subs) or '<tr><td colspan="5" class="empty">No subscribers yet.</td></tr>'
+    from .readers import LABEL
+    sub_rows = "".join(f'<tr><td>{e(s["email"])}</td><td>{e(s["country"] or "")}</td><td>{e(s["timezone"] or "")}</td><td>{e(LABEL.get(s["status"], s["status"]))}</td><td>{ist(s["created_at"])}</td><td>{ist(s["confirmed_at"])}</td></tr>' for s in subs) or '<tr><td colspan="6" class="empty">No subscribers yet.</td></tr>'
     tools = f"""<div class="card"><h2>The email</h2><div class="row"><a class="b g" href="/admin/email/preview" target="_blank" rel="noopener">Preview the latest issue's email</a></div>
 <form method="post" action="/admin/email/test" style="margin-top:12px"><input type="hidden" name="date" value="{date}"><label for="to">Send a test to</label><div class="row"><input id="to" type="email" name="to" required placeholder="you@company.com"><button class="b g"{"" if mail_ready else " disabled"}>Send test</button></div></form>
 <form method="post" action="/admin/email/retry" style="margin-top:12px"><input type="hidden" name="date" value="{date}"><button class="b g"{"" if mail_ready and stage == "live" else " disabled"}>Send {day(date)} to anyone not sent yet</button><p class="hint">Never sends the same issue to the same person twice.</p></form></div>""" if has_issue else ""
     backup = f"""<div class="card" id="list-file"><h2>Mailing list file <small>download it, keep it, import it back</small></h2>
-<p class="hint" style="font-size:13.5px;margin-bottom:12px">Every subscriber with everything we know about them (address, status, country, time zone, when they signed up and confirmed, their unsubscribe token), and the log of who got which issue. Keep a copy off this server: if it is lost, import these two files into a new one and the list comes back, without anyone getting an old issue again. Importing only adds people: someone already here, or who unsubscribed, bounced or complained, is never changed back. The whole server (every database, issues, videos) is under <a href="/admin/dashboard#copy">Keep a copy</a> on the dashboard.</p>
+<p class="hint" style="font-size:13.5px;margin-bottom:12px">Every subscriber with everything we know about them (address, status, country, time zone, signup date, unsubscribe token), and the log of who got which issue. Keep a copy off this server: if it is lost, import these two files into a new one and the list comes back, without anyone getting an old issue again. Importing only adds people: someone already here, or who unsubscribed, bounced or complained, is never changed back. The whole server (every database, issues, videos) is under <a href="/admin/dashboard#copy">Keep a copy</a> on the dashboard.</p>
 <div class="row"><a class="b" href="/admin/email/subscribers.csv">Download subscribers.csv</a><a class="b g" href="/admin/email/send-log.csv">Download send-log.csv</a></div>
 <h3 class="h3" style="margin-top:18px">Import a file</h3>
 <div class="row"><input type="file" id="list-in" accept=".csv,text/csv"></div><p class="hint" id="list-out" style="margin-top:8px" hidden></p>
 <script>{LIST_JS}</script></div>"""
-    body = f"""{notes(message, error)}<h1>Email</h1><p class="sub">Each confirmed subscriber gets the issue in their own morning (their time zone, else their country's).</p>{status}{site}{tools}{backup}
+    body = f"""{notes(message, error)}<h1>Email</h1><p class="sub">Each subscriber gets the issue in their own morning (their time zone, else their country's).</p>{status}{site}{tools}{backup}
 <div class="card"><h2>Sent</h2><div class="wrap"><table><tr><th>Issue</th><th class="n">Sent</th><th class="n">Failed</th></tr>{send_rows}</table></div>{f'<h2 style="margin-top:16px">Failures</h2><div class="wrap"><table><tr><th>Issue</th><th>Address</th><th>Why</th></tr>{fail_rows}</table></div>' if fail_rows else ""}</div>
-<div class="card"><h2>Subscribers <small><a href="/admin/readers">open the Readers page for everyone, by country, with block</a></small></h2><div class="wrap"><table><tr><th>Address</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Confirmed</th></tr>{sub_rows}</table></div></div>"""
+<div class="card"><h2>Subscribers <small><a href="/admin/readers">open the Readers page for everyone, by country, with block</a></small></h2><div class="wrap"><table><tr><th>Address</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Active since</th></tr>{sub_rows}</table></div></div>"""
     return shell("Email", "email", body, date)
 
 
@@ -364,10 +362,10 @@ def _plain(title: str, inner: str) -> str:
 
 
 def mail_page(action: str, token: str) -> str:
-    """A button, not an automatic action: mail scanners open every link, and that must not confirm or unsubscribe anyone."""
-    text, label = ("Confirm your subscription to the daily issue.", "Confirm") if action == "confirm" else ("Stop the daily issue going to this address?", "Unsubscribe")
-    zone = '<input type="hidden" name="timezone"><script src="/js/mail-confirm.js" defer></script>' if action == "confirm" else ""
-    return _plain(label, f'<p>{text}</p><form method="post" action="/{action}?t={quote(token)}">{zone}<button class="b">{label}</button></form>')
+    """Old confirmation links are informational; unsubscribe still requires a click so scanners cannot trigger it."""
+    if action == "confirm":
+        return _plain("Subscription", '<p>Subscriptions are active as soon as you sign up. No confirmation is needed.</p><p><a href="/">Read today\'s issue</a></p>')
+    return _plain("Unsubscribe", f'<p>Stop the daily issue going to this address?</p><form method="post" action="/unsubscribe?t={quote(token)}"><button class="b">Unsubscribe</button></form>')
 
 
 def mail_done(action: str, ok: bool) -> str:

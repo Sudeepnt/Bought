@@ -1,12 +1,12 @@
-"""What the Readers page shows: everyone who signed up, by country, with their status, and the owner's controls over them
-(block, unblock, confirm by hand). The rules that decide who is mailed live in mailer.py: only status "confirmed" ever gets an issue."""
+"""What the Readers page shows: subscribers by country, with block and unblock controls.
+The legacy internal status "confirmed" means subscribed and eligible for the daily issue."""
 from __future__ import annotations
 
 import re
 
 PER_PAGE = 100
-STATUS_ORDER = ("confirmed", "pending", "unsubscribed", "blocked", "bounced", "complained")
-LABEL = {"confirmed": "Confirmed", "pending": "Waiting to confirm", "unsubscribed": "Unsubscribed", "blocked": "Blocked",
+STATUS_ORDER = ("confirmed", "unsubscribed", "blocked", "bounced", "complained")
+LABEL = {"confirmed": "Subscribed", "unsubscribed": "Unsubscribed", "blocked": "Blocked",
          "bounced": "Bounced (address does not work)", "complained": "Marked us as spam"}
 
 
