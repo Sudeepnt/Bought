@@ -11,6 +11,16 @@ const CMX={
  cache:{},                              /* thread → generated tree */
  ui:{}                                  /* thread → {sort, shown, collapsed:Set} */
 };
+const cmReaderName=(()=>{
+ let id=store.get("bought-cm-reader-id","");
+ if(typeof id!=="string"||!/^Reader [A-Z0-9]{8}$/.test(id)){
+  let random;
+  try{random=Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>b.toString(16).padStart(2,"0")).join("").toUpperCase()}
+  catch{random=Math.random().toString(36).slice(2,10).padEnd(8,"0").toUpperCase()}
+  id="Reader "+random;store.set("bought-cm-reader-id",id);
+ }
+ return id;
+})();
 const cmSave=()=>{store.set("bought-cm-"+ISSUE_DAY,CMX.mine);store.set("bought-cmv-"+ISSUE_DAY,CMX.votes);store.set("bought-cmr-"+ISSUE_DAY,CMX.reports)};
 const cmUser=u=>u===24||u==="desk"?CM_DESK:CM_USERS[u%CM_USERS.length];
 const cmAge=m=>m<1?"now":m<60?Math.round(m)+"m":m<1440?Math.floor(m/60)+"h":Math.floor(m/1440)+"d";
@@ -64,7 +74,7 @@ const cmUI=tid=>CMX.ui[tid]||(CMX.ui[tid]={sort:"best",shown:5,collapsed:new Set
 
 /* ---------- markup ---------- */
 function cmWho(c,tid){
- if(c.me)return {n:CMX.name||"You",f:"You",h:"var(--ink)"};
+ if(c.me)return {n:c.n||CMX.name||cmReaderName,f:"You",h:"var(--ink)"};
  if(c.desk)return {n:CM_DESK[0],f:"Bought. Desk",h:CM_DESK[2]};
  const u=cmUser(c.u);return {n:u[0],f:u[1],h:u[2]};
 }
@@ -93,9 +103,8 @@ const ICON_DOWN=`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5 3 
 const ICON_CM=`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7.5L4.5 14v-2.5H3a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
 
 function composerHTML(tid,parent,val=""){
- const needName=!CMX.name;
  return `<form class="cm-form${parent?" reply":""}" data-ctid="${tid}" data-cparent="${parent||""}" novalidate>
-  ${needName?`<label class="cm-name"><span>Name shown with your comment</span><input name="name" maxlength="24" autocomplete="nickname" placeholder="e.g. Utsav S."></label>`:""}
+  <label class="cm-name"><span>Name shown with your comment (optional)</span><input name="displayName" maxlength="24" autocomplete="nickname" value="${esc(CMX.name)}" placeholder="${esc(cmReaderName)}"><small>Leave blank to use ${esc(cmReaderName)}. Your choice is saved in this browser.</small></label>
   <label class="vh" for="cmt-${tid}-${parent||"top"}">${parent?"Your reply":"Your comment"}</label>
   <textarea id="cmt-${tid}-${parent||"top"}" name="body" rows="${parent?2:3}" maxlength="1000" placeholder="${parent?"Write a reply":"Add to the discussion"}">${esc(val)}</textarea>
   <div class="cm-ff"><small class="cm-err" role="alert"></small><small class="cm-rule">Be kind. Argue with ideas, not people.</small>${parent?`<button type="button" class="chip-btn" data-ccancel>Cancel</button>`:""}<button type="submit" class="btn sm">${parent?"Reply":"Comment"}</button></div>
@@ -119,9 +128,9 @@ const Discuss={
  refresh(tid){
   $$(`.thr[data-thread="${tid}"]`).forEach(el=>{
    const opts=el.closest(".page")?{title:"Today's open thread"}:{};
-   const drafts=$$("textarea",el).map(t=>[t.closest("form").dataset.cparent,t.value]);
+   const drafts=$$("textarea",el).map(t=>[t.closest("form").dataset.cparent,t.value,t.closest("form").elements.namedItem("displayName")?.value]);
    el.outerHTML=discussHTML(tid,opts);
-   const fresh=$(`thr-${tid}`);drafts.forEach(([p,v])=>{if(!p&&v){const t=fresh.querySelector('.cm-form:not(.reply) textarea');if(t)t.value=v}});
+   const fresh=$(`thr-${tid}`);drafts.forEach(([p,v,n])=>{if(!p){const f=fresh.querySelector('.cm-form:not(.reply)');if(v)f.querySelector("textarea").value=v;if(n!==undefined)f.elements.namedItem("displayName").value=n}});
   });
   $$(`[data-ccount="${tid}"]`).forEach(b=>{b.querySelector("b").textContent=cmCount(tid)});
   Talk.render();Paper.progress();
@@ -139,17 +148,17 @@ const Discuss={
  },
  submit(form){
   const tid=form.dataset.ctid, parent=form.dataset.cparent||null, err=form.querySelector(".cm-err");
-  const body=form.body.value.trim(), nm=form.name?form.name.value.trim():CMX.name;
+  const body=form.body.value.trim(), chosen=form.elements.namedItem("displayName")?.value.trim()||"", nm=chosen||cmReaderName;
   const bad=m=>{err.textContent=m;form.classList.add("err");return false};
-  if(form.name&&(nm.length<2))return bad("Add the name to show with your comment (2–24 characters).");
+  if(chosen.length>24)return bad("Keep your name to 24 characters or less.");
   if(body.length<2)return bad("Write a few words first.");
   if(BANNED.test(body))return bad("Comments can't promise guaranteed returns, cures or risk-free results.");
   if(/https?:\/\//i.test(body)&&!(CMX.mine[tid]||[]).length)return bad("Links are allowed after your first comment in a thread.");
   const recent=Object.values(CMX.mine).flat().filter(c=>c.u==null&&now()-c.t<20000).length;
   if(recent>=3)return bad("You're commenting fast. Wait a few seconds and try again.");
-  if(form.name){CMX.name=nm;store.set("bought-cm-name",nm)}
+  CMX.name=chosen;store.set("bought-cm-name",chosen);
   const id=`${tid}-u${Date.now().toString(36)}`;
-  (CMX.mine[tid]=CMX.mine[tid]||[]).push({id,parent,body,t:now()});
+  (CMX.mine[tid]=CMX.mine[tid]||[]).push({id,parent,body,n:nm,t:now()});
   CMX.votes[id]=0;delete CMX.votes[id];cmSave();
   const ui=cmUI(tid);if(parent)ui.collapsed.delete(parent);
   Discuss.refresh(tid);requestAnimationFrame(()=>Discuss.scrollTo(tid,id));
