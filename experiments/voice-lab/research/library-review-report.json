@@ -1,0 +1,108 @@
+{
+  "new_distinct_source_voices": 4,
+  "new_auditions": 8,
+  "total_review_auditions": 11,
+  "pocket_named_catalog_count": 27,
+  "liked_samples_unchanged": true,
+  "new_samples": [
+    {
+      "file": "samples/pocket-javert-vps.wav",
+      "duration_seconds": 16.96,
+      "sample_rate": 24000,
+      "sha256": "f01157033a21c2f4da55de2d76a487970120335b36ddfc15cbca38b4ab631d4a",
+      "transcript": "You walk through the front door and the camera turns away.  That sounds like the exact opposite of security.  But think about what changes when you come home.  The room is no longer empty.  Now the camera needs to respect your privacy too.",
+      "asr_word_agreement": 1.0,
+      "full_decode": "passed",
+      "peak_amplitude": 0.493255615234375,
+      "wording_check": "passed",
+      "perceptual_voice_match": "owner review required"
+    },
+    {
+      "file": "samples/nano-javert.wav",
+      "duration_seconds": 14.8,
+      "sample_rate": 24000,
+      "sha256": "74ad47a0c08cd139ce734912430aee6287bb7c91a44dfd9b1e8b428b9af7a41a",
+      "transcript": "You walk through the front door and the camera turns away.  That sounds like the exact opposite of security.  But think about what changes when you come home.  The room is no longer empty.  Now the camera needs to respect your privacy, too.",
+      "asr_word_agreement": 1.0,
+      "full_decode": "passed",
+      "peak_amplitude": 0.892303466796875,
+      "wording_check": "passed",
+      "perceptual_voice_match": "owner review required"
+    },
+    {
+      "file": "samples/pocket-caro-davy-vps.wav",
+      "duration_seconds": 15.6,
+      "sample_rate": 24000,
+      "sha256": "6b4f835502ca551fee52925c506669bf7025a80e03f5d66f7f48eeb4d4b08e5e",
+      "transcript": "You walk through the front door, and the camera turns away.  That sounds like the exact opposite of security.  But think about what changes when you come home.  The room is no longer empty.  Now the camera needs to respect your privacy, too.",
+      "asr_word_agreement": 1.0,
+      "full_decode": "passed",
+      "peak_amplitude": 0.42913818359375,
+      "wording_check": "passed",
+      "perceptual_voice_match": "owner review required"
+    },
+    {
+      "file": "samples/nano-caro-davy.wav",
+      "duration_seconds": 16.82,
+      "sample_rate": 24000,
+      "sha256": "3132924e5bbdc0380b61ffaf8618ef4df5bf176cafc0e8834cc670dc9676c095",
+      "transcript": "You walk through the front door and the camera turns away.  That sounds like the exact opposite of security.  But think about what changes when you come home.  The room is no longer empty.  Now the camera needs to respect your privacy, too.",
+      "asr_word_agreement": 1.0,
+      "full_decode": "passed",
+      "peak_amplitude": 0.484893798828125,
+      "wording_check": "passed",
+      "perceptual_voice_match": "owner review required"
+    },
+    {
+      "file": "samples/pocket-peter-yearsley-vps.wav",
+      "duration_seconds": 13.28,
+      "sample_rate": 24000,
+      "sha256": "caf654b3bd823ac24938bf991591bac73e06ecfd29e40e158bb2d3e312c0921d",
+      "transcript": "You walk through the front door and the camera turns away.  That sounds like the exact opposite of security, but think about what changes when you come home.  The room is no longer empty.  Now the camera needs to respect your privacy, too.",
+      "asr_word_agreement": 1.0,
+      "full_decode": "passed",
+      "peak_amplitude": 0.402374267578125,
+      "wording_check": "passed",
+      "perceptual_voice_match": "owner review required"
+    },
+    {
+      "file": "samples/nano-peter-yearsley.wav",
+      "duration_seconds": 18.5,
+      "sample_rate": 24000,
+      "sha256": "76a8af0f9ca1f2a92dd847673b16ada3ebe4a1acdccdb0e1a4608d92a3f12e20",
+      "transcript": "You walk through the front door, and the camera turns away.  That sounds like the exact opposite of security.  But think about what changes when you come home.  The room is no longer empty.  Now the camera needs to respect your privacy, too.",
+      "asr_word_agreement": 1.0,
+      "full_decode": "passed",
+      "peak_amplitude": 0.999969482421875,
+      "wording_check": "passed",
+      "perceptual_voice_match": "owner review required"
+    },
+    {
+      "file": "samples/pocket-stuart-bell-vps.wav",
+      "duration_seconds": 15.6,
+      "sample_rate": 24000,
+      "sha256": "6ce7f6c1e6049321ec8eb61793141807f43f335d426f6e534488050861aaaf9b",
+      "transcript": "You walk through the front door and the camera turns away.  That sounds like the exact opposite of security.  But think about what changes when you come home.  The room is no longer empty.  Now the camera needs to respect your privacy too.",
+      "asr_word_agreement": 1.0,
+      "full_decode": "passed",
+      "peak_amplitude": 0.192657470703125,
+      "wording_check": "passed",
+      "perceptual_voice_match": "owner review required"
+    },
+    {
+      "file": "samples/nano-stuart-bell.wav",
+      "duration_seconds": 14.64,
+      "sample_rate": 24000,
+      "sha256": "b127848dd2703c9bc4994750dc839d0bbb629886161312fc860bed85b73b295d",
+      "transcript": "You walk through the front door, and the camera turns away.  That sounds like the exact opposite of security.  But think about what changes when you come home.  The room is no longer empty.  Now the camera needs to respect your privacy, too.",
+      "asr_word_agreement": 1.0,
+      "full_decode": "passed",
+      "peak_amplitude": 0.503997802734375,
+      "wording_check": "passed",
+      "perceptual_voice_match": "owner review required"
+    }
+  ],
+  "source_licenses": "All four new source voices CC0; provenance recorded separately",
+  "production_integration": false,
+  "paid_api_calls": 0
+}

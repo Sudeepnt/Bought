@@ -360,13 +360,15 @@ void test('one payment provider takes every top-up; with none, nothing is sold',
 
 void test('Stripe is connected with its secret key alone; the webhook secret is optional', () => {
   const keys = ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET',
-    'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'APP_ORIGIN', 'CRON_SECRET', 'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET'];
+    'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'APP_ORIGIN', 'CRON_SECRET', 'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET', 'BOUGHT_ADS_ENABLED'];
   const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
   try {
     for (const k of keys) delete process.env[k];
     for (const k of keys.slice(0, 11)) process.env[k] = k === 'APP_ORIGIN' ? 'https://bought.test' : 'x';
     assert.deepEqual(configuredProviders(), { stripe: false, razorpay: false });
     process.env.STRIPE_SECRET_KEY = 'sk_test_only';
+    assert.deepEqual(configuredProviders(), { stripe: false, razorpay: false });
+    process.env.BOUGHT_ADS_ENABLED = '1';
     assert.deepEqual(configuredProviders(), { stripe: true, razorpay: false });
     delete process.env.SUPABASE_URL;
     assert.equal(configuredProviders().stripe, false, 'no payments until the ads backend itself is connected');

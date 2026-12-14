@@ -1,0 +1,356 @@
+{
+  "manifest": "35da50892dbd5231",
+  "duration_s": 921.35,
+  "chapters": [
+    {
+      "id": "4e3a8ed43e49733c",
+      "title": "OpenAI and Anthropic disclose cryptography weaknesses, accelerate migration plans",
+      "category": "AI",
+      "start": 6.05,
+      "end": 24.61
+    },
+    {
+      "id": "01dcf7783eab01bf",
+      "title": "Meta reports more than 1.5 million underage account removals in Australia",
+      "category": "Technology",
+      "start": 25.31,
+      "end": 43.23
+    },
+    {
+      "id": "14c22336b80147d4",
+      "title": "TSMC clarifies Arizona investment remains $265 billion after double-counting confusion",
+      "category": "Business",
+      "start": 43.93,
+      "end": 65.05
+    },
+    {
+      "id": "1df613d9bd9b396b",
+      "title": "Nvidia delays quarterly filing after disclosing weaknesses in financial controls",
+      "category": "Business",
+      "start": 65.75,
+      "end": 83.82
+    },
+    {
+      "id": "79e0b5ad675443b7",
+      "title": "DeepMind opens AI-generated Lean formalizations, warns readers to inspect assumptions",
+      "category": "AI",
+      "start": 84.52,
+      "end": 105.6
+    },
+    {
+      "id": "8990e25ada737fd6",
+      "title": "Bitcoin developers target January drafts for post-quantum signatures",
+      "category": "Technology",
+      "start": 106.3,
+      "end": 123.01
+    },
+    {
+      "id": "5e02f566da8f8601",
+      "title": "GGUFC experiments with compiling fixed language models into bootable C code",
+      "category": "Technology",
+      "start": 123.71,
+      "end": 141.11
+    },
+    {
+      "id": "7a276583ac01b2a7",
+      "title": "YouTube says fully AI-generated music will lose subscription payouts",
+      "category": "Business",
+      "start": 141.81,
+      "end": 158.71
+    },
+    {
+      "id": "e9bbf077d115feb5",
+      "title": "UK business secretary rejects calls for a dedicated AI law",
+      "category": "Geopolitics",
+      "start": 159.41,
+      "end": 176.35
+    },
+    {
+      "id": "b24e37b34d180fd9",
+      "title": "Security researcher probes how much an AI testing framework adds to its model",
+      "category": "AI",
+      "start": 177.05,
+      "end": 197.36
+    },
+    {
+      "id": "4a21e27e3d0a7193",
+      "title": "Rootbar organizes Mac windows around projects instead of applications",
+      "category": "Launches",
+      "start": 198.06,
+      "end": 215.59
+    },
+    {
+      "id": "34ef841fbb5f7fd2",
+      "title": "Datasette Agent demonstration links questions, SQLite data and annotated charts",
+      "category": "Launches",
+      "start": 216.29,
+      "end": 232.55
+    },
+    {
+      "id": "6ed544dfd96e866b",
+      "title": "Julia developer demonstrates scientific apps running directly in the browser",
+      "category": "Technology",
+      "start": 233.25,
+      "end": 251.75
+    },
+    {
+      "id": "606a8e58c1322e12",
+      "title": "Qstate explores hybrid post-quantum signatures in an unaudited Rust prototype",
+      "category": "Technology",
+      "start": 252.45,
+      "end": 272.26
+    },
+    {
+      "id": "179c9784b587294c",
+      "title": "DeskRise connects a Mac sitting timer to a compatible Bluetooth standing desk",
+      "category": "Launches",
+      "start": 272.96,
+      "end": 292.14
+    },
+    {
+      "id": "69bc98459adbd9bf",
+      "title": "Chowdeck\u2019s $21 million round tests the economics of denser delivery routes",
+      "category": "Founders",
+      "start": 292.84,
+      "end": 309.16
+    },
+    {
+      "id": "281b3ef5454f5d14",
+      "title": "Lisp-machine software finds another route back through development and emulation",
+      "category": "Technology",
+      "start": 309.86,
+      "end": 326.76
+    },
+    {
+      "id": "027e6e5bb2a6b7a3",
+      "title": "Pebble\u2019s $75 Index 01 ring concentrates on voice notes",
+      "category": "Launches",
+      "start": 327.46,
+      "end": 343.03
+    },
+    {
+      "id": "84099a80f39a3bf6",
+      "title": "Odyssey\u2019s Oliver Cameron makes the case for video-trained world models",
+      "category": "AI",
+      "start": 343.73,
+      "end": 359.99
+    },
+    {
+      "id": "7821e911c0c287c9",
+      "title": "Migu launches its MGC Music model at a China AI conference",
+      "category": "Launches",
+      "start": 360.69,
+      "end": 377.99
+    },
+    {
+      "id": "7153cf51552e28be",
+      "title": "Horizon introduces HoloMotion-2 for whole-body robot control",
+      "category": "AI",
+      "start": 378.69,
+      "end": 394.6
+    },
+    {
+      "id": "97fef7be21e7c9f3",
+      "title": "EU battery passports add a data-sharing challenge for Chinese suppliers",
+      "category": "Geopolitics",
+      "start": 395.3,
+      "end": 415.42
+    },
+    {
+      "id": "cd02a77fd4001d08",
+      "title": "MI6 chief warns of AI risks and a period of cyber disruption",
+      "category": "Geopolitics",
+      "start": 416.12,
+      "end": 432.14
+    },
+    {
+      "id": "adfec11ac3ac94f2",
+      "title": "FBI warns autonomous AI frameworks are being used in cyberattacks",
+      "category": "Technology",
+      "start": 432.84,
+      "end": 448.18
+    },
+    {
+      "id": "1e494cc0c7a635bc",
+      "title": "Linux 7.5 work refreshes long-standing zlib DEFLATE code",
+      "category": "Technology",
+      "start": 448.88,
+      "end": 463.88
+    },
+    {
+      "id": "c1bdfac4794a194a",
+      "title": "AI leaders describe a gap between agent output and confidence in the results",
+      "category": "AI",
+      "start": 464.58,
+      "end": 479.98
+    },
+    {
+      "id": "1851a08a56306574",
+      "title": "Android NDK work brings support for ARM64 Linux development hosts",
+      "category": "Technology",
+      "start": 480.68,
+      "end": 497.96
+    },
+    {
+      "id": "aafba438af505708",
+      "title": "GNOME-focused Moose local AI app reaches version 1.0",
+      "category": "Launches",
+      "start": 498.66,
+      "end": 513.0
+    },
+    {
+      "id": "849bcff6a22c5dcb",
+      "title": "Jemimah Orevaoghene\u2019s path from library wages to African startup investing",
+      "category": "Founders",
+      "start": 513.7,
+      "end": 531.0
+    },
+    {
+      "id": "8d256c37ca55c5a9",
+      "title": "Dawn Capital abandons plans for another fund, Sifted reports",
+      "category": "Founders",
+      "start": 531.7,
+      "end": 546.91
+    },
+    {
+      "id": "b6cc667f0e8a61e7",
+      "title": "Microsoft brings more private-cloud tools into general availability on Azure Local",
+      "category": "Business",
+      "start": 547.61,
+      "end": 566.06
+    },
+    {
+      "id": "0c237b572d3bef5b",
+      "title": "Amazon\u2019s Chronos-3 forecasts time series with text guidance",
+      "category": "AI",
+      "start": 566.76,
+      "end": 587.11
+    },
+    {
+      "id": "f9aa0e900d2daea0",
+      "title": "Dreamina introduces a desktop client for professional video workflows",
+      "category": "Launches",
+      "start": 587.81,
+      "end": 606.03
+    },
+    {
+      "id": "a8cfd1e4a94b3e68",
+      "title": "JCET announces XDIPE optical-integration packaging platform",
+      "category": "Technology",
+      "start": 606.73,
+      "end": 626.17
+    },
+    {
+      "id": "4001ac8891d37afe",
+      "title": "Xiaomi opens a multi-view generation model for robotics research",
+      "category": "AI",
+      "start": 626.87,
+      "end": 645.39
+    },
+    {
+      "id": "bfa2566a3ba18a00",
+      "title": "Google says Antigravity has reached five million weekly active users",
+      "category": "AI",
+      "start": 646.09,
+      "end": 662.36
+    },
+    {
+      "id": "bf5b1116b5d1b399",
+      "title": "Researchers describe spyware that remained in the App Store for six months",
+      "category": "Technology",
+      "start": 663.06,
+      "end": 680.66
+    },
+    {
+      "id": "a1ce6eda0fee6ace",
+      "title": "CISA adds PingIDM and Azure API Management flaws to its exploited-vulnerability catalogue",
+      "category": "Technology",
+      "start": 681.36,
+      "end": 700.09
+    },
+    {
+      "id": "9722634d69a03ee2",
+      "title": "ModelBest and OpenBMB release MiniCPM5 for on-device agents",
+      "category": "AI",
+      "start": 700.79,
+      "end": 718.52
+    },
+    {
+      "id": "c57ff4e9c9af004a",
+      "title": "F5 agrees to buy AI-agent security startup Zenity for about $700 million",
+      "category": "Business",
+      "start": 719.22,
+      "end": 739.66
+    },
+    {
+      "id": "149774eb547b279f",
+      "title": "EFF prepares Certbot for the next encryption transition",
+      "category": "Technology",
+      "start": 740.36,
+      "end": 756.89
+    },
+    {
+      "id": "87ae1b971e5b5c7d",
+      "title": "Omarchy 4.6 adds AI integration, applications and gaming changes",
+      "category": "Launches",
+      "start": 757.59,
+      "end": 772.1
+    },
+    {
+      "id": "d41c214b5b031a2a",
+      "title": "Connecticut\u2019s digital-ID rollout points toward wallet support in 2027",
+      "category": "Technology",
+      "start": 772.8,
+      "end": 793.17
+    },
+    {
+      "id": "bdb0e3a1b740f8f9",
+      "title": "AMD discusses neural rendering as Microsoft expands cross-vendor support",
+      "category": "Technology",
+      "start": 793.87,
+      "end": 809.72
+    },
+    {
+      "id": "fe17b0f14a8dbc32",
+      "title": "Maveron will stop raising new funds after 28 years",
+      "category": "Founders",
+      "start": 810.42,
+      "end": 827.75
+    },
+    {
+      "id": "fff52e64d030ac32",
+      "title": "Google\u2019s ABFS streams files on demand for large-codebase builds",
+      "category": "Technology",
+      "start": 828.45,
+      "end": 846.0
+    },
+    {
+      "id": "9432902094f4f764",
+      "title": "Mozilla updates Llamafile after a three-month release gap",
+      "category": "AI",
+      "start": 846.7,
+      "end": 862.08
+    },
+    {
+      "id": "e8e752a288b706fd",
+      "title": "Twitch names Stephen Gillett as its next chief executive",
+      "category": "Business",
+      "start": 862.78,
+      "end": 877.42
+    },
+    {
+      "id": "efbdac75a6dde1d1",
+      "title": "AWS makes Megaport last-mile connections generally available",
+      "category": "Business",
+      "start": 878.12,
+      "end": 898.6
+    },
+    {
+      "id": "9c4c9e1f38403113",
+      "title": "Z.ai\u2019s GLM 5.4 becomes available through Amazon Bedrock",
+      "category": "AI",
+      "start": 899.3,
+      "end": 916.13
+    }
+  ]
+}

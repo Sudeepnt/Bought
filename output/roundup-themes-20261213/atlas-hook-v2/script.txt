@@ -1,0 +1,9 @@
+The last 24 hours in AI and technology.
+
+Running AI isn't just about buying chips. It's the power bill, too. In Seoul, Furiosa says its chips can do more work per watt. SRF reports that Samsung and LG already use its hardware. For companies running AI all day, that cost matters. But the savings depend on the test, and Furiosa's production is still tiny next to Nvidia's.
+
+OpenAI's next move is about hardware. It's set up its first mainland Chinese company, in Shanghai, to help source parts for consumer electronics. That doesn't mean a new gadget is ready. It means OpenAI is building the supply chain it needs before one can reach customers.
+
+Now, look at China's car market. Over a full year, fully electric cars have pulled ahead of petrol, diesel and conventional hybrids combined. Ember puts the shares at forty-one and forty percent. It's a narrow lead, but it's a lead. And there's a detail to keep straight: plug-in hybrids are counted separately.
+
+And if you've ever moved your mouse and waited for the screen to catch up, this one's for you. Nvidia has released Reflex Two in The Finals. It updates the view using your latest mouse movement, right before display. Nvidia reports up to seventy-four percent lower PC latency in its tests. The catch? Frame Warp helps camera turns. It doesn't remove click delay.

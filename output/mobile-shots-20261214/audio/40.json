@@ -1,0 +1,96 @@
+{
+  "script": "Giga Energy has raised four hundred and sixty-five million dollars for modular data centres. Bloomberg says that includes a hundred and fifty-five million in equity.",
+  "agreement": 0.6511627906976745,
+  "words": [
+    {
+      "word": "Geiger",
+      "start": 0.0,
+      "end": 0.42
+    },
+    {
+      "word": "Energy",
+      "start": 0.42,
+      "end": 0.84
+    },
+    {
+      "word": "has",
+      "start": 0.84,
+      "end": 1.02
+    },
+    {
+      "word": "raised",
+      "start": 1.02,
+      "end": 1.22
+    },
+    {
+      "word": "$465",
+      "start": 1.22,
+      "end": 2.54
+    },
+    {
+      "word": "million",
+      "start": 2.54,
+      "end": 2.98
+    },
+    {
+      "word": "for",
+      "start": 2.98,
+      "end": 3.56
+    },
+    {
+      "word": "modular",
+      "start": 3.56,
+      "end": 3.94
+    },
+    {
+      "word": "data",
+      "start": 3.94,
+      "end": 4.24
+    },
+    {
+      "word": "centers.",
+      "start": 4.24,
+      "end": 4.7
+    },
+    {
+      "word": "Bloomberg",
+      "start": 5.16,
+      "end": 5.34
+    },
+    {
+      "word": "says",
+      "start": 5.34,
+      "end": 5.72
+    },
+    {
+      "word": "that",
+      "start": 5.72,
+      "end": 5.9
+    },
+    {
+      "word": "includes",
+      "start": 5.9,
+      "end": 6.24
+    },
+    {
+      "word": "155",
+      "start": 6.24,
+      "end": 7.34
+    },
+    {
+      "word": "million",
+      "start": 7.34,
+      "end": 7.82
+    },
+    {
+      "word": "in",
+      "start": 7.82,
+      "end": 7.96
+    },
+    {
+      "word": "equity.",
+      "start": 7.96,
+      "end": 8.26
+    }
+  ]
+}

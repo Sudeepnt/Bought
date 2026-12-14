@@ -1,0 +1,1525 @@
+{
+  "duration": 91.01983333333334,
+  "archive_label": "ARCHIVE REPORTS \u00b7 9\u201312 DEC 2026",
+  "chunks": [
+    {
+      "slug": "intro",
+      "text": "Here's what happened in the last 24 hours in tech and geopolitics.",
+      "start": 0.1,
+      "end": 3.5404166666666668,
+      "words": [
+        {
+          "word": "Here's",
+          "start": 0.1,
+          "end": 0.36
+        },
+        {
+          "word": "what",
+          "start": 0.36,
+          "end": 0.45999999999999996
+        },
+        {
+          "word": "happened",
+          "start": 0.45999999999999996,
+          "end": 0.74
+        },
+        {
+          "word": "in",
+          "start": 0.74,
+          "end": 0.88
+        },
+        {
+          "word": "the",
+          "start": 0.88,
+          "end": 0.96
+        },
+        {
+          "word": "last",
+          "start": 0.96,
+          "end": 1.1400000000000001
+        },
+        {
+          "word": "24",
+          "start": 1.1400000000000001,
+          "end": 1.58
+        },
+        {
+          "word": "hours",
+          "start": 1.58,
+          "end": 1.9600000000000002
+        },
+        {
+          "word": "in",
+          "start": 1.9600000000000002,
+          "end": 2.2600000000000002
+        },
+        {
+          "word": "tech",
+          "start": 2.2600000000000002,
+          "end": 2.48
+        },
+        {
+          "word": "and",
+          "start": 2.48,
+          "end": 2.66
+        },
+        {
+          "word": "geopolitics.",
+          "start": 2.66,
+          "end": 3.4
+        }
+      ]
+    },
+    {
+      "id": "6131a44f0a054735",
+      "slug": "trade",
+      "country": [
+        "CAN",
+        "IND"
+      ],
+      "location": "CANADA \u00d7 INDIA",
+      "publisher": "AP / ITV News",
+      "date": "12 DEC 2026",
+      "url": "https://www.itv.com/news/2026-12-12/canada-india-conclude-free-trade-talks-to-cut-or-eliminate-tariffs-on-over-95-of-trade",
+      "headline": "Canada and India conclude trade talks to cut or eliminate tariffs on over 95% of trade, Carney says",
+      "title": "A trade reset",
+      "stat": "95%",
+      "statlabel": "of bilateral trade \u00b7 Carney\u2019s estimate",
+      "text": "Canada and India have finished talks on a trade deal. Mark Carney says it would cut or remove tariffs on ninety-five percent of trade between them. That's a big shift, just two years after both countries expelled each other's diplomats.",
+      "start": 3.720416666666667,
+      "end": 14.749875,
+      "words": [
+        {
+          "word": "Canada",
+          "start": 3.720416666666667,
+          "end": 4.000416666666667
+        },
+        {
+          "word": "and",
+          "start": 4.000416666666667,
+          "end": 4.280416666666667
+        },
+        {
+          "word": "India",
+          "start": 4.280416666666667,
+          "end": 4.600416666666667
+        },
+        {
+          "word": "have",
+          "start": 4.600416666666667,
+          "end": 4.800416666666667
+        },
+        {
+          "word": "finished",
+          "start": 4.800416666666667,
+          "end": 5.040416666666667
+        },
+        {
+          "word": "talks",
+          "start": 5.040416666666667,
+          "end": 5.320416666666667
+        },
+        {
+          "word": "on",
+          "start": 5.320416666666667,
+          "end": 5.540416666666667
+        },
+        {
+          "word": "a",
+          "start": 5.540416666666667,
+          "end": 5.620416666666667
+        },
+        {
+          "word": "trade",
+          "start": 5.620416666666667,
+          "end": 5.840416666666667
+        },
+        {
+          "word": "deal.",
+          "start": 5.840416666666667,
+          "end": 6.080416666666666
+        },
+        {
+          "word": "Mark",
+          "start": 6.480416666666667,
+          "end": 6.620416666666667
+        },
+        {
+          "word": "Carney",
+          "start": 6.620416666666667,
+          "end": 6.880416666666667
+        },
+        {
+          "word": "says",
+          "start": 6.880416666666667,
+          "end": 7.140416666666667
+        },
+        {
+          "word": "it",
+          "start": 7.140416666666667,
+          "end": 7.300416666666667
+        },
+        {
+          "word": "would",
+          "start": 7.300416666666667,
+          "end": 7.400416666666667
+        },
+        {
+          "word": "cut",
+          "start": 7.400416666666667,
+          "end": 7.620416666666667
+        },
+        {
+          "word": "or",
+          "start": 7.620416666666667,
+          "end": 7.760416666666667
+        },
+        {
+          "word": "remove",
+          "start": 7.760416666666667,
+          "end": 8.020416666666666
+        },
+        {
+          "word": "tariffs",
+          "start": 8.020416666666666,
+          "end": 8.420416666666668
+        },
+        {
+          "word": "on",
+          "start": 8.420416666666668,
+          "end": 8.600416666666668
+        },
+        {
+          "word": "ninety-five",
+          "start": 8.600416666666668,
+          "end": 9.000416666666666
+        },
+        {
+          "word": "percent",
+          "start": 9.000416666666668,
+          "end": 9.400416666666667
+        },
+        {
+          "word": "of",
+          "start": 9.400416666666667,
+          "end": 9.580416666666668
+        },
+        {
+          "word": "trade",
+          "start": 9.580416666666668,
+          "end": 9.800416666666667
+        },
+        {
+          "word": "between",
+          "start": 9.800416666666667,
+          "end": 10.120416666666667
+        },
+        {
+          "word": "them.",
+          "start": 10.120416666666667,
+          "end": 10.340416666666666
+        },
+        {
+          "word": "That's",
+          "start": 10.660416666666666,
+          "end": 10.860416666666666
+        },
+        {
+          "word": "a",
+          "start": 10.860416666666666,
+          "end": 10.920416666666668
+        },
+        {
+          "word": "big",
+          "start": 10.920416666666668,
+          "end": 11.040416666666667
+        },
+        {
+          "word": "shift,",
+          "start": 11.040416666666667,
+          "end": 11.420416666666668
+        },
+        {
+          "word": "just",
+          "start": 11.720416666666667,
+          "end": 11.820416666666667
+        },
+        {
+          "word": "two",
+          "start": 11.820416666666667,
+          "end": 12.060416666666667
+        },
+        {
+          "word": "years",
+          "start": 12.060416666666667,
+          "end": 12.320416666666667
+        },
+        {
+          "word": "after",
+          "start": 12.320416666666667,
+          "end": 12.600416666666668
+        },
+        {
+          "word": "both",
+          "start": 12.600416666666668,
+          "end": 12.840416666666666
+        },
+        {
+          "word": "countries",
+          "start": 12.840416666666666,
+          "end": 13.260416666666666
+        },
+        {
+          "word": "expelled",
+          "start": 13.260416666666666,
+          "end": 13.640416666666667
+        },
+        {
+          "word": "each",
+          "start": 13.640416666666667,
+          "end": 13.840416666666666
+        },
+        {
+          "word": "other's",
+          "start": 13.840416666666666,
+          "end": 14.080416666666666
+        },
+        {
+          "word": "diplomats.",
+          "start": 14.080416666666666,
+          "end": 14.580416666666666
+        }
+      ],
+      "category": "GEOPOLITICS",
+      "short": "A trade reset",
+      "fact": "95%",
+      "label": "of bilateral trade \u00b7 Carney's estimate",
+      "steps": [
+        "Talks concluded",
+        "Lower tariffs proposed",
+        "Terms still matter"
+      ],
+      "meaning": "A diplomatic reset, with trade terms still to implement."
+    },
+    {
+      "id": "8184976bee517c59",
+      "slug": "furiosa",
+      "country": [
+        "KOR"
+      ],
+      "location": "SEOUL \u00b7 SOUTH KOREA",
+      "publisher": "SRF",
+      "date": "12 DEC 2026",
+      "url": "https://www.srf.ch/news/international/wettlauf-um-ki-chips-wie-suedkorea-nvidias-ki-dominanz-angreifen-will",
+      "headline": "Wie S\u00fcdkorea Nvidias KI-Dominanz angreifen will",
+      "title": "A smaller chip challenger",
+      "stat": "Power per watt",
+      "statlabel": "Furiosa\u2019s pitch \u00b7 benchmarks vary by workload",
+      "text": "Running AI isn't just about buying chips. It's the power bill, too. In Seoul, Furiosa says its chips can do more work per watt. SRF reports that Samsung and LG already use its hardware. For companies running AI all day, that cost matters. But the savings depend on the test, and Furiosa's production is still tiny next to Nvidia's.",
+      "start": 14.929875,
+      "end": 35.65654166666667,
+      "words": [
+        {
+          "word": "Running",
+          "start": 14.929875,
+          "end": 15.229875
+        },
+        {
+          "word": "AI",
+          "start": 15.229875,
+          "end": 15.549875
+        },
+        {
+          "word": "isn't",
+          "start": 15.549875,
+          "end": 15.969875
+        },
+        {
+          "word": "just",
+          "start": 15.969874999999998,
+          "end": 16.149874999999998
+        },
+        {
+          "word": "about",
+          "start": 16.149874999999998,
+          "end": 16.409875
+        },
+        {
+          "word": "buying",
+          "start": 16.409875,
+          "end": 16.689875
+        },
+        {
+          "word": "chips.",
+          "start": 16.689875,
+          "end": 17.049875
+        },
+        {
+          "word": "It's",
+          "start": 17.929875,
+          "end": 18.189874999999997
+        },
+        {
+          "word": "the",
+          "start": 18.189874999999997,
+          "end": 18.289875
+        },
+        {
+          "word": "power",
+          "start": 18.289875,
+          "end": 18.569875
+        },
+        {
+          "word": "bill,",
+          "start": 18.569875,
+          "end": 18.769875
+        },
+        {
+          "word": "too.",
+          "start": 18.769875,
+          "end": 19.029874999999997
+        },
+        {
+          "word": "In",
+          "start": 19.509874999999997,
+          "end": 19.609875
+        },
+        {
+          "word": "Seoul,",
+          "start": 19.609875,
+          "end": 19.909875
+        },
+        {
+          "word": "Furiosa",
+          "start": 20.729875,
+          "end": 21.049875
+        },
+        {
+          "word": "says",
+          "start": 21.049875,
+          "end": 21.469875000000002
+        },
+        {
+          "word": "its",
+          "start": 21.469875,
+          "end": 21.689875
+        },
+        {
+          "word": "chips",
+          "start": 21.689874999999997,
+          "end": 22.029874999999997
+        },
+        {
+          "word": "can",
+          "start": 22.029875,
+          "end": 22.269875
+        },
+        {
+          "word": "do",
+          "start": 22.269875,
+          "end": 22.389875
+        },
+        {
+          "word": "more",
+          "start": 22.389875,
+          "end": 22.609875
+        },
+        {
+          "word": "work",
+          "start": 22.609875,
+          "end": 22.949875
+        },
+        {
+          "word": "per",
+          "start": 22.949875,
+          "end": 23.129875
+        },
+        {
+          "word": "watt.",
+          "start": 23.129875,
+          "end": 23.389875
+        },
+        {
+          "word": "SRF",
+          "start": 23.829874999999998,
+          "end": 24.309874999999998
+        },
+        {
+          "word": "reports",
+          "start": 24.309875,
+          "end": 24.609875
+        },
+        {
+          "word": "that",
+          "start": 24.609875,
+          "end": 24.889875
+        },
+        {
+          "word": "Samsung",
+          "start": 24.889875,
+          "end": 25.189875
+        },
+        {
+          "word": "and",
+          "start": 25.189874999999997,
+          "end": 25.529874999999997
+        },
+        {
+          "word": "LG",
+          "start": 25.529875,
+          "end": 25.849874999999997
+        },
+        {
+          "word": "already",
+          "start": 25.849875,
+          "end": 26.329875
+        },
+        {
+          "word": "use",
+          "start": 26.329874999999998,
+          "end": 26.729875
+        },
+        {
+          "word": "its",
+          "start": 26.729875,
+          "end": 26.929875
+        },
+        {
+          "word": "hardware.",
+          "start": 26.929875,
+          "end": 27.289875
+        },
+        {
+          "word": "For",
+          "start": 27.709875,
+          "end": 27.829875
+        },
+        {
+          "word": "companies",
+          "start": 27.829874999999998,
+          "end": 28.209875
+        },
+        {
+          "word": "running",
+          "start": 28.209875,
+          "end": 28.529875
+        },
+        {
+          "word": "AI",
+          "start": 28.529875,
+          "end": 28.849875
+        },
+        {
+          "word": "all",
+          "start": 28.849875,
+          "end": 29.109875
+        },
+        {
+          "word": "day,",
+          "start": 29.109875,
+          "end": 29.329875
+        },
+        {
+          "word": "that",
+          "start": 29.709875,
+          "end": 29.809875
+        },
+        {
+          "word": "cost",
+          "start": 29.809875,
+          "end": 30.089875
+        },
+        {
+          "word": "matters.",
+          "start": 30.089874999999996,
+          "end": 30.449875
+        },
+        {
+          "word": "But",
+          "start": 30.849875,
+          "end": 30.969875
+        },
+        {
+          "word": "the",
+          "start": 30.969875,
+          "end": 31.069875
+        },
+        {
+          "word": "savings",
+          "start": 31.069875,
+          "end": 31.409875
+        },
+        {
+          "word": "depend",
+          "start": 31.409875000000003,
+          "end": 31.709875
+        },
+        {
+          "word": "on",
+          "start": 31.709875,
+          "end": 31.909875
+        },
+        {
+          "word": "the",
+          "start": 31.909875000000003,
+          "end": 32.029875000000004
+        },
+        {
+          "word": "test,",
+          "start": 32.029875,
+          "end": 32.349875
+        },
+        {
+          "word": "and",
+          "start": 32.349875,
+          "end": 32.669875
+        },
+        {
+          "word": "Furiosa's",
+          "start": 32.66987499999999,
+          "end": 33.329875
+        },
+        {
+          "word": "production",
+          "start": 33.329874999999994,
+          "end": 33.629875
+        },
+        {
+          "word": "is",
+          "start": 33.629875,
+          "end": 33.889875
+        },
+        {
+          "word": "still",
+          "start": 33.889874999999996,
+          "end": 34.169875
+        },
+        {
+          "word": "tiny",
+          "start": 34.16987499999999,
+          "end": 34.549875
+        },
+        {
+          "word": "next",
+          "start": 34.549875,
+          "end": 34.809875
+        },
+        {
+          "word": "to",
+          "start": 34.80987499999999,
+          "end": 35.009874999999994
+        },
+        {
+          "word": "Nvidia's.",
+          "start": 35.009874999999994,
+          "end": 35.509874999999994
+        }
+      ],
+      "category": "AI & TECHNOLOGY",
+      "short": "AI\u2019s electricity bill",
+      "fact": "Energy efficiency",
+      "label": "Furiosa\u2019s pitch \u00b7 results depend on the test",
+      "steps": [
+        "Running costs",
+        "Samsung + LG customers",
+        "Small production scale"
+      ],
+      "meaning": "Another AI-chip option; the benchmarks need context."
+    },
+    {
+      "id": "0735624c207fb778",
+      "slug": "openai",
+      "country": [
+        "CHN"
+      ],
+      "location": "SHANGHAI \u00b7 CHINA",
+      "publisher": "Reuters / The Economic Times",
+      "date": "12 DEC 2026",
+      "url": "https://economictimes.indiatimes.com/tech/artificial-intelligence/openai-sets-up-first-mainland-china-subsidiary/articleshow/136672709.cms",
+      "headline": "OpenAI sets up first mainland China subsidiary",
+      "title": "AI needs a supply chain",
+      "stat": "Shanghai",
+      "statlabel": "New unit supports hardware supply chains",
+      "text": "OpenAI's next move is about hardware. It's set up its first mainland Chinese company, in Shanghai, to help source parts for consumer electronics. That doesn't mean a new gadget is ready. It means OpenAI is building the supply chain it needs before one can reach customers.",
+      "start": 35.83654166666666,
+      "end": 51.75583333333333,
+      "words": [
+        {
+          "word": "OpenAI's",
+          "start": 35.83654166666666,
+          "end": 36.63654166666666
+        },
+        {
+          "word": "next",
+          "start": 36.63654166666666,
+          "end": 36.756541666666664
+        },
+        {
+          "word": "move",
+          "start": 36.756541666666664,
+          "end": 37.05654166666666
+        },
+        {
+          "word": "is",
+          "start": 37.05654166666666,
+          "end": 37.21654166666666
+        },
+        {
+          "word": "about",
+          "start": 37.21654166666666,
+          "end": 37.41654166666666
+        },
+        {
+          "word": "hardware.",
+          "start": 37.41654166666666,
+          "end": 37.85654166666666
+        },
+        {
+          "word": "It's",
+          "start": 38.41654166666666,
+          "end": 38.79654166666666
+        },
+        {
+          "word": "set",
+          "start": 38.796541666666656,
+          "end": 38.97654166666666
+        },
+        {
+          "word": "up",
+          "start": 38.97654166666666,
+          "end": 39.11654166666666
+        },
+        {
+          "word": "its",
+          "start": 39.11654166666666,
+          "end": 39.29654166666666
+        },
+        {
+          "word": "first",
+          "start": 39.296541666666656,
+          "end": 39.61654166666666
+        },
+        {
+          "word": "mainland",
+          "start": 39.61654166666666,
+          "end": 39.99654166666666
+        },
+        {
+          "word": "Chinese",
+          "start": 39.99654166666666,
+          "end": 40.436541666666656
+        },
+        {
+          "word": "company,",
+          "start": 40.436541666666656,
+          "end": 40.91654166666666
+        },
+        {
+          "word": "in",
+          "start": 40.91654166666666,
+          "end": 41.256541666666664
+        },
+        {
+          "word": "Shanghai,",
+          "start": 41.25654166666665,
+          "end": 41.51654166666666
+        },
+        {
+          "word": "to",
+          "start": 41.516541666666654,
+          "end": 42.21654166666666
+        },
+        {
+          "word": "help",
+          "start": 42.21654166666666,
+          "end": 42.37654166666666
+        },
+        {
+          "word": "source",
+          "start": 42.376541666666654,
+          "end": 42.73654166666667
+        },
+        {
+          "word": "parts",
+          "start": 42.73654166666667,
+          "end": 43.05654166666666
+        },
+        {
+          "word": "for",
+          "start": 43.05654166666666,
+          "end": 43.29654166666666
+        },
+        {
+          "word": "consumer",
+          "start": 43.296541666666656,
+          "end": 43.676541666666665
+        },
+        {
+          "word": "electronics.",
+          "start": 43.676541666666665,
+          "end": 44.296541666666656
+        },
+        {
+          "word": "That",
+          "start": 44.71654166666666,
+          "end": 45.23654166666667
+        },
+        {
+          "word": "doesn't",
+          "start": 45.23654166666667,
+          "end": 45.49654166666666
+        },
+        {
+          "word": "mean",
+          "start": 45.49654166666666,
+          "end": 45.656541666666655
+        },
+        {
+          "word": "a",
+          "start": 45.656541666666655,
+          "end": 45.816541666666666
+        },
+        {
+          "word": "new",
+          "start": 45.81654166666665,
+          "end": 45.956541666666666
+        },
+        {
+          "word": "gadget",
+          "start": 45.956541666666666,
+          "end": 46.27654166666666
+        },
+        {
+          "word": "is",
+          "start": 46.27654166666666,
+          "end": 46.516541666666654
+        },
+        {
+          "word": "ready.",
+          "start": 46.516541666666654,
+          "end": 46.756541666666664
+        },
+        {
+          "word": "It",
+          "start": 47.49654166666666,
+          "end": 47.656541666666655
+        },
+        {
+          "word": "means",
+          "start": 47.656541666666655,
+          "end": 47.85654166666666
+        },
+        {
+          "word": "OpenAI",
+          "start": 47.85654166666666,
+          "end": 48.47654166666666
+        },
+        {
+          "word": "is",
+          "start": 48.47654166666666,
+          "end": 48.756541666666664
+        },
+        {
+          "word": "building",
+          "start": 48.75654166666665,
+          "end": 49.036541666666665
+        },
+        {
+          "word": "the",
+          "start": 49.03654166666665,
+          "end": 49.21654166666666
+        },
+        {
+          "word": "supply",
+          "start": 49.21654166666666,
+          "end": 49.516541666666654
+        },
+        {
+          "word": "chain",
+          "start": 49.516541666666654,
+          "end": 49.77654166666666
+        },
+        {
+          "word": "it",
+          "start": 49.77654166666666,
+          "end": 49.896541666666664
+        },
+        {
+          "word": "needs",
+          "start": 49.896541666666664,
+          "end": 50.07654166666666
+        },
+        {
+          "word": "before",
+          "start": 50.07654166666666,
+          "end": 50.41654166666666
+        },
+        {
+          "word": "one",
+          "start": 50.41654166666666,
+          "end": 50.69654166666666
+        },
+        {
+          "word": "can",
+          "start": 50.69654166666666,
+          "end": 50.85654166666666
+        },
+        {
+          "word": "reach",
+          "start": 50.85654166666666,
+          "end": 51.016541666666654
+        },
+        {
+          "word": "customers.",
+          "start": 51.016541666666654,
+          "end": 51.516541666666654
+        }
+      ],
+      "category": "AI & TECHNOLOGY",
+      "short": "Before the gadget",
+      "fact": "Shanghai",
+      "label": "A supply-chain unit for consumer electronics",
+      "steps": [
+        "A mainland China unit",
+        "Sourcing specialised parts",
+        "No device launch announced"
+      ],
+      "meaning": "OpenAI is building a hardware supply chain."
+    },
+    {
+      "id": "fae8dafb0aae4aa6",
+      "slug": "ev",
+      "country": [
+        "CHN"
+      ],
+      "location": "CHINA",
+      "publisher": "Electrek \u00b7 Ember data",
+      "date": "11 DEC 2026",
+      "url": "https://electrek.co/2026/12/11/fully-electric-cars-just-outsold-ice-cars-in-china-over-12-months/",
+      "headline": "Fully electric cars just outsold ICE cars in China over 12 months",
+      "title": "Electric takes the lead",
+      "stat": "41% vs 40%",
+      "statlabel": "battery electric / petrol, diesel & conventional hybrid",
+      "text": "Now, look at China's car market. Over a full year, fully electric cars have pulled ahead of petrol, diesel and conventional hybrids combined. Ember puts the shares at forty-one and forty percent. It's a narrow lead, but it's a lead. And there's a detail to keep straight: plug-in hybrids are counted separately.",
+      "start": 51.93583333333333,
+      "end": 69.28516666666667,
+      "words": [
+        {
+          "word": "Now,",
+          "start": 51.93583333333332,
+          "end": 52.13583333333333
+        },
+        {
+          "word": "look",
+          "start": 52.51583333333333,
+          "end": 52.63583333333333
+        },
+        {
+          "word": "at",
+          "start": 52.63583333333334,
+          "end": 52.735833333333325
+        },
+        {
+          "word": "China's",
+          "start": 52.73583333333333,
+          "end": 53.13583333333333
+        },
+        {
+          "word": "car",
+          "start": 53.13583333333334,
+          "end": 53.335833333333326
+        },
+        {
+          "word": "market.",
+          "start": 53.335833333333326,
+          "end": 53.63583333333333
+        },
+        {
+          "word": "Over",
+          "start": 54.21583333333332,
+          "end": 54.415833333333325
+        },
+        {
+          "word": "a",
+          "start": 54.415833333333325,
+          "end": 54.57583333333333
+        },
+        {
+          "word": "full",
+          "start": 54.575833333333335,
+          "end": 54.79583333333333
+        },
+        {
+          "word": "year,",
+          "start": 54.795833333333334,
+          "end": 55.15583333333333
+        },
+        {
+          "word": "fully",
+          "start": 55.35583333333334,
+          "end": 55.595833333333324
+        },
+        {
+          "word": "electric",
+          "start": 55.59583333333332,
+          "end": 55.955833333333324
+        },
+        {
+          "word": "cars",
+          "start": 55.95583333333333,
+          "end": 56.35583333333333
+        },
+        {
+          "word": "have",
+          "start": 56.35583333333334,
+          "end": 56.49583333333333
+        },
+        {
+          "word": "pulled",
+          "start": 56.49583333333332,
+          "end": 56.65583333333333
+        },
+        {
+          "word": "ahead",
+          "start": 56.65583333333332,
+          "end": 56.91583333333333
+        },
+        {
+          "word": "of",
+          "start": 56.91583333333334,
+          "end": 57.03583333333333
+        },
+        {
+          "word": "petrol,",
+          "start": 57.03583333333333,
+          "end": 57.39583333333333
+        },
+        {
+          "word": "diesel",
+          "start": 57.695833333333326,
+          "end": 57.835833333333326
+        },
+        {
+          "word": "and",
+          "start": 57.835833333333326,
+          "end": 58.17583333333333
+        },
+        {
+          "word": "conventional",
+          "start": 58.17583333333333,
+          "end": 58.71583333333333
+        },
+        {
+          "word": "hybrids",
+          "start": 58.71583333333332,
+          "end": 59.21583333333333
+        },
+        {
+          "word": "combined.",
+          "start": 59.21583333333332,
+          "end": 59.595833333333324
+        },
+        {
+          "word": "Ember",
+          "start": 60.37583333333332,
+          "end": 60.65583333333333
+        },
+        {
+          "word": "puts",
+          "start": 60.65583333333332,
+          "end": 60.875833333333325
+        },
+        {
+          "word": "the",
+          "start": 60.87583333333332,
+          "end": 61.055833333333325
+        },
+        {
+          "word": "shares",
+          "start": 61.055833333333325,
+          "end": 61.27583333333333
+        },
+        {
+          "word": "at",
+          "start": 61.275833333333324,
+          "end": 61.55583333333333
+        },
+        {
+          "word": "forty-one",
+          "start": 61.555833333333325,
+          "end": 61.83583333333333
+        },
+        {
+          "word": "and",
+          "start": 61.835833333333326,
+          "end": 62.335833333333326
+        },
+        {
+          "word": "forty",
+          "start": 62.335833333333326,
+          "end": 62.695833333333326
+        },
+        {
+          "word": "percent.",
+          "start": 62.695833333333326,
+          "end": 63.055833333333325
+        },
+        {
+          "word": "It's",
+          "start": 63.055833333333325,
+          "end": 63.515833333333326
+        },
+        {
+          "word": "a",
+          "start": 63.51583333333333,
+          "end": 63.595833333333324
+        },
+        {
+          "word": "narrow",
+          "start": 63.59583333333332,
+          "end": 63.875833333333325
+        },
+        {
+          "word": "lead,",
+          "start": 63.87583333333332,
+          "end": 64.17583333333333
+        },
+        {
+          "word": "but",
+          "start": 64.53583333333333,
+          "end": 64.65583333333333
+        },
+        {
+          "word": "it's",
+          "start": 64.65583333333332,
+          "end": 64.85583333333332
+        },
+        {
+          "word": "a",
+          "start": 64.85583333333334,
+          "end": 64.91583333333332
+        },
+        {
+          "word": "lead.",
+          "start": 64.91583333333334,
+          "end": 65.13583333333332
+        },
+        {
+          "word": "And",
+          "start": 65.47583333333333,
+          "end": 65.69583333333333
+        },
+        {
+          "word": "there's",
+          "start": 65.69583333333333,
+          "end": 65.85583333333332
+        },
+        {
+          "word": "a",
+          "start": 65.85583333333334,
+          "end": 65.93583333333333
+        },
+        {
+          "word": "detail",
+          "start": 65.93583333333332,
+          "end": 66.25583333333333
+        },
+        {
+          "word": "to",
+          "start": 66.25583333333333,
+          "end": 66.43583333333333
+        },
+        {
+          "word": "keep",
+          "start": 66.43583333333332,
+          "end": 66.61583333333333
+        },
+        {
+          "word": "straight:",
+          "start": 66.61583333333333,
+          "end": 66.99583333333334
+        },
+        {
+          "word": "plug-in",
+          "start": 67.55583333333333,
+          "end": 67.83583333333333
+        },
+        {
+          "word": "hybrids",
+          "start": 67.83583333333333,
+          "end": 68.25583333333333
+        },
+        {
+          "word": "are",
+          "start": 68.25583333333333,
+          "end": 68.41583333333332
+        },
+        {
+          "word": "counted",
+          "start": 68.41583333333334,
+          "end": 68.57583333333332
+        },
+        {
+          "word": "separately.",
+          "start": 68.57583333333334,
+          "end": 69.01583333333332
+        }
+      ],
+      "category": "TECHNOLOGY",
+      "short": "Electric edges ahead",
+      "fact": "41% / 40%",
+      "label": "BEV / petrol, diesel & conventional hybrid",
+      "steps": [
+        "Twelve-month comparison",
+        "Electric takes a narrow lead",
+        "Plug-in hybrids separate"
+      ],
+      "meaning": "Battery-electric leads this comparison over a full year."
+    },
+    {
+      "id": "12704dff7534100e",
+      "slug": "nvidia",
+      "country": [
+        "USA"
+      ],
+      "location": "UNITED STATES \u00b7 NVIDIA",
+      "publisher": "NVIDIA \u00b7 company announcement",
+      "date": "09 DEC 2026",
+      "url": "https://www.nvidia.com/en-gb/geforce/news/reflex-2-frame-warp-available-now-in-the-finals/",
+      "headline": "NVIDIA Reflex 2 with Frame Warp Available Now",
+      "title": "Less delay when you turn",
+      "stat": "Up to 74%",
+      "statlabel": "lower PC latency \u00b7 NVIDIA\u2019s tests in THE FINALS",
+      "text": "And if you've ever moved your mouse and waited for the screen to catch up, this one's for you. Nvidia has released Reflex Two in The Finals. It updates the view using your latest mouse movement, right before display. Nvidia reports up to seventy-four percent lower PC latency in its tests. The catch? Frame Warp helps camera turns. It doesn't remove click delay.",
+      "start": 69.46516666666666,
+      "end": 90.83983333333333,
+      "words": [
+        {
+          "word": "And",
+          "start": 69.46516666666668,
+          "end": 69.64516666666665
+        },
+        {
+          "word": "if",
+          "start": 69.64516666666665,
+          "end": 69.78516666666667
+        },
+        {
+          "word": "you've",
+          "start": 69.78516666666667,
+          "end": 69.96516666666666
+        },
+        {
+          "word": "ever",
+          "start": 69.96516666666668,
+          "end": 70.08516666666665
+        },
+        {
+          "word": "moved",
+          "start": 70.08516666666665,
+          "end": 70.34516666666667
+        },
+        {
+          "word": "your",
+          "start": 70.34516666666667,
+          "end": 70.50516666666667
+        },
+        {
+          "word": "mouse",
+          "start": 70.50516666666667,
+          "end": 70.80516666666666
+        },
+        {
+          "word": "and",
+          "start": 70.80516666666668,
+          "end": 71.14516666666665
+        },
+        {
+          "word": "waited",
+          "start": 71.14516666666668,
+          "end": 71.42516666666666
+        },
+        {
+          "word": "for",
+          "start": 71.42516666666666,
+          "end": 71.62516666666667
+        },
+        {
+          "word": "the",
+          "start": 71.62516666666667,
+          "end": 71.76516666666666
+        },
+        {
+          "word": "screen",
+          "start": 71.76516666666666,
+          "end": 72.00516666666667
+        },
+        {
+          "word": "to",
+          "start": 72.00516666666667,
+          "end": 72.20516666666666
+        },
+        {
+          "word": "catch",
+          "start": 72.20516666666668,
+          "end": 72.40516666666666
+        },
+        {
+          "word": "up,",
+          "start": 72.40516666666667,
+          "end": 72.66516666666666
+        },
+        {
+          "word": "this",
+          "start": 72.98516666666666,
+          "end": 73.20516666666666
+        },
+        {
+          "word": "one's",
+          "start": 73.20516666666668,
+          "end": 73.50516666666667
+        },
+        {
+          "word": "for",
+          "start": 73.50516666666667,
+          "end": 73.62516666666667
+        },
+        {
+          "word": "you.",
+          "start": 73.62516666666667,
+          "end": 73.86516666666665
+        },
+        {
+          "word": "Nvidia",
+          "start": 74.72516666666667,
+          "end": 75.08516666666665
+        },
+        {
+          "word": "has",
+          "start": 75.08516666666668,
+          "end": 75.40516666666666
+        },
+        {
+          "word": "released",
+          "start": 75.40516666666667,
+          "end": 75.72516666666667
+        },
+        {
+          "word": "Reflex",
+          "start": 75.72516666666667,
+          "end": 76.28516666666667
+        },
+        {
+          "word": "Two",
+          "start": 76.28516666666667,
+          "end": 76.60516666666666
+        },
+        {
+          "word": "in",
+          "start": 76.60516666666666,
+          "end": 76.82516666666666
+        },
+        {
+          "word": "The",
+          "start": 76.82516666666669,
+          "end": 76.90516666666667
+        },
+        {
+          "word": "Finals.",
+          "start": 76.90516666666667,
+          "end": 77.36516666666665
+        },
+        {
+          "word": "It",
+          "start": 77.98516666666666,
+          "end": 78.18516666666667
+        },
+        {
+          "word": "updates",
+          "start": 78.18516666666667,
+          "end": 78.48516666666666
+        },
+        {
+          "word": "the",
+          "start": 78.48516666666666,
+          "end": 78.76516666666666
+        },
+        {
+          "word": "view",
+          "start": 78.76516666666669,
+          "end": 78.92516666666666
+        },
+        {
+          "word": "using",
+          "start": 78.92516666666666,
+          "end": 79.26516666666666
+        },
+        {
+          "word": "your",
+          "start": 79.26516666666669,
+          "end": 79.44516666666667
+        },
+        {
+          "word": "latest",
+          "start": 79.44516666666667,
+          "end": 79.78516666666667
+        },
+        {
+          "word": "mouse",
+          "start": 79.78516666666667,
+          "end": 80.12516666666667
+        },
+        {
+          "word": "movement,",
+          "start": 80.12516666666667,
+          "end": 80.52516666666665
+        },
+        {
+          "word": "right",
+          "start": 80.52516666666668,
+          "end": 80.84516666666667
+        },
+        {
+          "word": "before",
+          "start": 80.84516666666667,
+          "end": 81.14516666666665
+        },
+        {
+          "word": "display.",
+          "start": 81.14516666666668,
+          "end": 81.56516666666667
+        },
+        {
+          "word": "Nvidia",
+          "start": 81.96516666666668,
+          "end": 82.22516666666667
+        },
+        {
+          "word": "reports",
+          "start": 82.22516666666667,
+          "end": 82.70516666666666
+        },
+        {
+          "word": "up",
+          "start": 82.70516666666668,
+          "end": 82.92516666666666
+        },
+        {
+          "word": "to",
+          "start": 82.92516666666666,
+          "end": 83.06516666666667
+        },
+        {
+          "word": "seventy-four",
+          "start": 83.06516666666667,
+          "end": 83.49516666666668
+        },
+        {
+          "word": "percent",
+          "start": 83.49516666666668,
+          "end": 83.92516666666666
+        },
+        {
+          "word": "lower",
+          "start": 83.92516666666666,
+          "end": 84.20516666666666
+        },
+        {
+          "word": "PC",
+          "start": 84.20516666666668,
+          "end": 84.56516666666667
+        },
+        {
+          "word": "latency",
+          "start": 84.56516666666667,
+          "end": 85.00516666666667
+        },
+        {
+          "word": "in",
+          "start": 85.00516666666667,
+          "end": 85.32516666666666
+        },
+        {
+          "word": "its",
+          "start": 85.32516666666669,
+          "end": 85.48516666666666
+        },
+        {
+          "word": "tests.",
+          "start": 85.48516666666666,
+          "end": 85.78516666666667
+        },
+        {
+          "word": "The",
+          "start": 86.32516666666669,
+          "end": 86.44516666666667
+        },
+        {
+          "word": "catch?",
+          "start": 86.44516666666667,
+          "end": 86.76516666666666
+        },
+        {
+          "word": "Frame",
+          "start": 86.76516666666669,
+          "end": 87.32516666666666
+        },
+        {
+          "word": "Warp",
+          "start": 87.32516666666669,
+          "end": 87.74516666666665
+        },
+        {
+          "word": "helps",
+          "start": 87.74516666666665,
+          "end": 88.16516666666666
+        },
+        {
+          "word": "camera",
+          "start": 88.16516666666666,
+          "end": 88.48516666666666
+        },
+        {
+          "word": "turns.",
+          "start": 88.48516666666666,
+          "end": 88.86516666666665
+        },
+        {
+          "word": "It",
+          "start": 89.24516666666665,
+          "end": 89.40516666666667
+        },
+        {
+          "word": "doesn't",
+          "start": 89.40516666666667,
+          "end": 89.70516666666666
+        },
+        {
+          "word": "remove",
+          "start": 89.70516666666668,
+          "end": 89.92516666666666
+        },
+        {
+          "word": "click",
+          "start": 89.92516666666666,
+          "end": 90.24516666666665
+        },
+        {
+          "word": "delay.",
+          "start": 90.24516666666665,
+          "end": 90.56516666666667
+        }
+      ],
+      "category": "TECHNOLOGY",
+      "short": "A quicker camera turn",
+      "fact": "Up to 74%",
+      "label": "Lower PC latency \u00b7 NVIDIA\u2019s own tests",
+      "steps": [
+        "Latest mouse movement",
+        "Updated before display",
+        "Camera turns, not clicks"
+      ],
+      "meaning": "Frame Warp helps camera-turn delay, not click delay."
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "scope": "Two local review videos; no publication or production changes",
+  "landscape": {
+    "file": "01-motor-cinema-30s.mp4",
+    "duration": 30,
+    "aspect": "16:9",
+    "dimensions": [
+      1920,
+      1080
+    ],
+    "hook": "An electric motor without rare-earth magnets?",
+    "hook_scene_seconds": 2.7,
+    "quality": "Detailed licensed concept car, motor windings, machined coupler, test bench and drivetrain; inspected rendered frames"
+  },
+  "portrait": {
+    "file": "02-atom-cinema-15s.mp4",
+    "duration": 15,
+    "aspect": "9:16",
+    "dimensions": [
+      1080,
+      1920
+    ],
+    "hook": "Lasers hold this computer's building blocks.",
+    "hook_scene_seconds": 2.7,
+    "quality": "Detailed optical bench, transparent trap cutaway and populated RF control hardware; inspected rendered frames"
+  },
+  "references": {
+    "downloaded_original_markdown": 6,
+    "inventory": "references/inventory.json",
+    "list": "references/DOWNLOADED_MD_FILES.md",
+    "owner_supplied_brief_is_separate": true,
+    "external_reference_text_not_installed_or_executed": true
+  },
+  "checks": {
+    "full_decode_both": "passed",
+    "browser_playback_and_seek_both": "passed",
+    "five_distinct_credited_source_assets": true,
+    "illustrations_and_archives_labeled": true,
+    "two_distinct_story_assignments": true,
+    "narration_captions_music_included": true,
+    "owner_style_approval": "pending review; no retention claim",
+    "decoded_export_frames_inspected": "All scene midpoint frames from both final MP4s reviewed in decoded-contact.jpg"
+  },
+  "evidence": [
+    "verification.json",
+    "playback-verification.json",
+    "delivery-manifest.json",
+    "per-video model-quality.json",
+    "per-video decoded frames",
+    "references/inventory.json"
+  ]
+}

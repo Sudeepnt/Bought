@@ -1,0 +1,96 @@
+[
+  {
+    "time": 1.35,
+    "kind": "opticalbench",
+    "asset": null,
+    "headline": "Held by light.",
+    "caption": "Lasers hold this computer's",
+    "models": {
+      "meshes": 414,
+      "triangles": 40640
+    },
+    "labels": [
+      {
+        "text": "Light controls the atoms",
+        "rect": {
+          "x": 380.140625,
+          "y": 759.296875,
+          "width": 334.28125,
+          "height": 52,
+          "top": 759.296875,
+          "right": 714.421875,
+          "bottom": 811.296875,
+          "left": 380.140625
+        }
+      }
+    ]
+  },
+  {
+    "time": 4.25,
+    "kind": "photo",
+    "asset": "atom-team",
+    "headline": "Individual atoms.",
+    "caption": "atoms as quantum bits.",
+    "labels": []
+  },
+  {
+    "time": 7.15,
+    "kind": "trap",
+    "asset": null,
+    "headline": "$355 million raised",
+    "caption": "hundred fifty-five million dollars",
+    "models": {
+      "meshes": 252,
+      "triangles": 40460
+    },
+    "labels": [
+      {
+        "text": "Neutral atoms · conceptual",
+        "rect": {
+          "x": 350.1328125,
+          "y": 565.578125,
+          "width": 379.734375,
+          "height": 56,
+          "top": 565.578125,
+          "right": 729.8671875,
+          "bottom": 621.578125,
+          "left": 350.1328125
+        }
+      }
+    ]
+  },
+  {
+    "time": 10.25,
+    "kind": "photo",
+    "asset": "atom-engineer",
+    "headline": "Build. Deploy. Prove.",
+    "caption": "The challenge now: turning",
+    "labels": []
+  },
+  {
+    "time": 13.5,
+    "kind": "controlrack",
+    "asset": null,
+    "headline": "Dependability is the test.",
+    "caption": "dependable computing.",
+    "models": {
+      "meshes": 229,
+      "triangles": 45328
+    },
+    "labels": [
+      {
+        "text": "Precision control · illustration",
+        "rect": {
+          "x": 400.4609375,
+          "y": 550.109375,
+          "width": 405.046875,
+          "height": 56,
+          "top": 550.109375,
+          "right": 805.5078125,
+          "bottom": 606.109375,
+          "left": 400.4609375
+        }
+      }
+    ]
+  }
+]

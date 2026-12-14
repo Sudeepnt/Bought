@@ -1,0 +1,16 @@
+{
+  "source": "owner-supplied reference video",
+  "duration_seconds": 91.208,
+  "asr_word_count": 273,
+  "estimated_words_per_minute": 181.2347864571808,
+  "median_detected_pause_seconds": 0.28000000000000114,
+  "speech_frame_rms_db_10th_90th": [
+    -20.25075114509967,
+    -11.584942277540096
+  ],
+  "limits": "ASR and waveform measurements do not identify the speaker/provider or establish perceptual similarity. Political statements in transcript are unverified reference content, not reporting for Bought.",
+  "prompt_range_seconds": [
+    3.25,
+    16.55
+  ]
+}

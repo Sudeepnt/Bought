@@ -1,0 +1,134 @@
+[
+  {
+    "id": "01-motor-30s",
+    "duration": 30,
+    "width": 1920,
+    "height": 1080,
+    "advanced": true,
+    "checkpoints": [
+      {
+        "time": 0,
+        "readyState": 4
+      },
+      {
+        "time": 0,
+        "readyState": 4
+      },
+      {
+        "time": 0,
+        "readyState": 4
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "02-france-30s",
+    "duration": 30,
+    "width": 1920,
+    "height": 1080,
+    "advanced": true,
+    "checkpoints": [
+      {
+        "time": 0,
+        "readyState": 4
+      },
+      {
+        "time": 0,
+        "readyState": 4
+      },
+      {
+        "time": 0,
+        "readyState": 4
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "03-overland-30s",
+    "duration": 30,
+    "width": 1920,
+    "height": 1080,
+    "advanced": true,
+    "checkpoints": [
+      {
+        "time": 0,
+        "readyState": 4
+      },
+      {
+        "time": 0,
+        "readyState": 4
+      },
+      {
+        "time": 0,
+        "readyState": 4
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "04-nothing-15s",
+    "duration": 15,
+    "width": 1080,
+    "height": 1920,
+    "advanced": true,
+    "checkpoints": [
+      {
+        "time": 0,
+        "readyState": 4
+      },
+      {
+        "time": 0,
+        "readyState": 4
+      },
+      {
+        "time": 0,
+        "readyState": 4
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "05-mophie-15s",
+    "duration": 15,
+    "width": 1080,
+    "height": 1920,
+    "advanced": true,
+    "checkpoints": [
+      {
+        "time": 0,
+        "readyState": 4
+      },
+      {
+        "time": 0,
+        "readyState": 4
+      },
+      {
+        "time": 0,
+        "readyState": 4
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "06-atom-15s",
+    "duration": 15,
+    "width": 1080,
+    "height": 1920,
+    "advanced": true,
+    "checkpoints": [
+      {
+        "time": 0,
+        "readyState": 4
+      },
+      {
+        "time": 0,
+        "readyState": 4
+      },
+      {
+        "time": 0,
+        "readyState": 4
+      }
+    ],
+    "error": null
+  }
+]

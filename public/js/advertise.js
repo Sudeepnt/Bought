@@ -1,8 +1,8 @@
 /* Bought. Daily — Advertise view: issue picker, template map, spot detail, bid flow, My bids, rules, receipts, reports */
 
 const ADV={tab:"spots",date:null,spot:"top"};
-const adsUnavailable=()=>!Live.on&&/^(www\.)?bought\.media$/i.test(location.hostname);
-const unavailableMessage=()=>toast("Advertising is temporarily unavailable. No ad or bid has been submitted.");
+const adsUnavailable=()=>ADS_DORMANT||!Live.on&&/^(www\.)?bought\.media$/i.test(location.hostname);
+const unavailableMessage=()=>toast("Advertising is coming soon.");
 
 /* ---------- small parts ---------- */
 const closeText=(d,k)=>{const c=closeOf(d,k);return `${timeIST(c)} IST ${istISO(c)===istISO(now())?"today":"on "+dayShort(istISO(c))}`};
@@ -125,11 +125,13 @@ function rulesHTML(){
 /* ---------- view controller ---------- */
 const Adv={
  render(){
+  if(ADS_DORMANT){$("adv").innerHTML=`<section class="ad-coming"><span class="eyebrow">Advertise with Bought.</span><h1>Coming soon.</h1><p>We're growing our readership. Advertising will open with a dedicated launch.</p><button type="button" class="btn" data-go="paper">Read the newspaper</button></section>`;return}
   const nOut=myOpen().filter(needsRaise).length, nMy=myOpen().length;
   $("adv").innerHTML=`<div class="adv-tabs" role="tablist">${[["spots","Spots"],["mine",`My bids${nMy?` <span class="cnt${nOut?" warn":""}">${nMy}</span>`:""}`],["rules","How it works"]].map(([k,l])=>`<button type="button" role="tab" data-atab="${k}" aria-selected="${ADV.tab===k}">${l}</button>`).join("")}<button type="button" class="wallet-chip" data-wallet aria-label="Wallet: ${pts(availCredits())} free to bid"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10.5 8.5h4" stroke="currentColor" stroke-width="1.3"/><circle cx="11.5" cy="8.5" r=".9" fill="currentColor"/></svg><span>Wallet</span><b>${ptsShort(availCredits())}</b></button></div><div id="adv-body">${Adv.body()}</div>`;
  },
  body(){return ADV.tab==="mine"?mineHTML():ADV.tab==="rules"?rulesHTML():spotsHTML()},
  refresh(force){
+  if(ADS_DORMANT){Adv.render();return}
   Adv.badge();Bid.onMarket();
   if(VIEW==="advertise"&&AU.dates.length)$("ab-status").innerHTML=`Bids for ${dayShort(AU.dates[0])} close in <b class="cdx" data-until="${nextClose()}">${hms(nextClose()-now())}</b>`;
   if(VIEW!=="advertise"||(ADV.tab==="rules"&&!force))return;
@@ -140,7 +142,7 @@ const Adv={
  },
  sold:undefined,
  tickSold(){const x=soldDay();if(x!==Adv.sold){const first=Adv.sold===undefined;Adv.sold=x;if(!first&&VIEW==="advertise"&&ADV.tab==="spots")Adv.refresh(true)}},
- badge(){const n=myOpen().filter(needsRaise).length;$$('[data-go="advertise"]').forEach(b=>b.classList.toggle("has-alert",n>0))},
+ badge(){if(ADS_DORMANT)return;const n=myOpen().filter(needsRaise).length;$$('[data-go="advertise"]').forEach(b=>b.classList.toggle("has-alert",n>0))},
  tab(t){const order=["spots","mine","rules"],dir=order.indexOf(t)>=order.indexOf(ADV.tab)?1:-1;ADV.tab=t;if(t==="mine")$("toasts").innerHTML="";if(VIEW!=="advertise")go("advertise");else{Adv.render();scrollTo({top:0,behavior:"instant"});$$("#adv .rv").forEach(el=>el.classList.add("in"));Fade.in($("adv"))}},
  openSpot(k){ADV.spot=k;ADV.tab="spots";if(!AU.dates.includes(ADV.date))ADV.date=AU.dates[0];go("advertise");if(innerWidth<=900)setTimeout(()=>$("sp-panel")?.scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"}),60)},
  receipt(e){
@@ -181,7 +183,7 @@ const Adv={
  }
 };
 VIEW_HOOKS.advertise={
- enter(){if(!AU.dates.includes(ADV.date))ADV.date=AU.dates[0];Adv.render();Vids.stop();stopAds();$("ab-status").innerHTML=`Bids for ${dayShort(AU.dates[0])} close in <b class="cdx" data-until="${nextClose()}">${hms(nextClose()-now())}</b>`},
+ enter(){if(ADS_DORMANT){Adv.render();$("ab-status").textContent="";return}if(!AU.dates.includes(ADV.date))ADV.date=AU.dates[0];Adv.render();Vids.stop();stopAds();$("ab-status").innerHTML=`Bids for ${dayShort(AU.dates[0])} close in <b class="cdx" data-until="${nextClose()}">${hms(nextClose()-now())}</b>`},
  leave(){$("ab-status").innerHTML="";stopAds()}
 };
 

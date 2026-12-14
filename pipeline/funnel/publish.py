@@ -402,6 +402,9 @@ def build_page(date: str, feed: dict, pictures: dict, stats: dict, podcast, tran
     stories = []
     for n, (item, size) in enumerate(lay_out(feed)):
         entry = story_entry(n, item, size, pictures.get(item["id"]))
+        geography = (item.get("editor") or {}).get("geography") or item.get("geography")
+        if geography:
+            entry["geography"] = geography
         if item.get("video_url"):
             entry["video"], entry["poster"] = pictures["video:" + item["id"]]
         if item.get("video_url") or item.get("reel_url"):

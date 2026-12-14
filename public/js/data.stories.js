@@ -14,7 +14,6 @@ const LAYOUT=Object.fromEntries(CATS.map(c=>[c.name,{main:[],briefs:[]}]));
 const NUMS=[];
 const BRIEF=[];
 const ORDER=[];
-const CLIPIDS=[];
 const POLLS={};
 const RXSET=["Useful","Surprising","Worrying","Skeptical"];
 const RX={};

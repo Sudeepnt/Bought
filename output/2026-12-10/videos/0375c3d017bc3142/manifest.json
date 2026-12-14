@@ -1,0 +1,1167 @@
+{
+  "id": 0,
+  "uid": "0375c3d017bc3142",
+  "short": "A car that still needs you",
+  "t": "A car that still needs you",
+  "cat": "Technology",
+  "channel": "newspaper",
+  "format": "16x9",
+  "voice": "bf_emma",
+  "voice_speed": 1.12,
+  "lines": [
+    "A Rivian can now plan a route through city streets, but the driver still has a job. Eyes stay on the road.",
+    "The company says early access to its Point to Point assisted driving begins next week in selected markets. A wider release is expected in mid twenty twenty-seven.",
+    "On eligible R1 and R2 vehicles, the feature can steer, accelerate, brake, and handle lights and intersections on the way to a destination.",
+    "It is hands free, not driverless. Rivian says the human behind the wheel must supervise throughout the trip.",
+    "The company trains its driving model with camera and radar data collected from its vehicle fleet. It has not said that the new rollout removes the need for supervision.",
+    "Rivian also showed D2, a separate vehicle planned for driverless rides through Uber in twenty twenty-eight. That is a future plan, not next week\u2019s product.",
+    "So the immediate change is a supervised route feature. The bigger leap, a car with nobody driving, remains years away and still must be delivered."
+  ],
+  "worlds": [
+    "car",
+    "road",
+    "sensor"
+  ],
+  "music": "foundry",
+  "source_name": "rivian.com",
+  "src": [
+    "Rivian opens a supervised point-to-point driving trial next week",
+    "https://rivian.com/stories/rivian-autonomy-and-ai-day-2026"
+  ],
+  "source_caption": "Rivian opens a supervised point-to-point driving trial next week",
+  "image_credit": "Source: rivian.com",
+  "image_fit": "cover",
+  "image_position": "50% 30%",
+  "image_scale": 1.1,
+  "photo_assets": [
+    "rivian-p2p",
+    "rivian-d2",
+    "0375c3d017bc3142"
+  ],
+  "scene_labels": {
+    "car": [
+      "Supervised Rivian feature \u00b7 representative car"
+    ],
+    "road": [
+      "Lights and intersections \u00b7 illustration"
+    ],
+    "sensor": [
+      "Fleet camera and radar data"
+    ]
+  },
+  "scene_data": {},
+  "facts": [],
+  "duration": 60,
+  "cues": [
+    {
+      "text": "A Rivian can now plan a route through city streets, but the driver still has a job. Eyes stay on the road.",
+      "start": 0.13377772240219288,
+      "end": 6.174585098430103
+    },
+    {
+      "text": "The company says early access to its Point to Point assisted driving begins next week in selected markets. A wider release is expected in mid twenty twenty-seven.",
+      "start": 6.263770246698231,
+      "end": 16.490333914776976
+    },
+    {
+      "text": "On eligible R1 and R2 vehicles, the feature can steer, accelerate, brake, and handle lights and intersections on the way to a destination.",
+      "start": 16.579519063045105,
+      "end": 25.37912035883379
+    },
+    {
+      "text": "It is hands free, not driverless. Rivian says the human behind the wheel must supervise throughout the trip.",
+      "start": 25.468305507101917,
+      "end": 31.651809120358834
+    },
+    {
+      "text": "The company trains its driving model with camera and radar data collected from its vehicle fleet. It has not said that the new rollout removes the need for supervision.",
+      "start": 31.74099426862696,
+      "end": 41.37299028158484
+    },
+    {
+      "text": "Rivian also showed D2, a separate vehicle planned for driverless rides through Uber in twenty twenty-eight. That is a future plan, not next week\u2019s product.",
+      "start": 41.46217542985297,
+      "end": 51.02282332419635
+    },
+    {
+      "text": "So the immediate change is a supervised route feature. The bigger leap, a car with nobody driving, remains years away and still must be delivered.",
+      "start": 51.11200847246448,
+      "end": 59.64999999999999
+    }
+  ],
+  "words": [
+    {
+      "word": "A",
+      "start": 0.0,
+      "end": 0.22
+    },
+    {
+      "word": "Rivian",
+      "start": 0.22,
+      "end": 0.56
+    },
+    {
+      "word": "can",
+      "start": 0.56,
+      "end": 0.72
+    },
+    {
+      "word": "now",
+      "start": 0.72,
+      "end": 0.92
+    },
+    {
+      "word": "plan",
+      "start": 0.92,
+      "end": 1.16
+    },
+    {
+      "word": "a",
+      "start": 1.16,
+      "end": 1.32
+    },
+    {
+      "word": "route",
+      "start": 1.32,
+      "end": 1.5
+    },
+    {
+      "word": "through",
+      "start": 1.5,
+      "end": 1.76
+    },
+    {
+      "word": "city",
+      "start": 1.76,
+      "end": 2.02
+    },
+    {
+      "word": "streets,",
+      "start": 2.02,
+      "end": 2.44
+    },
+    {
+      "word": "but",
+      "start": 2.62,
+      "end": 2.74
+    },
+    {
+      "word": "the",
+      "start": 2.74,
+      "end": 2.86
+    },
+    {
+      "word": "driver",
+      "start": 2.86,
+      "end": 3.16
+    },
+    {
+      "word": "still",
+      "start": 3.16,
+      "end": 3.48
+    },
+    {
+      "word": "has",
+      "start": 3.48,
+      "end": 3.72
+    },
+    {
+      "word": "a",
+      "start": 3.72,
+      "end": 3.8
+    },
+    {
+      "word": "job.",
+      "start": 3.8,
+      "end": 4.04
+    },
+    {
+      "word": "Eyes",
+      "start": 4.84,
+      "end": 5.1
+    },
+    {
+      "word": "stay",
+      "start": 5.1,
+      "end": 5.38
+    },
+    {
+      "word": "on",
+      "start": 5.38,
+      "end": 5.56
+    },
+    {
+      "word": "the",
+      "start": 5.56,
+      "end": 5.66
+    },
+    {
+      "word": "road.",
+      "start": 5.66,
+      "end": 5.94
+    },
+    {
+      "word": "The",
+      "start": 6.26,
+      "end": 6.32
+    },
+    {
+      "word": "company",
+      "start": 6.32,
+      "end": 6.64
+    },
+    {
+      "word": "says",
+      "start": 6.64,
+      "end": 6.96
+    },
+    {
+      "word": "early",
+      "start": 6.96,
+      "end": 7.3
+    },
+    {
+      "word": "access",
+      "start": 7.3,
+      "end": 7.68
+    },
+    {
+      "word": "to",
+      "start": 7.68,
+      "end": 7.96
+    },
+    {
+      "word": "its",
+      "start": 7.96,
+      "end": 8.08
+    },
+    {
+      "word": "Point",
+      "start": 8.08,
+      "end": 8.32
+    },
+    {
+      "word": "to",
+      "start": 8.32,
+      "end": 8.5
+    },
+    {
+      "word": "Point",
+      "start": 8.5,
+      "end": 8.72
+    },
+    {
+      "word": "assisted",
+      "start": 8.72,
+      "end": 9.08
+    },
+    {
+      "word": "driving",
+      "start": 9.08,
+      "end": 9.66
+    },
+    {
+      "word": "begins",
+      "start": 9.66,
+      "end": 10.4
+    },
+    {
+      "word": "next",
+      "start": 10.4,
+      "end": 10.78
+    },
+    {
+      "word": "week",
+      "start": 10.78,
+      "end": 11.08
+    },
+    {
+      "word": "in",
+      "start": 11.08,
+      "end": 11.36
+    },
+    {
+      "word": "selected",
+      "start": 11.36,
+      "end": 11.8
+    },
+    {
+      "word": "markets.",
+      "start": 11.8,
+      "end": 12.4
+    },
+    {
+      "word": "A",
+      "start": 13.2,
+      "end": 13.36
+    },
+    {
+      "word": "wider",
+      "start": 13.36,
+      "end": 13.64
+    },
+    {
+      "word": "release",
+      "start": 13.64,
+      "end": 14.0
+    },
+    {
+      "word": "is",
+      "start": 14.0,
+      "end": 14.26
+    },
+    {
+      "word": "expected",
+      "start": 14.26,
+      "end": 14.7
+    },
+    {
+      "word": "in",
+      "start": 14.7,
+      "end": 15.0
+    },
+    {
+      "word": "mid",
+      "start": 15.0,
+      "end": 15.2
+    },
+    {
+      "word": "twenty",
+      "start": 15.2,
+      "end": 15.73
+    },
+    {
+      "word": "twenty-seven.",
+      "start": 15.73,
+      "end": 16.26
+    },
+    {
+      "word": "On",
+      "start": 16.6,
+      "end": 16.68
+    },
+    {
+      "word": "eligible",
+      "start": 16.68,
+      "end": 17.06
+    },
+    {
+      "word": "R1",
+      "start": 17.06,
+      "end": 17.72
+    },
+    {
+      "word": "and",
+      "start": 17.72,
+      "end": 17.94
+    },
+    {
+      "word": "R2",
+      "start": 17.94,
+      "end": 18.36
+    },
+    {
+      "word": "vehicles,",
+      "start": 18.36,
+      "end": 18.84
+    },
+    {
+      "word": "the",
+      "start": 19.46,
+      "end": 19.56
+    },
+    {
+      "word": "feature",
+      "start": 19.56,
+      "end": 19.88
+    },
+    {
+      "word": "can",
+      "start": 19.88,
+      "end": 20.12
+    },
+    {
+      "word": "steer,",
+      "start": 20.12,
+      "end": 20.48
+    },
+    {
+      "word": "accelerate,",
+      "start": 20.76,
+      "end": 21.22
+    },
+    {
+      "word": "brake,",
+      "start": 21.52,
+      "end": 21.7
+    },
+    {
+      "word": "and",
+      "start": 21.7,
+      "end": 22.0
+    },
+    {
+      "word": "handle",
+      "start": 22.0,
+      "end": 22.32
+    },
+    {
+      "word": "lights",
+      "start": 22.32,
+      "end": 22.6
+    },
+    {
+      "word": "and",
+      "start": 22.6,
+      "end": 22.92
+    },
+    {
+      "word": "intersections",
+      "start": 22.92,
+      "end": 23.48
+    },
+    {
+      "word": "on",
+      "start": 23.48,
+      "end": 23.92
+    },
+    {
+      "word": "the",
+      "start": 23.92,
+      "end": 24.06
+    },
+    {
+      "word": "way",
+      "start": 24.06,
+      "end": 24.22
+    },
+    {
+      "word": "to",
+      "start": 24.22,
+      "end": 24.42
+    },
+    {
+      "word": "a",
+      "start": 24.42,
+      "end": 24.48
+    },
+    {
+      "word": "destination.",
+      "start": 24.48,
+      "end": 25.06
+    },
+    {
+      "word": "It",
+      "start": 25.46,
+      "end": 25.56
+    },
+    {
+      "word": "is",
+      "start": 25.56,
+      "end": 25.7
+    },
+    {
+      "word": "hands",
+      "start": 25.7,
+      "end": 25.98
+    },
+    {
+      "word": "free,",
+      "start": 25.98,
+      "end": 26.34
+    },
+    {
+      "word": "not",
+      "start": 26.62,
+      "end": 26.8
+    },
+    {
+      "word": "driverless.",
+      "start": 26.8,
+      "end": 27.42
+    },
+    {
+      "word": "Rivian",
+      "start": 28.0,
+      "end": 28.4
+    },
+    {
+      "word": "says",
+      "start": 28.4,
+      "end": 28.62
+    },
+    {
+      "word": "the",
+      "start": 28.62,
+      "end": 28.84
+    },
+    {
+      "word": "human",
+      "start": 28.84,
+      "end": 29.12
+    },
+    {
+      "word": "behind",
+      "start": 29.12,
+      "end": 29.42
+    },
+    {
+      "word": "the",
+      "start": 29.42,
+      "end": 29.62
+    },
+    {
+      "word": "wheel",
+      "start": 29.62,
+      "end": 29.84
+    },
+    {
+      "word": "must",
+      "start": 29.84,
+      "end": 30.04
+    },
+    {
+      "word": "supervise",
+      "start": 30.04,
+      "end": 30.76
+    },
+    {
+      "word": "throughout",
+      "start": 30.76,
+      "end": 31.04
+    },
+    {
+      "word": "the",
+      "start": 31.04,
+      "end": 31.22
+    },
+    {
+      "word": "trip.",
+      "start": 31.22,
+      "end": 31.5
+    },
+    {
+      "word": "The",
+      "start": 31.76,
+      "end": 31.82
+    },
+    {
+      "word": "company",
+      "start": 31.82,
+      "end": 32.12
+    },
+    {
+      "word": "trains",
+      "start": 32.12,
+      "end": 32.58
+    },
+    {
+      "word": "its",
+      "start": 32.58,
+      "end": 32.72
+    },
+    {
+      "word": "driving",
+      "start": 32.72,
+      "end": 33.1
+    },
+    {
+      "word": "model",
+      "start": 33.1,
+      "end": 33.48
+    },
+    {
+      "word": "with",
+      "start": 33.48,
+      "end": 33.74
+    },
+    {
+      "word": "camera",
+      "start": 33.74,
+      "end": 34.14
+    },
+    {
+      "word": "and",
+      "start": 34.14,
+      "end": 34.46
+    },
+    {
+      "word": "radar",
+      "start": 34.46,
+      "end": 34.72
+    },
+    {
+      "word": "data",
+      "start": 34.72,
+      "end": 35.22
+    },
+    {
+      "word": "collected",
+      "start": 35.58,
+      "end": 35.94
+    },
+    {
+      "word": "from",
+      "start": 35.94,
+      "end": 36.18
+    },
+    {
+      "word": "its",
+      "start": 36.18,
+      "end": 36.36
+    },
+    {
+      "word": "vehicle",
+      "start": 36.36,
+      "end": 36.7
+    },
+    {
+      "word": "fleet.",
+      "start": 36.7,
+      "end": 37.02
+    },
+    {
+      "word": "It",
+      "start": 37.72,
+      "end": 37.98
+    },
+    {
+      "word": "has",
+      "start": 37.98,
+      "end": 38.1
+    },
+    {
+      "word": "not",
+      "start": 38.1,
+      "end": 38.26
+    },
+    {
+      "word": "said",
+      "start": 38.26,
+      "end": 38.56
+    },
+    {
+      "word": "that",
+      "start": 38.56,
+      "end": 38.82
+    },
+    {
+      "word": "the",
+      "start": 38.82,
+      "end": 38.94
+    },
+    {
+      "word": "new",
+      "start": 38.94,
+      "end": 39.12
+    },
+    {
+      "word": "rollout",
+      "start": 39.12,
+      "end": 39.58
+    },
+    {
+      "word": "removes",
+      "start": 39.58,
+      "end": 39.9
+    },
+    {
+      "word": "the",
+      "start": 39.9,
+      "end": 40.2
+    },
+    {
+      "word": "need",
+      "start": 40.2,
+      "end": 40.38
+    },
+    {
+      "word": "for",
+      "start": 40.38,
+      "end": 40.6
+    },
+    {
+      "word": "supervision.",
+      "start": 40.6,
+      "end": 41.12
+    },
+    {
+      "word": "Rivian",
+      "start": 41.48,
+      "end": 41.72
+    },
+    {
+      "word": "also",
+      "start": 41.72,
+      "end": 42.12
+    },
+    {
+      "word": "showed",
+      "start": 42.12,
+      "end": 42.52
+    },
+    {
+      "word": "D2,",
+      "start": 42.52,
+      "end": 43.0
+    },
+    {
+      "word": "a",
+      "start": 43.52,
+      "end": 43.6
+    },
+    {
+      "word": "separate",
+      "start": 43.6,
+      "end": 43.9
+    },
+    {
+      "word": "vehicle",
+      "start": 43.9,
+      "end": 44.28
+    },
+    {
+      "word": "planned",
+      "start": 44.28,
+      "end": 44.7
+    },
+    {
+      "word": "for",
+      "start": 44.7,
+      "end": 44.84
+    },
+    {
+      "word": "driverless",
+      "start": 44.84,
+      "end": 45.42
+    },
+    {
+      "word": "rides",
+      "start": 45.42,
+      "end": 45.74
+    },
+    {
+      "word": "through",
+      "start": 45.74,
+      "end": 46.08
+    },
+    {
+      "word": "Uber",
+      "start": 46.08,
+      "end": 46.42
+    },
+    {
+      "word": "in",
+      "start": 46.42,
+      "end": 46.62
+    },
+    {
+      "word": "twenty",
+      "start": 46.62,
+      "end": 47.07
+    },
+    {
+      "word": "twenty-eight.",
+      "start": 47.07,
+      "end": 47.52
+    },
+    {
+      "word": "That",
+      "start": 48.08,
+      "end": 48.44
+    },
+    {
+      "word": "is",
+      "start": 48.44,
+      "end": 48.58
+    },
+    {
+      "word": "a",
+      "start": 48.58,
+      "end": 48.7
+    },
+    {
+      "word": "future",
+      "start": 48.7,
+      "end": 49.0
+    },
+    {
+      "word": "plan,",
+      "start": 49.0,
+      "end": 49.42
+    },
+    {
+      "word": "not",
+      "start": 49.42,
+      "end": 49.72
+    },
+    {
+      "word": "next",
+      "start": 49.72,
+      "end": 50.06
+    },
+    {
+      "word": "week\u2019s",
+      "start": 50.06,
+      "end": 50.38
+    },
+    {
+      "word": "product.",
+      "start": 50.38,
+      "end": 50.74
+    },
+    {
+      "word": "So",
+      "start": 51.1,
+      "end": 51.24
+    },
+    {
+      "word": "the",
+      "start": 51.24,
+      "end": 51.4
+    },
+    {
+      "word": "immediate",
+      "start": 51.4,
+      "end": 51.78
+    },
+    {
+      "word": "change",
+      "start": 51.78,
+      "end": 52.18
+    },
+    {
+      "word": "is",
+      "start": 52.18,
+      "end": 52.46
+    },
+    {
+      "word": "a",
+      "start": 52.46,
+      "end": 52.56
+    },
+    {
+      "word": "supervised",
+      "start": 52.56,
+      "end": 52.98
+    },
+    {
+      "word": "route",
+      "start": 52.98,
+      "end": 53.38
+    },
+    {
+      "word": "feature.",
+      "start": 53.38,
+      "end": 53.82
+    },
+    {
+      "word": "The",
+      "start": 54.56,
+      "end": 54.68
+    },
+    {
+      "word": "bigger",
+      "start": 54.68,
+      "end": 54.9
+    },
+    {
+      "word": "leap,",
+      "start": 54.9,
+      "end": 55.2
+    },
+    {
+      "word": "a",
+      "start": 55.5,
+      "end": 55.6
+    },
+    {
+      "word": "car",
+      "start": 55.6,
+      "end": 55.82
+    },
+    {
+      "word": "with",
+      "start": 55.82,
+      "end": 56.02
+    },
+    {
+      "word": "nobody",
+      "start": 56.02,
+      "end": 56.36
+    },
+    {
+      "word": "driving,",
+      "start": 56.36,
+      "end": 56.88
+    },
+    {
+      "word": "remains",
+      "start": 56.88,
+      "end": 57.42
+    },
+    {
+      "word": "years",
+      "start": 57.42,
+      "end": 57.82
+    },
+    {
+      "word": "away",
+      "start": 57.82,
+      "end": 58.16
+    },
+    {
+      "word": "and",
+      "start": 58.16,
+      "end": 58.4
+    },
+    {
+      "word": "still",
+      "start": 58.4,
+      "end": 58.68
+    },
+    {
+      "word": "must",
+      "start": 58.68,
+      "end": 58.9
+    },
+    {
+      "word": "be",
+      "start": 58.9,
+      "end": 59.08
+    },
+    {
+      "word": "delivered.",
+      "start": 59.08,
+      "end": 59.4
+    }
+  ],
+  "raw_duration": 53.50666666666666,
+  "atempo": 0.8970103380832635,
+  "asr_token_agreement": 0.9761904761904762,
+  "spoken_words": 169,
+  "words_per_minute": 170.0,
+  "cuts": [
+    {
+      "start": 0,
+      "end": 2,
+      "kind": "car",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 2,
+      "end": 4,
+      "kind": "road",
+      "setup": 1,
+      "asset": null
+    },
+    {
+      "start": 4,
+      "end": 6,
+      "kind": "sensor",
+      "setup": 2,
+      "asset": null
+    },
+    {
+      "start": 6,
+      "end": 8,
+      "kind": "photo",
+      "setup": 0,
+      "asset": "rivian-p2p"
+    },
+    {
+      "start": 8,
+      "end": 10,
+      "kind": "photo",
+      "setup": 1,
+      "asset": "rivian-p2p"
+    },
+    {
+      "start": 10,
+      "end": 12,
+      "kind": "photo",
+      "setup": 2,
+      "asset": "rivian-p2p"
+    },
+    {
+      "start": 12,
+      "end": 14,
+      "kind": "road",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 14,
+      "end": 16,
+      "kind": "sensor",
+      "setup": 1,
+      "asset": null
+    },
+    {
+      "start": 16,
+      "end": 18,
+      "kind": "road",
+      "setup": 2,
+      "asset": null
+    },
+    {
+      "start": 18,
+      "end": 20,
+      "kind": "sensor",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 20,
+      "end": 22,
+      "kind": "car",
+      "setup": 1,
+      "asset": null
+    },
+    {
+      "start": 22,
+      "end": 24,
+      "kind": "road",
+      "setup": 2,
+      "asset": null
+    },
+    {
+      "start": 24,
+      "end": 26,
+      "kind": "sensor",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 26,
+      "end": 28,
+      "kind": "photo",
+      "setup": 1,
+      "asset": "rivian-d2"
+    },
+    {
+      "start": 28,
+      "end": 30,
+      "kind": "photo",
+      "setup": 2,
+      "asset": "rivian-d2"
+    },
+    {
+      "start": 30,
+      "end": 32,
+      "kind": "photo",
+      "setup": 0,
+      "asset": "rivian-d2"
+    },
+    {
+      "start": 32,
+      "end": 34,
+      "kind": "sensor",
+      "setup": 1,
+      "asset": null
+    },
+    {
+      "start": 34,
+      "end": 36,
+      "kind": "car",
+      "setup": 2,
+      "asset": null
+    },
+    {
+      "start": 36,
+      "end": 38,
+      "kind": "road",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 38,
+      "end": 40,
+      "kind": "sensor",
+      "setup": 1,
+      "asset": null
+    },
+    {
+      "start": 40,
+      "end": 42,
+      "kind": "car",
+      "setup": 2,
+      "asset": null
+    },
+    {
+      "start": 42,
+      "end": 44,
+      "kind": "sensor",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 44,
+      "end": 46,
+      "kind": "car",
+      "setup": 1,
+      "asset": null
+    },
+    {
+      "start": 46,
+      "end": 48,
+      "kind": "photo",
+      "setup": 2,
+      "asset": "0375c3d017bc3142"
+    },
+    {
+      "start": 48,
+      "end": 50,
+      "kind": "photo",
+      "setup": 0,
+      "asset": "0375c3d017bc3142"
+    },
+    {
+      "start": 50,
+      "end": 52,
+      "kind": "photo",
+      "setup": 1,
+      "asset": "0375c3d017bc3142"
+    },
+    {
+      "start": 52,
+      "end": 54,
+      "kind": "sensor",
+      "setup": 2,
+      "asset": null
+    },
+    {
+      "start": 54,
+      "end": 56,
+      "kind": "car",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 56,
+      "end": 58,
+      "kind": "road",
+      "setup": 1,
+      "asset": null
+    },
+    {
+      "start": 58,
+      "end": 60,
+      "kind": "sensor",
+      "setup": 2,
+      "asset": null
+    }
+  ],
+  "map_events": [],
+  "source_url": "https://rivian.com/stories/rivian-autonomy-and-ai-day-2026",
+  "w": 1920,
+  "h": 1080,
+  "photo_alternate": null,
+  "budget_seconds": {
+    "three_d": 42,
+    "photo": 18,
+    "map": 0,
+    "fact": 0
+  }
+}

@@ -1,0 +1,286 @@
+[
+  {
+    "story": "trade",
+    "headlines": [
+      {
+        "text": "Canada and India",
+        "spoken": "Canada and India",
+        "start": 3.3292500000000005,
+        "end": 4.209250000000001,
+        "first": 0,
+        "last": 16
+      },
+      {
+        "text": "conclude trade talks",
+        "spoken": "finished talks on a trade deal",
+        "start": 4.40925,
+        "end": 5.68925,
+        "first": 17,
+        "last": 37
+      },
+      {
+        "text": "to cut or eliminate tariffs",
+        "spoken": "cut or remove tariffs",
+        "start": 7.48925,
+        "end": 8.50925,
+        "first": 38,
+        "last": 65
+      },
+      {
+        "text": "on over 95% of trade,",
+        "spoken": "on ninety-five percent of trade between them",
+        "start": 8.50925,
+        "end": 10.42925,
+        "first": 66,
+        "last": 87
+      },
+      {
+        "text": "Carney says",
+        "spoken": "Mark Carney says",
+        "start": 6.549250000000001,
+        "end": 7.24925,
+        "first": 88,
+        "last": 99
+      }
+    ],
+    "map_pulses": [
+      {
+        "phrase": "Canada",
+        "start": 3.3292500000000005
+      },
+      {
+        "phrase": "India",
+        "start": 3.8892500000000005
+      },
+      {
+        "phrase": "trade deal",
+        "start": 5.22925
+      },
+      {
+        "phrase": "ninety-five percent",
+        "start": 8.70925
+      }
+    ],
+    "link_start": 5.22925
+  },
+  {
+    "story": "ev",
+    "headlines": [
+      {
+        "text": "in China",
+        "spoken": "In China",
+        "start": 15.056833333333335,
+        "end": 15.636833333333334,
+        "first": 42,
+        "last": 50
+      },
+      {
+        "text": "Fully electric cars",
+        "spoken": "fully electric cars",
+        "start": 15.956833333333334,
+        "end": 16.836833333333338,
+        "first": 0,
+        "last": 19
+      },
+      {
+        "text": "just outsold ICE cars",
+        "spoken": "pulled ahead of petrol diesel and conventional hybrids combined",
+        "start": 17.076833333333333,
+        "end": 20.15683333333334,
+        "first": 20,
+        "last": 41
+      },
+      {
+        "text": "over 12 months",
+        "spoken": "over twelve months",
+        "start": 24.65683333333334,
+        "end": 25.596833333333336,
+        "first": 51,
+        "last": 65
+      }
+    ],
+    "map_pulses": [
+      {
+        "phrase": "In China",
+        "start": 15.056833333333335
+      },
+      {
+        "phrase": "forty-one percent",
+        "start": 22.956833333333336
+      },
+      {
+        "phrase": "forty percent",
+        "start": 26.236833333333337
+      },
+      {
+        "phrase": "Plug-in hybrids",
+        "start": 28.65683333333334
+      }
+    ],
+    "link_start": null
+  },
+  {
+    "story": "furiosa",
+    "headlines": [
+      {
+        "text": "S\u00fcdkorea",
+        "spoken": "In Seoul",
+        "start": 35.207875,
+        "end": 35.767875000000004,
+        "first": 4,
+        "last": 12
+      },
+      {
+        "text": "angreifen will",
+        "spoken": "trying to win AI customers",
+        "start": 36.987875,
+        "end": 38.367875000000005,
+        "first": 33,
+        "last": 47
+      },
+      {
+        "text": "Nvidias KI-Dominanz",
+        "spoken": "another option alongside Nvidia",
+        "start": 47.427875,
+        "end": 49.207875,
+        "first": 13,
+        "last": 32
+      }
+    ],
+    "map_pulses": [
+      {
+        "phrase": "In Seoul",
+        "start": 35.207875
+      },
+      {
+        "phrase": "Furiosa",
+        "start": 36.427875
+      },
+      {
+        "phrase": "less electricity",
+        "start": 39.407875000000004
+      },
+      {
+        "phrase": "Samsung and LG",
+        "start": 42.307875
+      },
+      {
+        "phrase": "Nvidia",
+        "start": 48.747875
+      }
+    ],
+    "link_start": null
+  },
+  {
+    "story": "openai",
+    "headlines": [
+      {
+        "text": "OpenAI",
+        "spoken": "OpenAI",
+        "start": 54.951125,
+        "end": 55.571124999999995,
+        "first": 0,
+        "last": 6
+      },
+      {
+        "text": "sets up",
+        "spoken": "has set up",
+        "start": 55.571124999999995,
+        "end": 56.271125,
+        "first": 7,
+        "last": 14
+      },
+      {
+        "text": "first mainland China subsidiary",
+        "spoken": "first mainland Chinese company in Shanghai",
+        "start": 56.431124999999994,
+        "end": 58.591125,
+        "first": 15,
+        "last": 46
+      }
+    ],
+    "map_pulses": [
+      {
+        "phrase": "OpenAI",
+        "start": 54.951125
+      },
+      {
+        "phrase": "mainland Chinese",
+        "start": 56.731125
+      },
+      {
+        "phrase": "Shanghai",
+        "start": 58.211124999999996
+      },
+      {
+        "phrase": "supply chain",
+        "start": 60.971124999999994
+      },
+      {
+        "phrase": "specialised parts",
+        "start": 66.89112499999999
+      }
+    ],
+    "link_start": null
+  },
+  {
+    "story": "nvidia",
+    "headlines": [
+      {
+        "text": "NVIDIA",
+        "spoken": "Nvidia",
+        "start": 71.31125,
+        "end": 71.59125,
+        "first": 0,
+        "last": 6
+      },
+      {
+        "text": "Reflex 2",
+        "spoken": "Reflex Two",
+        "start": 72.15125,
+        "end": 72.95125,
+        "first": 7,
+        "last": 15
+      },
+      {
+        "text": "Available Now",
+        "spoken": "has released",
+        "start": 71.59125,
+        "end": 72.15125,
+        "first": 32,
+        "last": 45
+      },
+      {
+        "text": "with Frame Warp",
+        "spoken": "Frame Warp",
+        "start": 85.31125,
+        "end": 85.90458333333333,
+        "first": 16,
+        "last": 31
+      }
+    ],
+    "map_pulses": [
+      {
+        "phrase": "Nvidia",
+        "start": 71.31125
+      },
+      {
+        "phrase": "Reflex Two",
+        "start": 72.15125
+      },
+      {
+        "phrase": "latest mouse movement",
+        "start": 75.63125
+      },
+      {
+        "phrase": "lower PC latency",
+        "start": 81.43124999999999
+      },
+      {
+        "phrase": "Frame Warp",
+        "start": 85.31125
+      }
+    ],
+    "link_start": null
+  }
+]

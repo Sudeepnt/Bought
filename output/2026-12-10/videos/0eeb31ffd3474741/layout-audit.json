@@ -1,0 +1,86 @@
+[
+  {
+    "time": 1,
+    "kind": "lab",
+    "setup": 0,
+    "labels": [
+      {
+        "text": "Drug development work",
+        "x": 540.0000000000003,
+        "y": 775.8086745148139,
+        "anchorX": 540.0000000000003,
+        "anchorY": 785.8086745148139,
+        "width": 322,
+        "height": 43
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 3,
+    "kind": "trial",
+    "setup": 1,
+    "labels": [
+      {
+        "text": "Trial data",
+        "x": 223.59061880673818,
+        "y": 798.4303606902871,
+        "anchorX": 223.59061880673818,
+        "anchorY": 808.4303606902871,
+        "width": 140,
+        "height": 43
+      },
+      {
+        "text": "Regulatory filing",
+        "x": 537.1069015303285,
+        "y": 743.4563517131074,
+        "anchorX": 537.1069015303285,
+        "anchorY": 753.4563517131074,
+        "width": 231,
+        "height": 43
+      },
+      {
+        "text": "Human review",
+        "x": 823.3710329252707,
+        "y": 693.2609143583445,
+        "anchorX": 823.3710329252707,
+        "anchorY": 703.2609143583445,
+        "width": 201,
+        "height": 43
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 5,
+    "kind": "proofgraph",
+    "setup": 2,
+    "labels": [
+      {
+        "text": "Evidence checks · illustration",
+        "x": 540.4859750194096,
+        "y": 642.9224942066007,
+        "anchorX": 540.4859750194096,
+        "anchorY": 652.9224942066007,
+        "width": 385,
+        "height": 43
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 27,
+    "kind": "photo",
+    "setup": 1,
+    "labels": [],
+    "country": null,
+    "photoScale": "scale(1.04688)",
+    "photoArea": 0.8342730578669796
+  }
+]

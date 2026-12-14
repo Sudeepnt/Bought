@@ -1,0 +1,95 @@
+[
+  {
+    "time": 1,
+    "kind": "map",
+    "setup": 0,
+    "labels": [],
+    "country": "GBR",
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 3,
+    "kind": "scales",
+    "setup": 1,
+    "labels": [
+      {
+        "text": "Rival access",
+        "x": 283.37846664109895,
+        "y": 898.5090188638953,
+        "anchorX": 283.37846664109895,
+        "anchorY": 908.5090188638953,
+        "width": 181,
+        "height": 43
+      },
+      {
+        "text": "Meta response",
+        "x": 778.0627658927682,
+        "y": 803.7719989222741,
+        "anchorX": 778.0627658927682,
+        "anchorY": 813.7719989222741,
+        "width": 210,
+        "height": 43
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 5,
+    "kind": "handshake",
+    "setup": 2,
+    "labels": [
+      {
+        "text": "Existing API access",
+        "x": 259.58186259760583,
+        "y": 719.8308231869969,
+        "anchorX": 259.58186259760583,
+        "anchorY": 729.8308231869969,
+        "width": 267,
+        "height": 43
+      },
+      {
+        "text": "Interim measures",
+        "x": 841.12351671911,
+        "y": 798.45339154501,
+        "anchorX": 841.12351671911,
+        "anchorY": 808.45339154501,
+        "width": 241,
+        "height": 43
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 7,
+    "kind": "phone",
+    "setup": 0,
+    "labels": [
+      {
+        "text": "WhatsApp access · illustration",
+        "x": 547.3537273144117,
+        "y": 499.20000000000005,
+        "anchorX": 547.3537273144117,
+        "anchorY": 353.73239551212765,
+        "width": 400,
+        "height": 43
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 27,
+    "kind": "photo",
+    "setup": 1,
+    "labels": [],
+    "country": null,
+    "photoScale": "scale(1.12625)",
+    "photoArea": 0.8342730578669796
+  }
+]

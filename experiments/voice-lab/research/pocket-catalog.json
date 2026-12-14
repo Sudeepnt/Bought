@@ -1,0 +1,141 @@
+{
+  "installed_version": "4.0.1",
+  "named_voice_count": 27,
+  "voices": [
+    {
+      "voice": "cosette",
+      "source": "hf://kyutai/tts-voices/expresso/ex04-ex02_confused_001_channel1_499s.wav",
+      "source_license": "Non-commercial source voice"
+    },
+    {
+      "voice": "marius",
+      "source": "hf://kyutai/tts-voices/voice-donations/Selfie.wav",
+      "source_license": "CC0"
+    },
+    {
+      "voice": "javert",
+      "source": "hf://kyutai/tts-voices/voice-donations/Butter.wav",
+      "source_license": "CC0"
+    },
+    {
+      "voice": "alba",
+      "source": "hf://kyutai/tts-voices/alba-mackenna/casual.wav",
+      "source_license": "CC BY 4.0"
+    },
+    {
+      "voice": "jean",
+      "source": "hf://kyutai/tts-voices/ears/p010/freeform_speech_01_enhanced.wav",
+      "source_license": "Non-commercial source voice"
+    },
+    {
+      "voice": "anna",
+      "source": "hf://kyutai/tts-voices/vctk/p228_023_enhanced.wav",
+      "source_license": "CC BY 4.0"
+    },
+    {
+      "voice": "vera",
+      "source": "hf://kyutai/tts-voices/vctk/p229_023_enhanced.wav",
+      "source_license": "CC BY 4.0"
+    },
+    {
+      "voice": "fantine",
+      "source": "hf://kyutai/tts-voices/vctk/p244_023_enhanced.wav",
+      "source_license": "CC BY 4.0"
+    },
+    {
+      "voice": "charles",
+      "source": "hf://kyutai/tts-voices/vctk/p254_023_enhanced.wav",
+      "source_license": "CC BY 4.0"
+    },
+    {
+      "voice": "paul",
+      "source": "hf://kyutai/tts-voices/vctk/p259_023_enhanced.wav",
+      "source_license": "CC BY 4.0"
+    },
+    {
+      "voice": "eponine",
+      "source": "hf://kyutai/tts-voices/vctk/p262_023_enhanced.wav",
+      "source_license": "CC BY 4.0"
+    },
+    {
+      "voice": "azelma",
+      "source": "hf://kyutai/tts-voices/vctk/p303_023_enhanced.wav",
+      "source_license": "CC BY 4.0"
+    },
+    {
+      "voice": "george",
+      "source": "hf://kyutai/tts-voices/vctk/p315_023_enhanced.wav",
+      "source_license": "CC BY 4.0"
+    },
+    {
+      "voice": "mary",
+      "source": "hf://kyutai/tts-voices/vctk/p333_023_enhanced.wav",
+      "source_license": "CC BY 4.0"
+    },
+    {
+      "voice": "jane",
+      "source": "hf://kyutai/tts-voices/vctk/p339_023_enhanced.wav",
+      "source_license": "CC BY 4.0"
+    },
+    {
+      "voice": "michael",
+      "source": "hf://kyutai/tts-voices/vctk/p360_023_enhanced.wav",
+      "source_license": "CC BY 4.0"
+    },
+    {
+      "voice": "eve",
+      "source": "hf://kyutai/tts-voices/vctk/p361_023_enhanced.wav",
+      "source_license": "CC BY 4.0"
+    },
+    {
+      "voice": "bill_boerst",
+      "source": "hf://kyutai/tts-voices/voice-zero/bill_boerst.wav",
+      "source_license": "CC0"
+    },
+    {
+      "voice": "peter_yearsley",
+      "source": "hf://kyutai/tts-voices/voice-zero/peter_yearsley.wav",
+      "source_license": "CC0"
+    },
+    {
+      "voice": "stuart_bell",
+      "source": "hf://kyutai/tts-voices/voice-zero/stuart_bell.wav",
+      "source_license": "CC0"
+    },
+    {
+      "voice": "caro_davy",
+      "source": "hf://kyutai/tts-voices/voice-zero/caro_davy.wav",
+      "source_license": "CC0"
+    },
+    {
+      "voice": "giovanni",
+      "source": "hf://kyutai/pocket-tts/common_voice_it_36520747-enhanced-v2.mp3@64ab7d24c479d736a83b8cc666c4a776fca30fda",
+      "source_license": "Review source-specific license"
+    },
+    {
+      "voice": "lola",
+      "source": "hf://kyutai/pocket-tts/common_voice_es_19762977-enhanced-v2.mp3@64ab7d24c479d736a83b8cc666c4a776fca30fda",
+      "source_license": "Review source-specific license"
+    },
+    {
+      "voice": "juergen",
+      "source": "hf://kyutai/pocket-tts/de-DE-juergen.mp3@64ab7d24c479d736a83b8cc666c4a776fca30fda",
+      "source_license": "Review source-specific license"
+    },
+    {
+      "voice": "rafael",
+      "source": "hf://kyutai/pocket-tts/g-Vi8PgmSY0-enhanced-v2.wav@64ab7d24c479d736a83b8cc666c4a776fca30fda",
+      "source_license": "Review source-specific license"
+    },
+    {
+      "voice": "daan",
+      "source": "hf://kyutai/pocket-tts/cml_tts_nl_11290_9412_000030_0001.flac@2dd944b099d06bb9edbd221fef138685711d9bf0",
+      "source_license": "Review source-specific license"
+    },
+    {
+      "voice": "estelle",
+      "source": "hf://kyutai/tts-voices/unmute-prod-website/developpeuse-3.wav@1fc7395b7e012e2bbebfca14b942a4ef62ccc899",
+      "source_license": "Review source-specific license"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+[
+  {
+    "id": "01-scenario-male",
+    "duration": 12.458333,
+    "words_per_minute": 144.8,
+    "codec": "h264",
+    "audio": "aac",
+    "full_decode": "passed",
+    "sha256": "9e0f477e319eddb748862caf59b0d498e280772b1d8dce87ef9e5e48042336bb"
+  },
+  {
+    "id": "02-direct-female",
+    "duration": 12.208333,
+    "words_per_minute": 127.8,
+    "codec": "h264",
+    "audio": "aac",
+    "full_decode": "passed",
+    "sha256": "a3070c7e8786b18e31204e4000b4b6b09f39745937f337574a2e318139b00068"
+  },
+  {
+    "id": "03-conversational-female",
+    "duration": 13.25,
+    "words_per_minute": 127.6,
+    "codec": "h264",
+    "audio": "aac",
+    "full_decode": "passed",
+    "sha256": "645230acfbe552c01d2d58182c553248390137775a0a89217706ba0c3745427b"
+  }
+]

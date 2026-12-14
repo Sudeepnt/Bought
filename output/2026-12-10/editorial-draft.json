@@ -1,0 +1,109 @@
+{
+  "issue": "2026-12-10",
+  "status": "private_editorial_draft",
+  "note": "Ten source-checked stories. Five are assigned to landscape newspaper videos and five to different portrait Clips. Media and release checks remain outstanding.",
+  "landscape_story_ids": ["0375c3d017bc3142", "ae39e5ceab3025dd", "33956c8b72114a89", "fbcff0a31a573beb", "daf1d7ce4eb859c6"],
+  "clip_story_ids": ["2f162acc9687e13f", "ab6d0f7efd4221eb", "0eeb31ffd3474741", "d22663ac1cac9799", "1a5cee8a505d04c2"],
+  "stories": [
+    {
+      "id": "0375c3d017bc3142",
+      "section": "Technology",
+      "theme": "A recognizable Rivian vehicle on a supervised drive; route and intersection geometry; no box substitute",
+      "title": "Rivian opens a supervised point-to-point driving trial next week",
+      "dek": "The company says early participants will get hands-free assisted driving in selected markets. Drivers must keep watching the road.",
+      "body": ["Rivian says its Point to Point feature will begin rolling out to early access participants next week, with a wider release expected in mid-2027. On eligible R1 and R2 vehicles, the system can handle acceleration, steering, traffic lights and intersections on a route while the driver supervises.", "The company also showed a D2 driverless rideshare vehicle it plans to launch through Uber in 2028. That vehicle is a future plan, separate from the supervised feature beginning now."],
+      "source_url": "https://rivian.com/stories/rivian-autonomy-and-ai-day-2026",
+      "source_date": "2026-12-09"
+    },
+    {
+      "id": "ae39e5ceab3025dd",
+      "section": "Tech business",
+      "theme": "Game studio production pipeline and three distinct financing tranches",
+      "title": "Tencent signs a €448 million investment agreement with Ubisoft",
+      "dek": "Ubisoft says the proposed funding will support its game pipeline and help address upcoming debt maturities; the transaction has not yet closed.",
+      "body": ["The binding agreement divides the €448 million investment into three tranches: €175 million in new Vantage Studios shares, €175 million in Vantage Studios convertible bonds, and €98 million in Ubisoft convertible or exchangeable bonds.", "Ubisoft said the investment will strengthen liquidity and support its planned releases. Closing is expected in the coming months, subject to regulatory review, so the agreement should not be described as cash already received."],
+      "source_url": "https://www.globenewswire.com/news-release/2026/12/09/3418564/0/en/ubisoft-announces-a-c-450-million-investment-from-tencent-supporting-ubisoft-s-strategic-roadmap.html",
+      "source_date": "2026-12-09"
+    },
+    {
+      "id": "33956c8b72114a89",
+      "section": "Technology",
+      "theme": "Web-server attack path, stolen application secrets and patch sequence",
+      "title": "Attackers exploit a critical Microsoft IIS flaw after disclosure",
+      "dek": "Huntress says attackers reached more than 400 servers at 200 organizations after the critical flaw was disclosed.",
+      "body": ["The flaw, CVE-2026-142748, can let an attacker run code with the permissions of an affected application. Researchers saw attacks within a day of public disclosure and warned that some intruders sought ASP.NET secrets.", "Microsoft issued a patch. Its guidance for affected self-hosted Exchange, SharePoint and .NET systems is to apply updates and restart the servers promptly."],
+      "source_url": "https://www.cybersecuritydive.com/news/attackers-critical-microsoft-vulnerability-hours-disclosure/876837/",
+      "source_date": "2026-12-09"
+    },
+    {
+      "id": "fbcff0a31a573beb",
+      "section": "Founders & startups",
+      "theme": "ERP workbench with inventory, accounting and sales workflows; ownership transfer explained",
+      "title": "Odoo reaches a €10 billion valuation in a secondary share sale",
+      "dek": "Existing investors General Atlantic and Summit Partners are putting €300 million into the transaction, which is expected to close next quarter.",
+      "body": ["The deal values the Belgian software company at €10 billion, up from a reported €7 billion valuation in January. A secondary sale lets existing shareholders sell shares; it is not the same as €300 million of new operating cash for Odoo.", "Odoo makes business software spanning accounting, sales, inventory, manufacturing and commerce. The company says it serves customers through both open-source and subscription products."],
+      "source_url": "https://tech.eu/2026/12/09/belgian-software-scaleup-odoo-valued-at-eur10b-in-secondary-sale/",
+      "source_date": "2026-12-09"
+    },
+    {
+      "id": "daf1d7ce4eb859c6",
+      "section": "Technology",
+      "theme": "UK infrastructure map and practical defensive controls across organizations",
+      "title": "UK launches a national cyber plan built around basic defenses",
+      "dek": "The government is asking organizations to adopt established safeguards while considering further rules if resilience remains weak.",
+      "body": ["The National Cyber Action Plan calls on businesses and public institutions to improve basic security, rehearse recovery and use the National Cyber Security Centre's free Early Warning service. According to The Record, the plan does not impose broad new legal duties on all organizations.", "It also outlines national defenses, including a vulnerability center and an AI-driven Cyber Shield. Some spending highlighted with the announcement had been committed earlier, so it should not be presented as entirely new funding."],
+      "source_url": "https://therecord.media/uk-national-cyber-action-plan",
+      "source_date": "2026-12-09"
+    },
+    {
+      "id": "2f162acc9687e13f",
+      "section": "Tech geopolitics",
+      "theme": "Messaging interface with competing AI assistants and regulator decision tree",
+      "title": "UK probes Meta's limits on rival AI assistants in WhatsApp",
+      "dek": "The competition regulator is considering temporary access for rivals while it investigates; it has made no finding of wrongdoing.",
+      "body": ["The Competition and Markets Authority is investigating whether Meta's restrictions on AI assistants using the WhatsApp Business API harm competition. It said it is minded to impose interim measures that would restore earlier access terms while the investigation proceeds.", "Meta disputes the regulator's case and says its own Muse assistant uses a different route. Opening an investigation is not a ruling that Meta broke the law."],
+      "source_url": "https://thenextweb.com/news/cma-investigates-meta-whatsapp-rival-ai-agents-muse",
+      "source_date": "2026-12-09"
+    },
+    {
+      "id": "ab6d0f7efd4221eb",
+      "section": "Tech business",
+      "theme": "Prediction-market interface, Utah boundary and a court filing",
+      "title": "Polymarket challenges Utah's prediction-market ban in court",
+      "dek": "The company argues its market probabilities are protected speech. Utah's gambling rules and that claim are now before a court.",
+      "body": ["Polymarket US filed suit against Utah, arguing that its prediction markets publish information about public events and should receive First Amendment protection. Utah has moved against prediction-market operators under its gambling restrictions.", "The lawsuit is an argument, not a judicial decision. The case concerns the newer US-regulated exchange, not the original global platform."],
+      "source_url": "https://www.wired.com/story/polymarket-claims-its-a-media-company-and-cant-be-banned/",
+      "source_date": "2026-12-09"
+    },
+    {
+      "id": "0eeb31ffd3474741",
+      "section": "Founders & startups",
+      "theme": "Clinical-trial document workflow and review checkpoints; no invented patient or treatment outcome",
+      "title": "Valkai reports more than $250 million raised for drug-development AI",
+      "dek": "The startup says its agents help analyze trial data and prepare regulatory filings. The disclosed total spans multiple fundraises.",
+      "body": ["Forbes reports that the 20-month-old company has raised more than $250 million across fundraises backed by Sequoia, Andreessen Horowitz and Index Ventures, at a $1.5 billion valuation. Valkai focuses on the administrative and analytical stages of drug development rather than discovering new molecules.", "Its founder says the company chains specialized AI agents together and recommends customer checks of their work. The disclosed funding is evidence of investor interest, not evidence that a medicine reached patients faster."],
+      "source_url": "https://www.forbes.com/sites/innovationrx/2026/12/09/this-29-year-old-founder-is-using-ai-to-fix-the-broken-drug-development-process",
+      "source_date": "2026-12-09"
+    },
+    {
+      "id": "d22663ac1cac9799",
+      "section": "Founders & startups",
+      "theme": "Indian payments phone, lending and insurance services; capital flow to the company",
+      "title": "Navi raises another $100 million from Elevation and Prosus",
+      "dek": "The Bengaluru fintech says it will expand its financial services after the new Series B round.",
+      "body": ["Entrackr reports that the funding brings Elevation Capital in as a new institutional investor and follows Prosus's $100 million investment in August. Navi operates lending, insurance, mutual-fund and UPI payment products.", "The round gives Navi more capital to expand those products. It does not, by itself, show whether its lending book will remain profitable as the business grows."],
+      "source_url": "https://entrackr.com/news/navi-raises-additional-100-mn-from-elevation-capital-and-prosus-12876014",
+      "source_date": "2026-12-08"
+    },
+    {
+      "id": "1a5cee8a505d04c2",
+      "section": "Tech geopolitics",
+      "theme": "Accurate US and China geographic outlines, intelligence briefing documents and AI laboratory",
+      "title": "China objects to reported CIA briefings for US AI companies",
+      "dek": "Beijing responded to a report that US intelligence officials share analysis of China's AI work with American companies.",
+      "body": ["Euronews reports that a Washington Post story, citing current and former US officials, described intelligence briefings for leading US AI firms. Chinese foreign-ministry spokesperson Mao Ning expressed serious concern and criticized the reported practice.", "The briefings are attributed to the Post's sources. China's response is a stated government position, and the available reporting does not establish that trade secrets were handed to companies."],
+      "source_url": "https://www.euronews.com/2026/12/09/china-alarmed-by-report-that-the-cia-is-helping-us-ai-companies-stay-ahead",
+      "source_date": "2026-12-09"
+    }
+  ]
+}

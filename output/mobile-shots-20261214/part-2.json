@@ -1,0 +1,1428 @@
+{
+  "title": "Business & the Economy",
+  "duration": 98.801125,
+  "chunks": [
+    {
+      "slug": "intro",
+      "start": 0.1,
+      "end": 3.5404166666666668,
+      "words": [
+        {
+          "word": "Here's",
+          "start": 0.1,
+          "end": 0.36
+        },
+        {
+          "word": "what",
+          "start": 0.36,
+          "end": 0.45999999999999996
+        },
+        {
+          "word": "happened",
+          "start": 0.45999999999999996,
+          "end": 0.74
+        },
+        {
+          "word": "in",
+          "start": 0.74,
+          "end": 0.88
+        },
+        {
+          "word": "the",
+          "start": 0.88,
+          "end": 0.96
+        },
+        {
+          "word": "last",
+          "start": 0.96,
+          "end": 1.1400000000000001
+        },
+        {
+          "word": "24",
+          "start": 1.1400000000000001,
+          "end": 1.58
+        },
+        {
+          "word": "hours",
+          "start": 1.58,
+          "end": 1.9600000000000002
+        },
+        {
+          "word": "in",
+          "start": 1.9600000000000002,
+          "end": 2.2600000000000002
+        },
+        {
+          "word": "tech",
+          "start": 2.2600000000000002,
+          "end": 2.48
+        },
+        {
+          "word": "and",
+          "start": 2.48,
+          "end": 2.66
+        },
+        {
+          "word": "geopolitics.",
+          "start": 2.66,
+          "end": 3.4
+        }
+      ],
+      "text": "Here's what happened in the last 24 hours in tech and geopolitics."
+    },
+    {
+      "slug": "7",
+      "start": 3.740416666666667,
+      "end": 13.401166666666667,
+      "words": [
+        {
+          "word": "Nscale",
+          "start": 3.740416666666667,
+          "end": 4.220416666666667
+        },
+        {
+          "word": "has",
+          "start": 4.220416666666667,
+          "end": 4.420416666666667
+        },
+        {
+          "word": "paused",
+          "start": 4.420416666666667,
+          "end": 4.700416666666667
+        },
+        {
+          "word": "its",
+          "start": 4.700416666666667,
+          "end": 4.920416666666667
+        },
+        {
+          "word": "planned",
+          "start": 4.920416666666667,
+          "end": 5.220416666666667
+        },
+        {
+          "word": "West",
+          "start": 5.220416666666667,
+          "end": 5.460416666666667
+        },
+        {
+          "word": "Virginia",
+          "start": 5.460416666666667,
+          "end": 5.8604166666666675
+        },
+        {
+          "word": "AI",
+          "start": 5.8604166666666675,
+          "end": 6.200416666666667
+        },
+        {
+          "word": "campus",
+          "start": 6.200416666666667,
+          "end": 6.640416666666667
+        },
+        {
+          "word": "while",
+          "start": 6.640416666666667,
+          "end": 7.180416666666667
+        },
+        {
+          "word": "it",
+          "start": 7.180416666666667,
+          "end": 7.340416666666667
+        },
+        {
+          "word": "addresses",
+          "start": 7.340416666666667,
+          "end": 7.640416666666667
+        },
+        {
+          "word": "financing.",
+          "start": 7.640416666666667,
+          "end": 8.260416666666666
+        },
+        {
+          "word": "The",
+          "start": 8.620416666666667,
+          "end": 8.700416666666667
+        },
+        {
+          "word": "project",
+          "start": 8.700416666666667,
+          "end": 9.000416666666666
+        },
+        {
+          "word": "was",
+          "start": 9.000416666666666,
+          "end": 9.240416666666667
+        },
+        {
+          "word": "intended",
+          "start": 9.240416666666667,
+          "end": 9.600416666666668
+        },
+        {
+          "word": "to",
+          "start": 9.600416666666668,
+          "end": 9.820416666666667
+        },
+        {
+          "word": "support",
+          "start": 9.820416666666667,
+          "end": 10.100416666666668
+        },
+        {
+          "word": "Anthropic.",
+          "start": 10.100416666666668,
+          "end": 10.720416666666667
+        },
+        {
+          "word": "Funding",
+          "start": 11.340416666666666,
+          "end": 11.820416666666667
+        },
+        {
+          "word": "can",
+          "start": 11.820416666666667,
+          "end": 11.960416666666667
+        },
+        {
+          "word": "delay",
+          "start": 11.960416666666667,
+          "end": 12.180416666666666
+        },
+        {
+          "word": "computing",
+          "start": 12.180416666666666,
+          "end": 12.580416666666666
+        },
+        {
+          "word": "capacity.",
+          "start": 12.580416666666666,
+          "end": 13.100416666666666
+        }
+      ],
+      "text": "Nscale has paused its planned West Virginia AI campus while it addresses financing. The project was intended to support Anthropic. Funding can delay computing capacity.",
+      "uid": "6116ac497199c313",
+      "headline": "Nscale pauses work on West Virginia AI campus",
+      "publisher": "Bloomberg",
+      "source": "https://www.bloomberg.com/news/articles/2026-12-09/nscale-pauses-construction-of-a-major-data-center-for-anthropic",
+      "dek": "The company says construction at its planned Monarch campus, intended to support Anthropic, is paused while it addresses financing.",
+      "country": [
+        "USA"
+      ],
+      "focus": [
+        -98,
+        38
+      ],
+      "label": "United States",
+      "photo": true
+    },
+    {
+      "slug": "32",
+      "start": 13.601166666666666,
+      "end": 23.223708333333335,
+      "words": [
+        {
+          "word": "Nscale",
+          "start": 13.601166666666666,
+          "end": 14.141166666666667
+        },
+        {
+          "word": "and",
+          "start": 14.141166666666667,
+          "end": 14.421166666666666
+        },
+        {
+          "word": "Anyscale",
+          "start": 14.421166666666666,
+          "end": 14.941166666666666
+        },
+        {
+          "word": "have",
+          "start": 14.941166666666666,
+          "end": 15.201166666666666
+        },
+        {
+          "word": "ended",
+          "start": 15.201166666666666,
+          "end": 15.481166666666667
+        },
+        {
+          "word": "their",
+          "start": 15.481166666666667,
+          "end": 15.681166666666666
+        },
+        {
+          "word": "proposed",
+          "start": 15.681166666666666,
+          "end": 16.061166666666665
+        },
+        {
+          "word": "one-point-six-five-billion-dollar",
+          "start": 16.061166666666665,
+          "end": 17.701166666666666
+        },
+        {
+          "word": "acquisition.",
+          "start": 17.701166666666666,
+          "end": 18.541166666666665
+        },
+        {
+          "word": "Anyscale",
+          "start": 18.961166666666667,
+          "end": 19.361166666666666
+        },
+        {
+          "word": "says",
+          "start": 19.361166666666666,
+          "end": 19.661166666666666
+        },
+        {
+          "word": "it",
+          "start": 19.661166666666666,
+          "end": 19.881166666666665
+        },
+        {
+          "word": "will",
+          "start": 19.881166666666665,
+          "end": 19.981166666666667
+        },
+        {
+          "word": "keep",
+          "start": 19.981166666666667,
+          "end": 20.181166666666666
+        },
+        {
+          "word": "building",
+          "start": 20.181166666666666,
+          "end": 20.581166666666668
+        },
+        {
+          "word": "its",
+          "start": 20.581166666666668,
+          "end": 20.781166666666664
+        },
+        {
+          "word": "multi-cloud",
+          "start": 20.781166666666664,
+          "end": 21.441166666666668
+        },
+        {
+          "word": "AI",
+          "start": 21.441166666666668,
+          "end": 21.761166666666668
+        },
+        {
+          "word": "platform",
+          "start": 21.761166666666668,
+          "end": 22.301166666666667
+        },
+        {
+          "word": "independently.",
+          "start": 22.301166666666667,
+          "end": 22.941166666666668
+        }
+      ],
+      "text": "Nscale and Anyscale have ended their proposed one-point-six-five-billion-dollar acquisition. Anyscale says it will keep building its multi-cloud AI platform independently.",
+      "uid": "1ec2f1c17218c59f",
+      "headline": "Nscale and Anyscale end $1.65 billion acquisition plan",
+      "publisher": "Anyscale",
+      "source": "https://anyscale.com/blog/building-a-multi-cloud-full-stack-ai-platform",
+      "dek": "Anyscale says the parties ended their agreement; it plans to continue building a multi-cloud AI platform.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "Business economy",
+      "photo": true
+    },
+    {
+      "slug": "34",
+      "start": 23.42370833333333,
+      "end": 32.629958333333335,
+      "words": [
+        {
+          "word": "Broadcom",
+          "start": 23.42370833333333,
+          "end": 23.90370833333333
+        },
+        {
+          "word": "reports",
+          "start": 23.90370833333333,
+          "end": 24.30370833333333
+        },
+        {
+          "word": "sharply",
+          "start": 24.30370833333333,
+          "end": 24.76370833333333
+        },
+        {
+          "word": "higher",
+          "start": 24.76370833333333,
+          "end": 25.24370833333333
+        },
+        {
+          "word": "AI-chip",
+          "start": 25.24370833333333,
+          "end": 25.73370833333333
+        },
+        {
+          "word": "revenue.",
+          "start": 25.73370833333333,
+          "end": 26.22370833333333
+        },
+        {
+          "word": "It",
+          "start": 26.70370833333333,
+          "end": 26.88370833333333
+        },
+        {
+          "word": "puts",
+          "start": 26.88370833333333,
+          "end": 27.12370833333333
+        },
+        {
+          "word": "quarterly",
+          "start": 27.12370833333333,
+          "end": 27.54370833333333
+        },
+        {
+          "word": "AI",
+          "start": 27.54370833333333,
+          "end": 27.90370833333333
+        },
+        {
+          "word": "sales",
+          "start": 27.90370833333333,
+          "end": 28.343708333333332
+        },
+        {
+          "word": "at",
+          "start": 28.343708333333332,
+          "end": 28.50370833333333
+        },
+        {
+          "word": "twenty-two-point-three",
+          "start": 28.50370833333333,
+          "end": 29.64370833333333
+        },
+        {
+          "word": "billion",
+          "start": 29.64370833333333,
+          "end": 30.06370833333333
+        },
+        {
+          "word": "dollars.",
+          "start": 30.78370833333333,
+          "end": 30.82370833333333
+        },
+        {
+          "word": "The",
+          "start": 30.78370833333333,
+          "end": 30.96370833333333
+        },
+        {
+          "word": "figures",
+          "start": 30.96370833333333,
+          "end": 31.20370833333333
+        },
+        {
+          "word": "show",
+          "start": 31.20370833333333,
+          "end": 31.483708333333333
+        },
+        {
+          "word": "the",
+          "start": 31.483708333333333,
+          "end": 31.62370833333333
+        },
+        {
+          "word": "scale",
+          "start": 31.62370833333333,
+          "end": 31.92370833333333
+        },
+        {
+          "word": "of",
+          "start": 31.92370833333333,
+          "end": 32.04370833333333
+        },
+        {
+          "word": "demand.",
+          "start": 32.04370833333333,
+          "end": 32.32370833333333
+        }
+      ],
+      "text": "Broadcom reports sharply higher AI-chip revenue. It puts quarterly AI sales at twenty-two-point-three billion dollars. The figures show the scale of demand.",
+      "uid": "e761496d2471c8e6",
+      "headline": "Broadcom reports a sharp rise in AI-chip revenue",
+      "publisher": "CNBC",
+      "source": "https://www.cnbc.com/2026/12/09/broadcom-avgo-q4-2026-earnings-report.html",
+      "dek": "The chipmaker says fourth-quarter sales reached $35.4 billion and AI-chip revenue rose to $22.3 billion.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "Business economy",
+      "photo": true
+    },
+    {
+      "slug": "33",
+      "start": 32.82995833333333,
+      "end": 42.1155,
+      "words": [
+        {
+          "word": "Adobe",
+          "start": 32.82995833333333,
+          "end": 33.15995833333333
+        },
+        {
+          "word": "beat",
+          "start": 33.15995833333333,
+          "end": 33.48995833333333
+        },
+        {
+          "word": "quarterly",
+          "start": 33.48995833333333,
+          "end": 33.90995833333333
+        },
+        {
+          "word": "revenue",
+          "start": 33.90995833333333,
+          "end": 34.28995833333333
+        },
+        {
+          "word": "estimates,",
+          "start": 34.28995833333333,
+          "end": 34.74995833333333
+        },
+        {
+          "word": "with",
+          "start": 34.96995833333333,
+          "end": 35.06995833333333
+        },
+        {
+          "word": "sales",
+          "start": 35.06995833333333,
+          "end": 35.36995833333333
+        },
+        {
+          "word": "up",
+          "start": 35.36995833333333,
+          "end": 35.54995833333333
+        },
+        {
+          "word": "eleven",
+          "start": 35.54995833333333,
+          "end": 35.97995833333333
+        },
+        {
+          "word": "percent.",
+          "start": 35.97995833333333,
+          "end": 36.40995833333333
+        },
+        {
+          "word": "Its",
+          "start": 36.40995833333333,
+          "end": 36.96995833333333
+        },
+        {
+          "word": "next-year",
+          "start": 36.96995833333333,
+          "end": 37.34995833333333
+        },
+        {
+          "word": "forecast",
+          "start": 37.34995833333333,
+          "end": 37.72995833333333
+        },
+        {
+          "word": "disappointed.",
+          "start": 37.72995833333333,
+          "end": 38.46995833333333
+        },
+        {
+          "word": "Investors",
+          "start": 38.86995833333333,
+          "end": 39.22995833333333
+        },
+        {
+          "word": "are",
+          "start": 39.22995833333333,
+          "end": 39.38995833333333
+        },
+        {
+          "word": "weighing",
+          "start": 39.38995833333333,
+          "end": 39.66995833333333
+        },
+        {
+          "word": "future",
+          "start": 39.66995833333333,
+          "end": 40.08995833333333
+        },
+        {
+          "word": "growth",
+          "start": 40.08995833333333,
+          "end": 40.50995833333333
+        },
+        {
+          "word": "alongside",
+          "start": 40.50995833333333,
+          "end": 40.74995833333333
+        },
+        {
+          "word": "the",
+          "start": 40.74995833333333,
+          "end": 41.129958333333335
+        },
+        {
+          "word": "latest",
+          "start": 41.129958333333335,
+          "end": 41.36995833333333
+        },
+        {
+          "word": "results.",
+          "start": 41.36995833333333,
+          "end": 41.76995833333333
+        }
+      ],
+      "text": "Adobe beat quarterly revenue estimates, with sales up eleven percent. Its next-year forecast disappointed. Investors are weighing future growth alongside the latest results.",
+      "uid": "0d3b05a8972e50f3",
+      "headline": "Adobe beats quarterly revenue estimates but outlook disappoints",
+      "publisher": "Bloomberg",
+      "source": "https://www.bloomberg.com/news/articles/2026-12-09/adobe-projects-sales-that-miss-expectations-on-ai-competition",
+      "dek": "Fourth-quarter revenue rose 11% to $6.87 billion, while its fiscal 2027 sales forecast missed estimates.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "Business economy",
+      "photo": true
+    },
+    {
+      "slug": "3",
+      "start": 42.3155,
+      "end": 51.28091666666667,
+      "words": [
+        {
+          "word": "Odoo",
+          "start": 42.3155,
+          "end": 42.7755
+        },
+        {
+          "word": "reached",
+          "start": 42.7755,
+          "end": 42.9755
+        },
+        {
+          "word": "a",
+          "start": 42.9755,
+          "end": 43.1555
+        },
+        {
+          "word": "ten-billion-euro",
+          "start": 43.1555,
+          "end": 44.2155
+        },
+        {
+          "word": "valuation",
+          "start": 44.2155,
+          "end": 44.6555
+        },
+        {
+          "word": "in",
+          "start": 44.6555,
+          "end": 44.9955
+        },
+        {
+          "word": "a",
+          "start": 44.9955,
+          "end": 45.0955
+        },
+        {
+          "word": "secondary",
+          "start": 45.0955,
+          "end": 45.5155
+        },
+        {
+          "word": "share",
+          "start": 45.5155,
+          "end": 45.7755
+        },
+        {
+          "word": "sale.",
+          "start": 45.7755,
+          "end": 46.1155
+        },
+        {
+          "word": "Existing",
+          "start": 46.6155,
+          "end": 47.2755
+        },
+        {
+          "word": "investors",
+          "start": 47.2755,
+          "end": 47.6755
+        },
+        {
+          "word": "are",
+          "start": 47.6755,
+          "end": 47.835499999999996
+        },
+        {
+          "word": "buying",
+          "start": 47.835499999999996,
+          "end": 48.0955
+        },
+        {
+          "word": "shares.",
+          "start": 48.0955,
+          "end": 48.4755
+        },
+        {
+          "word": "The",
+          "start": 49.0555,
+          "end": 49.1555
+        },
+        {
+          "word": "transaction",
+          "start": 49.1555,
+          "end": 49.6955
+        },
+        {
+          "word": "was",
+          "start": 49.6955,
+          "end": 49.9355
+        },
+        {
+          "word": "still",
+          "start": 49.9355,
+          "end": 50.1755
+        },
+        {
+          "word": "awaiting",
+          "start": 50.1755,
+          "end": 50.4355
+        },
+        {
+          "word": "completion.",
+          "start": 50.4355,
+          "end": 50.9755
+        }
+      ],
+      "text": "Odoo reached a ten-billion-euro valuation in a secondary share sale. Existing investors are buying shares. The transaction was still awaiting completion.",
+      "uid": "fbcff0a31a573beb",
+      "headline": "Odoo reaches a \u20ac10 billion valuation in a secondary share sale",
+      "publisher": "Tech.eu",
+      "source": "https://tech.eu/2026/12/09/belgian-software-scaleup-odoo-valued-at-eur10b-in-secondary-sale/",
+      "dek": "Existing investors General Atlantic and Summit Partners are putting \u20ac300 million into the transaction, which is expected to close next quarter.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "Business economy",
+      "photo": true
+    },
+    {
+      "slug": "21",
+      "start": 51.480916666666666,
+      "end": 61.965041666666664,
+      "words": [
+        {
+          "word": "Exa",
+          "start": 51.480916666666666,
+          "end": 51.86091666666667
+        },
+        {
+          "word": "has",
+          "start": 51.86091666666667,
+          "end": 52.060916666666664
+        },
+        {
+          "word": "raised",
+          "start": 52.060916666666664,
+          "end": 52.28091666666666
+        },
+        {
+          "word": "five",
+          "start": 52.28091666666666,
+          "end": 52.64091666666667
+        },
+        {
+          "word": "hundred",
+          "start": 52.64091666666667,
+          "end": 53.00091666666667
+        },
+        {
+          "word": "million",
+          "start": 53.00091666666667,
+          "end": 53.380916666666664
+        },
+        {
+          "word": "dollars",
+          "start": 53.380916666666664,
+          "end": 53.42091666666666
+        },
+        {
+          "word": "for",
+          "start": 53.380916666666664,
+          "end": 54.00091666666667
+        },
+        {
+          "word": "search",
+          "start": 54.00091666666667,
+          "end": 54.380916666666664
+        },
+        {
+          "word": "built",
+          "start": 54.380916666666664,
+          "end": 54.620916666666666
+        },
+        {
+          "word": "for",
+          "start": 54.620916666666666,
+          "end": 54.840916666666665
+        },
+        {
+          "word": "AI",
+          "start": 54.840916666666665,
+          "end": 55.00091666666667
+        },
+        {
+          "word": "agents.",
+          "start": 55.00091666666667,
+          "end": 55.58091666666667
+        },
+        {
+          "word": "Fortune",
+          "start": 56.14091666666667,
+          "end": 56.40091666666667
+        },
+        {
+          "word": "reports",
+          "start": 56.40091666666667,
+          "end": 56.78091666666666
+        },
+        {
+          "word": "a",
+          "start": 56.78091666666666,
+          "end": 57.14091666666667
+        },
+        {
+          "word": "seven-billion-dollar",
+          "start": 57.14091666666667,
+          "end": 57.96091666666666
+        },
+        {
+          "word": "valuation.",
+          "start": 57.96091666666666,
+          "end": 58.980916666666666
+        },
+        {
+          "word": "Investors",
+          "start": 59.46091666666666,
+          "end": 59.96091666666666
+        },
+        {
+          "word": "are",
+          "start": 59.96091666666666,
+          "end": 60.060916666666664
+        },
+        {
+          "word": "betting",
+          "start": 60.060916666666664,
+          "end": 60.32091666666666
+        },
+        {
+          "word": "on",
+          "start": 60.32091666666666,
+          "end": 60.560916666666664
+        },
+        {
+          "word": "agent",
+          "start": 60.560916666666664,
+          "end": 60.96091666666666
+        },
+        {
+          "word": "infrastructure.",
+          "start": 60.96091666666666,
+          "end": 61.660916666666665
+        }
+      ],
+      "text": "Exa has raised five hundred million dollars for search built for AI agents. Fortune reports a seven-billion-dollar valuation. Investors are betting on agent infrastructure.",
+      "uid": "c017136c83d25e30",
+      "headline": "Exa raises $500 million for AI-agent search",
+      "publisher": "Fortune",
+      "source": "https://fortune.com/2026/12/09/exclusive-exa-search-engine-built-for-ai-agents-raises-500-million-series-d",
+      "dek": "Menlo Ventures led the Series D at a reported $7 billion valuation, Fortune says.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "Business economy",
+      "photo": false
+    },
+    {
+      "slug": "16",
+      "start": 62.16504166666667,
+      "end": 71.349125,
+      "words": [
+        {
+          "word": "Brain",
+          "start": 62.16504166666667,
+          "end": 62.44504166666667
+        },
+        {
+          "word": "Company",
+          "start": 62.44504166666667,
+          "end": 62.785041666666665
+        },
+        {
+          "word": "has",
+          "start": 62.785041666666665,
+          "end": 62.98504166666667
+        },
+        {
+          "word": "raised",
+          "start": 62.98504166666667,
+          "end": 63.145041666666664
+        },
+        {
+          "word": "a",
+          "start": 63.145041666666664,
+          "end": 63.34504166666667
+        },
+        {
+          "word": "hundred",
+          "start": 63.34504166666667,
+          "end": 63.54504166666667
+        },
+        {
+          "word": "and",
+          "start": 63.54504166666667,
+          "end": 63.745041666666665
+        },
+        {
+          "word": "fifty",
+          "start": 63.745041666666665,
+          "end": 63.94504166666667
+        },
+        {
+          "word": "million",
+          "start": 63.94504166666667,
+          "end": 64.44504166666667
+        },
+        {
+          "word": "dollars",
+          "start": 64.44504166666667,
+          "end": 64.48504166666666
+        },
+        {
+          "word": "for",
+          "start": 64.44504166666667,
+          "end": 65.02504166666667
+        },
+        {
+          "word": "enterprise",
+          "start": 65.02504166666667,
+          "end": 65.54504166666666
+        },
+        {
+          "word": "AI.",
+          "start": 65.54504166666666,
+          "end": 65.94504166666667
+        },
+        {
+          "word": "Its",
+          "start": 66.68504166666666,
+          "end": 67.00504166666667
+        },
+        {
+          "word": "reported",
+          "start": 67.00504166666667,
+          "end": 67.38504166666667
+        },
+        {
+          "word": "valuation",
+          "start": 67.38504166666667,
+          "end": 67.88504166666667
+        },
+        {
+          "word": "reached",
+          "start": 67.88504166666667,
+          "end": 68.32504166666666
+        },
+        {
+          "word": "a",
+          "start": 68.32504166666666,
+          "end": 68.52504166666667
+        },
+        {
+          "word": "billion",
+          "start": 68.52504166666667,
+          "end": 68.76504166666666
+        },
+        {
+          "word": "dollars,",
+          "start": 69.13504166666667,
+          "end": 69.17504166666667
+        },
+        {
+          "word": "with",
+          "start": 69.13504166666667,
+          "end": 69.52504166666667
+        },
+        {
+          "word": "customers",
+          "start": 69.52504166666667,
+          "end": 69.94504166666667
+        },
+        {
+          "word": "across",
+          "start": 69.94504166666667,
+          "end": 70.22504166666667
+        },
+        {
+          "word": "several",
+          "start": 70.22504166666667,
+          "end": 70.60504166666666
+        },
+        {
+          "word": "industries.",
+          "start": 70.60504166666666,
+          "end": 71.04504166666666
+        }
+      ],
+      "text": "Brain Company has raised a hundred and fifty million dollars for enterprise AI. Its reported valuation reached a billion dollars, with customers across several industries.",
+      "uid": "12e3423ae1835b5c",
+      "headline": "Brain Co. raises $150 million for enterprise AI tools",
+      "publisher": "Fortune",
+      "source": "https://fortune.com/2026/12/09/brain-co-productivity-paradox-ai-stanford-parking-pass-kleiner-perkins",
+      "dek": "The company, which works with insurers, finance and real estate firms, reached a reported $1 billion valuation.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "Business economy",
+      "photo": false
+    },
+    {
+      "slug": "40",
+      "start": 71.549125,
+      "end": 80.100875,
+      "words": [
+        {
+          "word": "Giga",
+          "start": 71.549125,
+          "end": 71.969125
+        },
+        {
+          "word": "Energy",
+          "start": 71.969125,
+          "end": 72.389125
+        },
+        {
+          "word": "has",
+          "start": 72.389125,
+          "end": 72.569125
+        },
+        {
+          "word": "raised",
+          "start": 72.569125,
+          "end": 72.769125
+        },
+        {
+          "word": "four",
+          "start": 72.769125,
+          "end": 73.099125
+        },
+        {
+          "word": "hundred",
+          "start": 73.099125,
+          "end": 73.429125
+        },
+        {
+          "word": "and",
+          "start": 73.429125,
+          "end": 73.759125
+        },
+        {
+          "word": "sixty-five",
+          "start": 73.759125,
+          "end": 74.08912500000001
+        },
+        {
+          "word": "million",
+          "start": 74.08912500000001,
+          "end": 74.52912500000001
+        },
+        {
+          "word": "dollars",
+          "start": 74.52912500000001,
+          "end": 74.569125
+        },
+        {
+          "word": "for",
+          "start": 74.52912500000001,
+          "end": 75.109125
+        },
+        {
+          "word": "modular",
+          "start": 75.109125,
+          "end": 75.489125
+        },
+        {
+          "word": "data",
+          "start": 75.489125,
+          "end": 75.789125
+        },
+        {
+          "word": "centres.",
+          "start": 75.789125,
+          "end": 76.249125
+        },
+        {
+          "word": "Bloomberg",
+          "start": 76.709125,
+          "end": 76.889125
+        },
+        {
+          "word": "says",
+          "start": 76.889125,
+          "end": 77.269125
+        },
+        {
+          "word": "that",
+          "start": 77.269125,
+          "end": 77.44912500000001
+        },
+        {
+          "word": "includes",
+          "start": 77.44912500000001,
+          "end": 77.789125
+        },
+        {
+          "word": "a",
+          "start": 77.789125,
+          "end": 78.064125
+        },
+        {
+          "word": "hundred",
+          "start": 78.064125,
+          "end": 78.33912500000001
+        },
+        {
+          "word": "and",
+          "start": 78.33912500000001,
+          "end": 78.614125
+        },
+        {
+          "word": "fifty-five",
+          "start": 78.614125,
+          "end": 78.889125
+        },
+        {
+          "word": "million",
+          "start": 78.889125,
+          "end": 79.369125
+        },
+        {
+          "word": "in",
+          "start": 79.369125,
+          "end": 79.509125
+        },
+        {
+          "word": "equity.",
+          "start": 79.509125,
+          "end": 79.80912500000001
+        }
+      ],
+      "text": "Giga Energy has raised four hundred and sixty-five million dollars for modular data centres. Bloomberg says that includes a hundred and fifty-five million in equity.",
+      "uid": "bfc4183489358b9b",
+      "headline": "Giga Energy raises $465 million for modular data centres",
+      "publisher": "Bloomberg",
+      "source": "https://www.bloomberg.com/news/articles/2026-12-09/modular-data-center-startup-giga-energy-raises-465-million",
+      "dek": "The former bitcoin miner secured a Series B that includes $155 million in equity, Bloomberg reports.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "Business economy",
+      "photo": true
+    },
+    {
+      "slug": "39",
+      "start": 80.300875,
+      "end": 87.28508333333333,
+      "words": [
+        {
+          "word": "Amca",
+          "start": 80.300875,
+          "end": 80.660875
+        },
+        {
+          "word": "announced",
+          "start": 80.660875,
+          "end": 81.080875
+        },
+        {
+          "word": "nine",
+          "start": 81.080875,
+          "end": 81.275875
+        },
+        {
+          "word": "hundred",
+          "start": 81.275875,
+          "end": 81.470875
+        },
+        {
+          "word": "and",
+          "start": 81.470875,
+          "end": 81.665875
+        },
+        {
+          "word": "sixty",
+          "start": 81.665875,
+          "end": 81.86087500000001
+        },
+        {
+          "word": "million",
+          "start": 81.86087500000001,
+          "end": 82.180875
+        },
+        {
+          "word": "dollars",
+          "start": 82.180875,
+          "end": 82.220875
+        },
+        {
+          "word": "in",
+          "start": 82.180875,
+          "end": 82.660875
+        },
+        {
+          "word": "financing",
+          "start": 82.660875,
+          "end": 83.160875
+        },
+        {
+          "word": "for",
+          "start": 83.160875,
+          "end": 83.400875
+        },
+        {
+          "word": "industrial",
+          "start": 83.400875,
+          "end": 83.820875
+        },
+        {
+          "word": "engineering.",
+          "start": 83.820875,
+          "end": 84.42087500000001
+        },
+        {
+          "word": "The",
+          "start": 84.980875,
+          "end": 85.220875
+        },
+        {
+          "word": "total",
+          "start": 85.220875,
+          "end": 85.460875
+        },
+        {
+          "word": "includes",
+          "start": 85.460875,
+          "end": 85.980875
+        },
+        {
+          "word": "debt",
+          "start": 85.980875,
+          "end": 86.180875
+        },
+        {
+          "word": "as",
+          "start": 86.180875,
+          "end": 86.400875
+        },
+        {
+          "word": "well",
+          "start": 86.400875,
+          "end": 86.540875
+        },
+        {
+          "word": "as",
+          "start": 86.540875,
+          "end": 86.720875
+        },
+        {
+          "word": "equity.",
+          "start": 86.720875,
+          "end": 87.040875
+        }
+      ],
+      "text": "Amca announced nine hundred and sixty million dollars in financing for industrial engineering. The total includes debt as well as equity.",
+      "uid": "a498eb395d7a5f8d",
+      "headline": "Amca raises $960 million to expand industrial engineering",
+      "publisher": "Amca",
+      "source": "https://www.tectonicdefense.com/amca-raises-960m-series-c",
+      "dek": "Its Series C includes $660 million in equity and $300 million in debt financing, according to the company.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "Business economy",
+      "photo": false
+    },
+    {
+      "slug": "31",
+      "start": 87.48508333333334,
+      "end": 98.601125,
+      "words": [
+        {
+          "word": "Australian",
+          "start": 87.48508333333334,
+          "end": 88.04508333333334
+        },
+        {
+          "word": "data-centre",
+          "start": 88.04508333333334,
+          "end": 88.72508333333333
+        },
+        {
+          "word": "operator",
+          "start": 88.72508333333333,
+          "end": 89.26508333333334
+        },
+        {
+          "word": "NextDC",
+          "start": 89.72508333333333,
+          "end": 90.34508333333333
+        },
+        {
+          "word": "is",
+          "start": 90.34508333333333,
+          "end": 90.66508333333334
+        },
+        {
+          "word": "talking",
+          "start": 90.66508333333334,
+          "end": 91.00508333333333
+        },
+        {
+          "word": "to",
+          "start": 91.00508333333333,
+          "end": 91.24508333333334
+        },
+        {
+          "word": "potential",
+          "start": 91.24508333333334,
+          "end": 91.68508333333334
+        },
+        {
+          "word": "buyers.",
+          "start": 91.68508333333334,
+          "end": 92.14508333333333
+        },
+        {
+          "word": "Two",
+          "start": 92.58508333333333,
+          "end": 92.76508333333334
+        },
+        {
+          "word": "property",
+          "start": 92.76508333333334,
+          "end": 93.12508333333334
+        },
+        {
+          "word": "groups",
+          "start": 93.12508333333334,
+          "end": 93.40508333333334
+        },
+        {
+          "word": "have",
+          "start": 93.40508333333334,
+          "end": 93.60508333333334
+        },
+        {
+          "word": "increased",
+          "start": 93.60508333333334,
+          "end": 94.00508333333333
+        },
+        {
+          "word": "their",
+          "start": 94.00508333333333,
+          "end": 94.22508333333333
+        },
+        {
+          "word": "combined",
+          "start": 94.22508333333333,
+          "end": 94.52508333333334
+        },
+        {
+          "word": "holding",
+          "start": 94.52508333333334,
+          "end": 94.96508333333334
+        },
+        {
+          "word": "to",
+          "start": 94.96508333333334,
+          "end": 95.18508333333334
+        },
+        {
+          "word": "nineteen-point-nine",
+          "start": 95.18508333333334,
+          "end": 96.07508333333334
+        },
+        {
+          "word": "percent.",
+          "start": 96.07508333333334,
+          "end": 96.96508333333334
+        },
+        {
+          "word": "Talks",
+          "start": 96.96508333333334,
+          "end": 97.56508333333333
+        },
+        {
+          "word": "are",
+          "start": 97.56508333333333,
+          "end": 97.62508333333334
+        },
+        {
+          "word": "still",
+          "start": 97.62508333333334,
+          "end": 97.84508333333333
+        },
+        {
+          "word": "underway.",
+          "start": 97.84508333333333,
+          "end": 98.26508333333334
+        }
+      ],
+      "text": "Australian data-centre operator NextDC is talking to potential buyers. Two property groups have increased their combined holding to nineteen-point-nine percent. Talks are still underway.",
+      "uid": "be7f1effa7865455",
+      "headline": "Australian data-centre group NextDC explores takeover interest",
+      "publisher": "Bloomberg",
+      "source": "https://www.bloomberg.com/news/articles/2026-12-09/nextdc-in-talks-with-potential-suitors-as-goodman-raises-stake",
+      "dek": "NextDC says it is talking to possible suitors as Goodman Group and Digital Realty lift their combined holding to 19.9%.",
+      "country": [
+        "AUS"
+      ],
+      "focus": [
+        134,
+        -25
+      ],
+      "label": "Australia",
+      "photo": true
+    }
+  ]
+}

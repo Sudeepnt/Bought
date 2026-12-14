@@ -1,0 +1,502 @@
+[
+  {
+    "id": "01-scenario-male",
+    "label": "1 \u00b7 Scenario / male",
+    "voice": "am_michael",
+    "speed": 0.99,
+    "lines": [
+      "They offer you a job.",
+      "Then they ask you for two hundred dollars.",
+      "WhatsApp uses this example to show the kind of message its new scam warning can flag."
+    ],
+    "tempo_adjustment": 0.8299999999999998,
+    "duration": 12.458333333333334,
+    "narration_end": 12.096385542168676,
+    "words_per_minute": 144.8,
+    "cues": [
+      {
+        "text": "They offer you a job.",
+        "start": 0.09638554216867472,
+        "end": 1.9726907630522093
+      },
+      {
+        "text": "Then they ask you for two hundred dollars.",
+        "start": 2.189558232931727,
+        "end": 5.196787148594378
+      },
+      {
+        "text": "WhatsApp uses this example to show the kind of message its new scam warning can flag.",
+        "start": 5.413654618473896,
+        "end": 12.096385542168676
+      }
+    ],
+    "words": [
+      {
+        "word": "They",
+        "start": 0.0,
+        "end": 0.26
+      },
+      {
+        "word": "offer",
+        "start": 0.26,
+        "end": 0.66
+      },
+      {
+        "word": "you",
+        "start": 0.66,
+        "end": 0.92
+      },
+      {
+        "word": "a",
+        "start": 0.92,
+        "end": 1.04
+      },
+      {
+        "word": "job.",
+        "start": 1.04,
+        "end": 1.54
+      },
+      {
+        "word": "Then",
+        "start": 2.34,
+        "end": 2.48
+      },
+      {
+        "word": "they",
+        "start": 2.48,
+        "end": 2.62
+      },
+      {
+        "word": "ask",
+        "start": 2.62,
+        "end": 3.04
+      },
+      {
+        "word": "you",
+        "start": 3.04,
+        "end": 3.22
+      },
+      {
+        "word": "for",
+        "start": 3.22,
+        "end": 3.4
+      },
+      {
+        "word": "two",
+        "start": 3.4,
+        "end": 4.04
+      },
+      {
+        "word": "hundred",
+        "start": 4.04,
+        "end": 4.68
+      },
+      {
+        "word": "dollars.",
+        "start": 4.68,
+        "end": 5.32
+      },
+      {
+        "word": "WhatsApp",
+        "start": 5.32,
+        "end": 5.96
+      },
+      {
+        "word": "uses",
+        "start": 5.96,
+        "end": 6.38
+      },
+      {
+        "word": "this",
+        "start": 6.38,
+        "end": 6.72
+      },
+      {
+        "word": "example",
+        "start": 6.72,
+        "end": 7.32
+      },
+      {
+        "word": "to",
+        "start": 7.32,
+        "end": 7.6
+      },
+      {
+        "word": "show",
+        "start": 7.6,
+        "end": 7.86
+      },
+      {
+        "word": "the",
+        "start": 7.86,
+        "end": 8.08
+      },
+      {
+        "word": "kind",
+        "start": 8.08,
+        "end": 8.32
+      },
+      {
+        "word": "of",
+        "start": 8.32,
+        "end": 8.52
+      },
+      {
+        "word": "message",
+        "start": 8.52,
+        "end": 8.96
+      },
+      {
+        "word": "its",
+        "start": 8.96,
+        "end": 9.8
+      },
+      {
+        "word": "new",
+        "start": 9.8,
+        "end": 10.1
+      },
+      {
+        "word": "scam",
+        "start": 10.1,
+        "end": 10.52
+      },
+      {
+        "word": "warning",
+        "start": 10.52,
+        "end": 11.02
+      },
+      {
+        "word": "can",
+        "start": 11.02,
+        "end": 11.34
+      },
+      {
+        "word": "flag.",
+        "start": 11.34,
+        "end": 11.74
+      }
+    ],
+    "asr_agreement": 0.8771929824561403,
+    "no_3d": true,
+    "no_animation": true,
+    "no_music": true,
+    "no_outro": true
+  },
+  {
+    "id": "02-direct-female",
+    "label": "2 \u00b7 Direct / female, slower",
+    "voice": "bf_emma",
+    "speed": 0.88,
+    "lines": [
+      "The job offer comes with a two-hundred-dollar fee.",
+      "WhatsApp uses this example to explain Scam Alert, a new optional warning for suspicious messages."
+    ],
+    "tempo_adjustment": 0.8021902222222221,
+    "duration": 12.208333333333334,
+    "narration_end": 11.81847696971846,
+    "words_per_minute": 127.8,
+    "cues": [
+      {
+        "text": "The job offer comes with a two-hundred-dollar fee.",
+        "start": 0.0997269697184597,
+        "end": 3.7164917381745983
+      },
+      {
+        "text": "WhatsApp uses this example to explain Scam Alert, a new optional warning for suspicious messages.",
+        "start": 4.053070260974399,
+        "end": 11.81847696971846
+      }
+    ],
+    "words": [
+      {
+        "word": "The",
+        "start": 0.0,
+        "end": 0.26
+      },
+      {
+        "word": "job",
+        "start": 0.26,
+        "end": 0.6
+      },
+      {
+        "word": "offer",
+        "start": 0.6,
+        "end": 1.04
+      },
+      {
+        "word": "comes",
+        "start": 1.04,
+        "end": 1.46
+      },
+      {
+        "word": "with",
+        "start": 1.46,
+        "end": 1.72
+      },
+      {
+        "word": "a",
+        "start": 1.72,
+        "end": 1.86
+      },
+      {
+        "word": "two-hundred-dollar",
+        "start": 1.86,
+        "end": 2.64
+      },
+      {
+        "word": "fee.",
+        "start": 2.64,
+        "end": 3.38
+      },
+      {
+        "word": "WhatsApp",
+        "start": 4.02,
+        "end": 4.46
+      },
+      {
+        "word": "uses",
+        "start": 4.46,
+        "end": 5.0
+      },
+      {
+        "word": "this",
+        "start": 5.0,
+        "end": 5.32
+      },
+      {
+        "word": "example",
+        "start": 5.32,
+        "end": 5.9
+      },
+      {
+        "word": "to",
+        "start": 5.9,
+        "end": 6.24
+      },
+      {
+        "word": "explain",
+        "start": 6.24,
+        "end": 6.78
+      },
+      {
+        "word": "Scam",
+        "start": 6.78,
+        "end": 7.3
+      },
+      {
+        "word": "Alert,",
+        "start": 7.3,
+        "end": 7.64
+      },
+      {
+        "word": "a",
+        "start": 7.64,
+        "end": 8.62
+      },
+      {
+        "word": "new",
+        "start": 8.62,
+        "end": 8.84
+      },
+      {
+        "word": "optional",
+        "start": 8.84,
+        "end": 9.42
+      },
+      {
+        "word": "warning",
+        "start": 9.42,
+        "end": 9.8
+      },
+      {
+        "word": "for",
+        "start": 9.8,
+        "end": 10.1
+      },
+      {
+        "word": "suspicious",
+        "start": 10.1,
+        "end": 10.64
+      },
+      {
+        "word": "messages.",
+        "start": 10.64,
+        "end": 11.36
+      }
+    ],
+    "asr_agreement": 0.9565217391304348,
+    "no_3d": true,
+    "no_animation": true,
+    "no_music": true,
+    "no_outro": true
+  },
+  {
+    "id": "03-conversational-female",
+    "label": "3 \u00b7 Conversational / female, slower",
+    "voice": "af_heart",
+    "speed": 0.87,
+    "lines": [
+      "Someone offers you a job, then asks you to pay first.",
+      "WhatsApp's new optional Scam Alert can pause a chat like this and show you a warning."
+    ],
+    "tempo_adjustment": 0.6837728395061728,
+    "duration": 13.25,
+    "narration_end": 12.773247920036978,
+    "words_per_minute": 127.6,
+    "cues": [
+      {
+        "text": "Someone offers you a job, then asks you to pay first.",
+        "start": 0.11699792003697712,
+        "end": 4.9217125028888375
+      },
+      {
+        "text": "WhatsApp's new optional Scam Alert can pause a chat like this and show you a warning.",
+        "start": 5.316580483013635,
+        "end": 12.773247920036978
+      }
+    ],
+    "words": [
+      {
+        "word": "Someone",
+        "start": 0.0,
+        "end": 0.64
+      },
+      {
+        "word": "offers",
+        "start": 0.64,
+        "end": 1.14
+      },
+      {
+        "word": "you",
+        "start": 1.14,
+        "end": 1.42
+      },
+      {
+        "word": "a",
+        "start": 1.42,
+        "end": 1.54
+      },
+      {
+        "word": "job,",
+        "start": 1.54,
+        "end": 1.98
+      },
+      {
+        "word": "then",
+        "start": 2.54,
+        "end": 2.84
+      },
+      {
+        "word": "asks",
+        "start": 2.84,
+        "end": 3.3
+      },
+      {
+        "word": "you",
+        "start": 3.3,
+        "end": 3.54
+      },
+      {
+        "word": "to",
+        "start": 3.54,
+        "end": 3.66
+      },
+      {
+        "word": "pay",
+        "start": 3.66,
+        "end": 3.92
+      },
+      {
+        "word": "first.",
+        "start": 3.92,
+        "end": 4.66
+      },
+      {
+        "word": "WhatsApp's",
+        "start": 5.38,
+        "end": 6.18
+      },
+      {
+        "word": "new",
+        "start": 6.18,
+        "end": 6.38
+      },
+      {
+        "word": "optional",
+        "start": 6.38,
+        "end": 7.1
+      },
+      {
+        "word": "Scam",
+        "start": 7.1,
+        "end": 7.5
+      },
+      {
+        "word": "Alert",
+        "start": 7.5,
+        "end": 8.08
+      },
+      {
+        "word": "can",
+        "start": 8.08,
+        "end": 8.56
+      },
+      {
+        "word": "pause",
+        "start": 8.56,
+        "end": 8.92
+      },
+      {
+        "word": "a",
+        "start": 8.92,
+        "end": 9.18
+      },
+      {
+        "word": "chat",
+        "start": 9.18,
+        "end": 9.52
+      },
+      {
+        "word": "like",
+        "start": 9.52,
+        "end": 9.84
+      },
+      {
+        "word": "this",
+        "start": 9.84,
+        "end": 10.2
+      },
+      {
+        "word": "and",
+        "start": 10.2,
+        "end": 11.12
+      },
+      {
+        "word": "show",
+        "start": 11.12,
+        "end": 11.52
+      },
+      {
+        "word": "you",
+        "start": 11.52,
+        "end": 11.78
+      },
+      {
+        "word": "a",
+        "start": 11.78,
+        "end": 11.94
+      },
+      {
+        "word": "warning.",
+        "start": 11.94,
+        "end": 12.42
+      }
+    ],
+    "asr_agreement": 1.0,
+    "no_3d": true,
+    "no_animation": true,
+    "no_music": true,
+    "no_outro": true
+  }
+]

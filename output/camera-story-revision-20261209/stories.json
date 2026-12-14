@@ -1,0 +1,32 @@
+[
+  {
+    "id": "camera-story-revised",
+    "title": "The camera that looks away when you get home",
+    "w": 1080,
+    "h": 1920,
+    "voice": "bf_emma",
+    "speed": 0.945,
+    "target_wpm": 134.4,
+    "accent": "#edc392",
+    "theme": "Home / Lens down",
+    "source_url": "https://9to5mac.com/2026/12/08/lgs-new-apple-home-indoor-camera-does-something-clever-to-protect-your-privacy/",
+    "lines": [
+      "This indoor camera turns away when you come home. Why?",
+      "LG says it stops monitoring when the first household member returns. The room is no longer empty.",
+      "But how can you see that change? The lens physically tilts down, away from the room.",
+      "And you can take control: tilt it yourself, or change the view in Apple's Home app.",
+      "So privacy is more than a setting in an app.",
+      "When someone comes home, the lens stops facing the room. That change is visible."
+    ],
+    "scenes": [
+      "camera-hero",
+      "room-arrival",
+      "camera-tilt",
+      "home-control",
+      "camera-detail",
+      "home-resolve"
+    ],
+    "duration": "natural, maximum 40 seconds",
+    "word_count": 83
+  }
+]

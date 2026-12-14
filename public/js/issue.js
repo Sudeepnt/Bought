@@ -21,11 +21,21 @@ const Data={
  async load(date){
   let d;try{d=await getJSON(`issues/${date}/issue.json`)}catch{return false}
   ISSUE_DAY=date;ISSUE_META=d;PODCAST=d.podcast||null;ISSUE_STATS=d.stats||null;
-  S.length=0;d.stories.forEach(x=>{x.video=x.video||"";x.cc=x.cc||[];x.quick=x.min<=2;S.push(x)});
+  S.length=0;
+  for(const original of d.stories){
+   const article={...original};
+   // Old issues can use a video poster as their article image.
+   if(article.picture===article.poster||article.picture===article.reel_poster)article.picture=null;
+   for(const key of ["video","poster","reel","reel_poster","cc"])delete article[key];
+   article.media=article.picture?"pic":"none";
+   article.len=0;
+   article.share=false; // Open the text reader even for legacy video-share URLs.
+   article.quick=article.min<=2;
+   S.push(article);
+  }
   clearObj(LAYOUT);CATS.forEach(c=>{const ids=S.filter(s=>s.cat===c.name&&!["lead","top"].includes(s.sz));LAYOUT[c.name]={main:ids.filter(s=>s.sz!=="b").map(s=>s.id),briefs:ids.filter(s=>s.sz==="b").map(s=>s.id)}});
   ORDER.length=0;ORDER.push(...S.filter(s=>["lead","top"].includes(s.sz)).map(s=>s.id),...CATS.flatMap(c=>[...LAYOUT[c.name].main,...LAYOUT[c.name].briefs]));
-  Warm.first(4);
-  NUMS.length=0;NUMS.push(...(d.nums||[]));BRIEF.length=0;BRIEF.push(...(d.brief||[]));CLIPIDS.length=0;CLIPIDS.push(...(d.clips||[]));
+  NUMS.length=0;NUMS.push(...(d.nums||[]));BRIEF.length=0;BRIEF.push(...(d.brief||[]));
   clearObj(POLLS);Object.assign(POLLS,d.polls||{});clearObj(RX);Object.assign(RX,d.rx||{});
   /* what this reader did, per issue: read marks, votes, reactions, comments */
   P.read=new Set(store.get("bought-read-"+date,[]));P.votes=store.get("bought-votes-"+date,{});P.rx=store.get("bought-rx-"+date,{});

@@ -1,0 +1,135 @@
+[
+  {
+    "source": "/Users/sudeepnt/Desktop/Project Codebases/Bought/output/roundup-themes-20261213/atlas-hook-v2/audio/intro-trim.wav",
+    "destination": "/Users/sudeepnt/Desktop/Project Codebases/Bought/output/roundup-themes-20261213/atlas-hook-v2/audio/intro-paced.wav",
+    "threshold_db": -42,
+    "max_pause": 0.75,
+    "retained_pause": 0.3,
+    "detected": [],
+    "cuts": [],
+    "removed_seconds": 0.0,
+    "remaining_unapproved": []
+  },
+  {
+    "source": "/Users/sudeepnt/Desktop/Project Codebases/Bought/output/roundup-themes-20261213/atlas-hook-v2/audio/furiosa-trim.wav",
+    "destination": "/Users/sudeepnt/Desktop/Project Codebases/Bought/output/roundup-themes-20261213/atlas-hook-v2/audio/furiosa-paced.wav",
+    "threshold_db": -42,
+    "max_pause": 0.75,
+    "retained_pause": 0.3,
+    "detected": [
+      [
+        4.27125,
+        5.131
+      ],
+      [
+        9.167708,
+        10.335583
+      ],
+      [
+        13.932583,
+        14.902125
+      ],
+      [
+        17.7725,
+        18.577208
+      ]
+    ],
+    "cuts": [
+      [
+        4.421250000000001,
+        4.981
+      ],
+      [
+        9.317708,
+        10.185583
+      ],
+      [
+        14.082583,
+        14.752125
+      ],
+      [
+        17.9225,
+        18.427208
+      ]
+    ],
+    "removed_seconds": 2.601875,
+    "remaining_unapproved": []
+  },
+  {
+    "source": "/Users/sudeepnt/Desktop/Project Codebases/Bought/output/roundup-themes-20261213/atlas-hook-v2/audio/openai-trim.wav",
+    "destination": "/Users/sudeepnt/Desktop/Project Codebases/Bought/output/roundup-themes-20261213/atlas-hook-v2/audio/openai-paced.wav",
+    "threshold_db": -42,
+    "max_pause": 0.75,
+    "retained_pause": 0.3,
+    "detected": [],
+    "cuts": [],
+    "removed_seconds": 0.0,
+    "remaining_unapproved": []
+  },
+  {
+    "source": "/Users/sudeepnt/Desktop/Project Codebases/Bought/output/roundup-themes-20261213/atlas-hook-v2/audio/ev-trim.wav",
+    "destination": "/Users/sudeepnt/Desktop/Project Codebases/Bought/output/roundup-themes-20261213/atlas-hook-v2/audio/ev-paced.wav",
+    "threshold_db": -42,
+    "max_pause": 0.75,
+    "retained_pause": 0.3,
+    "detected": [
+      [
+        11.105875,
+        11.88825
+      ]
+    ],
+    "cuts": [
+      [
+        11.255875,
+        11.738249999999999
+      ]
+    ],
+    "removed_seconds": 0.482375,
+    "remaining_unapproved": []
+  },
+  {
+    "source": "/Users/sudeepnt/Desktop/Project Codebases/Bought/output/roundup-themes-20261213/atlas-hook-v2/audio/nvidia-trim.wav",
+    "destination": "/Users/sudeepnt/Desktop/Project Codebases/Bought/output/roundup-themes-20261213/atlas-hook-v2/audio/nvidia-paced.wav",
+    "threshold_db": -42,
+    "max_pause": 0.75,
+    "retained_pause": 0.3,
+    "detected": [
+      [
+        12.201875,
+        13.020542
+      ],
+      [
+        17.120708,
+        18.110667
+      ],
+      [
+        18.574708,
+        19.640042
+      ],
+      [
+        21.515,
+        22.286042
+      ]
+    ],
+    "cuts": [
+      [
+        12.351875,
+        12.870542
+      ],
+      [
+        17.270708,
+        17.960667
+      ],
+      [
+        18.724708,
+        19.490042000000003
+      ],
+      [
+        21.665,
+        22.136042
+      ]
+    ],
+    "removed_seconds": 2.445,
+    "remaining_unapproved": []
+  }
+]

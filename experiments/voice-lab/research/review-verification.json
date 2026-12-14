@@ -1,0 +1,34 @@
+[
+  {
+    "file": "inputs/reference-prompt-review.wav",
+    "seconds": 13.3,
+    "sample_rate": 24000,
+    "peak": 0.56341552734375,
+    "sha256": "6a19366aa0f8ac5452205c692d348060f8a27f4bae62d400fb6450bee7cebc1b",
+    "decode": "passed"
+  },
+  {
+    "file": "samples/chatterbox-nano-reference-review.wav",
+    "seconds": 13.6,
+    "sample_rate": 24000,
+    "peak": 0.899993896484375,
+    "sha256": "77a1f3f2b293a4a96b0fbc125fb0f474a1b088440fe37066470c479a08f3ebc7",
+    "decode": "passed"
+  },
+  {
+    "file": "samples/pocket-bill-boerst-vps-review.wav",
+    "seconds": 15.36,
+    "sample_rate": 24000,
+    "peak": 0.75677490234375,
+    "sha256": "59040e308a3aab6419c546def99790b8a7b231b4fcfc443e618aa280102b2682",
+    "decode": "passed"
+  },
+  {
+    "file": "samples/pocket-marius-vps-review.wav",
+    "seconds": 12.08,
+    "sample_rate": 24000,
+    "peak": 0.9000244140625,
+    "sha256": "f017a7c34d83bcd992c18bf65e8123cfb94685382a000be30847444fa410f374",
+    "decode": "passed"
+  }
+]

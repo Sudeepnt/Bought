@@ -1,0 +1,32 @@
+{
+  "goal": "Two new hook-first, high-quality 3D news videos; 30s 16:9 and 15s 9:16. Do not publish.",
+  "read": [
+    "AGENTS.md",
+    "VIDEO_RULES.md",
+    "owner attachment",
+    "Google MD style (documentation format only)",
+    "3Blue1Brown video workflow README",
+    "Khronos sample assets README",
+    "CarConcept modelling workflow README (first sections; finish reading before use)"
+  ],
+  "reference_inventory": "references/inventory.json",
+  "storytelling_sources": [
+    "https://www.rev.com/blog/video-best-practices",
+    "https://gmsmediagroup.com/reels-youtube-short-form-content-gms/"
+  ],
+  "next": [],
+  "working_tools": {
+    "tts_python": "/Users/sudeepnt/.cache/bought/tts/venv/bin/python",
+    "audio_python": "/Users/sudeepnt/Desktop/bought-3d/fw/bin/python",
+    "playwright": "/Users/sudeepnt/Desktop/Project Codebases/Bought/node_modules/playwright-core"
+  },
+  "scope": "Only output/detailed-hook-previews-20261209 and VIDEO_RULES.md. Owner/Claude has concurrent unrelated dirty production files; preserve them.",
+  "status": "complete",
+  "deliverables": [
+    "01-motor-cinema-30s.mp4",
+    "02-atom-cinema-15s.mp4",
+    "review.html",
+    "Bought-two-detailed-3D-previews.zip",
+    "references/DOWNLOADED_MD_FILES.md"
+  ]
+}

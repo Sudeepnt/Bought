@@ -1,0 +1,156 @@
+[
+  {
+    "id": "motor-render",
+    "url": "https://www.ornl.gov/wp-content/uploads/2026/12/Brushless-Motor-scaled.jpg",
+    "source_page": "https://www.ornl.gov/news/brushless-magnet-free-electric-motor-could-reduce-reliance-on-rare-earth-materials/",
+    "credit": "ORNL / BorgWarner",
+    "caption": "Published motor hardware photograph",
+    "fit": "cover",
+    "clearance": "Local editorial review only; source attribution retained. Public redistribution clearance not asserted.",
+    "file": "assets/motor-render.jpg",
+    "sha256": "42ac875838737fb803d7bc8a771892b9c3ea25657c4e71be8ee67075c629bfdd"
+  },
+  {
+    "id": "motor-comparison",
+    "url": "https://mma.prnewswire.com/media/2814823/BorgWarner_Breakthrough_Electric_Motor_Collaboration.jpg?p=facebook",
+    "source_page": "https://www.prnewswire.com/news-releases/borgwarner-receives-rd-100-award-for-breakthrough-electric-motor-collaboration-302606938.html",
+    "credit": "BorgWarner \u00b7 2025 archive",
+    "caption": "Published design comparison \u00b7 2025",
+    "fit": "contain",
+    "clearance": "Local editorial review only; source attribution retained. Public redistribution clearance not asserted.",
+    "file": "assets/motor-comparison.jpg",
+    "sha256": "c708702f0cf8a46112a21707e406060f21aba18dc075e9bf17214c74a4cffe61"
+  },
+  {
+    "id": "motor-cad",
+    "url": "https://www.borgwarner.com/images/default-source/news-media/newsroom-image-pool/borgwarner-receives-r-d-100-award-for-breakthrough-electric-motor-collaboration_cad.png?sfvrsn=60b2ae3d_3",
+    "source_page": "https://www.borgwarner.com/newsroom/press-releases/2025/11/06/borgwarner-receives-r-d-100-award-for-breakthrough-electric-motor-collaboration",
+    "credit": "BorgWarner \u00b7 2025 archive",
+    "caption": "Published motor CAD \u00b7 2025",
+    "fit": "contain",
+    "clearance": "Local editorial review only; source attribution retained. Public redistribution clearance not asserted.",
+    "file": "assets/motor-cad.jpg",
+    "sha256": "cb0cfcf011aea6a7e76265246b5ac1ac49123b787b1a3b8aeb4227708d769d4e"
+  },
+  {
+    "id": "france-plant",
+    "url": "https://img.semafor.com/b4edb3a4fc48738e34aeed8b8d1cf7f4d0cad7b1-5398x3599.jpg?w=2000&auto=format",
+    "source_page": "https://www.semafor.com/article/12/08/2026/france-announces-plans-for-eight-nuclear-reactors",
+    "credit": "Reuters / Semafor \u00b7 archive",
+    "caption": "Existing French nuclear plant \u00b7 archive",
+    "fit": "cover",
+    "clearance": "Local editorial review only; source attribution retained. Public redistribution clearance not asserted.",
+    "file": "assets/france-plant.jpg",
+    "sha256": "0438815896d7c3c63f76b590f1a061c991c72d24937d0c2fa762880486154c55"
+  },
+  {
+    "id": "france-chart",
+    "url": "https://img.semafor.com/936d0fe8a39fe0575ab7d305a9904524f27e80b1-2132x1608.png?w=1800",
+    "source_page": "https://www.semafor.com/article/12/08/2026/france-announces-plans-for-eight-nuclear-reactors",
+    "credit": "Semafor \u00b7 published chart",
+    "caption": "Nuclear share of electricity generation",
+    "fit": "contain",
+    "clearance": "Local editorial review only; source attribution retained. Public redistribution clearance not asserted.",
+    "file": "assets/france-chart.jpg",
+    "sha256": "b94013b5ef62b2e8c1c998750b06dd12cd3269a6993a9e64c9cce3397ae83af6"
+  },
+  {
+    "id": "overland-ultra",
+    "url": "https://cdn.prod.website-files.com/6a82557bdcdb492682708bdb/6ae3adb7b1d88f4ee4ac7e7a_Ultra%20HERO%20STILL.avif",
+    "source_page": "https://www.overland.ai/",
+    "credit": "Overland AI \u00b7 company media",
+    "caption": "ULTRA \u00b7 official product photograph",
+    "fit": "cover",
+    "clearance": "Local editorial review only; source attribution retained. Public redistribution clearance not asserted.",
+    "file": "assets/overland-ultra.jpg",
+    "sha256": "38afca89b88fe060089c8aac02aa36e40aa87daf7c5a6f50c9f0b8bc6412b7ca"
+  },
+  {
+    "id": "overland-ibex",
+    "url": "https://cdn.prod.website-files.com/6a82557bdcdb492682708bdb/6ae3adb78ba45e9e7fd6a972_IBEX_HeroStill_BelowIBEXHeroVideo.avif",
+    "source_page": "https://www.overland.ai/",
+    "credit": "Overland AI \u00b7 company media",
+    "caption": "IBEX \u00b7 official product photograph",
+    "fit": "cover",
+    "clearance": "Local editorial review only; source attribution retained. Public redistribution clearance not asserted.",
+    "file": "assets/overland-ibex.jpg",
+    "sha256": "5dd4c5fee1d46213318b93cde7db5429903eef04e29f00db3bedaecca94a7d07"
+  },
+  {
+    "id": "overland-control",
+    "url": "https://cdn.prod.website-files.com/6a82557bdcdb492682708bdb/6abacdd26c3319acf9da5347_overwatch-01%20Large.png",
+    "source_page": "https://www.overland.ai/",
+    "credit": "Overland AI \u00b7 company media",
+    "caption": "Vehicles in the field \u00b7 company media",
+    "fit": "cover",
+    "clearance": "Local editorial review only; source attribution retained. Public redistribution clearance not asserted.",
+    "file": "assets/overland-control.jpg",
+    "sha256": "36b7c679dbd59211af79d945601b58f4a31a86af9e5cbaee856651480f2f7926"
+  },
+  {
+    "id": "nothing-hero",
+    "url": "https://cdn.nothing.community/2026-12-08/1796738702-346185-nothingr-kingdra-render-white-hero-01-16x9-2-thumb.webp",
+    "source_page": "https://nothing.community/d/65479/1",
+    "credit": "Nothing \u00b7 official product media",
+    "caption": "Ear (note) \u00b7 official product rendering",
+    "fit": "cover",
+    "clearance": "Local editorial review only; source attribution retained. Public redistribution clearance not asserted.",
+    "file": "assets/nothing-hero.jpg",
+    "sha256": "b14bb176a990cab72cec90c2411b4b0e5870a5a14307e614e9b7656cfe762735"
+  },
+  {
+    "id": "nothing-light",
+    "url": "https://cdn.nothing.community/2026-12-08/1796738655-237891-nothingr-2026-kingdra-ksp-recording-light-16x9-thumb.webp",
+    "source_page": "https://nothing.community/d/65479/1",
+    "credit": "Nothing \u00b7 official product media",
+    "caption": "Recording indicator \u00b7 official rendering",
+    "fit": "cover",
+    "clearance": "Local editorial review only; source attribution retained. Public redistribution clearance not asserted.",
+    "file": "assets/nothing-light.jpg",
+    "sha256": "a5549067df205aa5c8a0f348da76f2fe7d34f6dd224f1b2eafb7be61bd03e276"
+  },
+  {
+    "id": "nothing-group",
+    "url": "https://cdn.nothing.community/2026-12-07/1796641235-601473-nothingr-kingdra-group-render-white-a-v5-16x9-thumb.webp",
+    "source_page": "https://nothing.community/d/65479/1",
+    "credit": "Nothing \u00b7 official product media",
+    "caption": "Case and earbuds \u00b7 official rendering",
+    "fit": "cover",
+    "clearance": "Local editorial review only; source attribution retained. Public redistribution clearance not asserted.",
+    "file": "assets/nothing-group.jpg",
+    "sha256": "9df582dd2e47073c49bfa3cb31278d9385a776998b86699cd996309410194994"
+  },
+  {
+    "id": "mophie-hero",
+    "url": "https://images.macrumors.com/article-new/2026/12/mophie-juice-pack-extreme.jpg",
+    "source_page": "https://www.macrumors.com/2026/12/08/mophie-juice-pack-extreme/",
+    "credit": "Mophie / MacRumors",
+    "caption": "Juice Pack Extreme \u00b7 product image",
+    "fit": "cover",
+    "clearance": "Local editorial review only; source attribution retained. Public redistribution clearance not asserted.",
+    "file": "assets/mophie-hero.jpg",
+    "sha256": "980616d3d50ece745ac8aafe34312d2db54c0dd5f8110ecd5fa6ef6809450106"
+  },
+  {
+    "id": "atom-team",
+    "url": "https://atom-computing.com/wp-content/uploads/2023/02/DSC_2261-1024x683.jpg",
+    "source_page": "https://atom-computing.com/news-resources/media-resources/",
+    "credit": "Atom Computing \u00b7 archive photo",
+    "caption": "Company laboratory \u00b7 archive",
+    "fit": "cover",
+    "clearance": "Local editorial review only; source attribution retained. Public redistribution clearance not asserted.",
+    "file": "assets/atom-team.jpg",
+    "sha256": "b03f3f5390180e5f7e1c20b389f5e16587995fc778db63558afbef050aba438e"
+  },
+  {
+    "id": "atom-engineer",
+    "url": "https://atom-computing.com/wp-content/uploads/2023/02/DSC_1157p-1-crop-1024x676.jpg",
+    "source_page": "https://atom-computing.com/news-resources/media-resources/",
+    "credit": "Atom Computing \u00b7 archive photo",
+    "caption": "Optics alignment \u00b7 company archive",
+    "fit": "cover",
+    "clearance": "Local editorial review only; source attribution retained. Public redistribution clearance not asserted.",
+    "file": "assets/atom-engineer.jpg",
+    "sha256": "ac49f0e5abd9017ebd2e76cc3eb775dcbb4613bb7246bb6d6f80df7d2b04ca63"
+  }
+]

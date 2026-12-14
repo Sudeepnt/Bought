@@ -23,7 +23,7 @@ const PAGES=[
  {name:"Founders",short:"Founders",c:"var(--c-found)",sec:"Founders"},
  {name:"Launches",short:"Launches",c:"var(--c-launch)",sec:"Launches"},
  {name:"Geopolitics",short:"Geopolitics",c:"var(--c-geo)",sec:"Geopolitics"},
- {name:"Clips and classifieds",short:"Back page",c:"var(--ink-2)"}
+ {name:"Back page",short:"Back page",c:"var(--ink-2)"}
 ];
 const SPOT_PAGE={top:0,front:0,"feed-a":1,half:3,"feed-e":5,clip:7,cls:2};
 

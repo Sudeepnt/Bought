@@ -1,0 +1,111 @@
+{
+  "script": "Mazda and OpenAI are testing agents in car design. They're exploring crash components and aerodynamics through simulation. These are research experiments.",
+  "agreement": 0.9523809523809523,
+  "words": [
+    {
+      "word": "Mazda",
+      "start": 0.0,
+      "end": 0.46
+    },
+    {
+      "word": "and",
+      "start": 0.46,
+      "end": 0.68
+    },
+    {
+      "word": "OpenAI",
+      "start": 0.68,
+      "end": 1.18
+    },
+    {
+      "word": "are",
+      "start": 1.18,
+      "end": 1.48
+    },
+    {
+      "word": "testing",
+      "start": 1.48,
+      "end": 1.76
+    },
+    {
+      "word": "agents",
+      "start": 1.76,
+      "end": 2.14
+    },
+    {
+      "word": "in",
+      "start": 2.14,
+      "end": 2.34
+    },
+    {
+      "word": "car",
+      "start": 2.34,
+      "end": 2.54
+    },
+    {
+      "word": "design.",
+      "start": 2.54,
+      "end": 2.9
+    },
+    {
+      "word": "They're",
+      "start": 3.36,
+      "end": 3.64
+    },
+    {
+      "word": "exploring",
+      "start": 3.64,
+      "end": 4.06
+    },
+    {
+      "word": "crash",
+      "start": 4.06,
+      "end": 4.4
+    },
+    {
+      "word": "components",
+      "start": 4.4,
+      "end": 4.88
+    },
+    {
+      "word": "and",
+      "start": 4.88,
+      "end": 5.12
+    },
+    {
+      "word": "aerodynamics",
+      "start": 5.12,
+      "end": 5.8
+    },
+    {
+      "word": "do",
+      "start": 5.8,
+      "end": 6.06
+    },
+    {
+      "word": "simulation.",
+      "start": 6.06,
+      "end": 6.58
+    },
+    {
+      "word": "These",
+      "start": 7.4,
+      "end": 7.66
+    },
+    {
+      "word": "are",
+      "start": 7.66,
+      "end": 7.82
+    },
+    {
+      "word": "research",
+      "start": 7.82,
+      "end": 8.16
+    },
+    {
+      "word": "experiments.",
+      "start": 8.16,
+      "end": 8.78
+    }
+  ]
+}

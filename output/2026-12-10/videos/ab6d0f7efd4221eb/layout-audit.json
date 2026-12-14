@@ -1,0 +1,77 @@
+[
+  {
+    "time": 1,
+    "kind": "chart",
+    "setup": 0,
+    "labels": [
+      {
+        "text": "Market probabilities · illustration",
+        "x": 539.9999999999997,
+        "y": 756.2876450786503,
+        "anchorX": 539.9999999999997,
+        "anchorY": 766.2876450786503,
+        "width": 426,
+        "height": 43
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 3,
+    "kind": "scales",
+    "setup": 1,
+    "labels": [
+      {
+        "text": "Speech claim",
+        "x": 283.37846664109895,
+        "y": 898.5090188638953,
+        "anchorX": 283.37846664109895,
+        "anchorY": 908.5090188638953,
+        "width": 193,
+        "height": 43
+      },
+      {
+        "text": "Gambling rules",
+        "x": 778.0627658927682,
+        "y": 803.7719989222741,
+        "anchorX": 778.0627658927682,
+        "anchorY": 813.7719989222741,
+        "width": 213,
+        "height": 43
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 5,
+    "kind": "contract",
+    "setup": 2,
+    "labels": [
+      {
+        "text": "Court filing · Utah",
+        "x": 540.0000000000002,
+        "y": 777.0169538835411,
+        "anchorX": 540.0000000000002,
+        "anchorY": 787.0169538835411,
+        "width": 242,
+        "height": 43
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 27,
+    "kind": "photo",
+    "setup": 1,
+    "labels": [],
+    "country": null,
+    "photoScale": "scale(1.12625)",
+    "photoArea": 0.8342730578669796
+  }
+]

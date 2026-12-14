@@ -1,0 +1,271 @@
+{
+  "agreement": 0.9292929292929293,
+  "script": "OpenAI's next move is about hardware. It's set up its first mainland Chinese company, in Shanghai, to help source parts for consumer electronics. That doesn't mean a new gadget is ready. It means OpenAI is building the supply chain it needs before one can reach customers.",
+  "asr": [
+    {
+      "word": "OpenAI's",
+      "start": 0.0,
+      "end": 0.8
+    },
+    {
+      "word": "next",
+      "start": 0.8,
+      "end": 0.92
+    },
+    {
+      "word": "move",
+      "start": 0.92,
+      "end": 1.22
+    },
+    {
+      "word": "is",
+      "start": 1.22,
+      "end": 1.38
+    },
+    {
+      "word": "about",
+      "start": 1.38,
+      "end": 1.58
+    },
+    {
+      "word": "hardware.",
+      "start": 1.58,
+      "end": 2.02
+    },
+    {
+      "word": "It's",
+      "start": 2.58,
+      "end": 2.96
+    },
+    {
+      "word": "set",
+      "start": 2.96,
+      "end": 3.14
+    },
+    {
+      "word": "up",
+      "start": 3.14,
+      "end": 3.28
+    },
+    {
+      "word": "its",
+      "start": 3.28,
+      "end": 3.46
+    },
+    {
+      "word": "first",
+      "start": 3.46,
+      "end": 3.78
+    },
+    {
+      "word": "mainland",
+      "start": 3.78,
+      "end": 4.16
+    },
+    {
+      "word": "Chinese",
+      "start": 4.16,
+      "end": 4.6
+    },
+    {
+      "word": "company",
+      "start": 4.6,
+      "end": 5.08
+    },
+    {
+      "word": "in",
+      "start": 5.08,
+      "end": 5.42
+    },
+    {
+      "word": "Shanghai",
+      "start": 5.42,
+      "end": 5.68
+    },
+    {
+      "word": "to",
+      "start": 5.68,
+      "end": 6.38
+    },
+    {
+      "word": "help",
+      "start": 6.38,
+      "end": 6.54
+    },
+    {
+      "word": "source",
+      "start": 6.54,
+      "end": 6.9
+    },
+    {
+      "word": "parts",
+      "start": 6.9,
+      "end": 7.22
+    },
+    {
+      "word": "for",
+      "start": 7.22,
+      "end": 7.46
+    },
+    {
+      "word": "consumer",
+      "start": 7.46,
+      "end": 7.84
+    },
+    {
+      "word": "electronics.",
+      "start": 7.84,
+      "end": 8.46
+    },
+    {
+      "word": "That",
+      "start": 8.88,
+      "end": 9.4
+    },
+    {
+      "word": "doesn't",
+      "start": 9.4,
+      "end": 9.66
+    },
+    {
+      "word": "mean",
+      "start": 9.66,
+      "end": 9.82
+    },
+    {
+      "word": "a",
+      "start": 9.82,
+      "end": 9.98
+    },
+    {
+      "word": "new",
+      "start": 9.98,
+      "end": 10.12
+    },
+    {
+      "word": "gadget",
+      "start": 10.12,
+      "end": 10.44
+    },
+    {
+      "word": "is",
+      "start": 10.44,
+      "end": 10.68
+    },
+    {
+      "word": "ready.",
+      "start": 10.68,
+      "end": 10.92
+    },
+    {
+      "word": "It",
+      "start": 11.66,
+      "end": 11.82
+    },
+    {
+      "word": "means",
+      "start": 11.82,
+      "end": 12.02
+    },
+    {
+      "word": "OpenAI",
+      "start": 12.02,
+      "end": 12.64
+    },
+    {
+      "word": "is",
+      "start": 12.64,
+      "end": 12.92
+    },
+    {
+      "word": "building",
+      "start": 12.92,
+      "end": 13.2
+    },
+    {
+      "word": "the",
+      "start": 13.2,
+      "end": 13.38
+    },
+    {
+      "word": "supply",
+      "start": 13.38,
+      "end": 13.68
+    },
+    {
+      "word": "chain",
+      "start": 13.68,
+      "end": 13.94
+    },
+    {
+      "word": "it",
+      "start": 13.94,
+      "end": 14.06
+    },
+    {
+      "word": "needs",
+      "start": 14.06,
+      "end": 14.24
+    },
+    {
+      "word": "before",
+      "start": 14.24,
+      "end": 14.58
+    },
+    {
+      "word": "one",
+      "start": 14.58,
+      "end": 14.86
+    },
+    {
+      "word": "can",
+      "start": 14.86,
+      "end": 15.02
+    },
+    {
+      "word": "reach",
+      "start": 15.02,
+      "end": 15.18
+    },
+    {
+      "word": "customers.",
+      "start": 15.18,
+      "end": 15.68
+    },
+    {
+      "word": "I'll",
+      "start": 15.68,
+      "end": 15.88
+    },
+    {
+      "word": "see",
+      "start": 15.88,
+      "end": 15.88
+    },
+    {
+      "word": "you",
+      "start": 15.88,
+      "end": 15.88
+    },
+    {
+      "word": "in",
+      "start": 15.88,
+      "end": 15.88
+    },
+    {
+      "word": "the",
+      "start": 15.88,
+      "end": 15.88
+    },
+    {
+      "word": "next",
+      "start": 15.88,
+      "end": 15.88
+    },
+    {
+      "word": "video.",
+      "start": 15.88,
+      "end": 15.88
+    }
+  ]
+}

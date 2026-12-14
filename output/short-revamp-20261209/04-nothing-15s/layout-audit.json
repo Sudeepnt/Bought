@@ -1,0 +1,137 @@
+[
+  {
+    "time": 1.5,
+    "shot": 0,
+    "cameraBeat": 1,
+    "kind": "photo",
+    "asset": "nothing-hero",
+    "headline": "Earbuds. Meet notes.",
+    "caption": "notes.",
+    "labels": [],
+    "photo": {
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1920,
+      "top": 0,
+      "right": 1080,
+      "bottom": 1920,
+      "left": 0
+    }
+  },
+  {
+    "time": 3.85,
+    "shot": 1,
+    "cameraBeat": 0,
+    "kind": "record-spool",
+    "asset": null,
+    "headline": "Record → text",
+    "caption": "records conversations.",
+    "labels": [
+      {
+        "text": "Capture",
+        "rect": {
+          "x": 485.1953125,
+          "y": 551.109375,
+          "width": 141.578125,
+          "height": 62,
+          "top": 551.109375,
+          "right": 626.7734375,
+          "bottom": 613.109375,
+          "left": 485.1953125
+        }
+      }
+    ],
+    "photo": null
+  },
+  {
+    "time": 5.550000000000001,
+    "shot": 2,
+    "cameraBeat": 0,
+    "kind": "cloud-pages",
+    "asset": null,
+    "headline": "Processed in the cloud.",
+    "caption": "Cloud software makes transcripts",
+    "labels": [
+      {
+        "text": "Cloud processing",
+        "rect": {
+          "x": 408.140625,
+          "y": 518,
+          "width": 263.71875,
+          "height": 62,
+          "top": 518,
+          "right": 671.859375,
+          "bottom": 580,
+          "left": 408.140625
+        }
+      }
+    ],
+    "photo": null
+  },
+  {
+    "time": 7.25,
+    "shot": 3,
+    "cameraBeat": 0,
+    "kind": "photo",
+    "asset": "nothing-light",
+    "headline": "A visible recording light",
+    "caption": "The launch offer is",
+    "labels": [],
+    "photo": {
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1920,
+      "top": 0,
+      "right": 1080,
+      "bottom": 1920,
+      "left": 0
+    }
+  },
+  {
+    "time": 9.75,
+    "shot": 4,
+    "cameraBeat": 1,
+    "kind": "photo",
+    "asset": "nothing-group",
+    "headline": "$199 launch offer",
+    "caption": "But a recording light",
+    "labels": [],
+    "photo": {
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1920,
+      "top": 0,
+      "right": 1080,
+      "bottom": 1920,
+      "left": 0
+    }
+  },
+  {
+    "time": 13.2,
+    "shot": 5,
+    "cameraBeat": 0,
+    "kind": "permission-switch",
+    "asset": null,
+    "headline": "Ask before recording.",
+    "caption": "",
+    "labels": [
+      {
+        "text": "Consent comes first",
+        "rect": {
+          "x": 390.1328125,
+          "y": 542.5,
+          "width": 299.734375,
+          "height": 62,
+          "top": 542.5,
+          "right": 689.8671875,
+          "bottom": 604.5,
+          "left": 390.1328125
+        }
+      }
+    ],
+    "photo": null
+  }
+]

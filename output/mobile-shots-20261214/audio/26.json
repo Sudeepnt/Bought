@@ -1,0 +1,121 @@
+{
+  "script": "Anthropic has added an Explore page for shared Claude artifacts. Teams can browse colleagues' work, while a separate public page is in beta.",
+  "agreement": 1.0,
+  "words": [
+    {
+      "word": "Anthropic",
+      "start": 0.0,
+      "end": 0.66
+    },
+    {
+      "word": "has",
+      "start": 0.66,
+      "end": 0.84
+    },
+    {
+      "word": "added",
+      "start": 0.84,
+      "end": 1.04
+    },
+    {
+      "word": "an",
+      "start": 1.04,
+      "end": 1.22
+    },
+    {
+      "word": "Explore",
+      "start": 1.22,
+      "end": 1.74
+    },
+    {
+      "word": "page",
+      "start": 1.74,
+      "end": 2.04
+    },
+    {
+      "word": "for",
+      "start": 2.04,
+      "end": 2.22
+    },
+    {
+      "word": "shared",
+      "start": 2.22,
+      "end": 2.58
+    },
+    {
+      "word": "Claude",
+      "start": 2.58,
+      "end": 3.06
+    },
+    {
+      "word": "Artifacts.",
+      "start": 3.06,
+      "end": 3.7
+    },
+    {
+      "word": "Teams",
+      "start": 4.16,
+      "end": 4.48
+    },
+    {
+      "word": "can",
+      "start": 4.48,
+      "end": 4.68
+    },
+    {
+      "word": "browse",
+      "start": 4.68,
+      "end": 4.92
+    },
+    {
+      "word": "colleagues'",
+      "start": 4.92,
+      "end": 5.3
+    },
+    {
+      "word": "work",
+      "start": 5.48,
+      "end": 5.74
+    },
+    {
+      "word": "while",
+      "start": 5.74,
+      "end": 6.12
+    },
+    {
+      "word": "a",
+      "start": 6.12,
+      "end": 6.24
+    },
+    {
+      "word": "separate",
+      "start": 6.24,
+      "end": 6.56
+    },
+    {
+      "word": "public",
+      "start": 6.56,
+      "end": 6.88
+    },
+    {
+      "word": "page",
+      "start": 6.88,
+      "end": 7.24
+    },
+    {
+      "word": "is",
+      "start": 7.24,
+      "end": 7.38
+    },
+    {
+      "word": "in",
+      "start": 7.38,
+      "end": 7.48
+    },
+    {
+      "word": "beta.",
+      "start": 7.48,
+      "end": 7.78
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "change": "Five newspaper landscape videos; surplus assignments use source-image cards and source links; five independent portrait Clips unchanged",
+  "effective_issue": "2026-12-10",
+  "selection": "First five existing landscape assignments in frozen feed order",
+  "scope": "Local code only; no push, deployment, generation, preparation or publication",
+  "server_read_only_check": {
+    "latest": "2026-12-09",
+    "today_feed_present": false,
+    "today_frozen_issue_present": false,
+    "today_public_issue_present": false
+  },
+  "checks": {
+    "publisher_and_release_regressions": "29 passed",
+    "broader_checks": "112 passed, 1 skipped in 116.26s (0:01:56)",
+    "desk_editorial_checks": "115 passed, 1 skipped in 57.20s"
+  }
+}

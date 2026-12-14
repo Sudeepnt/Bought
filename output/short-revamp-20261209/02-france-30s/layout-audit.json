@@ -1,0 +1,209 @@
+[
+  {
+    "time": 1.25,
+    "shot": 0,
+    "cameraBeat": 0,
+    "kind": "map",
+    "asset": null,
+    "headline": "FRANCE",
+    "caption": "France wants eight more nuclear reactors.",
+    "labels": [],
+    "photo": null
+  },
+  {
+    "time": 4.5,
+    "shot": 1,
+    "cameraBeat": 1,
+    "kind": "photo",
+    "asset": "france-plant",
+    "headline": "A plan for eight more.",
+    "caption": "The proposal extends an earlier six-reactor",
+    "labels": [],
+    "photo": {
+      "x": 560,
+      "y": 150,
+      "width": 1295,
+      "height": 685,
+      "top": 150,
+      "right": 1855,
+      "bottom": 835,
+      "left": 560
+    }
+  },
+  {
+    "time": 7.7,
+    "shot": 2,
+    "cameraBeat": 0,
+    "kind": "construction-section",
+    "asset": null,
+    "headline": "Building takes time.",
+    "caption": "programme, as demand for electricity grows.",
+    "labels": [
+      {
+        "text": "Reactor containment",
+        "rect": {
+          "x": 731.6171875,
+          "y": 354.15625,
+          "width": 246.109375,
+          "height": 48,
+          "top": 354.15625,
+          "right": 977.7265625,
+          "bottom": 402.15625,
+          "left": 731.6171875
+        }
+      }
+    ],
+    "photo": null
+  },
+  {
+    "time": 11.15,
+    "shot": 3,
+    "cameraBeat": 1,
+    "kind": "photo",
+    "asset": "france-archive",
+    "headline": "Six already planned.",
+    "caption": "But a reactor announcement is only",
+    "labels": [],
+    "photo": {
+      "x": 560,
+      "y": 150,
+      "width": 1295,
+      "height": 685,
+      "top": 150,
+      "right": 1855,
+      "bottom": 835,
+      "left": 560
+    }
+  },
+  {
+    "time": 14.7,
+    "shot": 4,
+    "cameraBeat": 0,
+    "kind": "approval-gates",
+    "asset": null,
+    "headline": "Four hurdles.",
+    "caption": "Financing, approved sites, skilled workers and",
+    "labels": [
+      {
+        "text": "Finance",
+        "rect": {
+          "x": 618.2109375,
+          "y": 302,
+          "width": 111.171875,
+          "height": 48,
+          "top": 302,
+          "right": 729.3828125,
+          "bottom": 350,
+          "left": 618.2109375
+        }
+      },
+      {
+        "text": "Sites",
+        "rect": {
+          "x": 861.5546875,
+          "y": 322.21875,
+          "width": 82.390625,
+          "height": 48,
+          "top": 322.21875,
+          "right": 943.9453125,
+          "bottom": 370.21875,
+          "left": 861.5546875
+        }
+      },
+      {
+        "text": "Workforce",
+        "rect": {
+          "x": 1063.34375,
+          "y": 357.53125,
+          "width": 136.71875,
+          "height": 48,
+          "top": 357.53125,
+          "right": 1200.0625,
+          "bottom": 405.53125,
+          "left": 1063.34375
+        }
+      },
+      {
+        "text": "Approvals",
+        "rect": {
+          "x": 1294.15625,
+          "y": 392.84375,
+          "width": 133.03125,
+          "height": 48,
+          "top": 392.84375,
+          "right": 1427.1875,
+          "bottom": 440.84375,
+          "left": 1294.15625
+        }
+      }
+    ],
+    "photo": null
+  },
+  {
+    "time": 18.75,
+    "shot": 5,
+    "cameraBeat": 1,
+    "kind": "photo",
+    "asset": "france-chart",
+    "headline": "A long-term power decision",
+    "caption": "The timetable runs into decades, not",
+    "labels": [],
+    "photo": {
+      "x": 575,
+      "y": 145,
+      "width": 1280,
+      "height": 700,
+      "top": 145,
+      "right": 1855,
+      "bottom": 845,
+      "left": 575
+    }
+  },
+  {
+    "time": 23,
+    "shot": 6,
+    "cameraBeat": 1,
+    "kind": "calendar-depth",
+    "asset": null,
+    "headline": "Measured in decades.",
+    "caption": "That is what turns a promise",
+    "labels": [],
+    "photo": null
+  },
+  {
+    "time": 26,
+    "shot": 7,
+    "cameraBeat": 1,
+    "kind": "grid-switch",
+    "asset": null,
+    "headline": "Plans are not power.",
+    "caption": "",
+    "labels": [
+      {
+        "text": "Commissioned power",
+        "rect": {
+          "x": 834.234375,
+          "y": 302,
+          "width": 251.53125,
+          "height": 48,
+          "top": 302,
+          "right": 1085.765625,
+          "bottom": 350,
+          "left": 834.234375
+        }
+      }
+    ],
+    "photo": null
+  },
+  {
+    "time": 28.75,
+    "shot": 8,
+    "cameraBeat": 0,
+    "kind": "france-end",
+    "asset": null,
+    "headline": "Watch what gets built.",
+    "caption": "",
+    "labels": [],
+    "photo": null
+  }
+]

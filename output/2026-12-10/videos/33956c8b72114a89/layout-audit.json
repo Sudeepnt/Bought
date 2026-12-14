@@ -1,0 +1,68 @@
+[
+  {
+    "time": 1,
+    "kind": "router",
+    "setup": 0,
+    "labels": [
+      {
+        "text": "Exposed web-server path",
+        "x": 960.9133144477901,
+        "y": 323.87121496679885,
+        "anchorX": 960.9133144477901,
+        "anchorY": 333.87121496679885,
+        "width": 383,
+        "height": 48
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 3,
+    "kind": "security",
+    "setup": 1,
+    "labels": [
+      {
+        "text": "Patch the vulnerability",
+        "x": 935.9457346592316,
+        "y": 280.8,
+        "anchorX": 935.9457346592316,
+        "anchorY": 210.11437351350656,
+        "width": 341,
+        "height": 48
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 5,
+    "kind": "database",
+    "setup": 2,
+    "labels": [
+      {
+        "text": "Application secrets · illustration",
+        "x": 960,
+        "y": 280.8,
+        "anchorX": 960,
+        "anchorY": 282.5317969106892,
+        "width": 467,
+        "height": 48
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 27,
+    "kind": "photo",
+    "setup": 1,
+    "labels": [],
+    "country": null,
+    "photoScale": "scale(1.12625)",
+    "photoArea": 0.5984266785044728
+  }
+]

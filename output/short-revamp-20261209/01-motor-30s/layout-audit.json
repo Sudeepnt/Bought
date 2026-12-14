@@ -1,0 +1,186 @@
+[
+  {
+    "time": 1.75,
+    "shot": 0,
+    "cameraBeat": 1,
+    "kind": "photo",
+    "asset": "motor-render",
+    "headline": "Lose the magnets.",
+    "caption": "An electric motor without rare-earth magnets,",
+    "labels": [],
+    "photo": {
+      "x": 560,
+      "y": 150,
+      "width": 1295,
+      "height": 685,
+      "top": 150,
+      "right": 1855,
+      "bottom": 835,
+      "left": 560
+    }
+  },
+  {
+    "time": 4.7,
+    "shot": 1,
+    "cameraBeat": 0,
+    "kind": "coil-gap",
+    "asset": null,
+    "headline": "Power crosses a gap.",
+    "caption": "Oak Ridge and BorgWarner say they",
+    "labels": [
+      {
+        "text": "Stationary coil",
+        "rect": {
+          "x": 750.0625,
+          "y": 302,
+          "width": 178.25,
+          "height": 48,
+          "top": 302,
+          "right": 928.3125,
+          "bottom": 350,
+          "left": 750.0625
+        }
+      },
+      {
+        "text": "Spinning rotor",
+        "rect": {
+          "x": 912.484375,
+          "y": 408.734375,
+          "width": 176.15625,
+          "height": 48,
+          "top": 408.734375,
+          "right": 1088.640625,
+          "bottom": 456.734375,
+          "left": 912.484375
+        }
+      }
+    ],
+    "photo": null
+  },
+  {
+    "time": 7.95,
+    "shot": 2,
+    "cameraBeat": 1,
+    "kind": "photo",
+    "asset": "motor-cad",
+    "headline": "Wireless rotor power",
+    "caption": "have done it by sending power",
+    "labels": [],
+    "photo": {
+      "x": 575,
+      "y": 145,
+      "width": 1280,
+      "height": 700,
+      "top": 145,
+      "right": 1855,
+      "bottom": 845,
+      "left": 575
+    }
+  },
+  {
+    "time": 11.3,
+    "shot": 3,
+    "cameraBeat": 0,
+    "kind": "contact-wear",
+    "asset": null,
+    "headline": "No sliding contact.",
+    "caption": "A rotary transformer bridges the gap,",
+    "labels": [
+      {
+        "text": "Sliding contacts removed",
+        "rect": {
+          "x": 991.9140625,
+          "y": 305.0625,
+          "width": 291.078125,
+          "height": 48,
+          "top": 305.0625,
+          "right": 1282.9921875,
+          "bottom": 353.0625,
+          "left": 991.9140625
+        }
+      }
+    ],
+    "photo": null
+  },
+  {
+    "time": 15.350000000000001,
+    "shot": 4,
+    "cameraBeat": 1,
+    "kind": "photo",
+    "asset": "motor-comparison",
+    "headline": "A different design.",
+    "caption": "replacing sliding electrical contacts.",
+    "labels": [],
+    "photo": {
+      "x": 575,
+      "y": 145,
+      "width": 1280,
+      "height": 700,
+      "top": 145,
+      "right": 1855,
+      "bottom": 845,
+      "left": 575
+    }
+  },
+  {
+    "time": 19.65,
+    "shot": 5,
+    "cameraBeat": 0,
+    "kind": "cutaway-assembly",
+    "asset": null,
+    "headline": "Fewer wear parts",
+    "caption": "and less dependence on hard-to-source materials.",
+    "labels": [
+      {
+        "text": "Windings",
+        "rect": {
+          "x": 850.71875,
+          "y": 348.578125,
+          "width": 125.71875,
+          "height": 48,
+          "top": 348.578125,
+          "right": 976.4375,
+          "bottom": 396.578125,
+          "left": 850.71875
+        }
+      }
+    ],
+    "photo": null
+  },
+  {
+    "time": 23.2,
+    "shot": 6,
+    "cameraBeat": 1,
+    "kind": "rotor-bench",
+    "asset": null,
+    "headline": "Now prove it at scale.",
+    "caption": "The next test is manufacturing it",
+    "labels": [
+      {
+        "text": "Reliability test bench",
+        "rect": {
+          "x": 836.5625,
+          "y": 302,
+          "width": 246.875,
+          "height": 48,
+          "top": 302,
+          "right": 1083.4375,
+          "bottom": 350,
+          "left": 836.5625
+        }
+      }
+    ],
+    "photo": null
+  },
+  {
+    "time": 27.6,
+    "shot": 7,
+    "cameraBeat": 1,
+    "kind": "motor-end",
+    "asset": null,
+    "headline": "The manufacturing test.",
+    "caption": "",
+    "labels": [],
+    "photo": null
+  }
+]

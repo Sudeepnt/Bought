@@ -1,0 +1,1347 @@
+{
+  "issue": "2026-12-06",
+  "generated_at": "2026-12-06T15:27:12.005063Z",
+  "editor_layout": true,
+  "prime": [
+    {
+      "id": "4e3a8ed43e49733c",
+      "headline": "OpenAI and Anthropic disclose cryptography weaknesses, accelerate migration plans",
+      "summary": "The companies say their findings are not an immediate public threat and do not affect NIST’s post-quantum standards.",
+      "source": "Anthropic / OpenAI; TechCrunch",
+      "category": "AI",
+      "link": "https://techcrunch.com/2026/12/05/openai-and-anthropic-say-newfound-cryptography-vulnerabilities-arent-an-immediate-threat",
+      "image_url": null,
+      "image_credit": "TechCrunch AI",
+      "published_at": "2026-12-05T20:22:40Z",
+      "editor": {
+        "section": "AI",
+        "front": "lead",
+        "rank": 1,
+        "t": "OpenAI and Anthropic disclose cryptography weaknesses, accelerate migration plans",
+        "dek": "The companies say their findings are not an immediate public threat and do not affect NIST’s post-quantum standards.",
+        "gist": [],
+        "body": [
+          "OpenAI and Anthropic say they found weaknesses in some internet cryptography. They also say the discoveries are not an immediate public threat. The companies describe problems in the underlying mathematics, found separately while testing unreleased models. They reported the findings to the United States government.",
+          "Their joint statement says the discoveries do not affect the new post-quantum standards. Those standards rely on different mathematical principles. Both companies now plan to move their own systems to post-quantum cryptography in the first half of twenty twenty-seven, with critical systems moving earlier.",
+          "The details remain restricted. The companies are not publishing their methods or exact discovery timelines, and say security around capable models has tightened. This is a warning about preparation, rather than an announcement that every encrypted connection has suddenly stopped being safe.",
+          "The companies support accelerating the transition, while also arguing that legitimate research helps defenders find weaknesses before adversaries exploit them. The practical story is the migration timetable: systems designed around older mathematics need an orderly path toward the newer standards."
+        ],
+        "why": ""
+      },
+      "script": "OpenAI and Anthropic say they found weaknesses in some internet cryptography. They also say the discoveries are not an immediate public threat. The companies describe problems in the underlying mathematics, found separately while testing unreleased models. They reported the findings to the United States government. Their joint statement says the discoveries do not affect the new post-quantum standards. Those standards rely on different mathematical principles. Both companies now plan to move their own systems to post-quantum cryptography in the first half of twenty twenty-seven, with critical systems moving earlier. The details remain restricted. The companies are not publishing their methods or exact discovery timelines, and say security around capable models has tightened. This is a warning about preparation, rather than an announcement that every encrypted connection has suddenly stopped being safe. The companies support accelerating the transition, while also arguing that legitimate research helps defenders find weaknesses before adversaries exploit them. The practical story is the migration timetable: systems designed around older mathematics need an orderly path toward the newer standards.",
+      "duration_s": 60,
+      "voice": "bf_emma",
+      "theme": "Bought fast edition / security, lattice, handshake",
+      "explainer": true,
+      "captions_url": "explainers/4e3a8ed43e49733c/codex-20261206-v1-captions.vtt",
+      "plan_url": "explainers/4e3a8ed43e49733c/codex-20261206-v1-plan.json",
+      "video_url": "explainers/4e3a8ed43e49733c/codex-20261206-v1-16x9.mp4",
+      "poster_url": "explainers/4e3a8ed43e49733c/codex-20261206-v1-16x9.jpg"
+    },
+    {
+      "id": "01dcf7783eab01bf",
+      "headline": "Meta reports more than 1.5 million underage account removals in Australia",
+      "summary": "The company says better AI detection is helping enforcement, while the government says too many children still have access.",
+      "source": "The Guardian / Meta",
+      "category": "Technology",
+      "link": "https://www.theguardian.com/australia-news/2026/dec/06/more-than-15m-meta-accounts-removed-in-first-year-of-under-16s-social-media-ban-company-says",
+      "image_url": "https://i.guim.co.uk/img/media/ec5ab098a009cfc494078bde569d8390feed7a99/453_0_4343_3475/master/4343.jpg?width=1200&height=630&quality=85&auto=format&fit=crop&precrop=40:21,offset-x50,offset-y0&overlay-align=bottom%2Cleft&overlay-width=100p&overlay-base64=L2ltZy9zdGF0aWMvb3ZlcmxheXMvdGctZGVmYXVsdC5wbmc&enable=upscale&s=17efcc7c24d0210fe915d11254cedee3",
+      "image_credit": "Techmeme",
+      "published_at": "2026-12-06T06:50:03Z",
+      "editor": {
+        "section": "Technology",
+        "front": "top",
+        "rank": 2,
+        "t": "Meta reports more than 1.5 million underage account removals in Australia",
+        "dek": "The company says better AI detection is helping enforcement, while the government says too many children still have access.",
+        "gist": [],
+        "body": [
+          "Meta says it has removed more than one and a half million underage accounts as Australia's social media age restriction approaches its first anniversary. The figures include more than a million Instagram accounts and four hundred seventy-seven thousand Facebook accounts, according to the company.",
+          "There is an important distinction: these are accounts, not individual children. One person can have more than one account across the platforms. Meta says improved artificial intelligence detection and review are helping identify under-sixteen users and prevent them from registering again after removal.",
+          "The company describes enforcement as work that keeps improving. But the Australian government says there are still too many children on restricted platforms. Communications minister Anika Wells welcomed the removals while saying companies must comply with the law. The online safety regulator's investigations are continuing.",
+          "So the new numbers describe action taken by Meta. They do not establish that the age restriction has been fully enforced. The next test is whether better detection produces lasting compliance, including stopping repeat registrations, rather than simply another large count of closed accounts."
+        ],
+        "why": ""
+      },
+      "script": "Meta says it has removed more than one and a half million underage accounts as Australia's social media age restriction approaches its first anniversary. The figures include more than a million Instagram accounts and four hundred seventy-seven thousand Facebook accounts, according to the company. There is an important distinction: these are accounts, not individual children. One person can have more than one account across the platforms. Meta says improved artificial intelligence detection and review are helping identify under-sixteen users and prevent them from registering again after removal. The company describes enforcement as work that keeps improving. But the Australian government says there are still too many children on restricted platforms. Communications minister Anika Wells welcomed the removals while saying companies must comply with the law. The online safety regulator's investigations are continuing. So the new numbers describe action taken by Meta. They do not establish that the age restriction has been fully enforced. The next test is whether better detection produces lasting compliance, including stopping repeat registrations, rather than simply another large count of closed accounts.",
+      "duration_s": 60,
+      "voice": "bm_george",
+      "theme": "Bought fast edition / phone, datacards, security",
+      "explainer": true,
+      "captions_url": "explainers/01dcf7783eab01bf/codex-20261206-v1-captions.vtt",
+      "plan_url": "explainers/01dcf7783eab01bf/codex-20261206-v1-plan.json",
+      "video_url": "explainers/01dcf7783eab01bf/codex-20261206-v1-16x9.mp4",
+      "poster_url": "explainers/01dcf7783eab01bf/codex-20261206-v1-16x9.jpg"
+    },
+    {
+      "id": "14c22336b80147d4",
+      "headline": "TSMC clarifies Arizona investment remains $265 billion after double-counting confusion",
+      "summary": "The company says a $100 billion portion mentioned at Friday’s event was already included in its previously disclosed total.",
+      "source": "Reuters / TSMC",
+      "category": "Tech business",
+      "link": "https://ca.finance.yahoo.com/news/tsmc-says-not-increased-investment-014625666.html",
+      "image_url": "https://s.yimg.com/lo/mysterio/api/57c8b9c777a4645e9327002b9cbc89dc56bc248498a7e28cb5f021f36333bd27/lightyear_networkapi/resizefill_w1200%3Bquality_80%3Bformat_webp/https%3A%2F%2Fmedia.zenfs.com%2Fen%2Freuters.ca%2Fc81d6eb2088a75820971eea14ed1c743.jpg_up.jpg",
+      "image_credit": "TLDR Tech",
+      "published_at": "2026-12-06T00:00:00Z",
+      "editor": {
+        "section": "Business",
+        "front": "top",
+        "rank": 3,
+        "t": "TSMC clarifies Arizona investment remains $265 billion after double-counting confusion",
+        "dek": "The company says a $100 billion portion mentioned at Friday’s event was already included in its previously disclosed total.",
+        "gist": [],
+        "body": [
+          "A hundred billion dollars sounded like a new investment. Taiwan's TSMC says it was already included in the total announced for Arizona. Reuters reports that chairman C C Wei discussed the money at a groundbreaking attended by President Donald Trump in the United States.",
+          "Trump described the announcement as taking the total to three hundred sixty-five billion dollars. TSMC later clarified that its official total remains two hundred sixty-five billion. The company said the hundred-billion-dollar portion had already been mentioned during its July earnings call. It was not an additional increase on Friday.",
+          "Counting the same portion twice changes the headline significantly. The Arizona campus still represents a substantial industrial buildout. Existing and planned operations include chip fabrication, packaging facilities, and a research and development centre.",
+          "The employment figures discussed at the event are expectations for construction, direct jobs and indirect work. They are not a count of positions already created. For readers tracking semiconductor investment, the figure to carry forward is the company's clarification: two hundred sixty-five billion dollars, with that hundred billion already inside it."
+        ],
+        "why": ""
+      },
+      "script": "A hundred billion dollars sounded like a new investment. Taiwan's TSMC says it was already included in the total announced for Arizona. Reuters reports that chairman C C Wei discussed the money at a groundbreaking attended by President Donald Trump in the United States. Trump described the announcement as taking the total to three hundred sixty-five billion dollars. TSMC later clarified that its official total remains two hundred sixty-five billion. The company said the hundred-billion-dollar portion had already been mentioned during its July earnings call. It was not an additional increase on Friday. Counting the same portion twice changes the headline significantly. The Arizona campus still represents a substantial industrial buildout. Existing and planned operations include chip fabrication, packaging facilities, and a research and development centre. The employment figures discussed at the event are expectations for construction, direct jobs and indirect work. They are not a count of positions already created. For readers tracking semiconductor investment, the figure to carry forward is the company's clarification: two hundred sixty-five billion dollars, with that hundred billion already inside it.",
+      "duration_s": 60,
+      "voice": "bf_emma",
+      "theme": "Bought fast edition / wafer, contract, valuation",
+      "explainer": true,
+      "captions_url": "explainers/14c22336b80147d4/codex-20261206-v1-captions.vtt",
+      "plan_url": "explainers/14c22336b80147d4/codex-20261206-v1-plan.json",
+      "video_url": "explainers/14c22336b80147d4/codex-20261206-v1-16x9.mp4",
+      "poster_url": "explainers/14c22336b80147d4/codex-20261206-v1-16x9.jpg"
+    },
+    {
+      "id": "1df613d9bd9b396b",
+      "headline": "Nvidia delays quarterly filing after disclosing weaknesses in financial controls",
+      "summary": "The company says earlier financial statements have not been misstated, while investigations and compliance reviews continue.",
+      "source": "TechCrunch / Nvidia filing",
+      "category": "Tech business",
+      "link": "https://techcrunch.com/2026/12/04/in-new-sec-filing-nvidia-faults-its-own-bosses-as-huang-probe-continues",
+      "image_url": null,
+      "image_credit": "TechCrunch AI",
+      "published_at": "2026-12-05T01:29:08Z",
+      "editor": {
+        "section": "Business",
+        "front": "top",
+        "rank": 4,
+        "t": "Nvidia delays quarterly filing after disclosing weaknesses in financial controls",
+        "dek": "The company says earlier financial statements have not been misstated, while investigations and compliance reviews continue.",
+        "gist": [],
+        "body": [
+          "Nvidia has delayed its quarterly financial filing, and its notice points directly to problems in the company's own financial reporting controls. TechCrunch reports that finance chief Colette Kress filed a late-filing notification on Friday, requesting additional time for the company's quarterly report.",
+          "The notice describes material weaknesses in internal controls. In plain terms, those are safeguards whose failure could allow a significant accounting error to go undetected. Nvidia says the problems have not caused errors in previously published financial statements. That distinction matters: weak controls are not themselves proof of misstated accounts.",
+          "The board's investigation includes executive relationships and possible export-control violations. Those matters remain under investigation, rather than established legal findings. The company is also reviewing certain controlled-product shipments in Taiwan for compliance with United States rules, according to the notice described by TechCrunch.",
+          "It expects to submit the report within the five-day extension, by December ninth. That gives investors a specific next document to watch. The immediate development is the delayed filing and the disclosed control weaknesses. The investigation's eventual conclusions, and the company's fixes, are still to come."
+        ],
+        "why": ""
+      },
+      "script": "Nvidia has delayed its quarterly financial filing, and its notice points directly to problems in the company's own financial reporting controls. TechCrunch reports that finance chief Colette Kress filed a late-filing notification on Friday, requesting additional time for the company's quarterly report. The notice describes material weaknesses in internal controls. In plain terms, those are safeguards whose failure could allow a significant accounting error to go undetected. Nvidia says the problems have not caused errors in previously published financial statements. That distinction matters: weak controls are not themselves proof of misstated accounts. The board's investigation includes executive relationships and possible export-control violations. Those matters remain under investigation, rather than established legal findings. The company is also reviewing certain controlled-product shipments in Taiwan for compliance with United States rules, according to the notice described by TechCrunch. It expects to submit the report within the five-day extension, by December ninth. That gives investors a specific next document to watch. The immediate development is the delayed filing and the disclosed control weaknesses. The investigation's eventual conclusions, and the company's fixes, are still to come.",
+      "duration_s": 60,
+      "voice": "bf_emma",
+      "theme": "Bought fast edition / contract, wafer, network",
+      "explainer": true,
+      "captions_url": "explainers/1df613d9bd9b396b/codex-20261206-v1-captions.vtt",
+      "plan_url": "explainers/1df613d9bd9b396b/codex-20261206-v1-plan.json",
+      "video_url": "explainers/1df613d9bd9b396b/codex-20261206-v1-16x9.mp4",
+      "poster_url": "explainers/1df613d9bd9b396b/codex-20261206-v1-16x9.jpg"
+    },
+    {
+      "id": "79e0b5ad675443b7",
+      "headline": "DeepMind opens AI-generated Lean formalizations, warns readers to inspect assumptions",
+      "summary": "The Formal Papers collection is experimental; machine checking does not eliminate errors in definitions, translation or axiom dependencies.",
+      "source": "Google DeepMind / Formal Papers",
+      "category": "AI",
+      "link": "http://github.com/google-deepmind/formal-papers",
+      "image_url": null,
+      "image_credit": "TLDR Tech",
+      "published_at": "2026-12-06T00:00:00Z",
+      "editor": {
+        "section": "AI",
+        "front": "section",
+        "rank": 5,
+        "t": "DeepMind opens AI-generated Lean formalizations, warns readers to inspect assumptions",
+        "dek": "The Formal Papers collection is experimental; machine checking does not eliminate errors in definitions, translation or axiom dependencies.",
+        "gist": [],
+        "body": [
+          "Google DeepMind has published an open collection of artificial-intelligence-generated mathematical formalizations. The code is written for Lean, a system that checks formal arguments. The project uses a shared library called PaperLib. Individual works live in separate repositories, with their own definitions, statements and supporting code.",
+          "But the release includes a significant caution. Its authors say the material was generated autonomously and should be treated as experimental research. Machine checking does not remove every possible mistake. A formal statement can differ from what a human paper intended, or depend on assumptions that need inspection.",
+          "The repository also marks some large background results as megatheorems, backed by explicit axioms when the missing theory has not yet been formalized. Those dependencies can be tracked using Lean's tools. If a megatheorem is later proved, downstream results can shed the corresponding axiom dependency.",
+          "The collection is designed to help researchers reuse background work. Its code and documentation are available under the Apache two-point-zero license. The useful distinction is between a computer checking a formal argument and a reader deciding that its definitions, assumptions and translation express the intended mathematics."
+        ],
+        "why": ""
+      },
+      "script": "Google DeepMind has published an open collection of artificial-intelligence-generated mathematical formalizations. The code is written for Lean, a system that checks formal arguments. The project uses a shared library called PaperLib. Individual works live in separate repositories, with their own definitions, statements and supporting code. But the release includes a significant caution. Its authors say the material was generated autonomously and should be treated as experimental research. Machine checking does not remove every possible mistake. A formal statement can differ from what a human paper intended, or depend on assumptions that need inspection. The repository also marks some large background results as megatheorems, backed by explicit axioms when the missing theory has not yet been formalized. Those dependencies can be tracked using Lean's tools. If a megatheorem is later proved, downstream results can shed the corresponding axiom dependency. The collection is designed to help researchers reuse background work. Its code and documentation are available under the Apache two-point-zero license. The useful distinction is between a computer checking a formal argument and a reader deciding that its definitions, assumptions and translation express the intended mathematics.",
+      "duration_s": 60,
+      "voice": "bm_george",
+      "theme": "Bought fast edition / proofgraph, code, notebook",
+      "explainer": true,
+      "captions_url": "explainers/79e0b5ad675443b7/codex-20261206-v1-captions.vtt",
+      "plan_url": "explainers/79e0b5ad675443b7/codex-20261206-v1-plan.json",
+      "video_url": "explainers/79e0b5ad675443b7/codex-20261206-v1-16x9.mp4",
+      "poster_url": "explainers/79e0b5ad675443b7/codex-20261206-v1-16x9.jpg"
+    },
+    {
+      "id": "8990e25ada737fd6",
+      "headline": "Bitcoin developers target January drafts for post-quantum signatures",
+      "summary": "The signatories act as individuals and say adoption would depend on public review and Bitcoin’s users.",
+      "source": "Delving Bitcoin / signatories",
+      "category": "Technology",
+      "link": "https://delvingbitcoin.org/t/joint-statement-on-post-quantum-signature-prioritization/3166",
+      "image_url": "https://delvingbitcoin.org/uploads/default/original/1X/863d31b22a9d4d4072777bffb9b9ded86a1638bc.svg",
+      "image_credit": "TLDR Tech",
+      "published_at": "2026-12-06T00:00:00Z",
+      "editor": {
+        "section": "Technology",
+        "front": "section",
+        "rank": 6,
+        "t": "Bitcoin developers target January drafts for post-quantum signatures",
+        "dek": "The signatories act as individuals and say adoption would depend on public review and Bitcoin’s users.",
+        "gist": [],
+        "body": [
+          "A group of Bitcoin developers is making post-quantum signatures its top priority. Their statement sets a target for proposals, rather than announcing an activated upgrade. The signatories say they intend to draft the proposals by the end of January twenty twenty-seven, following recent cryptography developments discussed by the government.",
+          "The goal is a way to transact without relying solely on elliptic-curve cryptography. The planned package includes integration into Bitcoin Script and at least one new output type. The details will be reviewed publicly.",
+          "The developers say they are not aware of concrete attacks and have no non-public information. Their urgency is a judgement about preparation. They also emphasize that they sign as individuals. They do not speak for their employers, organizations or the whole Bitcoin project.",
+          "As with other Bitcoin proposals, adoption depends on the network's users. A draft deadline is different from consensus, deployment, or funds already using a new scheme. The news is the commitment to accelerate the design work, while leaving the technical choices and the decision to adopt them open to public scrutiny."
+        ],
+        "why": ""
+      },
+      "script": "A group of Bitcoin developers is making post-quantum signatures its top priority. Their statement sets a target for proposals, rather than announcing an activated upgrade. The signatories say they intend to draft the proposals by the end of January twenty twenty-seven, following recent cryptography developments discussed by the government. The goal is a way to transact without relying solely on elliptic-curve cryptography. The planned package includes integration into Bitcoin Script and at least one new output type. The details will be reviewed publicly. The developers say they are not aware of concrete attacks and have no non-public information. Their urgency is a judgement about preparation. They also emphasize that they sign as individuals. They do not speak for their employers, organizations or the whole Bitcoin project. As with other Bitcoin proposals, adoption depends on the network's users. A draft deadline is different from consensus, deployment, or funds already using a new scheme. The news is the commitment to accelerate the design work, while leaving the technical choices and the decision to adopt them open to public scrutiny.",
+      "duration_s": 60,
+      "voice": "bf_emma",
+      "theme": "Bought fast edition / lattice, handshake, security",
+      "explainer": true,
+      "captions_url": "explainers/8990e25ada737fd6/codex-20261206-v1-captions.vtt",
+      "plan_url": "explainers/8990e25ada737fd6/codex-20261206-v1-plan.json",
+      "video_url": "explainers/8990e25ada737fd6/codex-20261206-v1-16x9.mp4",
+      "poster_url": "explainers/8990e25ada737fd6/codex-20261206-v1-16x9.jpg"
+    },
+    {
+      "id": "5e02f566da8f8601",
+      "headline": "GGUFC experiments with compiling fixed language models into bootable C code",
+      "summary": "The developer’s QEMU demonstrations remove the general-purpose operating system, with real-board work still ahead.",
+      "source": "Gianluca Fratepietro / GGUFC",
+      "category": "Technology",
+      "link": "https://www.fratepietro.com/2026/ggufc-compile-llm-to-c-boot-without-os",
+      "image_url": "https://www.fratepietro.com/assets/images/posts/ggufc-header.png",
+      "image_credit": "TLDR Tech",
+      "published_at": "2026-12-06T00:00:00Z",
+      "editor": {
+        "section": "Technology",
+        "front": "section",
+        "rank": 7,
+        "t": "GGUFC experiments with compiling fixed language models into bootable C code",
+        "dek": "The developer’s QEMU demonstrations remove the general-purpose operating system, with real-board work still ahead.",
+        "gist": [],
+        "body": [
+          "What if a small language model could boot without a general-purpose operating system? An experimental project called G G U F C explores that question. Its creator describes a compiler that takes one model file and a target processor description, then generates a dedicated C ninety-nine project.",
+          "Instead of rebuilding a general inference setup at every launch, the project moves those decisions to the build machine. Memory requirements are known in advance. The output can also become an arm-sixty-four kernel image. In the developer's demonstrations, the image runs directly inside QEMU, without booting Linux first.",
+          "A reported comparison reached the first answer byte in eighty-seven milliseconds, versus two hundred thirty-eight with a minimal Linux setup and llama dot C P P. These are measurements for one virtual machine, model and question. They are not a universal speed advantage across hardware.",
+          "Other demonstrations combine speech recognition, a chat model and speech generation. The project's article says real-board work comes after these virtual-machine experiments. The idea is specialization: when a device only needs one fixed workload, compiling that workload directly can remove layers normally used to support many different tasks."
+        ],
+        "why": ""
+      },
+      "script": "What if a small language model could boot without a general-purpose operating system? An experimental project called G G U F C explores that question. Its creator describes a compiler that takes one model file and a target processor description, then generates a dedicated C ninety-nine project. Instead of rebuilding a general inference setup at every launch, the project moves those decisions to the build machine. Memory requirements are known in advance. The output can also become an arm-sixty-four kernel image. In the developer's demonstrations, the image runs directly inside QEMU, without booting Linux first. A reported comparison reached the first answer byte in eighty-seven milliseconds, versus two hundred thirty-eight with a minimal Linux setup and llama dot C P P. These are measurements for one virtual machine, model and question. They are not a universal speed advantage across hardware. Other demonstrations combine speech recognition, a chat model and speech generation. The project's article says real-board work comes after these virtual-machine experiments. The idea is specialization: when a device only needs one fixed workload, compiling that workload directly can remove layers normally used to support many different tasks.",
+      "duration_s": 60,
+      "voice": "bf_emma",
+      "theme": "Bought fast edition / memory, code, chipboard",
+      "explainer": true,
+      "captions_url": "explainers/5e02f566da8f8601/codex-20261206-v1-captions.vtt",
+      "plan_url": "explainers/5e02f566da8f8601/codex-20261206-v1-plan.json",
+      "video_url": "explainers/5e02f566da8f8601/codex-20261206-v1-16x9.mp4",
+      "poster_url": "explainers/5e02f566da8f8601/codex-20261206-v1-16x9.jpg"
+    },
+    {
+      "id": "7a276583ac01b2a7",
+      "headline": "YouTube says fully AI-generated music will lose subscription payouts",
+      "summary": "The announcement changes subscription payments without saying those tracks will be removed or that advertising revenue is covered.",
+      "source": "TechCrunch / YouTube",
+      "category": "Tech business",
+      "link": "https://techcrunch.com/2026/12/05/youtube-says-its-cutting-off-fully-ai-tracks-from-subscription-payouts",
+      "image_url": null,
+      "image_credit": "TechCrunch AI",
+      "published_at": "2026-12-05T18:51:03Z",
+      "editor": {
+        "section": "Business",
+        "front": "section",
+        "rank": 8,
+        "t": "YouTube says fully AI-generated music will lose subscription payouts",
+        "dek": "The announcement changes subscription payments without saying those tracks will be removed or that advertising revenue is covered.",
+        "gist": [],
+        "body": [
+          "YouTube says fully artificial-intelligence-generated music will be excluded from its subscription revenue payouts. That is a change to payments, rather than a platform-wide removal. The announcement draws a line between tracks made entirely by artificial intelligence and music that only uses some artificial-intelligence-generated elements in its production.",
+          "According to TechCrunch, YouTube says money from music subscriptions should benefit the people making the music. The new measure focuses on that subscription pool. The announcement does not say the same restriction applies to advertising revenue. It also stops short of saying fully generated tracks will disappear from YouTube.",
+          "A separate tool is intended to help artists find songs that appear to simulate their voices, then request that the platform remove them. YouTube also says it will continue prioritizing high-quality music made by humans in its recommendations.",
+          "For musicians, the distinction between a track remaining available and earning subscription payments is central. Availability, recommendations and revenue are separate decisions. The story now turns on implementation: identifying fully generated music, handling voice-imitation complaints, and applying those payment rules consistently across a very large catalogue."
+        ],
+        "why": ""
+      },
+      "script": "YouTube says fully artificial-intelligence-generated music will be excluded from its subscription revenue payouts. That is a change to payments, rather than a platform-wide removal. The announcement draws a line between tracks made entirely by artificial intelligence and music that only uses some artificial-intelligence-generated elements in its production. According to TechCrunch, YouTube says money from music subscriptions should benefit the people making the music. The new measure focuses on that subscription pool. The announcement does not say the same restriction applies to advertising revenue. It also stops short of saying fully generated tracks will disappear from YouTube. A separate tool is intended to help artists find songs that appear to simulate their voices, then request that the platform remove them. YouTube also says it will continue prioritizing high-quality music made by humans in its recommendations. For musicians, the distinction between a track remaining available and earning subscription payments is central. Availability, recommendations and revenue are separate decisions. The story now turns on implementation: identifying fully generated music, handling voice-imitation complaints, and applying those payment rules consistently across a very large catalogue.",
+      "duration_s": 60,
+      "voice": "bm_george",
+      "theme": "Bought fast edition / waveform, contract, phone",
+      "explainer": true,
+      "captions_url": "explainers/7a276583ac01b2a7/codex-20261206-v1-captions.vtt",
+      "plan_url": "explainers/7a276583ac01b2a7/codex-20261206-v1-plan.json",
+      "video_url": "explainers/7a276583ac01b2a7/codex-20261206-v1-16x9.mp4",
+      "poster_url": "explainers/7a276583ac01b2a7/codex-20261206-v1-16x9.jpg"
+    },
+    {
+      "id": "e9bbf077d115feb5",
+      "headline": "UK business secretary rejects calls for a dedicated AI law",
+      "summary": "Jonathan Reynolds argues that losing access to advanced foreign models could undermine the government’s approach.",
+      "source": "The Guardian / BBC interview",
+      "category": "Tech geopolitics",
+      "link": "https://www.theguardian.com/technology/2026/dec/06/business-secretary-jonathan-reynolds-rejects-calls-new-uk-law-regulate-ai",
+      "image_url": null,
+      "image_credit": "Hacker News (early)",
+      "published_at": "2026-12-06T13:20:03Z",
+      "editor": {
+        "section": "Geopolitics",
+        "front": "section",
+        "rank": 9,
+        "t": "UK business secretary rejects calls for a dedicated AI law",
+        "dek": "Jonathan Reynolds argues that losing access to advanced foreign models could undermine the government’s approach.",
+        "gist": [],
+        "body": [
+          "The United Kingdom's business secretary has rejected calls for a new artificial-intelligence law, arguing that it could put access to advanced foreign models at risk. Jonathan Reynolds made the comments on the BBC's Sunday politics programme, according to the Guardian. He defended the government's existing approach to oversight.",
+          "His argument is that frontier models are being developed abroad, and a legal move that cuts off access could be counterproductive for Britain. His comments follow warnings about artificial intelligence and cyber disruption.",
+          "Other voices are calling for more formal oversight. A parliamentary human-rights committee has previously argued for a single independent body established in law. The disagreement is about which institutions and legal tools should govern the technology. It is not evidence that regulation has disappeared or that one policy is settled internationally.",
+          "Reynolds says human control should remain central while the country retains access to the most capable systems. Critics want a clearer statutory response. The immediate news is the minister's refusal to back a new dedicated law, as the debate over capability, access and accountability continues in public."
+        ],
+        "why": ""
+      },
+      "script": "The United Kingdom's business secretary has rejected calls for a new artificial-intelligence law, arguing that it could put access to advanced foreign models at risk. Jonathan Reynolds made the comments on the BBC's Sunday politics programme, according to the Guardian. He defended the government's existing approach to oversight. His argument is that frontier models are being developed abroad, and a legal move that cuts off access could be counterproductive for Britain. His comments follow warnings about artificial intelligence and cyber disruption. Other voices are calling for more formal oversight. A parliamentary human-rights committee has previously argued for a single independent body established in law. The disagreement is about which institutions and legal tools should govern the technology. It is not evidence that regulation has disappeared or that one policy is settled internationally. Reynolds says human control should remain central while the country retains access to the most capable systems. Critics want a clearer statutory response. The immediate news is the minister's refusal to back a new dedicated law, as the debate over capability, access and accountability continues in public.",
+      "duration_s": 60,
+      "voice": "bf_emma",
+      "theme": "Bought fast edition / scales, council, controls",
+      "explainer": true,
+      "captions_url": "explainers/e9bbf077d115feb5/codex-20261206-v1-captions.vtt",
+      "plan_url": "explainers/e9bbf077d115feb5/codex-20261206-v1-plan.json",
+      "video_url": "explainers/e9bbf077d115feb5/codex-20261206-v1-16x9.mp4",
+      "poster_url": "explainers/e9bbf077d115feb5/codex-20261206-v1-16x9.jpg"
+    },
+    {
+      "id": "b24e37b34d180fd9",
+      "headline": "Security researcher probes how much an AI testing framework adds to its model",
+      "summary": "Controlled lab experiments examine success, time, noise and contamination rather than treating one benchmark as a universal result.",
+      "source": "Vincenzo Iozzo / research article",
+      "category": "AI",
+      "link": "https://vincenzoiozzo.com/blog/artex-harness-vs-model",
+      "image_url": null,
+      "image_credit": "TLDR Tech",
+      "published_at": "2026-12-06T00:00:00Z",
+      "editor": {
+        "section": "AI",
+        "front": "section",
+        "rank": 10,
+        "t": "Security researcher probes how much an AI testing framework adds to its model",
+        "dek": "Controlled lab experiments examine success, time, noise and contamination rather than treating one benchmark as a universal result.",
+        "gist": [],
+        "body": [
+          "How much of an artificial-intelligence security tool's performance comes from its model, and how much comes from the software wrapped around it? Researcher Vincenzo Iozzo compared an agent framework with a smaller program in controlled penetration-testing experiments.",
+          "The target was an Active Directory environment with misconfigurations and multiple possible routes. Success meant compromising the lab's domain controller, inside that lab. But success alone was not the whole measure. The researcher also considered time and noise, because generating more activity can increase the chance of detection.",
+          "An early lab turned out to contain contamination problems. Its recognizable structure and setup mistakes could leak answers, so the researcher built a revised environment. The article separates those runs from the newer results. That is a useful reminder that a benchmark can accidentally reward familiarity rather than genuine reasoning.",
+          "The experiments are controlled measurements, not a claim that every real network behaves the same way or that any one tool is universally superior. The bigger lesson is about evaluation: compare the model, the surrounding framework, the time budget and the test environment before treating an impressive headline as a result."
+        ],
+        "why": ""
+      },
+      "script": "How much of an artificial-intelligence security tool's performance comes from its model, and how much comes from the software wrapped around it? Researcher Vincenzo Iozzo compared an agent framework with a smaller program in controlled penetration-testing experiments. The target was an Active Directory environment with misconfigurations and multiple possible routes. Success meant compromising the lab's domain controller, inside that lab. But success alone was not the whole measure. The researcher also considered time and noise, because generating more activity can increase the chance of detection. An early lab turned out to contain contamination problems. Its recognizable structure and setup mistakes could leak answers, so the researcher built a revised environment. The article separates those runs from the newer results. That is a useful reminder that a benchmark can accidentally reward familiarity rather than genuine reasoning. The experiments are controlled measurements, not a claim that every real network behaves the same way or that any one tool is universally superior. The bigger lesson is about evaluation: compare the model, the surrounding framework, the time budget and the test environment before treating an impressive headline as a result.",
+      "duration_s": 60,
+      "voice": "bf_emma",
+      "theme": "Bought fast edition / proofgraph, code, security",
+      "explainer": true,
+      "captions_url": "explainers/b24e37b34d180fd9/codex-20261206-v1-captions.vtt",
+      "plan_url": "explainers/b24e37b34d180fd9/codex-20261206-v1-plan.json",
+      "video_url": "explainers/b24e37b34d180fd9/codex-20261206-v1-16x9.mp4",
+      "poster_url": "explainers/b24e37b34d180fd9/codex-20261206-v1-16x9.jpg"
+    },
+    {
+      "id": "4a21e27e3d0a7193",
+      "headline": "Rootbar organizes Mac windows around projects instead of applications",
+      "summary": "The utility groups terminals, editors and browser tabs by project, with a live preview and keyboard navigation.",
+      "source": "Rootbar / official product page",
+      "category": "Product launches",
+      "link": "https://rootbar.app/",
+      "image_url": "https://rootbar.app/og.png",
+      "image_credit": "Hacker News (early)",
+      "published_at": "2026-12-06T14:23:59Z",
+      "editor": {
+        "section": "Launches",
+        "front": "section",
+        "rank": 11,
+        "t": "Rootbar organizes Mac windows around projects instead of applications",
+        "dek": "The utility groups terminals, editors and browser tabs by project, with a live preview and keyboard navigation.",
+        "gist": [],
+        "body": [
+          "Too many terminals, editors and browser windows can make switching projects harder than switching apps. A Mac utility called Rootbar starts with the project instead. Its product page describes a small bar above the Dock. Pick a project, preview the windows belonging to it, and bring the right one forward.",
+          "The organizing unit is a folder. The app says it can associate terminals, editor windows and browser tabs with that project's location. It also offers a keyboard route: open the bar, move between projects and windows, then confirm. The aim is to reduce repeated searching across full-screen spaces.",
+          "The developer says private browser windows are excluded from display, previews and logging. It also says the app has no server and no analytics. Those are product claims, rather than an independent privacy audit. Window access requires macOS permission, while previews and browser integration use additional optional permissions.",
+          "The listing specifies Apple silicon and macOS twenty-six or later, with a short trial followed by a license purchase. Hardware and system compatibility matter before installation. Choose the job, then its window: that is the navigation idea."
+        ],
+        "why": ""
+      },
+      "script": "Too many terminals, editors and browser windows can make switching projects harder than switching apps. A Mac utility called Rootbar starts with the project instead. Its product page describes a small bar above the Dock. Pick a project, preview the windows belonging to it, and bring the right one forward. The organizing unit is a folder. The app says it can associate terminals, editor windows and browser tabs with that project's location. It also offers a keyboard route: open the bar, move between projects and windows, then confirm. The aim is to reduce repeated searching across full-screen spaces. The developer says private browser windows are excluded from display, previews and logging. It also says the app has no server and no analytics. Those are product claims, rather than an independent privacy audit. Window access requires macOS permission, while previews and browser integration use additional optional permissions. The listing specifies Apple silicon and macOS twenty-six or later, with a short trial followed by a license purchase. Hardware and system compatibility matter before installation. Choose the job, then its window: that is the navigation idea.",
+      "duration_s": 60,
+      "voice": "bm_george",
+      "theme": "Bought fast edition / windowstack, filetree, notebook",
+      "explainer": true,
+      "captions_url": "explainers/4a21e27e3d0a7193/codex-20261206-v1-captions.vtt",
+      "plan_url": "explainers/4a21e27e3d0a7193/codex-20261206-v1-plan.json",
+      "reel_url": "explainers/4a21e27e3d0a7193/codex-20261206-v1-9x16.mp4",
+      "reel_poster_url": "explainers/4a21e27e3d0a7193/codex-20261206-v1-9x16.jpg"
+    },
+    {
+      "id": "34ef841fbb5f7fd2",
+      "headline": "Datasette Agent demonstration links questions, SQLite data and annotated charts",
+      "summary": "Simon Willison shows an assistant exploring database contents and adding context to a chart.",
+      "source": "Simon Willison / Datasette",
+      "category": "Product launches",
+      "link": "https://simonwillison.net/2026/Dec/5/datasette-agent",
+      "image_url": "https://static.simonwillison.net/static/2026/datasette-advent.webp",
+      "image_credit": "Simon Willison",
+      "published_at": "2026-12-05T23:57:34Z",
+      "editor": {
+        "section": "Launches",
+        "front": "section",
+        "rank": 12,
+        "t": "Datasette Agent demonstration links questions, SQLite data and annotated charts",
+        "dek": "Simon Willison shows an assistant exploring database contents and adding context to a chart.",
+        "gist": [],
+        "body": [
+          "A new Datasette demonstration puts an artificial-intelligence assistant beside a SQLite database. The purpose is to help people explore data through a conversation. Simon Willison's introduction shows Datasette Agent working with the information already held in a database, rather than replacing the database with a generated answer.",
+          "The demonstration also connects the assistant to Datasette Charts. One example asks it to annotate a chart and explain a gap in the displayed data. That is a useful distinction between producing a visual and helping a reader understand what the visual is showing. The underlying data still matters.",
+          "A preview instance is available through the project's website. Willison says GitHub sign-in is there to discourage abuse of that shared demonstration. The release is part of his Datasette Advent series. It presents the assistant as a tool for analysis and exploration, alongside Datasette's existing database interface.",
+          "The video does not establish that every generated query or explanation will be correct. Readers still need to inspect the data and check an assistant's interpretation. The interesting direction is connecting questions, queries and charts while keeping the data visible."
+        ],
+        "why": ""
+      },
+      "script": "A new Datasette demonstration puts an artificial-intelligence assistant beside a SQLite database. The purpose is to help people explore data through a conversation. Simon Willison's introduction shows Datasette Agent working with the information already held in a database, rather than replacing the database with a generated answer. The demonstration also connects the assistant to Datasette Charts. One example asks it to annotate a chart and explain a gap in the displayed data. That is a useful distinction between producing a visual and helping a reader understand what the visual is showing. The underlying data still matters. A preview instance is available through the project's website. Willison says GitHub sign-in is there to discourage abuse of that shared demonstration. The release is part of his Datasette Advent series. It presents the assistant as a tool for analysis and exploration, alongside Datasette's existing database interface. The video does not establish that every generated query or explanation will be correct. Readers still need to inspect the data and check an assistant's interpretation. The interesting direction is connecting questions, queries and charts while keeping the data visible.",
+      "duration_s": 60,
+      "voice": "bf_emma",
+      "theme": "Bought fast edition / database, proofgraph, notebook",
+      "explainer": true,
+      "captions_url": "explainers/34ef841fbb5f7fd2/codex-20261206-v1-captions.vtt",
+      "plan_url": "explainers/34ef841fbb5f7fd2/codex-20261206-v1-plan.json",
+      "reel_url": "explainers/34ef841fbb5f7fd2/codex-20261206-v1-9x16.mp4",
+      "reel_poster_url": "explainers/34ef841fbb5f7fd2/codex-20261206-v1-9x16.jpg"
+    },
+    {
+      "id": "6ed544dfd96e866b",
+      "headline": "Julia developer demonstrates scientific apps running directly in the browser",
+      "summary": "WebAssembly and WebGPU bring existing computational code to web pages, with performance and compatibility conditions.",
+      "source": "Julia Discourse / aplavin",
+      "category": "Technology",
+      "link": "https://discourse.julialang.org/t/run-julia-apps-almost-as-is-in-the-browser-on-cpu-and-gpu/143504",
+      "image_url": null,
+      "image_credit": "Hacker News (early)",
+      "published_at": "2026-12-06T14:11:14Z",
+      "editor": {
+        "section": "Technology",
+        "front": "section",
+        "rank": 13,
+        "t": "Julia developer demonstrates scientific apps running directly in the browser",
+        "dek": "WebAssembly and WebGPU bring existing computational code to web pages, with performance and compatibility conditions.",
+        "gist": [],
+        "body": [
+          "A Julia developer has demonstrated scientific applications running directly in a web browser, using both the processor and graphics hardware without a separate application server. The approach combines Julia's trimming support with WebAssembly compilation. The same computational code can run natively and in the browser with some browser-specific integration.",
+          "One demonstration renders a relativistic jet in real time. Another lets users inspect interferometric astronomy data and make quick images inside the page. The author says downloads are only a few megabytes and reports browser performance often within about a factor of two of native execution.",
+          "Results will depend on the application, browser and device, rather than promising identical performance everywhere. There is also a technical condition: the compiled portion needs types and behaviour that can be determined statically. Existing packages sometimes need small changes.",
+          "A discussion reply identifies a browser compatibility limit around memory-sixty-four support. So broad browser delivery still needs testing on the specific devices people use. The appeal is distribution: a scientific tool can become a link someone opens, while retaining much of the computational code that already runs on a researcher's machine."
+        ],
+        "why": ""
+      },
+      "script": "A Julia developer has demonstrated scientific applications running directly in a web browser, using both the processor and graphics hardware without a separate application server. The approach combines Julia's trimming support with WebAssembly compilation. The same computational code can run natively and in the browser with some browser-specific integration. One demonstration renders a relativistic jet in real time. Another lets users inspect interferometric astronomy data and make quick images inside the page. The author says downloads are only a few megabytes and reports browser performance often within about a factor of two of native execution. Results will depend on the application, browser and device, rather than promising identical performance everywhere. There is also a technical condition: the compiled portion needs types and behaviour that can be determined statically. Existing packages sometimes need small changes. A discussion reply identifies a browser compatibility limit around memory-sixty-four support. So broad browser delivery still needs testing on the specific devices people use. The appeal is distribution: a scientific tool can become a link someone opens, while retaining much of the computational code that already runs on a researcher's machine.",
+      "duration_s": 60,
+      "voice": "bf_emma",
+      "theme": "Bought fast edition / chipboard, code, waveform",
+      "explainer": true,
+      "captions_url": "explainers/6ed544dfd96e866b/codex-20261206-v2-captions.vtt",
+      "plan_url": "explainers/6ed544dfd96e866b/codex-20261206-v2-plan.json",
+      "reel_url": "explainers/6ed544dfd96e866b/codex-20261206-v2-9x16.mp4",
+      "reel_poster_url": "explainers/6ed544dfd96e866b/codex-20261206-v2-9x16.jpg"
+    },
+    {
+      "id": "606a8e58c1322e12",
+      "headline": "Qstate explores hybrid post-quantum signatures in an unaudited Rust prototype",
+      "summary": "The project combines signature schemes and rotating keys, while explicitly warning that its blockchain adapters leave on-chain security classical.",
+      "source": "Mattbusel / Qstate repository",
+      "category": "Technology",
+      "link": "https://github.com/Mattbusel/qstate",
+      "image_url": null,
+      "image_credit": "Hacker News (early)",
+      "published_at": "2026-12-06T12:48:48Z",
+      "editor": {
+        "section": "Technology",
+        "front": "section",
+        "rank": 14,
+        "t": "Qstate explores hybrid post-quantum signatures in an unaudited Rust prototype",
+        "dek": "The project combines signature schemes and rotating keys, while explicitly warning that its blockchain adapters leave on-chain security classical.",
+        "gist": [],
+        "body": [
+          "An experimental Rust project called Qstate combines two post-quantum signature systems with rotating keys and authorization that needs several independent participants. The repository describes a hybrid design that requires both M L D S A and S L H D S A signatures, rather than relying on just one.",
+          "It also includes a local lab network, a dashboard and an evaluation harness. The reports are intended to record measurements from the machine running the tests. The project's warning is prominent: this is experimental research software, without an independent audit or production certification. Its dependencies carry their own audit limitations.",
+          "That means the existence of a working demonstration is different from evidence that it should protect real money or sensitive production systems. The blockchain adapters have another important boundary. They authorize a digest off chain, then pass it to the chain's existing classical signer.",
+          "As the repository explains, that does not make the underlying blockchain post-quantum secure. Native verification would require changes that this project has not implemented. The useful news is an inspectable research implementation and testing setup, with its limitations stated openly."
+        ],
+        "why": ""
+      },
+      "script": "An experimental Rust project called Qstate combines two post-quantum signature systems with rotating keys and authorization that needs several independent participants. The repository describes a hybrid design that requires both M L D S A and S L H D S A signatures, rather than relying on just one. It also includes a local lab network, a dashboard and an evaluation harness. The reports are intended to record measurements from the machine running the tests. The project's warning is prominent: this is experimental research software, without an independent audit or production certification. Its dependencies carry their own audit limitations. That means the existence of a working demonstration is different from evidence that it should protect real money or sensitive production systems. The blockchain adapters have another important boundary. They authorize a digest off chain, then pass it to the chain's existing classical signer. As the repository explains, that does not make the underlying blockchain post-quantum secure. Native verification would require changes that this project has not implemented. The useful news is an inspectable research implementation and testing setup, with its limitations stated openly.",
+      "duration_s": 60,
+      "voice": "bm_george",
+      "theme": "Bought fast edition / lattice, security, proofgraph",
+      "explainer": true,
+      "captions_url": "explainers/606a8e58c1322e12/codex-20261206-v1-captions.vtt",
+      "plan_url": "explainers/606a8e58c1322e12/codex-20261206-v1-plan.json",
+      "reel_url": "explainers/606a8e58c1322e12/codex-20261206-v1-9x16.mp4",
+      "reel_poster_url": "explainers/606a8e58c1322e12/codex-20261206-v1-9x16.jpg"
+    },
+    {
+      "id": "179c9784b587294c",
+      "headline": "DeskRise connects a Mac sitting timer to a compatible Bluetooth standing desk",
+      "summary": "The project says movement is preceded by a warning and waits while the user is absent, the screen is locked or the Mac is asleep.",
+      "source": "jipjacob / DeskRise repository",
+      "category": "Product launches",
+      "link": "https://github.com/jipjacob/deskrise",
+      "image_url": "https://opengraph.githubassets.com/84d694e3185412caa6fefb9d0a7fc0724d8da8544d20ab3e8fe8ca2a329ea0f2/jipjacob/deskrise",
+      "image_credit": "Hacker News (early)",
+      "published_at": "2026-12-06T10:51:56Z",
+      "editor": {
+        "section": "Launches",
+        "front": "section",
+        "rank": 15,
+        "t": "DeskRise connects a Mac sitting timer to a compatible Bluetooth standing desk",
+        "dek": "The project says movement is preceded by a warning and waits while the user is absent, the screen is locked or the Mac is asleep.",
+        "gist": [],
+        "body": [
+          "DeskRise is a Mac menu-bar application with a physical consequence: after a sitting interval, it can raise a compatible standing desk over Bluetooth. The project's description says it works with supported controllers, including systems used by IKEA and TiMOTION. Other desk brands can be added through separate drivers.",
+          "The important behaviour is around movement. The app says it warns first, and only raises the desk while someone is actively using the Mac. Its timer waits when the screen is locked, the computer is asleep, or the user has been inactive for ten minutes. Those are the safeguards described by the project.",
+          "The developer says there are no accounts, analytics or tracking. Its optional online check asks GitHub whether a newer release is available. The app is free and its source code is public. Because it lacks a paid Apple developer certificate, macOS installation and updates require additional confirmation.",
+          "Compatibility matters. The controller, Bluetooth connection, operating system and driver all have to match. The small idea is to connect a software reminder to a real adjustment of the workspace, while keeping the user present and warned before anything moves."
+        ],
+        "why": ""
+      },
+      "script": "DeskRise is a Mac menu-bar application with a physical consequence: after a sitting interval, it can raise a compatible standing desk over Bluetooth. The project's description says it works with supported controllers, including systems used by IKEA and TiMOTION. Other desk brands can be added through separate drivers. The important behaviour is around movement. The app says it warns first, and only raises the desk while someone is actively using the Mac. Its timer waits when the screen is locked, the computer is asleep, or the user has been inactive for ten minutes. Those are the safeguards described by the project. The developer says there are no accounts, analytics or tracking. Its optional online check asks GitHub whether a newer release is available. The app is free and its source code is public. Because it lacks a paid Apple developer certificate, macOS installation and updates require additional confirmation. Compatibility matters. The controller, Bluetooth connection, operating system and driver all have to match. The small idea is to connect a software reminder to a real adjustment of the workspace, while keeping the user present and warned before anything moves.",
+      "duration_s": 60,
+      "voice": "bf_emma",
+      "theme": "Bought fast edition / desk, bluetooth, controls",
+      "explainer": true,
+      "captions_url": "explainers/179c9784b587294c/codex-20261206-v1-captions.vtt",
+      "plan_url": "explainers/179c9784b587294c/codex-20261206-v1-plan.json",
+      "reel_url": "explainers/179c9784b587294c/codex-20261206-v1-9x16.mp4",
+      "reel_poster_url": "explainers/179c9784b587294c/codex-20261206-v1-9x16.jpg"
+    },
+    {
+      "id": "69bc98459adbd9bf",
+      "headline": "Chowdeck’s $21 million round tests the economics of denser delivery routes",
+      "summary": "TechCabal examines why investors are backing the Lagos delivery business as it expands beyond meals.",
+      "source": "TechCabal",
+      "category": "Founders & startups",
+      "link": "https://techcabal.com/2026/12/06/chowdeck-the-next-wave",
+      "image_url": "https://c76c7bbc41.mjedge.net/wp-content/uploads/tc/2026/12/Day-1-1000.webp",
+      "image_credit": "TechCabal",
+      "published_at": "2026-12-06T14:17:36Z",
+      "editor": {
+        "section": "Founders",
+        "front": "section",
+        "rank": 16,
+        "t": "Chowdeck’s $21 million round tests the economics of denser delivery routes",
+        "dek": "TechCabal examines why investors are backing the Lagos delivery business as it expands beyond meals.",
+        "gist": [],
+        "body": [
+          "More frequent orders in the same neighbourhood can reduce delivery costs; the test is whether groceries and new cities strengthen that advantage."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "281b3ef5454f5d14",
+      "headline": "Lisp-machine software finds another route back through development and emulation",
+      "summary": "The Register reports renewed work on Genera alongside AI-assisted emulators for vintage Symbolics systems.",
+      "source": "The Register",
+      "category": "Technology",
+      "link": "https://www.theregister.com/os-platforms/2026/12/06/lisp-machines-refuse-to-stay-consigned-to-the-parentheses-of-history/5314377",
+      "image_url": "https://image.theregister.com/?imageId=5314393&width=800",
+      "image_credit": "The Register",
+      "published_at": "2026-12-06T11:45:00Z",
+      "editor": {
+        "section": "Technology",
+        "front": "section",
+        "rank": 17,
+        "t": "Lisp-machine software finds another route back through development and emulation",
+        "dek": "The Register reports renewed work on Genera alongside AI-assisted emulators for vintage Symbolics systems.",
+        "gist": [],
+        "body": [
+          "The story follows efforts to keep an older computing environment usable rather than treating the machines only as historical exhibits."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "027e6e5bb2a6b7a3",
+      "headline": "Pebble’s $75 Index 01 ring concentrates on voice notes",
+      "summary": "TechCrunch’s hands-on report describes a lightweight ring built around a recording button and microphone.",
+      "source": "TechCrunch (all)",
+      "category": "Product launches",
+      "link": "https://techcrunch.com/2026/12/05/pebbles-75-ring-puts-ai-agents-at-your-fingertips",
+      "image_url": null,
+      "image_credit": "TechCrunch (all)",
+      "published_at": "2026-12-05T16:15:00Z",
+      "editor": {
+        "section": "Launches",
+        "front": "section",
+        "rank": 18,
+        "t": "Pebble’s $75 Index 01 ring concentrates on voice notes",
+        "dek": "TechCrunch’s hands-on report describes a lightweight ring built around a recording button and microphone.",
+        "gist": [],
+        "body": [
+          "The device focuses on capturing notes and reminders rather than adding the health sensors or continuous interaction found in other wearables."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "84099a80f39a3bf6",
+      "headline": "Odyssey’s Oliver Cameron makes the case for video-trained world models",
+      "summary": "In a Decoder interview, Cameron argues that models trained on video could make robots more adaptable than narrowly designed systems.",
+      "source": "The Verge",
+      "category": "AI",
+      "link": "https://www.theverge.com/podcast/1049436/odyssey-ceo-oliver-cameron-ai-world-models-robotics-self-driving-cars-automation",
+      "image_url": "https://platform.theverge.com/wp-content/uploads/sites/2/2026/12/DCD-Odyssey_Oliver-Cameron.jpg?quality=90&#038;strip=all&#038;crop=0,0,100,100",
+      "image_credit": "The Verge",
+      "published_at": "2026-12-05T15:00:00Z",
+      "editor": {
+        "section": "AI",
+        "front": "section",
+        "rank": 19,
+        "t": "Odyssey’s Oliver Cameron makes the case for video-trained world models",
+        "dek": "In a Decoder interview, Cameron argues that models trained on video could make robots more adaptable than narrowly designed systems.",
+        "gist": [],
+        "body": [
+          "The discussion examines that ambition alongside data sourcing and the safety questions involved in controlling physical machines."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "7821e911c0c287c9",
+      "headline": "Migu launches its MGC Music model at a China AI conference",
+      "summary": "Pandaily reports a music-generation launch focused on Chinese-style music, with songwriting features in the app and an API planned.",
+      "source": "Pandaily",
+      "category": "Product launches",
+      "link": "https://pandaily.com/migu-music-mgc-music-chinese-style-model-china-ai-conference",
+      "image_url": "https://cms-image.pandaily.com/1/mgc_music_d8df2666cb.png",
+      "image_credit": "Pandaily",
+      "published_at": "2026-12-06T07:25:46Z",
+      "editor": {
+        "section": "Launches",
+        "front": "section",
+        "rank": 20,
+        "t": "Migu launches its MGC Music model at a China AI conference",
+        "dek": "Pandaily reports a music-generation launch focused on Chinese-style music, with songwriting features in the app and an API planned.",
+        "gist": [],
+        "body": [
+          "The release’s reported rankings are performance claims associated with the announcement, rather than an independent test by Bought."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "7153cf51552e28be",
+      "headline": "Horizon introduces HoloMotion-2 for whole-body robot control",
+      "summary": "Pandaily reports validation combining the control model with HoloBrain-0.5 on a Unitree G1.",
+      "source": "Pandaily",
+      "category": "AI",
+      "link": "https://pandaily.com/horizon-robotics-holomotion-2-holobrain-unitree-g1-validation",
+      "image_url": "https://cms-image.pandaily.com/1/holomotion2_54e924faa3.png",
+      "image_credit": "Pandaily",
+      "published_at": "2026-12-06T07:25:23Z",
+      "editor": {
+        "section": "AI",
+        "front": "section",
+        "rank": 21,
+        "t": "Horizon introduces HoloMotion-2 for whole-body robot control",
+        "dek": "Pandaily reports validation combining the control model with HoloBrain-0.5 on a Unitree G1.",
+        "gist": [],
+        "body": [
+          "Code and weights for HoloMotion-2 were still pending when the report appeared, so the announcement and a fully downloadable release remain separate milestones."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "97fef7be21e7c9f3",
+      "headline": "EU battery passports add a data-sharing challenge for Chinese suppliers",
+      "summary": "The South China Morning Post reports that analysts expect higher compliance costs and data-security concerns as Europe’s battery-passport requirements approach.",
+      "source": "South China Morning Post Tech",
+      "category": "Tech geopolitics",
+      "link": "https://www.scmp.com/business/china-evs/article/3376589/eu-battery-passport-rules-raise-costs-data-security-risks-chinese-makers-analysts",
+      "image_url": "https://cdn.i-scmp.com/sites/default/files/styles/1280x720/public/d8/images/canvas/2026/12/02/e5b4a7fb-d9eb-4c5b-b3b0-661767611e6f_c92c2316.jpg?itok=9wVq_ar7&v=1796205006",
+      "image_credit": "South China Morning Post Tech",
+      "published_at": "2026-12-05T07:00:08Z",
+      "editor": {
+        "section": "Geopolitics",
+        "front": "section",
+        "rank": 22,
+        "t": "EU battery passports add a data-sharing challenge for Chinese suppliers",
+        "dek": "The South China Morning Post reports that analysts expect higher compliance costs and data-security concerns as Europe’s battery-passport requirements approach.",
+        "gist": [],
+        "body": [
+          "The electronic records cover product information and different access levels; manufacturers must prepare both the data and its handling."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "cd02a77fd4001d08",
+      "headline": "MI6 chief warns of AI risks and a period of cyber disruption",
+      "summary": "SecurityWeek reports warnings from Britain’s intelligence chief about the scale of risks from advancing artificial intelligence.",
+      "source": "SecurityWeek",
+      "category": "Tech geopolitics",
+      "link": "https://www.securityweek.com/british-spy-chief-warns-of-ais-catastrophic-risks-and-cyber-disruption-ahead",
+      "image_url": null,
+      "image_credit": "SecurityWeek",
+      "published_at": "2026-12-05T18:48:22Z",
+      "editor": {
+        "section": "Geopolitics",
+        "front": "section",
+        "rank": 23,
+        "t": "MI6 chief warns of AI risks and a period of cyber disruption",
+        "dek": "SecurityWeek reports warnings from Britain’s intelligence chief about the scale of risks from advancing artificial intelligence.",
+        "gist": [],
+        "body": [
+          "The comments add to the political debate over safeguards and international coordination; they are warnings about possible consequences, not a forecast of a specific attack."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "adfec11ac3ac94f2",
+      "headline": "FBI warns autonomous AI frameworks are being used in cyberattacks",
+      "summary": "The Hacker News reports an FBI warning covering government and critical-infrastructure targets.",
+      "source": "The Hacker News",
+      "category": "Technology",
+      "link": "https://thehackernews.com/2026/12/fbi-warns-hackers-are-using-autonomous.html",
+      "image_url": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiY4OONl7PoCaw_4ZU7ft1xIr3ZQ4e1Xzbw4vigJ9jlY_IVIuqX1R4E2WCwnJdSuL6x4v8rfx9r3OQ7AqXJB1cpPd3LyoGhv2eNbO7oDkgTfUbLtO7DKKloy42hRX36XOIrRfcpfOor86dKMbLA9XL8Hiu4RjBPeMS4dQJ22Db78KSZqy9xOe8eOtINGw4/s1600/fbi-ai.png",
+      "image_credit": "The Hacker News",
+      "published_at": "2026-12-05T17:28:53Z",
+      "editor": {
+        "section": "Technology",
+        "front": "section",
+        "rank": 24,
+        "t": "FBI warns autonomous AI frameworks are being used in cyberattacks",
+        "dek": "The Hacker News reports an FBI warning covering government and critical-infrastructure targets.",
+        "gist": [],
+        "body": [
+          "The frameworks can automate multiple intrusion steps, while human operators still set goals and direct campaigns. The advisory cited in the report names no victims or incident total."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "1e494cc0c7a635bc",
+      "headline": "Linux 7.5 work refreshes long-standing zlib DEFLATE code",
+      "summary": "Phoronix reports an update to compression code whose roots reach back to the late 1990s.",
+      "source": "Phoronix",
+      "category": "Technology",
+      "link": "https://www.phoronix.com/news/Linux-7.5-Zlib-Update",
+      "image_url": null,
+      "image_credit": "Phoronix",
+      "published_at": "2026-12-06T12:37:16Z",
+      "editor": {
+        "section": "Technology",
+        "front": "section",
+        "rank": 25,
+        "t": "Linux 7.5 work refreshes long-standing zlib DEFLATE code",
+        "dek": "Phoronix reports an update to compression code whose roots reach back to the late 1990s.",
+        "gist": [],
+        "body": [
+          "The change is part of Linux 7.5 development, rather than a claim that every current installation already contains the newer implementation."
+        ],
+        "why": ""
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "c1bdfac4794a194a",
+      "headline": "AI leaders describe a gap between agent output and confidence in the results",
+      "summary": "The New Stack gathers perspectives from eleven industry leaders interviewed around recent conferences.",
+      "source": "The New Stack",
+      "category": "AI",
+      "link": "https://thenewstack.io/ai-agent-trust-gap",
+      "image_url": "https://cdn.thenewstack.io/media/2026/12/4f99e311-a-c-ktfjpi2k4cm-unsplash-1024x587.jpg",
+      "image_credit": "The New Stack",
+      "published_at": "2026-12-05T17:00:00Z",
+      "editor": {
+        "section": "AI",
+        "front": "section",
+        "rank": 26,
+        "t": "AI leaders describe a gap between agent output and confidence in the results",
+        "dek": "The New Stack gathers perspectives from eleven industry leaders interviewed around recent conferences.",
+        "gist": [],
+        "body": [
+          "The common issue is how teams establish trust in work produced by agents, even as those systems increase the amount of code and other output they can generate."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "1851a08a56306574",
+      "headline": "Android NDK work brings support for ARM64 Linux development hosts",
+      "summary": "Phoronix reports support aimed at developers building Android software from ARM64 Linux machines.",
+      "source": "Phoronix",
+      "category": "Technology",
+      "link": "https://www.phoronix.com/news/Android-NDK-ARM64-Linux-Host",
+      "image_url": null,
+      "image_credit": "Phoronix",
+      "published_at": "2026-12-06T11:44:41Z",
+      "editor": {
+        "section": "Technology",
+        "front": "section",
+        "rank": 27,
+        "t": "Android NDK work brings support for ARM64 Linux development hosts",
+        "dek": "Phoronix reports support aimed at developers building Android software from ARM64 Linux machines.",
+        "gist": [],
+        "body": [
+          "Host-platform support concerns where the development tools run; it is distinct from the processor architectures supported by the Android application being built."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "aafba438af505708",
+      "headline": "GNOME-focused Moose local AI app reaches version 1.0",
+      "summary": "Phoronix reports the milestone for a local AI application aimed at the GNOME desktop.",
+      "source": "Phoronix",
+      "category": "Product launches",
+      "link": "https://www.phoronix.com/news/GNOME-Moose-1.0",
+      "image_url": null,
+      "image_credit": "Phoronix",
+      "published_at": "2026-12-06T11:05:53Z",
+      "editor": {
+        "section": "Launches",
+        "front": "section",
+        "rank": 28,
+        "t": "GNOME-focused Moose local AI app reaches version 1.0",
+        "dek": "Phoronix reports the milestone for a local AI application aimed at the GNOME desktop.",
+        "gist": [],
+        "body": [
+          "It adds another option in the growing set of desktop interfaces for running AI workloads locally rather than relying solely on a browser-based assistant."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "849bcff6a22c5dcb",
+      "headline": "Jemimah Orevaoghene’s path from library wages to African startup investing",
+      "summary": "A TechCabal profile follows the investor’s education, banking career and early use of her own savings to back founders.",
+      "source": "TechCabal",
+      "category": "Founders & startups",
+      "link": "https://techcabal.com/2026/12/05/jemimah-orevaoghene-morgan-stanley",
+      "image_url": "https://c76c7bbc41.mjedge.net/wp-content/uploads/tc/2026/12/jemimah-yale-graduation-682x1024.webp",
+      "image_credit": "TechCabal",
+      "published_at": "2026-12-05T14:51:44Z",
+      "editor": {
+        "section": "Founders",
+        "front": "section",
+        "rank": 29,
+        "t": "Jemimah Orevaoghene’s path from library wages to African startup investing",
+        "dek": "A TechCabal profile follows the investor’s education, banking career and early use of her own savings to back founders.",
+        "gist": [],
+        "body": [
+          "The account centres on how she built an investing practice and network, rather than presenting a new funding vehicle or investment recommendation."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "8d256c37ca55c5a9",
+      "headline": "Dawn Capital abandons plans for another fund, Sifted reports",
+      "summary": "Sifted reports that the London venture firm has dropped its next fundraising plan and that some investors are expected to leave.",
+      "source": "Sifted",
+      "category": "Founders & startups",
+      "link": "https://sifted.eu/articles/dawn-capital-scraps-next-fund-departures",
+      "image_url": null,
+      "image_credit": "Sifted",
+      "published_at": "2026-12-04T16:00:53Z",
+      "editor": {
+        "section": "Founders",
+        "front": "section",
+        "rank": 30,
+        "t": "Dawn Capital abandons plans for another fund, Sifted reports",
+        "dek": "Sifted reports that the London venture firm has dropped its next fundraising plan and that some investors are expected to leave.",
+        "gist": [],
+        "body": [
+          "The report describes the firm’s plans as understood by its sources; the implications for individual portfolio companies are not established."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "b6cc667f0e8a61e7",
+      "headline": "Microsoft brings more private-cloud tools into general availability on Azure Local",
+      "summary": "InfoQ reports that Foundry Local, confidential virtual machines and GitHub Enterprise Local are generally available on Azure Local.",
+      "source": "InfoQ",
+      "category": "Tech business",
+      "link": "https://www.infoq.com/news/2026/12/azure-local-sovereign-ignite",
+      "image_url": "https://res.infoq.com/news/2026/12/azure-local-sovereign-ignite/en/headerimage/generatedHeaderImage-1795966675814.jpg",
+      "image_credit": "InfoQ",
+      "published_at": "2026-12-06T05:30:00Z",
+      "editor": {
+        "section": "Business",
+        "front": "section",
+        "rank": 31,
+        "t": "Microsoft brings more private-cloud tools into general availability on Azure Local",
+        "dek": "InfoQ reports that Foundry Local, confidential virtual machines and GitHub Enterprise Local are generally available on Azure Local.",
+        "gist": [],
+        "body": [
+          "Other agent and data capabilities remain in preview, preserving an important distinction between the released products and the next layer of features."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "0c237b572d3bef5b",
+      "headline": "Amazon’s Chronos-3 forecasts time series with text guidance",
+      "summary": "MarkTechPost reports a model family ranging from 25 million to 1.5 billion parameters, with text notes used to steer forecasts around events such as holidays or launches.",
+      "source": "MarkTechPost",
+      "category": "AI",
+      "link": "https://www.marktechpost.com/2026/12/05/amazon-chronos-3-time-series-foundation-model",
+      "image_url": null,
+      "image_credit": "MarkTechPost",
+      "published_at": "2026-12-06T04:15:25Z",
+      "editor": {
+        "section": "AI",
+        "front": "section",
+        "rank": 32,
+        "t": "Amazon’s Chronos-3 forecasts time series with text guidance",
+        "dek": "MarkTechPost reports a model family ranging from 25 million to 1.5 billion parameters, with text notes used to steer forecasts around events such as holidays or launches.",
+        "gist": [],
+        "body": [
+          "The release is described as Apache 2.0 licensed; predictive performance still depends on the task and data."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "f9aa0e900d2daea0",
+      "headline": "Dreamina introduces a desktop client for professional video workflows",
+      "summary": "Pandaily reports a Windows and macOS client with local imports, automatic archiving and connections to tools including Blender and ComfyUI.",
+      "source": "Pandaily",
+      "category": "Product launches",
+      "link": "https://pandaily.com/dreamina-desktop-client-professional-video-creators",
+      "image_url": "https://cms-image.pandaily.com/1/dreamina_desktop_2e422ed273.png",
+      "image_credit": "Pandaily",
+      "published_at": "2026-12-05T07:39:28Z",
+      "editor": {
+        "section": "Launches",
+        "front": "section",
+        "rank": 33,
+        "t": "Dreamina introduces a desktop client for professional video workflows",
+        "dek": "Pandaily reports a Windows and macOS client with local imports, automatic archiving and connections to tools including Blender and ComfyUI.",
+        "gist": [],
+        "body": [
+          "The announcement focuses on fitting creation into desktop workflows rather than requiring every asset to start inside a browser."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "a8cfd1e4a94b3e68",
+      "headline": "JCET announces XDIPE optical-integration packaging platform",
+      "summary": "Pandaily reports that JCET says its XDIPE-B platform has completed multiple batches of 3.2T optical-engine deliveries for three unnamed customers.",
+      "source": "Pandaily",
+      "category": "Technology",
+      "link": "https://pandaily.com/jcet-xdipe-photoelectric-integration-packaging-platform",
+      "image_url": "https://cms-image.pandaily.com/1/jcet_xdipe_cc379b7495.png",
+      "image_credit": "Pandaily",
+      "published_at": "2026-12-05T07:39:19Z",
+      "editor": {
+        "section": "Technology",
+        "front": "section",
+        "rank": 34,
+        "t": "JCET announces XDIPE optical-integration packaging platform",
+        "dek": "Pandaily reports that JCET says its XDIPE-B platform has completed multiple batches of 3.2T optical-engine deliveries for three unnamed customers.",
+        "gist": [],
+        "body": [
+          "Higher-speed versions remain under joint development, so those targets should not be confused with the deliveries already claimed."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "4001ac8891d37afe",
+      "headline": "Xiaomi opens a multi-view generation model for robotics research",
+      "summary": "Pandaily reports an Apache 2.0 release of Xiaomi-Robotics-U1, a 34-billion-parameter model for multi-view generation and editing.",
+      "source": "Pandaily",
+      "category": "AI",
+      "link": "https://pandaily.com/xiaomi-robotics-u1-open-source-multi-view-generation-editing",
+      "image_url": "https://cms-image.pandaily.com/1/xiaomi_u1_bca91064ac.png",
+      "image_credit": "Pandaily",
+      "published_at": "2026-12-05T07:39:00Z",
+      "editor": {
+        "section": "AI",
+        "front": "section",
+        "rank": 35,
+        "t": "Xiaomi opens a multi-view generation model for robotics research",
+        "dek": "Pandaily reports an Apache 2.0 release of Xiaomi-Robotics-U1, a 34-billion-parameter model for multi-view generation and editing.",
+        "gist": [],
+        "body": [
+          "The announced robot-performance improvements are results reported with the release, rather than a guarantee that the same gains transfer to every environment."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "bfa2566a3ba18a00",
+      "headline": "Google says Antigravity has reached five million weekly active users",
+      "summary": "9to5Google reports a Gemini quota reset alongside the usage milestone and updates to remote agents.",
+      "source": "9to5Google",
+      "category": "AI",
+      "link": "https://9to5google.com/2026/12/05/google-antigravity-5-million-users",
+      "image_url": "https://9to5google.com/wp-content/uploads/sites/4/2026/12/Google-Antigravity-winter-theme.jpg?quality=82&#038;strip=all&#038;w=1600",
+      "image_credit": "9to5Google",
+      "published_at": "2026-12-06T01:32:16Z",
+      "editor": {
+        "section": "AI",
+        "front": "section",
+        "rank": 36,
+        "t": "Google says Antigravity has reached five million weekly active users",
+        "dek": "9to5Google reports a Gemini quota reset alongside the usage milestone and updates to remote agents.",
+        "gist": [],
+        "body": [
+          "Weekly active users measure recent activity rather than downloads, and the figure does not reveal how many of those users pay for a subscription."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "bf5b1116b5d1b399",
+      "headline": "Researchers describe spyware that remained in the App Store for six months",
+      "summary": "The Hacker News reports findings from Osservatorio Nessuno about UltraMob, distributed as MySupport and aimed at users in Italy.",
+      "source": "The Hacker News",
+      "category": "Technology",
+      "link": "https://thehackernews.com/2026/12/commercial-iphone-spyware-ultramob-went.html",
+      "image_url": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg3Ij24NZkLaPJ1UFRAK1MPoJWxxMRq3wKSkyEGv14iTp7BwITcBDXPnV_uazWpsc-rMCdxrqHAV60QepErGGJDmBGcIqn9eksw0BeyBBF3mD-w6TOPvemv1XSZgIzFb83IuVptoseaFd_6FlUKMMwfn978yS8uTIa99R5oCVLh3ulSNS0WIPiIQvPvtPmL/s1600/apple-spyware.png",
+      "image_credit": "The Hacker News",
+      "published_at": "2026-12-05T05:55:22Z",
+      "editor": {
+        "section": "Technology",
+        "front": "section",
+        "rank": 37,
+        "t": "Researchers describe spyware that remained in the App Store for six months",
+        "dek": "The Hacker News reports findings from Osservatorio Nessuno about UltraMob, distributed as MySupport and aimed at users in Italy.",
+        "gist": [],
+        "body": [
+          "The app is no longer active in the store. The vendor attribution and the analysis of its activation mechanism come from the researchers."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "a1ce6eda0fee6ace",
+      "headline": "CISA adds PingIDM and Azure API Management flaws to its exploited-vulnerability catalogue",
+      "summary": "The Hacker News reports three additions to CISA’s catalogue and a December 7 remediation deadline for affected federal agencies.",
+      "source": "The Hacker News",
+      "category": "Technology",
+      "link": "https://thehackernews.com/2026/12/cisa-warns-of-3-critical-pingidm-and.html",
+      "image_url": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgJHtrZ34R5gZH2s3YhEhnJjtm0f-ReoFEdQyikh2JamXW-nbW_HBSFfBiiqXWZZxnF0gVLOxCmr-21hv21UCpYaP_Vq8F1ORrHmnZka5rmvJU8kqVySq9-fYtKNBZKRDmfqdHQY8YGzWicMyRSon0zqoGVYuvLVW8oNNaiy-3jL4OCPv5sStpq7JRGu2rs/s1600/cisaa.png",
+      "image_credit": "The Hacker News",
+      "published_at": "2026-12-05T05:51:09Z",
+      "editor": {
+        "section": "Technology",
+        "front": "section",
+        "rank": 38,
+        "t": "CISA adds PingIDM and Azure API Management flaws to its exploited-vulnerability catalogue",
+        "dek": "The Hacker News reports three additions to CISA’s catalogue and a December 7 remediation deadline for affected federal agencies.",
+        "gist": [],
+        "body": [
+          "The Azure issue described in the report affects the classic tier; the report distinguishes it from v2 and Consumption deployments."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "9722634d69a03ee2",
+      "headline": "ModelBest and OpenBMB release MiniCPM5 for on-device agents",
+      "summary": "Pandaily reports a 15-billion-parameter mixture-of-experts model with 2.5 billion parameters activated per token.",
+      "source": "Pandaily",
+      "category": "AI",
+      "link": "https://pandaily.com/modelbest-openbmb-minicpm5-15b-a2-5b-on-device",
+      "image_url": "https://cms-image.pandaily.com/1/minicpm5_994bd49c57.png",
+      "image_credit": "Pandaily",
+      "published_at": "2026-12-05T03:22:09Z",
+      "editor": {
+        "section": "AI",
+        "front": "section",
+        "rank": 39,
+        "t": "ModelBest and OpenBMB release MiniCPM5 for on-device agents",
+        "dek": "Pandaily reports a 15-billion-parameter mixture-of-experts model with 2.5 billion parameters activated per token.",
+        "gist": [],
+        "body": [
+          "The model is available through Hugging Face and ModelScope under Apache 2.0, with the release positioned around agents running on devices."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "c57ff4e9c9af004a",
+      "headline": "F5 agrees to buy AI-agent security startup Zenity for about $700 million",
+      "summary": "SiliconANGLE reports that the deal combines F5’s application and infrastructure security with Zenity’s tools for discovering agents and checking their access.",
+      "source": "SiliconANGLE",
+      "category": "Tech business",
+      "link": "https://siliconangle.com/2026/12/04/f5-to-acquire-ai-agent-security-specialist-zenity-for-700m",
+      "image_url": "https://images.siliconangle.com/blogs.dir/1/files/2026/12/F5.png",
+      "image_credit": "SiliconANGLE",
+      "published_at": "2026-12-04T23:46:31Z",
+      "editor": {
+        "section": "Business",
+        "front": "section",
+        "rank": 40,
+        "t": "F5 agrees to buy AI-agent security startup Zenity for about $700 million",
+        "dek": "SiliconANGLE reports that the deal combines F5’s application and infrastructure security with Zenity’s tools for discovering agents and checking their access.",
+        "gist": [],
+        "body": [
+          "F5 says it plans to use a loan facility and cash to finance the transaction; the announcement describes an acquisition agreement."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "149774eb547b279f",
+      "headline": "EFF prepares Certbot for the next encryption transition",
+      "summary": "EFF says it is working to adapt the certificate-management tool as the industry responds to newly discussed cryptography weaknesses.",
+      "source": "EFF Updates",
+      "category": "Technology",
+      "link": "https://www.eff.org/deeplinks/2026/12/how-eff-and-certbot-are-working-protect-websites",
+      "image_url": "https://www.eff.org/files/banner_library/certbot-logo-type-1.png",
+      "image_credit": "EFF Updates",
+      "published_at": "2026-12-04T23:38:28Z",
+      "editor": {
+        "section": "Technology",
+        "front": "section",
+        "rank": 41,
+        "t": "EFF prepares Certbot for the next encryption transition",
+        "dek": "EFF says it is working to adapt the certificate-management tool as the industry responds to newly discussed cryptography weaknesses.",
+        "gist": [],
+        "body": [
+          "Its update places the work in the wider effort to protect HTTPS and the large number of domains that depend on automated certificate deployment."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "87ae1b971e5b5c7d",
+      "headline": "Omarchy 4.6 adds AI integration, applications and gaming changes",
+      "summary": "Phoronix reports a new release of the desktop-focused Linux distribution.",
+      "source": "Phoronix",
+      "category": "Product launches",
+      "link": "https://www.phoronix.com/news/Omarchy-4.6",
+      "image_url": null,
+      "image_credit": "Phoronix",
+      "published_at": "2026-12-05T17:57:21Z",
+      "editor": {
+        "section": "Launches",
+        "front": "section",
+        "rank": 42,
+        "t": "Omarchy 4.6 adds AI integration, applications and gaming changes",
+        "dek": "Phoronix reports a new release of the desktop-focused Linux distribution.",
+        "gist": [],
+        "body": [
+          "The update brings a combination of AI features, additional applications and gaming optimizations, continuing the project’s work on an integrated desktop setup."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "d41c214b5b031a2a",
+      "headline": "Connecticut’s digital-ID rollout points toward wallet support in 2027",
+      "summary": "MacRumors reports that Connecticut’s mobile-ID plans include support for Apple, Google and Samsung wallets, with a state target of August 2027.",
+      "source": "MacRumors",
+      "category": "Technology",
+      "link": "https://www.macrumors.com/2026/12/05/apple-wallet-ids-coming-to-these-states",
+      "image_url": "https://images.macrumors.com/article-new/2024/04/apple-wallet-drivers-license-feature-iPhone-15-pro.jpg",
+      "image_credit": "MacRumors",
+      "published_at": "2026-12-05T16:20:00Z",
+      "editor": {
+        "section": "Technology",
+        "front": "section",
+        "rank": 43,
+        "t": "Connecticut’s digital-ID rollout points toward wallet support in 2027",
+        "dek": "MacRumors reports that Connecticut’s mobile-ID plans include support for Apple, Google and Samsung wallets, with a state target of August 2027.",
+        "gist": [],
+        "body": [
+          "A digital license is not universally accepted identification: the report notes that eligible uses and locations remain limited."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "bdb0e3a1b740f8f9",
+      "headline": "AMD discusses neural rendering as Microsoft expands cross-vendor support",
+      "summary": "TechSpot reports brief comments about AMD’s plans alongside Shader Model 6.10 work.",
+      "source": "TechSpot",
+      "category": "Technology",
+      "link": "https://www.techspot.com/news/114835-amd-finally-talking-about-dlss-5-like-neural.html",
+      "image_url": "https://www.techspot.com/images2/news/ts3_thumbs/2025/01/2025-01-13-ts3_thumbs-b61.jpg",
+      "image_credit": "TechSpot",
+      "published_at": "2026-12-05T16:16:00Z",
+      "editor": {
+        "section": "Technology",
+        "front": "section",
+        "rank": 44,
+        "t": "AMD discusses neural rendering as Microsoft expands cross-vendor support",
+        "dek": "TechSpot reports brief comments about AMD’s plans alongside Shader Model 6.10 work.",
+        "gist": [],
+        "body": [
+          "The development points toward more common infrastructure for AI-assisted graphics, while the comments stop short of a complete product release or a demonstrated performance comparison."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "fe17b0f14a8dbc32",
+      "headline": "Maveron will stop raising new funds after 28 years",
+      "summary": "GeekWire reports that the Seattle venture firm will continue investing from its current fund for several months, then concentrate on its existing portfolio.",
+      "source": "GeekWire",
+      "category": "Founders & startups",
+      "link": "https://www.geekwire.com/2026/why-consumer-vc-pioneer-maveron-is-done-raising-money-after-28-years",
+      "image_url": "https://cdn.geekwire.com/wp-content/uploads/2026/12/maveron-stoffer-levitan.jpg",
+      "image_credit": "GeekWire",
+      "published_at": "2026-12-04T18:52:11Z",
+      "editor": {
+        "section": "Founders",
+        "front": "section",
+        "rank": 45,
+        "t": "Maveron will stop raising new funds after 28 years",
+        "dek": "GeekWire reports that the Seattle venture firm will continue investing from its current fund for several months, then concentrate on its existing portfolio.",
+        "gist": [],
+        "body": [
+          "Co-founder Dan Levitan links the decision partly to the long commitments a new fund would require."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "fff52e64d030ac32",
+      "headline": "Google’s ABFS streams files on demand for large-codebase builds",
+      "summary": "InfoQ reports an open-source service that replaces large local checkouts with a content-addressable filesystem and shared caching.",
+      "source": "InfoQ",
+      "category": "Technology",
+      "link": "https://www.infoq.com/news/2026/12/google-abfs-large-git-repos",
+      "image_url": "https://res.infoq.com/news/2026/12/google-abfs-large-git-repos/en/headerimage/google-adk-java-1-0-1796468730920.jpeg",
+      "image_credit": "InfoQ",
+      "published_at": "2026-12-05T12:00:00Z",
+      "editor": {
+        "section": "Technology",
+        "front": "section",
+        "rank": 46,
+        "t": "Google’s ABFS streams files on demand for large-codebase builds",
+        "dek": "InfoQ reports an open-source service that replaces large local checkouts with a content-addressable filesystem and shared caching.",
+        "gist": [],
+        "body": [
+          "Google’s reported Android build improvements are specific measurements; the general idea is to fetch and compile only what a workspace actually needs."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "9432902094f4f764",
+      "headline": "Mozilla updates Llamafile after a three-month release gap",
+      "summary": "Phoronix reports renewed release activity for the project that packages local-model inference into a portable executable.",
+      "source": "Phoronix",
+      "category": "AI",
+      "link": "https://www.phoronix.com/news/Llamafile-0.10.7",
+      "image_url": null,
+      "image_credit": "Phoronix",
+      "published_at": "2026-12-05T11:29:42Z",
+      "editor": {
+        "section": "AI",
+        "front": "section",
+        "rank": 47,
+        "t": "Mozilla updates Llamafile after a three-month release gap",
+        "dek": "Phoronix reports renewed release activity for the project that packages local-model inference into a portable executable.",
+        "gist": [],
+        "body": [
+          "The update is another step in tooling that aims to make local AI easier to distribute and run."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "e8e752a288b706fd",
+      "headline": "Twitch names Stephen Gillett as its next chief executive",
+      "summary": "GeekWire reports that the Verily CEO and former Google executive will succeed Daniel Clancy in January.",
+      "source": "GeekWire",
+      "category": "Tech business",
+      "link": "https://www.geekwire.com/2026/amazons-twitch-taps-ex-google-exec-and-discord-chair-stephen-gillett-as-ceo",
+      "image_url": "https://cdn.geekwire.com/wp-content/uploads/2026/12/Stephen-Gillett.jpg",
+      "image_credit": "GeekWire",
+      "published_at": "2026-12-04T15:52:52Z",
+      "editor": {
+        "section": "Business",
+        "front": "section",
+        "rank": 48,
+        "t": "Twitch names Stephen Gillett as its next chief executive",
+        "dek": "GeekWire reports that the Verily CEO and former Google executive will succeed Daniel Clancy in January.",
+        "gist": [],
+        "body": [
+          "Gillett’s previous roles include Starbucks technology leadership and work on Alphabet’s Chronicle security business."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "efbdac75a6dde1d1",
+      "headline": "AWS makes Megaport last-mile connections generally available",
+      "summary": "AWS says the service connects offices and data centres through Megaport’s network, with managed redundant links and MACsec encryption between the relevant edge devices.",
+      "source": "AWS What's New",
+      "category": "Tech business",
+      "link": "https://aws.amazon.com/about-aws/whats-new/2026/12/interconnect-last-mile-ga-megaport",
+      "image_url": null,
+      "image_credit": "AWS What's New",
+      "published_at": "2026-12-04T22:55:00Z",
+      "editor": {
+        "section": "Business",
+        "front": "section",
+        "rank": 49,
+        "t": "AWS makes Megaport last-mile connections generally available",
+        "dek": "AWS says the service connects offices and data centres through Megaport’s network, with managed redundant links and MACsec encryption between the relevant edge devices.",
+        "gist": [],
+        "body": [
+          "Initial connection locations include San Jose and Northern Virginia; availability is not the same in every metro."
+        ],
+        "why": ""
+      }
+    },
+    {
+      "id": "9c4c9e1f38403113",
+      "headline": "Z.ai’s GLM 5.4 becomes available through Amazon Bedrock",
+      "summary": "AWS announces access for eligible enterprise customers through supported Bedrock inference profiles.",
+      "source": "AWS What's New",
+      "category": "AI",
+      "link": "https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-bedrock-glm-5-4",
+      "image_url": null,
+      "image_credit": "AWS What's New",
+      "published_at": "2026-12-04T21:43:00Z",
+      "editor": {
+        "section": "AI",
+        "front": "section",
+        "rank": 50,
+        "t": "Z.ai’s GLM 5.4 becomes available through Amazon Bedrock",
+        "dek": "AWS announces access for eligible enterprise customers through supported Bedrock inference profiles.",
+        "gist": [],
+        "body": [
+          "The company describes a Loop Transformer architecture, a million-token context window and multiple reasoning settings; comparative intelligence claims in the announcement are attributed to the model provider."
+        ],
+        "why": ""
+      }
+    }
+  ],
+  "glance": [],
+  "clip_story_ids": [
+    "4a21e27e3d0a7193",
+    "34ef841fbb5f7fd2",
+    "6ed544dfd96e866b",
+    "606a8e58c1322e12",
+    "179c9784b587294c"
+  ]
+}

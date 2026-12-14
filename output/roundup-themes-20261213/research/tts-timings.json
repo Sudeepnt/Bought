@@ -1,0 +1,38 @@
+[
+  {
+    "slug": "intro",
+    "text": "Five stories, from trade to the technology we use.",
+    "seconds": 3.08,
+    "generation_seconds": 13.990514278411865
+  },
+  {
+    "slug": "trade",
+    "text": "Canada and India have finished talks on a trade deal. Mark Carney says it would cut or remove tariffs on ninety-five percent of trade between them. That's a big shift, just two years after both countries expelled each other's diplomats.",
+    "seconds": 13.92,
+    "generation_seconds": 43.11082983016968
+  },
+  {
+    "slug": "ev",
+    "text": "In China, fully electric cars have pulled ahead of petrol, diesel and conventional hybrids combined. Ember's figures put electric cars at forty-one percent of registrations over twelve months, against forty percent for that group. Plug-in hybrids are counted separately. Electric cars now lead that comparison in the world's biggest car market.",
+    "seconds": 20.16,
+    "generation_seconds": 61.43131709098816
+  },
+  {
+    "slug": "furiosa",
+    "text": "In Seoul, Furiosa is trying to win AI customers with chips that use less electricity. SRF reports that Samsung and LG already use its hardware. Cheaper running costs could give customers another option alongside Nvidia, although results depend on the test. Furiosa's production is still tiny by comparison.",
+    "seconds": 19.76,
+    "generation_seconds": 58.869040966033936
+  },
+  {
+    "slug": "openai",
+    "text": "OpenAI has opened its first mainland Chinese subsidiary, in Shanghai. The company says the unit supports its supply chain as it moves into consumer electronics. That puts a practical task behind the AI headlines: finding the specialised parts needed to turn a device idea into something people can actually hold.",
+    "seconds": 18.12,
+    "generation_seconds": 53.8013653755188
+  },
+  {
+    "slug": "nvidia",
+    "text": "And Nvidia has released Reflex Two in The Finals. It updates the view using your latest mouse movement, just before the picture reaches the screen. Nvidia reports up to seventy-four percent lower PC latency in its tests. One important limit: Frame Warp reduces camera-turn delay, not the delay from clicking your mouse.",
+    "seconds": 18.2,
+    "generation_seconds": 53.484318256378174
+  }
+]

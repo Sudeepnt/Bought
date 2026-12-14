@@ -5,7 +5,200 @@ Record subsequent owner instructions here before applying them. These directions
 supersede conflicting older video style instructions, including the editorial
 brief's preference for mostly 2D scenes and new recipes for every story.
 
-## Latest owner update — resume the 10 December newspaper
+## Approved three-Shot mobile preview — 14 December 2026
+
+- The owner approved Tech & AI, Business & the Economy, and Geopolitics & Policy.
+  Build the first three 9:16 Shots and show the newspaper locally, primarily
+  at mobile size, with the three videos first.
+- Use the current selected reference-conditioned Chatterbox Nano voice for this
+  preview. The paid-voice decision remains open.
+- This request authorizes local preview creation. Show the result before posting.
+  Keep older reports visibly dated as archive material.
+
+## Current owner brief — daily Shots, 13 December 2026
+
+- Rank the 50 articles by editorial importance first. Cover the highest-ranked
+  30 once across three portrait roundups of about ten stories each. Keep the
+  ordered AI ranking with the edition. All 50 articles remain readable.
+- Present the grouping idea to the owner before building the new roundups.
+  The proposed groups are Tech & AI, Business & the Economy, and Geopolitics &
+  Policy. Allow the day's news to determine the split around ten each.
+- Use one recognizable visual identity every day. Use a flat illustrated globe
+  with accurate country outlines that light up at the relevant story beat.
+  For a multi-country story highlight the places the reporting actually names.
+  Use the economy label for stories without a supported location. Defer 3D.
+- Open with “Here's what happened in the last 24 hours in tech and geopolitics.”
+  Use that wording in edition emails. Verify the reporting window for each new
+  roundup. Keep archive examples dated.
+- Compose for 9:16 and distribute the finished Shots on YouTube Shorts,
+  Instagram Reels and Twitter/X. Use conversational narration. The owner
+  wants a paid voice for month one. ₹500 per video is an estimate and the payer
+  and spending authorization are still open.
+- Put the three tappable Shots first on the newspaper. Follow with concise,
+  source-linked text and a country or economy tag for every story. Remove the
+  individual players and Clips from the reading experience. Retain archive files.
+- Advertise reads “Coming soon”. Plan the launch event around 500–1,000
+  readers or 1,000 Twitter/X followers. The proposed offer is 99 free credits
+  per profile and one credit per ad, pending launch.
+
+## Earlier owner update — render all ten theme previews, 13 December 2026
+
+- The owner now requests a video for EACH of the ten proposed themes. This
+  explicitly lifts the preceding hold on creating a preview before selection.
+- Create ten comparable local 9:16 videos using the same five source-backed
+  archive stories, narration and timings. No theme is finally selected yet.
+- Themes: Contact Sheet, Annotated Newspaper, Moving News Strip, Split Screen,
+  Evidence Folder, Timeline Rail, Colour Stage, News Ledger, Cause-and-Effect
+  Board, Broadcast Frame. They must differ structurally, not just by colour.
+- No world map, globe or country-lighting backdrop. Keep recognizable authentic
+  imagery/available credited footage, readable synchronized captions, natural
+  approved narration and restrained music. No bespoke 3D requirement applies.
+- Retain the last-24-hours hook as a FORMAT demonstration while prominently
+  labelling the 9–12 December reports as archive throughout. Do not redate them.
+- Preserve prior exports and current production/UI work. Save source provenance,
+  script, renderer inputs and actual decode/audio/frame checks with the previews.
+- Local review only. No Git push, deployment, paid API or social/email publishing.
+
+## Earlier owner update — original reusable theme selection, 13 December 2026
+
+- Pause new video creation. Present TEN distinct reusable visual theme concepts;
+  the owner will choose ONE before a video is created from it.
+- Do not continue the previous Atlas world-map/globe background with countries
+  lighting up. The owner considers that treatment too similar to the reference
+  creator. This supersedes the earlier globe/highlight and Atlas-theme requirements
+  for the new videos. Preserve earlier review exports as historical artifacts.
+- Each concept should provide an original, recognizable visual system that can
+  repeat across AI/technology, AI/technology business, and geopolitics/policy news.
+  Explain the background, story/headline treatment, authentic media placement,
+  and transitions concretely. Category colour swaps alone are not distinct themes.
+- After selection, use that same chosen identity across daily videos. No theme
+  has been selected by this update. No new render, paid generation or publication
+  is authorized before the owner's theme choice.
+- Owner confirmed the three topic groups. Business & economy contains FIVE
+  AI/technology business stories total. The other two groups retain ten each:
+  25 stories covered by video, with all 50 readable. This supersedes the earlier
+  ten-per-video/30-covered requirement. Keep editorial ranking evidence for the
+  eligible top-30 pool; do not fabricate it from newspaper layout order.
+- Continue to keep all work local, without Git push, deployment or posting.
+
+## Earlier owner update — three Shots and launch review, 13 December 2026
+
+- Replace per-story videos with three issue-level roundups, ten distinct stories
+  each from the AI-ranked top 30 of the 50. Record the ranking independently of
+  layout; do not substitute arbitrary topic quotas or invent ranking evidence.
+- Proposed grouping awaiting owner choice: AI & technology, business & economy,
+  geopolitics & policy; select the top 30 before balancing the three groups.
+  Do not build new grouped video exports until the owner has heard/chosen the idea.
+- Show the three videos first in a vertical 9:16 Shots shelf; tapping opens a
+  player with timestamped chapters and text-reading links. All 50 articles stay
+  readable, including the same 30 covered by video. No per-story players.
+- Daily hook for this format: “Here's what happened in the last 24 hours in tech
+  and geopolitics.” Use last-24-hours wording in edition emails too. The earlier
+  category-specific hook applies only to its already-created preview pair.
+- Reuse the dark Atlas identity every day, with a globe and accurate country
+  outlines lighting up for the story. Skip bespoke 3D scenes for now.
+- Natural human delivery remains mandatory. The owner requested a good paid
+  voice for month one; approximately ₹500/video was discussed, but provider,
+  billing and payer remain unconfirmed. Do not incur charges pending that choice.
+- Target Shorts, Reels and Twitter/X. This task remains LOCAL REVIEW ONLY:
+  no push, deployment, social posting, email sending or schedule changes.
+- Tag every article with a source-supported country/economy. If a country is not
+  established, use a relevant economy tag rather than guessing a location.
+- Advertising stays dormant and Advertise says “Coming soon”. Plan a launch
+  event at roughly 500–1,000 readers or 1,000 Twitter followers, subject to owner
+  launch instruction. Record the proposed 99 free credits/profile and 1 credit/ad;
+  do not activate balances, billing or silently rewrite existing account ledgers.
+- These placement/format directions supersede the prior undecided-placement note.
+
+## Earlier owner update — issue-level roundups, 13 December 2026
+
+- Local review only. Three newspaper videos per 50-story edition, ten distinct
+  stories per video. Store the three videos at issue level with ordered story
+  IDs, separate from the articles. The other 20 stories remain readable.
+- All 30 covered stories must also be readable as articles without playback.
+  Keep the current newspaper UI. Permanent placement is undecided.
+- Preserve existing editions and the full Listen episode. No push, deployment,
+  schedule change or publication pending review.
+
+## Latest owner update — exact daily hook and expressive delivery, 13 December 2026
+
+- Open this Atlas review with the exact spoken sentence: “The last 24 hours in AI and technology.” Show the same hook immediately on screen.
+- Rebuild both 16:9 and 9:16; keep the dark Atlas map, source headline highlighting, geographic cues and independently composed portrait.
+- Rewrite narration as spoken explanation, with natural emphasis, contractions and varied sentence lengths. Preserve factual attribution and limitations. Avoid synthetic filler, hype and forced emotional reactions.
+- Keep the original selected Chatterbox Nano reference-conditioned voice. Regeneration is authorized for this pair. Preserve the original voice sample and previous exports.
+- Run internal silence cleanup before alignment/mixing; verify the final narration and rendered exports for gaps, overlaps and clipping. Do not globally speed up the voice to hide pauses.
+- This category-specific preview uses the four AI/technology items; the unrelated trade story is omitted. Retain source dates and visibly label the older reports as an archival format preview, rather than representing 9–12 December reports as today's last 24 hours.
+- Review exports remain local. No production publishing, automated release or Git push is authorized by this task.
+
+## Latest owner update — narration-linked Atlas graphics, 13 December 2026
+
+- Source headline text must progressively highlight, like a marker/selection,
+  in sync with the corresponding narrated facts. Keep the authentic source
+  wording; where the voice paraphrases, align by meaning rather than pretending
+  the headline is being quoted word for word. Do not hide text under the marker.
+- Country borders/fills and real-location pins must visibly activate with spoken
+  places or relevant facts, using restrained pulse/scan emphasis and readable
+  labels. Use accurate city coordinates; country-level data must be labelled as
+  country-level rather than falsely pinned to an event location.
+- When the story actually links two countries, animate a clear connection
+  between them. For trade, use a labelled schematic bilateral connection; do not
+  invent shipment paths, attack origins or precise routes unsupported by reporting.
+- Current review implementation: `output/roundup-themes-20261213/atlas-active/`,
+  with explicit narration anchors in `animation-cues.json`.
+- Apply these refinements to Atlas landscape and portrait. Keep the approved
+  voice and the corrected short pause. Dispatch remains rejected and untouched.
+
+## Earlier owner update — Atlas pause correction, 13 December 2026
+
+- Continue with **Atlas dark map only** for this review. The owner rejected both
+  Dispatch previews; do not regenerate Dispatch or change its existing files.
+- For the current correction, trim the unwanted gap before “That's a big shift”
+  from the existing Atlas 16:9 and 9:16 exports. Cut audio and picture together
+  to preserve captions and scene timing; do not regenerate the voice or theme.
+- Future preview narration must pass an **internal-pause check before alignment,
+  music mixing and rendering**, in addition to edge trimming and transcript checks.
+  Shorten unplanned detected silences longer than 0.75 seconds to about 0.30 s,
+  preserving 0.15 s on either side. Any intentionally longer pause must be
+  explicitly marked and reviewed. Preserve speech, breaths, pitch and delivery;
+  do not speed up the whole voice to solve a local gap. Save the pause audit and
+  verify no unapproved long internal pauses remain after cleanup.
+
+## Earlier owner update — map-led five-story roundups, 13 December 2026
+
+The owner finalizes **the original reference-conditioned Chatterbox Nano voice**
+from `experiments/voice-lab/samples/chatterbox-nano-reference.wav` (not a library
+voice variant). Preserve its reference clip, model revision and working settings.
+Use it for the new review videos; integration into the live newspaper still
+requires the owner's chosen final theme and deployment instruction.
+
+- Write like a person explaining news aloud: familiar words, contractions where
+  natural, short sentences, clear actors and actions. Cut inflated abstractions,
+  repetitive rhetorical questions, AI-style teasers and canned endings. Each
+  short item says what happened and the concrete reason it matters, with needed
+  attribution and uncertainty. Do not dramatize facts to imitate a viral channel.
+- Study the supplied `/Users/sudeepnt/Desktop/6l8W19JWewuUnMjt.mp4` in timestamped
+  frames and map its edits to the transcript. Treat its news assertions and the
+  claimed follower growth as unverified reference content, not source evidence.
+- New review format: **five news stories combined into one roughly 1–2 minute
+  roundup**, rather than five separate one-minute videos. Produce TWO theme
+  previews using the same five stories so the owner can choose the visual theme.
+  Owner clarification: export EACH theme in BOTH 16:9 and 9:16, for FOUR videos
+  total. Compose portrait independently; do not letterbox the landscape video.
+- Use a reusable world-map background, actual country outlines/highlights timed
+  to the spoken locations, clear source headlines, authentic images and short
+  relevant source footage where available. Distinguish a designed headline card
+  from an actual webpage screenshot; do not fabricate source screenshots or
+  label still images as video footage. Credit footage and date archive material.
+- No bespoke 3D objects for this review batch. This instruction supersedes the
+  older 3D-only rule and mandatory 3D quotas. A map/camera move is appropriate.
+- One preview follows the reference's geographic/headline rhythm; the second
+  has a distinct Bought identity. Retain legible captions and restrained music.
+  The 1–2 minute target is flexible: cut words rather than unnaturally compressing
+  narration. Save source evidence and the exact spoken script.
+- Keep the work in a separate review output folder. Do not replace live issues,
+  publish these previews, push changes, or resume automation for this task.
+
+## Earlier owner update — resume the 10 December newspaper
 
 The owner has resumed creation of the **10 December 2026 newspaper**. Fetch and
 select fresh news first, then create **five 16:9 newspaper videos and five 9:16

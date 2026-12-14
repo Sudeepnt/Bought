@@ -1,0 +1,121 @@
+{
+  "script": "Odoo reached a ten-billion-euro valuation in a secondary share sale. Existing investors are buying shares. The transaction was still awaiting completion.",
+  "agreement": 0.8636363636363636,
+  "words": [
+    {
+      "word": "OJU",
+      "start": 0.0,
+      "end": 0.46
+    },
+    {
+      "word": "reached",
+      "start": 0.46,
+      "end": 0.66
+    },
+    {
+      "word": "a",
+      "start": 0.66,
+      "end": 0.84
+    },
+    {
+      "word": "10",
+      "start": 0.84,
+      "end": 1.16
+    },
+    {
+      "word": "billion",
+      "start": 1.16,
+      "end": 1.58
+    },
+    {
+      "word": "Euro",
+      "start": 1.58,
+      "end": 1.9
+    },
+    {
+      "word": "valuation",
+      "start": 1.9,
+      "end": 2.34
+    },
+    {
+      "word": "in",
+      "start": 2.34,
+      "end": 2.68
+    },
+    {
+      "word": "a",
+      "start": 2.68,
+      "end": 2.78
+    },
+    {
+      "word": "secondary",
+      "start": 2.78,
+      "end": 3.2
+    },
+    {
+      "word": "share",
+      "start": 3.2,
+      "end": 3.46
+    },
+    {
+      "word": "sale.",
+      "start": 3.46,
+      "end": 3.8
+    },
+    {
+      "word": "Existing",
+      "start": 4.3,
+      "end": 4.96
+    },
+    {
+      "word": "investors",
+      "start": 4.96,
+      "end": 5.36
+    },
+    {
+      "word": "are",
+      "start": 5.36,
+      "end": 5.52
+    },
+    {
+      "word": "buying",
+      "start": 5.52,
+      "end": 5.78
+    },
+    {
+      "word": "shares.",
+      "start": 5.78,
+      "end": 6.16
+    },
+    {
+      "word": "The",
+      "start": 6.74,
+      "end": 6.84
+    },
+    {
+      "word": "transaction",
+      "start": 6.84,
+      "end": 7.38
+    },
+    {
+      "word": "was",
+      "start": 7.38,
+      "end": 7.62
+    },
+    {
+      "word": "still",
+      "start": 7.62,
+      "end": 7.86
+    },
+    {
+      "word": "awaiting",
+      "start": 7.86,
+      "end": 8.12
+    },
+    {
+      "word": "completion.",
+      "start": 8.12,
+      "end": 8.66
+    }
+  ]
+}

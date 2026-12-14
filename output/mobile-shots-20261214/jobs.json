@@ -1,0 +1,276 @@
+[
+  {
+    "slug": "intro",
+    "text": "Here's what happened in the last 24 hours in tech and geopolitics."
+  },
+  {
+    "slug": "44",
+    "text": "The US House has passed a proposed ban on Chinese connected vehicles. Senate approval is still needed. The vote has not made it law.",
+    "uid": "58d743e49a5719ed",
+    "source": [
+      "US House of Representatives",
+      "https://moolenaar.house.gov/media-center/press-releases/house-passes-moolenaar-and-dingell-bill-ban-chinese-vehicles-united"
+    ]
+  },
+  {
+    "slug": "4",
+    "text": "Chinese companies are exploring access to US-based Nvidia chips through rentals, the Wall Street Journal reports. Washington has tightened the rules on remote access.",
+    "uid": "86256479d3da7662",
+    "source": [
+      "The Wall Street Journal",
+      "https://www.wsj.com/tech/chinese-tech-is-trying-to-access-nvidia-chips-in-america-to-skirt-export-controls-35d8e404"
+    ]
+  },
+  {
+    "slug": "2",
+    "text": "Attackers are exploiting a critical Microsoft server flaw. Huntress counted more than four hundred affected servers. Disclosure has already turned into attacks.",
+    "uid": "33956c8b72114a89",
+    "source": [
+      "Cybersecurity Dive",
+      "https://www.cybersecuritydive.com/news/attackers-critical-microsoft-vulnerability-hours-disclosure/876837/"
+    ]
+  },
+  {
+    "slug": "7",
+    "text": "Nscale has paused its planned West Virginia AI campus while it addresses financing. The project was intended to support Anthropic. Funding can delay computing capacity.",
+    "uid": "6116ac497199c313",
+    "source": [
+      "Bloomberg",
+      "https://www.bloomberg.com/news/articles/2026-12-09/nscale-pauses-construction-of-a-major-data-center-for-anthropic"
+    ]
+  },
+  {
+    "slug": "32",
+    "text": "Nscale and Anyscale have ended their proposed one-point-six-five-billion-dollar acquisition. Anyscale says it will keep building its multi-cloud AI platform independently.",
+    "uid": "1ec2f1c17218c59f",
+    "source": [
+      "Anyscale",
+      "https://anyscale.com/blog/building-a-multi-cloud-full-stack-ai-platform"
+    ]
+  },
+  {
+    "slug": "34",
+    "text": "Broadcom reports sharply higher AI-chip revenue. It puts quarterly AI sales at twenty-two-point-three billion dollars. The figures show the scale of demand.",
+    "uid": "e761496d2471c8e6",
+    "source": [
+      "CNBC",
+      "https://www.cnbc.com/2026/12/09/broadcom-avgo-q4-2026-earnings-report.html"
+    ]
+  },
+  {
+    "slug": "45",
+    "text": "Britain is investigating Meta's limits on rival AI assistants in WhatsApp. Regulators are considering temporary access. They have made no finding of wrongdoing.",
+    "uid": "2f162acc9687e13f",
+    "source": [
+      "The Next Web",
+      "https://thenextweb.com/news/cma-investigates-meta-whatsapp-rival-ai-agents-muse"
+    ]
+  },
+  {
+    "slug": "8",
+    "text": "OpenAI is adding warnings and account restrictions for potentially violent ChatGPT conversations. The company is describing its safeguards, rather than promising they catch everything.",
+    "uid": "bb111da3eabb0218",
+    "source": [
+      "CNBC",
+      "https://www.cnbc.com/2026/12/09/openai-chatgpt-violence-safeguards.html"
+    ]
+  },
+  {
+    "slug": "30",
+    "text": "A study links gas turbines at a Memphis AI data centre to higher nitrogen-oxide emissions. The company says it's moving toward cleaner power.",
+    "uid": "5153eeba79fa3bcf",
+    "source": [
+      "Techmeme",
+      "https://www.nytimes.com/interactive/2026/12/08/climate/spacex-ai-data-center-memphis-pollution.html"
+    ]
+  },
+  {
+    "slug": "11",
+    "text": "The Guardian reports AI-driven attacks against unemployment systems in at least seventeen US states. The report doesn't establish that every fraudulent claim succeeded.",
+    "uid": "cbc6a7c4c60fd33a",
+    "source": [
+      "The Guardian",
+      "https://www.theguardian.com/us-news/2026/dec/09/ai-attacks-unemployment-systems"
+    ]
+  },
+  {
+    "slug": "19",
+    "text": "Google is expanding its Gemini business agent worldwide. Workspace users will also get customizable agents for recurring tasks, potentially cutting repetitive office work.",
+    "uid": "93fe866390e02378",
+    "source": [
+      "Axios",
+      "https://www.axios.com/2026/12/09/google-gemini-agent-openai-anthropic"
+    ]
+  },
+  {
+    "slug": "35",
+    "text": "Apple is challenging the EU's roughly two-billion-dollar App Store fine in court. The dispute concerns music-streaming competition. The appeal keeps the regulatory fight alive.",
+    "uid": "d2ce20b6a2fb1f00",
+    "source": [
+      "The Wall Street Journal",
+      "https://www.wsj.com/tech/apple-challenges-eus-2-billion-antitrust-fine-7fb20883"
+    ]
+  },
+  {
+    "slug": "42",
+    "text": "Meta has lost an EU court challenge over an ad-data privacy order. Restrictions on some personal data used for targeted ads remain in place.",
+    "uid": "e4271ef475dbd2ec",
+    "source": [
+      "Bloomberg",
+      "https://www.bloomberg.com/news/articles/2026-12-09/meta-loses-eu-court-fight-over-facebook-instagram-ad-data"
+    ]
+  },
+  {
+    "slug": "0",
+    "text": "Rivian is preparing a hands-free driving trial. Drivers still have to watch the road. This is supervised assistance, even when the car handles turns.",
+    "uid": "0375c3d017bc3142",
+    "source": [
+      "Rivian",
+      "https://rivian.com/stories/rivian-autonomy-and-ai-day-2026"
+    ]
+  },
+  {
+    "slug": "49",
+    "text": "China has objected to reported CIA briefings for American AI companies. The report says intelligence officials shared analysis of China's AI work.",
+    "uid": "1a5cee8a505d04c2",
+    "source": [
+      "Euronews",
+      "https://www.euronews.com/2026/12/09/china-alarmed-by-report-that-the-cia-is-helping-us-ai-companies-stay-ahead"
+    ]
+  },
+  {
+    "slug": "33",
+    "text": "Adobe beat quarterly revenue estimates, with sales up eleven percent. Its next-year forecast disappointed. Investors are weighing future growth alongside the latest results.",
+    "uid": "0d3b05a8972e50f3",
+    "source": [
+      "Bloomberg",
+      "https://www.bloomberg.com/news/articles/2026-12-09/adobe-projects-sales-that-miss-expectations-on-ai-competition"
+    ]
+  },
+  {
+    "slug": "24",
+    "text": "Rapidus and Nvidia plan to use AI and digital twins in chip-factory design. The Japanese chipmaker wants to speed production of advanced chips.",
+    "uid": "a3cca636973cdc76",
+    "source": [
+      "Nikkei Asia",
+      "https://asia.nikkei.com/business/tech/semiconductors/japan-s-rapidus-taps-nvidia-to-speed-up-chipmaking"
+    ]
+  },
+  {
+    "slug": "36",
+    "text": "The US House passed restrictions on officials buying stocks, by two hundred and ninety-six votes to a hundred and twenty-six. The Senate had not acted.",
+    "uid": "2917c6d832360be3",
+    "source": [
+      "Associated Press",
+      "https://apnews.com/article/0f800dc2e57cda07fa98c65b73d61bdb"
+    ]
+  },
+  {
+    "slug": "21",
+    "text": "Exa has raised five hundred million dollars for search built for AI agents. Fortune reports a seven-billion-dollar valuation. Investors are betting on agent infrastructure.",
+    "uid": "c017136c83d25e30",
+    "source": [
+      "Fortune",
+      "https://fortune.com/2026/12/09/exclusive-exa-search-engine-built-for-ai-agents-raises-500-million-series-d"
+    ]
+  },
+  {
+    "slug": "3",
+    "text": "Odoo reached a ten-billion-euro valuation in a secondary share sale. Existing investors are buying shares. The transaction was still awaiting completion.",
+    "uid": "fbcff0a31a573beb",
+    "source": [
+      "Tech.eu",
+      "https://tech.eu/2026/12/09/belgian-software-scaleup-odoo-valued-at-eur10b-in-secondary-sale/"
+    ]
+  },
+  {
+    "slug": "27",
+    "text": "Britain's new cyber plan asks organizations to adopt established safeguards. The government is considering further rules if resilience stays weak. Basic defenses remain central.",
+    "uid": "daf1d7ce4eb859c6",
+    "source": [
+      "The Record",
+      "https://therecord.media/uk-national-cyber-action-plan"
+    ]
+  },
+  {
+    "slug": "13",
+    "text": "OpenAI is testing agents that make phone calls for users. Bloomberg says the test is small, and the agents tell people they're AI.",
+    "uid": "50b78f1089e6a403",
+    "source": [
+      "Bloomberg",
+      "https://www.bloomberg.com/news/articles/2026-12-09/openai-is-testing-ability-for-ai-tool-to-make-outbound-calls"
+    ]
+  },
+  {
+    "slug": "16",
+    "text": "Brain Company has raised a hundred and fifty million dollars for enterprise AI. Its reported valuation reached a billion dollars, with customers across several industries.",
+    "uid": "12e3423ae1835b5c",
+    "source": [
+      "Fortune",
+      "https://fortune.com/2026/12/09/brain-co-productivity-paradox-ai-stanford-parking-pass-kleiner-perkins"
+    ]
+  },
+  {
+    "slug": "40",
+    "text": "Giga Energy has raised four hundred and sixty-five million dollars for modular data centres. Bloomberg says that includes a hundred and fifty-five million in equity.",
+    "uid": "bfc4183489358b9b",
+    "source": [
+      "Bloomberg",
+      "https://www.bloomberg.com/news/articles/2026-12-09/modular-data-center-startup-giga-energy-raises-465-million"
+    ]
+  },
+  {
+    "slug": "39",
+    "text": "Amca announced nine hundred and sixty million dollars in financing for industrial engineering. The total includes debt as well as equity.",
+    "uid": "a498eb395d7a5f8d",
+    "source": [
+      "Amca",
+      "https://www.tectonicdefense.com/amca-raises-960m-series-c"
+    ]
+  },
+  {
+    "slug": "31",
+    "text": "Australian data-centre operator NextDC is talking to potential buyers. Two property groups have increased their combined holding to nineteen-point-nine percent. Talks are still underway.",
+    "uid": "be7f1effa7865455",
+    "source": [
+      "Bloomberg",
+      "https://www.bloomberg.com/news/articles/2026-12-09/nextdc-in-talks-with-potential-suitors-as-goodman-raises-stake"
+    ]
+  },
+  {
+    "slug": "15",
+    "text": "Mazda and OpenAI are testing agents in car design. They're exploring crash components and aerodynamics through simulation. These are research experiments.",
+    "uid": "cb517d005a384349",
+    "source": [
+      "OpenAI",
+      "https://openai.com/index/mazda-openai-automotive-design-astra"
+    ]
+  },
+  {
+    "slug": "26",
+    "text": "Anthropic has added an Explore page for shared Claude artifacts. Teams can browse colleagues' work, while a separate public page is in beta.",
+    "uid": "7f620094f3e091db",
+    "source": [
+      "Anthropic",
+      "https://claude.com/resources/articles/explore-artifacts"
+    ]
+  },
+  {
+    "slug": "12",
+    "text": "Samsung has demonstrated Google AI in everyday eyewear. The Elec describes activation through a long press on the glasses. It's a demonstration.",
+    "uid": "5c794346d7355b4c",
+    "source": [
+      "The Elec",
+      "https://www.thelec.net/news/articleView.html"
+    ]
+  },
+  {
+    "slug": "9",
+    "text": "Open models carried seventy percent of November tokens on LLM Gateway. They represented eighteen percent of requests. That's one service's traffic.",
+    "uid": "aa5e5c2002c6e655",
+    "source": [
+      "LLM Gateway",
+      "https://llmgateway.io/blog/state-of-ai-usage-2026"
+    ]
+  }
+]

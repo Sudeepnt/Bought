@@ -1,0 +1,117 @@
+[
+  {
+    "word": "The",
+    "start": 0.0,
+    "end": 0.26
+  },
+  {
+    "word": "job",
+    "start": 0.26,
+    "end": 0.6
+  },
+  {
+    "word": "offer",
+    "start": 0.6,
+    "end": 1.04
+  },
+  {
+    "word": "comes",
+    "start": 1.04,
+    "end": 1.46
+  },
+  {
+    "word": "with",
+    "start": 1.46,
+    "end": 1.72
+  },
+  {
+    "word": "a",
+    "start": 1.72,
+    "end": 1.86
+  },
+  {
+    "word": "$200",
+    "start": 1.86,
+    "end": 2.64
+  },
+  {
+    "word": "fee.",
+    "start": 2.64,
+    "end": 3.38
+  },
+  {
+    "word": "WhatsApp",
+    "start": 4.02,
+    "end": 4.46
+  },
+  {
+    "word": "uses",
+    "start": 4.46,
+    "end": 5.0
+  },
+  {
+    "word": "this",
+    "start": 5.0,
+    "end": 5.32
+  },
+  {
+    "word": "example",
+    "start": 5.32,
+    "end": 5.9
+  },
+  {
+    "word": "to",
+    "start": 5.9,
+    "end": 6.24
+  },
+  {
+    "word": "explain",
+    "start": 6.24,
+    "end": 6.78
+  },
+  {
+    "word": "Scam",
+    "start": 6.78,
+    "end": 7.3
+  },
+  {
+    "word": "Alert",
+    "start": 7.3,
+    "end": 7.64
+  },
+  {
+    "word": "a",
+    "start": 7.64,
+    "end": 8.62
+  },
+  {
+    "word": "new",
+    "start": 8.62,
+    "end": 8.84
+  },
+  {
+    "word": "optional",
+    "start": 8.84,
+    "end": 9.42
+  },
+  {
+    "word": "warning",
+    "start": 9.42,
+    "end": 9.8
+  },
+  {
+    "word": "for",
+    "start": 9.8,
+    "end": 10.1
+  },
+  {
+    "word": "suspicious",
+    "start": 10.1,
+    "end": 10.64
+  },
+  {
+    "word": "messages.",
+    "start": 10.64,
+    "end": 11.36
+  }
+]

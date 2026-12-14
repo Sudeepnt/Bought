@@ -8,6 +8,18 @@ LIVE = datetime(2026, 12, 9, 6, 0, tzinfo=timezone.utc)          # the issue of 
 PAGE = {"issue": "2026-12-09", "stories": [{"uid": "a", "sz": "lead", "cat": "AI", "t": "Headline", "dek": "", "src": ["Src"]}]}
 
 
+def test_roundup_email_opens_with_the_hook_in_both_formats():
+    page = {**PAGE, "videos": [{"video": "shot.mp4"}]}
+    hook = "Here's what happened in the last 24 hours in tech and geopolitics."
+    msg = mailer.issue_message(page, "a@x.test", "https://bought.test", "https://bought.test/unsubscribe")
+    assert "last 24 hours" in msg["Subject"]
+    assert hook in msg.get_body(("plain",)).get_content()
+    from html import unescape
+    assert hook in unescape(msg.get_body(("html",)).get_content())
+    archive = mailer.issue_message({**page, "review_only": True}, "a@x.test", "https://bought.test", "https://bought.test/unsubscribe")
+    assert "last 24 hours" not in archive.as_string()
+
+
 class Box:
     def __init__(self, fail=()):
         self.sent, self.fail = [], set(fail)

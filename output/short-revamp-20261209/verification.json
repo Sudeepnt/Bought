@@ -1,0 +1,163 @@
+{
+  "exports": [
+    {
+      "id": "01-motor-30s",
+      "duration": 30.0,
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "frames": 720,
+      "video": "h264",
+      "audio": "aac",
+      "full_decode": "passed",
+      "sha256": "24a0bcf77fdf2c1bf8c012966729e963a4f97fd5c1c811160278261193e5cc65",
+      "bytes": 5225725,
+      "source_seconds": 13.1,
+      "distinct_assets": 3,
+      "unique_3d_families": [
+        "coil-gap",
+        "contact-wear",
+        "cutaway-assembly",
+        "rotor-bench",
+        "motor-end"
+      ],
+      "loudness": [
+        "[Parsed_volumedetect_0 @ 0x76bec18b40] mean_volume: -17.4 dB",
+        "[Parsed_volumedetect_0 @ 0x76bec18b40] max_volume: -1.8 dB"
+      ]
+    },
+    {
+      "id": "02-france-30s",
+      "duration": 30.0,
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "frames": 720,
+      "video": "h264",
+      "audio": "aac",
+      "full_decode": "passed",
+      "sha256": "89a473b6e64fba676895206ec55bdb8e2013a2984f237c4db9602d0f87bbd279",
+      "bytes": 5103819,
+      "source_seconds": 14.0,
+      "distinct_assets": 3,
+      "unique_3d_families": [
+        "construction-section",
+        "approval-gates",
+        "calendar-depth",
+        "grid-switch",
+        "france-end"
+      ],
+      "loudness": [
+        "[Parsed_volumedetect_0 @ 0x7bd501cb40] mean_volume: -17.3 dB",
+        "[Parsed_volumedetect_0 @ 0x7bd501cb40] max_volume: -1.9 dB"
+      ]
+    },
+    {
+      "id": "03-overland-30s",
+      "duration": 30.0,
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "frames": 720,
+      "video": "h264",
+      "audio": "aac",
+      "full_decode": "passed",
+      "sha256": "d7aa78b16904b34fc167155b09a55b6a8d00734e7de7d240a57a8018903513ea",
+      "bytes": 8552356,
+      "source_seconds": 13.1,
+      "distinct_assets": 3,
+      "unique_3d_families": [
+        "capital-split",
+        "sensor-frustum",
+        "production-jig",
+        "terrain-slice",
+        "rain-test",
+        "overland-end"
+      ],
+      "loudness": [
+        "[Parsed_volumedetect_0 @ 0x785a834a80] mean_volume: -15.6 dB",
+        "[Parsed_volumedetect_0 @ 0x785a834a80] max_volume: -1.9 dB"
+      ]
+    },
+    {
+      "id": "04-nothing-15s",
+      "duration": 15.0,
+      "dimensions": [
+        1080,
+        1920
+      ],
+      "frames": 360,
+      "video": "h264",
+      "audio": "aac",
+      "full_decode": "passed",
+      "sha256": "4324b794680103cf877bc5d164101c76856134b06e1a268c4bcb66190618d4a5",
+      "bytes": 2590365,
+      "source_seconds": 8.0,
+      "distinct_assets": 3,
+      "unique_3d_families": [
+        "record-spool",
+        "cloud-pages",
+        "permission-switch"
+      ],
+      "loudness": [
+        "[Parsed_volumedetect_0 @ 0x7b53044a80] mean_volume: -17.2 dB",
+        "[Parsed_volumedetect_0 @ 0x7b53044a80] max_volume: -2.0 dB"
+      ]
+    },
+    {
+      "id": "05-mophie-15s",
+      "duration": 15.0,
+      "dimensions": [
+        1080,
+        1920
+      ],
+      "frames": 360,
+      "video": "h264",
+      "audio": "aac",
+      "full_decode": "passed",
+      "sha256": "ea4fb0c2c46db398cfd1571c317e593abe206bc876483c8873984b942b33f440",
+      "bytes": 2191589,
+      "source_seconds": 8.7,
+      "distinct_assets": 3,
+      "unique_3d_families": [
+        "folded-shell",
+        "charge-valve",
+        "pocket-gauge"
+      ],
+      "loudness": [
+        "[Parsed_volumedetect_0 @ 0x793b01cb40] mean_volume: -18.0 dB",
+        "[Parsed_volumedetect_0 @ 0x793b01cb40] max_volume: -1.9 dB"
+      ]
+    },
+    {
+      "id": "06-atom-15s",
+      "duration": 15.0,
+      "dimensions": [
+        1080,
+        1920
+      ],
+      "frames": 360,
+      "video": "h264",
+      "audio": "aac",
+      "full_decode": "passed",
+      "sha256": "5f4e647e39ef9ea1d6f45df4f61ede53b9957301d29347624cbd1190adec3bb5",
+      "bytes": 2920502,
+      "source_seconds": 6.7,
+      "distinct_assets": 2,
+      "unique_3d_families": [
+        "laser-trap",
+        "vacuum-line",
+        "logical-check"
+      ],
+      "loudness": [
+        "[Parsed_volumedetect_0 @ 0x7a5501cb40] mean_volume: -16.9 dB",
+        "[Parsed_volumedetect_0 @ 0x7a5501cb40] max_volume: -2.0 dB"
+      ]
+    }
+  ],
+  "story_assignments_disjoint": true,
+  "public_edition_modified": false
+}

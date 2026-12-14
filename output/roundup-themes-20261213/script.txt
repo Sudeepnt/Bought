@@ -1,0 +1,11 @@
+Five stories, from trade to the technology we use.
+
+Canada and India have finished talks on a trade deal. Mark Carney says it would cut or remove tariffs on ninety-five percent of trade between them. That's a big shift, just two years after both countries expelled each other's diplomats.
+
+In China, fully electric cars have pulled ahead of petrol, diesel and conventional hybrids combined. Ember's figures put electric cars at forty-one percent of registrations over twelve months, against forty percent for that group. Plug-in hybrids are counted separately. Electric cars now lead that comparison in the world's biggest car market.
+
+In Seoul, Furiosa is trying to win AI customers with chips that use less electricity. SRF reports that Samsung and LG already use its hardware. Cheaper running costs could give customers another option alongside Nvidia, although results depend on the test. Furiosa's production is still tiny by comparison.
+
+OpenAI has set up its first mainland Chinese company, in Shanghai. A spokesperson says it will support the supply chain for consumer electronics. Before a new gadget can reach customers, OpenAI needs the specialised parts that go inside it. This unit will help source them.
+
+And Nvidia has released Reflex Two in The Finals. It updates the view using your latest mouse movement, just before the picture reaches the screen. Nvidia reports up to seventy-four percent lower PC latency in its tests. One important limit: Frame Warp reduces camera-turn delay, not the delay from clicking your mouse.

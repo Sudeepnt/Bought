@@ -1,0 +1,22 @@
+{
+  "mode": "Built-in image generation",
+  "direction": "Stylized human adult journalists; entirely new human faces, modern clothes and layout",
+  "sheets": [
+    {
+      "study": 15,
+      "direction": "human-editorial",
+      "source": "/Users/sudeepnt/.codex/generated_images/01a222e2-7fcb-7880-b3da-b0a5e1d4b7b8/exec-9bc27ee8-fca5-459b-b5f2-63d1da539583.png",
+      "image": "journalist-character-sheet-v15-human-editorial.png",
+      "prompt": "journalist-character-sheet-v15-human-editorial.prompt.txt",
+      "sha256": "5e68589d3696afb5e9e4345d4d9bcd7a6ee01302742eaf5f8eaa1459b1f57450"
+    },
+    {
+      "study": 16,
+      "direction": "human-cinematic",
+      "source": "/Users/sudeepnt/.codex/generated_images/01a222e2-7fcb-7880-b3da-b0a5e1d4b7b8/exec-22ddd335-dc2a-4a6c-8ad5-c97ec4a0c9f5.png",
+      "image": "journalist-character-sheet-v16-human-cinematic.png",
+      "prompt": "journalist-character-sheet-v16-human-cinematic.prompt.txt",
+      "sha256": "01783b3344f3ba526b2cbd6a2392cdbb6addda94fb562c19bb59051921c7d25e"
+    }
+  ]
+}

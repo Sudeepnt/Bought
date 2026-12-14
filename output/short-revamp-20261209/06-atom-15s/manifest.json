@@ -1,0 +1,343 @@
+{
+  "id": "06-atom-15s",
+  "uid": "a74ff4bfe57a1faa",
+  "title": "Quantum funding meets the real-world test",
+  "theme": "Violet / Optics",
+  "voice": "bf_emma",
+  "bg": "#181333",
+  "ink": "#f1eafa",
+  "accent": "#c4a5ff",
+  "lines": [
+    "Three hundred fifty-five million dollars for quantum computing.",
+    "Atom Computing says its new funding will expand manufacturing and deployment.",
+    "Its machines control atoms with lasers.",
+    "The real test is dependable results, not just a bigger funding round."
+  ],
+  "shots": [
+    {
+      "start": 0,
+      "end": 3.2,
+      "kind": "photo",
+      "asset": "atom-team",
+      "headline": "$355 million",
+      "sub": "Company laboratory \u00b7 archive photo"
+    },
+    {
+      "start": 3.2,
+      "end": 5.5,
+      "kind": "laser-trap",
+      "asset": null,
+      "headline": "Atoms held by light.",
+      "sub": "Conceptual neutral-atom trap"
+    },
+    {
+      "start": 5.5,
+      "end": 9.0,
+      "kind": "photo",
+      "asset": "atom-engineer",
+      "headline": "Build and deploy.",
+      "sub": "Company optical engineering \u00b7 archive"
+    },
+    {
+      "start": 9.0,
+      "end": 11.8,
+      "kind": "vacuum-line",
+      "asset": null,
+      "headline": "From lab to systems.",
+      "sub": "Manufacturing illustration"
+    },
+    {
+      "start": 11.8,
+      "end": 15.0,
+      "kind": "logical-check",
+      "asset": null,
+      "headline": "Results are the test.",
+      "sub": "Funding alone does not prove practical advantage"
+    }
+  ],
+  "duration": 15,
+  "w": 1080,
+  "h": 1920,
+  "source_url": "https://siliconangle.com/2026/12/08/atom-computing-raises-355m-to-bring-capable-fault-tolerant-quantum-computing-to-the-world",
+  "source_date": "2026-12-08",
+  "preview": true,
+  "script_words": 37,
+  "words": [
+    {
+      "word": "Three",
+      "start": 0.0,
+      "end": 0.4266666666666667
+    },
+    {
+      "word": "hundred",
+      "start": 0.4266666666666667,
+      "end": 0.8533333333333334
+    },
+    {
+      "word": "fifty-five",
+      "start": 0.8533333333333334,
+      "end": 1.28
+    },
+    {
+      "word": "million",
+      "start": 1.28,
+      "end": 1.52
+    },
+    {
+      "word": "dollars",
+      "start": 1.52,
+      "end": 1.53
+    },
+    {
+      "word": "for",
+      "start": 1.52,
+      "end": 2.32
+    },
+    {
+      "word": "quantum",
+      "start": 2.32,
+      "end": 2.66
+    },
+    {
+      "word": "computing.",
+      "start": 2.66,
+      "end": 3.34
+    },
+    {
+      "word": "Atom",
+      "start": 3.34,
+      "end": 3.8
+    },
+    {
+      "word": "Computing",
+      "start": 3.8,
+      "end": 4.34
+    },
+    {
+      "word": "says",
+      "start": 4.34,
+      "end": 4.52
+    },
+    {
+      "word": "its",
+      "start": 4.52,
+      "end": 4.76
+    },
+    {
+      "word": "new",
+      "start": 4.76,
+      "end": 4.96
+    },
+    {
+      "word": "funding",
+      "start": 4.96,
+      "end": 5.3
+    },
+    {
+      "word": "will",
+      "start": 5.3,
+      "end": 5.5
+    },
+    {
+      "word": "expand",
+      "start": 5.5,
+      "end": 5.86
+    },
+    {
+      "word": "manufacturing",
+      "start": 5.86,
+      "end": 6.5
+    },
+    {
+      "word": "and",
+      "start": 6.5,
+      "end": 7.1
+    },
+    {
+      "word": "deployment.",
+      "start": 7.1,
+      "end": 7.5
+    },
+    {
+      "word": "Its",
+      "start": 7.86,
+      "end": 8.0
+    },
+    {
+      "word": "machines",
+      "start": 8.0,
+      "end": 8.52
+    },
+    {
+      "word": "control",
+      "start": 8.52,
+      "end": 8.84
+    },
+    {
+      "word": "atoms",
+      "start": 8.84,
+      "end": 9.22
+    },
+    {
+      "word": "with",
+      "start": 9.22,
+      "end": 9.56
+    },
+    {
+      "word": "lasers.",
+      "start": 9.56,
+      "end": 9.86
+    },
+    {
+      "word": "The",
+      "start": 10.26,
+      "end": 10.32
+    },
+    {
+      "word": "real",
+      "start": 10.32,
+      "end": 10.54
+    },
+    {
+      "word": "test",
+      "start": 10.54,
+      "end": 10.88
+    },
+    {
+      "word": "is",
+      "start": 10.88,
+      "end": 11.16
+    },
+    {
+      "word": "dependable",
+      "start": 11.16,
+      "end": 11.74
+    },
+    {
+      "word": "results,",
+      "start": 11.74,
+      "end": 12.26
+    },
+    {
+      "word": "not",
+      "start": 12.58,
+      "end": 12.74
+    },
+    {
+      "word": "just",
+      "start": 12.74,
+      "end": 12.98
+    },
+    {
+      "word": "a",
+      "start": 12.98,
+      "end": 13.08
+    },
+    {
+      "word": "bigger",
+      "start": 13.08,
+      "end": 13.26
+    },
+    {
+      "word": "funding",
+      "start": 13.26,
+      "end": 13.6
+    },
+    {
+      "word": "round.",
+      "start": 13.6,
+      "end": 13.96
+    }
+  ],
+  "cues": [
+    {
+      "text": "Three hundred fifty-five million dollars for quantum computing.",
+      "start": 0.06,
+      "end": 3.4306666666666668
+    },
+    {
+      "text": "Atom Computing says its new funding will expand manufacturing and deployment.",
+      "start": 3.485666666666667,
+      "end": 7.773666666666667
+    },
+    {
+      "text": "Its machines control atoms with lasers.",
+      "start": 7.828666666666667,
+      "end": 10.175333333333334
+    },
+    {
+      "text": "The real test is dependable results, not just a bigger funding round.",
+      "start": 10.230333333333334,
+      "end": 14.177000000000001
+    }
+  ],
+  "voice_tempo": 1,
+  "narration_end": 14.177000000000001,
+  "words_per_minute": 156.6,
+  "asr_agreement": 0.9295774647887324,
+  "visual_beats": [
+    {
+      "start": 0.0,
+      "end": 1.6,
+      "scene": 0,
+      "family": "photo",
+      "camera_or_focal_setup": 0
+    },
+    {
+      "start": 1.6,
+      "end": 3.2,
+      "scene": 0,
+      "family": "photo",
+      "camera_or_focal_setup": 1
+    },
+    {
+      "start": 3.2,
+      "end": 5.5,
+      "scene": 1,
+      "family": "laser-trap",
+      "camera_or_focal_setup": 0
+    },
+    {
+      "start": 5.5,
+      "end": 7.25,
+      "scene": 2,
+      "family": "photo",
+      "camera_or_focal_setup": 0
+    },
+    {
+      "start": 7.25,
+      "end": 9.0,
+      "scene": 2,
+      "family": "photo",
+      "camera_or_focal_setup": 1
+    },
+    {
+      "start": 9.0,
+      "end": 10.4,
+      "scene": 3,
+      "family": "vacuum-line",
+      "camera_or_focal_setup": 0
+    },
+    {
+      "start": 10.4,
+      "end": 11.8,
+      "scene": 3,
+      "family": "vacuum-line",
+      "camera_or_focal_setup": 1
+    },
+    {
+      "start": 11.8,
+      "end": 13.4,
+      "scene": 4,
+      "family": "logical-check",
+      "camera_or_focal_setup": 0
+    },
+    {
+      "start": 13.4,
+      "end": 15.0,
+      "scene": 4,
+      "family": "logical-check",
+      "camera_or_focal_setup": 1
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+[
+  {
+    "time": 1,
+    "kind": "car",
+    "setup": 0,
+    "labels": [
+      {
+        "text": "Supervised Rivian feature · representative car",
+        "x": 963.157217788563,
+        "y": 404.6897841840871,
+        "anchorX": 963.157217788563,
+        "anchorY": 414.6897841840871,
+        "width": 661,
+        "height": 48
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 3,
+    "kind": "road",
+    "setup": 1,
+    "labels": [
+      {
+        "text": "Lights and intersections · illustration",
+        "x": 959.9999999999999,
+        "y": 390.803635009551,
+        "anchorX": 959.9999999999999,
+        "anchorY": 400.803635009551,
+        "width": 531,
+        "height": 48
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 5,
+    "kind": "sensor",
+    "setup": 2,
+    "labels": [
+      {
+        "text": "Fleet camera and radar data",
+        "x": 926.5032542130341,
+        "y": 385.19974979600096,
+        "anchorX": 926.5032542130341,
+        "anchorY": 395.19974979600096,
+        "width": 417,
+        "height": 48
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 7,
+    "kind": "photo",
+    "setup": 0,
+    "labels": [],
+    "country": null,
+    "photoScale": "scale(1.12625)",
+    "photoArea": 0.5984266785044728
+  }
+]

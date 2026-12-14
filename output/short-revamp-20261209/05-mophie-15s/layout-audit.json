@@ -1,0 +1,150 @@
+[
+  {
+    "time": 1.55,
+    "shot": 0,
+    "cameraBeat": 1,
+    "kind": "photo",
+    "asset": "mophie-hero",
+    "headline": "A battery you wear.",
+    "caption": "a backup battery.",
+    "labels": [],
+    "photo": {
+      "x": 45,
+      "y": 550,
+      "width": 990,
+      "height": 900,
+      "top": 550,
+      "right": 1035,
+      "bottom": 1450,
+      "left": 45
+    }
+  },
+  {
+    "time": 4.2,
+    "shot": 1,
+    "cameraBeat": 0,
+    "kind": "folded-shell",
+    "asset": null,
+    "headline": "3,800 mAh",
+    "caption": "adds a thirty-eight hundred",
+    "labels": [
+      {
+        "text": "Battery cell",
+        "rect": {
+          "x": 447.4609375,
+          "y": 518,
+          "width": 185.078125,
+          "height": 62,
+          "top": 518,
+          "right": 632.5390625,
+          "bottom": 580,
+          "left": 447.4609375
+        }
+      }
+    ],
+    "photo": null
+  },
+  {
+    "time": 6.85,
+    "shot": 2,
+    "cameraBeat": 0,
+    "kind": "photo",
+    "asset": "mophie-detail",
+    "headline": "Built-in stand.",
+    "caption": "milliamp-hour cell and a",
+    "labels": [],
+    "photo": {
+      "x": 45,
+      "y": 550,
+      "width": 990,
+      "height": 900,
+      "top": 550,
+      "right": 1035,
+      "bottom": 1450,
+      "left": 45
+    }
+  },
+  {
+    "time": 9.4,
+    "shot": 3,
+    "cameraBeat": 0,
+    "kind": "charge-valve",
+    "asset": null,
+    "headline": "Phone charges first.",
+    "caption": "It costs about a",
+    "labels": [
+      {
+        "text": "Phone first",
+        "rect": {
+          "x": 163.7890625,
+          "y": 518,
+          "width": 178.859375,
+          "height": 62,
+          "top": 518,
+          "right": 342.6484375,
+          "bottom": 580,
+          "left": 163.7890625
+        }
+      },
+      {
+        "text": "Case next",
+        "rect": {
+          "x": 743.296875,
+          "y": 709.203125,
+          "width": 166.9375,
+          "height": 62,
+          "top": 709.203125,
+          "right": 910.234375,
+          "bottom": 771.203125,
+          "left": 743.296875
+        }
+      }
+    ],
+    "photo": null
+  },
+  {
+    "time": 11.65,
+    "shot": 4,
+    "cameraBeat": 0,
+    "kind": "photo",
+    "asset": "mophie-stand",
+    "headline": "About $100",
+    "caption": "More charge, but more",
+    "labels": [],
+    "photo": {
+      "x": 45,
+      "y": 550,
+      "width": 990,
+      "height": 900,
+      "top": 550,
+      "right": 1035,
+      "bottom": 1450,
+      "left": 45
+    }
+  },
+  {
+    "time": 13.95,
+    "shot": 5,
+    "cameraBeat": 0,
+    "kind": "pocket-gauge",
+    "asset": null,
+    "headline": "More charge. More bulk.",
+    "caption": "",
+    "labels": [
+      {
+        "text": "Added material",
+        "rect": {
+          "x": 422.84375,
+          "y": 518,
+          "width": 234.3125,
+          "height": 62,
+          "top": 518,
+          "right": 657.15625,
+          "bottom": 580,
+          "left": 422.84375
+        }
+      }
+    ],
+    "photo": null
+  }
+]

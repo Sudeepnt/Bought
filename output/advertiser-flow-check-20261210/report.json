@@ -1,0 +1,29 @@
+{
+  "site": "https://bought.media",
+  "checks": {
+    "sign_out": "passed; signed-out header and zero available points observed",
+    "login_via_bid": "passed; existing Google account returned to Review and place with draft retained",
+    "header_login": "passed; sign out then Google login restored existing account",
+    "video_file_selection": "passed in Brave via visible upload label; 38-second MP4 accepted within 60-second limit",
+    "video_preview": "passed; browser reported audio playback",
+    "existing_ad": "existing Clip break image ad preview displayed; Ad ready status retained",
+    "balance": "unchanged: 100 total, 1 already reserved, 99 available; 1 existing bid",
+    "backend_tests": "48 passed, 0 failed; backend and web TypeScript checks passed"
+  },
+  "issues": [
+    {
+      "observation": "Advertising map and My bids display Issue 333 on 10 December",
+      "status": "reported; no advertising code changed"
+    },
+    {
+      "observation": "Direct automation of visually hidden file input activated Record video; visible Upload label opened the system picker normally",
+      "status": "automation limitation; normal visible-label upload worked"
+    }
+  ],
+  "not_verified": [
+    "New production server upload/submission; current flow sends media only after the binding Place bid action or Save ad on an existing live bid",
+    "Email-code login; actual login checks used Google",
+    "Fresh account signup and real payment processing"
+  ],
+  "production_actions": "Signed out and back in twice. No new bid, payment, ad submission, existing-ad replacement, code push or deployment."
+}

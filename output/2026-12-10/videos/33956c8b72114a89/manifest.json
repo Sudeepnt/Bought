@@ -1,0 +1,1120 @@
+{
+  "id": 2,
+  "uid": "33956c8b72114a89",
+  "short": "An IIS patch race",
+  "t": "An IIS patch race",
+  "cat": "Technology",
+  "channel": "newspaper",
+  "format": "16x9",
+  "voice": "bf_emma",
+  "voice_speed": 1.12,
+  "lines": [
+    "A newly disclosed Microsoft web-server flaw was being exploited within a day, leaving administrators little time to patch.",
+    "The vulnerability is in Internet Information Services, or IIS. It can allow an attacker to run code with the permissions of an affected application.",
+    "Huntress told Cybersecurity Dive it had seen more than four hundred exploited servers across two hundred organizations. Those are the figures in the linked report.",
+    "Researchers also warned that attackers were trying to steal ASP dot NET secrets. Those keys can help an intruder hide later activity.",
+    "This is not a claim that every IIS server is compromised. It is evidence of active attacks against systems still exposed to the flaw. The vulnerability carries a critical nine-point-eight severity score.",
+    "Microsoft issued a patch and told customers running affected self-hosted services to apply updates and restart servers promptly.",
+    "The practical sequence is clear: identify exposed servers, install the fix, restart, and investigate systems that may already have been reached."
+  ],
+  "worlds": [
+    "router",
+    "security",
+    "database"
+  ],
+  "music": "breach",
+  "source_name": "www.cybersecuritydive.com",
+  "src": [
+    "Attackers exploit a critical Microsoft IIS flaw after disclosure",
+    "https://www.cybersecuritydive.com/news/attackers-critical-microsoft-vulnerability-hours-disclosure/876837/"
+  ],
+  "source_caption": "Server racks \u00b7 archive photograph; not the affected systems",
+  "image_credit": "Wikimedia Commons / public domain \u00b7 archive",
+  "image_fit": "cover",
+  "image_position": "50% 30%",
+  "image_scale": 1.1,
+  "photo_assets": [
+    "33956c8b72114a89"
+  ],
+  "scene_labels": {
+    "router": [
+      "Exposed web-server path"
+    ],
+    "security": [
+      "Patch the vulnerability"
+    ],
+    "database": [
+      "Application secrets \u00b7 illustration"
+    ]
+  },
+  "scene_data": {},
+  "facts": [],
+  "duration": 60,
+  "cues": [
+    {
+      "text": "A newly disclosed Microsoft web-server flaw was being exploited within a day, leaving administrators little time to patch.",
+      "start": 0.12380655873806562,
+      "end": 6.946923573635904
+    },
+    {
+      "text": "The vulnerability is in Internet Information Services, or IIS. It can allow an attacker to run code with the permissions of an affected application.",
+      "start": 7.029461279461281,
+      "end": 15.613382685300497
+    },
+    {
+      "text": "Huntress told Cybersecurity Dive it had seen more than four hundred exploited servers across two hundred organizations. Those are the figures in the linked report.",
+      "start": 15.695920391125874,
+      "end": 24.85210322402104
+    },
+    {
+      "text": "Researchers also warned that attackers were trying to steal ASP dot NET secrets. Those keys can help an intruder hide later activity.",
+      "start": 24.934640929846417,
+      "end": 32.72620035976201
+    },
+    {
+      "text": "This is not a claim that every IIS server is compromised. It is evidence of active attacks against systems still exposed to the flaw. The vulnerability carries a critical nine-point-eight severity score.",
+      "start": 32.808738065587384,
+      "end": 44.055876112725436
+    },
+    {
+      "text": "Microsoft issued a patch and told customers running affected self-hosted services to apply updates and restart servers promptly.",
+      "start": 44.13841381855081,
+      "end": 51.55580231539136
+    },
+    {
+      "text": "The practical sequence is clear: identify exposed servers, install the fix, restart, and investigate systems that may already have been reached.",
+      "start": 51.63834002121674,
+      "end": 59.650000000000006
+    }
+  ],
+  "words": [
+    {
+      "word": "A",
+      "start": 0.0,
+      "end": 0.2
+    },
+    {
+      "word": "newly",
+      "start": 0.2,
+      "end": 0.4
+    },
+    {
+      "word": "disclosed",
+      "start": 0.4,
+      "end": 1.08
+    },
+    {
+      "word": "Microsoft",
+      "start": 1.08,
+      "end": 1.5
+    },
+    {
+      "word": "web-server",
+      "start": 1.5,
+      "end": 2.0
+    },
+    {
+      "word": "flaw",
+      "start": 2.0,
+      "end": 2.5
+    },
+    {
+      "word": "was",
+      "start": 2.5,
+      "end": 2.72
+    },
+    {
+      "word": "being",
+      "start": 2.72,
+      "end": 2.94
+    },
+    {
+      "word": "exploited",
+      "start": 2.94,
+      "end": 3.44
+    },
+    {
+      "word": "within",
+      "start": 3.44,
+      "end": 3.74
+    },
+    {
+      "word": "a",
+      "start": 3.74,
+      "end": 3.86
+    },
+    {
+      "word": "day,",
+      "start": 3.86,
+      "end": 4.12
+    },
+    {
+      "word": "leaving",
+      "start": 4.54,
+      "end": 4.82
+    },
+    {
+      "word": "administrators",
+      "start": 4.82,
+      "end": 5.58
+    },
+    {
+      "word": "little",
+      "start": 5.58,
+      "end": 5.86
+    },
+    {
+      "word": "time",
+      "start": 5.86,
+      "end": 6.26
+    },
+    {
+      "word": "to",
+      "start": 6.26,
+      "end": 6.44
+    },
+    {
+      "word": "patch.",
+      "start": 6.44,
+      "end": 6.66
+    },
+    {
+      "word": "The",
+      "start": 7.04,
+      "end": 7.1
+    },
+    {
+      "word": "vulnerability",
+      "start": 7.1,
+      "end": 7.58
+    },
+    {
+      "word": "is",
+      "start": 7.58,
+      "end": 8.04
+    },
+    {
+      "word": "in",
+      "start": 8.04,
+      "end": 8.16
+    },
+    {
+      "word": "Internet",
+      "start": 8.16,
+      "end": 8.48
+    },
+    {
+      "word": "Information",
+      "start": 8.48,
+      "end": 9.0
+    },
+    {
+      "word": "Services,",
+      "start": 9.0,
+      "end": 9.62
+    },
+    {
+      "word": "or",
+      "start": 9.62,
+      "end": 10.24
+    },
+    {
+      "word": "IIS.",
+      "start": 10.24,
+      "end": 10.88
+    },
+    {
+      "word": "It",
+      "start": 11.6,
+      "end": 11.8
+    },
+    {
+      "word": "can",
+      "start": 11.8,
+      "end": 11.92
+    },
+    {
+      "word": "allow",
+      "start": 11.92,
+      "end": 12.14
+    },
+    {
+      "word": "an",
+      "start": 12.14,
+      "end": 12.34
+    },
+    {
+      "word": "attacker",
+      "start": 12.34,
+      "end": 12.58
+    },
+    {
+      "word": "to",
+      "start": 12.58,
+      "end": 12.8
+    },
+    {
+      "word": "run",
+      "start": 12.8,
+      "end": 12.96
+    },
+    {
+      "word": "code",
+      "start": 12.96,
+      "end": 13.3
+    },
+    {
+      "word": "with",
+      "start": 13.3,
+      "end": 13.58
+    },
+    {
+      "word": "the",
+      "start": 13.58,
+      "end": 13.68
+    },
+    {
+      "word": "permissions",
+      "start": 13.68,
+      "end": 14.02
+    },
+    {
+      "word": "of",
+      "start": 14.02,
+      "end": 14.3
+    },
+    {
+      "word": "an",
+      "start": 14.3,
+      "end": 14.36
+    },
+    {
+      "word": "affected",
+      "start": 14.36,
+      "end": 14.68
+    },
+    {
+      "word": "application.",
+      "start": 14.68,
+      "end": 15.4
+    },
+    {
+      "word": "Huntress",
+      "start": 15.76,
+      "end": 15.98
+    },
+    {
+      "word": "told",
+      "start": 15.98,
+      "end": 16.3
+    },
+    {
+      "word": "Cybersecurity",
+      "start": 16.3,
+      "end": 17.12
+    },
+    {
+      "word": "Dive",
+      "start": 17.12,
+      "end": 17.56
+    },
+    {
+      "word": "it",
+      "start": 17.56,
+      "end": 18.06
+    },
+    {
+      "word": "had",
+      "start": 18.06,
+      "end": 18.18
+    },
+    {
+      "word": "seen",
+      "start": 18.18,
+      "end": 18.36
+    },
+    {
+      "word": "more",
+      "start": 18.36,
+      "end": 18.58
+    },
+    {
+      "word": "than",
+      "start": 18.58,
+      "end": 18.72
+    },
+    {
+      "word": "four",
+      "start": 18.72,
+      "end": 18.979999999999997
+    },
+    {
+      "word": "hundred",
+      "start": 18.979999999999997,
+      "end": 19.24
+    },
+    {
+      "word": "exploited",
+      "start": 19.24,
+      "end": 19.86
+    },
+    {
+      "word": "servers",
+      "start": 19.86,
+      "end": 20.3
+    },
+    {
+      "word": "across",
+      "start": 20.3,
+      "end": 20.62
+    },
+    {
+      "word": "two",
+      "start": 20.62,
+      "end": 21.066666666666666
+    },
+    {
+      "word": "hundred",
+      "start": 21.066666666666666,
+      "end": 21.513333333333335
+    },
+    {
+      "word": "organizations.",
+      "start": 21.513333333333335,
+      "end": 21.96
+    },
+    {
+      "word": "Those",
+      "start": 22.66,
+      "end": 22.98
+    },
+    {
+      "word": "are",
+      "start": 22.98,
+      "end": 23.22
+    },
+    {
+      "word": "the",
+      "start": 23.22,
+      "end": 23.32
+    },
+    {
+      "word": "figures",
+      "start": 23.32,
+      "end": 23.6
+    },
+    {
+      "word": "in",
+      "start": 23.6,
+      "end": 23.86
+    },
+    {
+      "word": "the",
+      "start": 23.86,
+      "end": 23.98
+    },
+    {
+      "word": "linked",
+      "start": 23.98,
+      "end": 24.14
+    },
+    {
+      "word": "report.",
+      "start": 24.14,
+      "end": 24.62
+    },
+    {
+      "word": "Researchers",
+      "start": 25.04,
+      "end": 25.38
+    },
+    {
+      "word": "also",
+      "start": 25.38,
+      "end": 25.84
+    },
+    {
+      "word": "warned",
+      "start": 25.84,
+      "end": 26.12
+    },
+    {
+      "word": "that",
+      "start": 26.12,
+      "end": 26.28
+    },
+    {
+      "word": "attackers",
+      "start": 26.28,
+      "end": 26.68
+    },
+    {
+      "word": "were",
+      "start": 26.68,
+      "end": 26.88
+    },
+    {
+      "word": "trying",
+      "start": 26.88,
+      "end": 27.14
+    },
+    {
+      "word": "to",
+      "start": 27.14,
+      "end": 27.28
+    },
+    {
+      "word": "steal",
+      "start": 27.28,
+      "end": 27.5
+    },
+    {
+      "word": "ASP",
+      "start": 27.5,
+      "end": 27.79
+    },
+    {
+      "word": "dot",
+      "start": 27.79,
+      "end": 28.08
+    },
+    {
+      "word": "NET",
+      "start": 28.08,
+      "end": 28.74
+    },
+    {
+      "word": "secrets.",
+      "start": 28.74,
+      "end": 29.2
+    },
+    {
+      "word": "Those",
+      "start": 29.72,
+      "end": 30.06
+    },
+    {
+      "word": "keys",
+      "start": 30.06,
+      "end": 30.36
+    },
+    {
+      "word": "can",
+      "start": 30.36,
+      "end": 30.64
+    },
+    {
+      "word": "help",
+      "start": 30.64,
+      "end": 30.84
+    },
+    {
+      "word": "an",
+      "start": 30.84,
+      "end": 31.0
+    },
+    {
+      "word": "intruder",
+      "start": 31.0,
+      "end": 31.36
+    },
+    {
+      "word": "hide",
+      "start": 31.36,
+      "end": 31.62
+    },
+    {
+      "word": "later",
+      "start": 31.62,
+      "end": 31.98
+    },
+    {
+      "word": "activity.",
+      "start": 31.98,
+      "end": 32.56
+    },
+    {
+      "word": "This",
+      "start": 32.8,
+      "end": 32.94
+    },
+    {
+      "word": "is",
+      "start": 32.94,
+      "end": 33.06
+    },
+    {
+      "word": "not",
+      "start": 33.06,
+      "end": 33.22
+    },
+    {
+      "word": "a",
+      "start": 33.22,
+      "end": 33.36
+    },
+    {
+      "word": "claim",
+      "start": 33.36,
+      "end": 33.6
+    },
+    {
+      "word": "that",
+      "start": 33.6,
+      "end": 33.78
+    },
+    {
+      "word": "every",
+      "start": 33.78,
+      "end": 34.08
+    },
+    {
+      "word": "IIS",
+      "start": 34.08,
+      "end": 34.56
+    },
+    {
+      "word": "server",
+      "start": 34.56,
+      "end": 34.9
+    },
+    {
+      "word": "is",
+      "start": 34.9,
+      "end": 35.08
+    },
+    {
+      "word": "compromised.",
+      "start": 35.08,
+      "end": 35.5
+    },
+    {
+      "word": "It",
+      "start": 36.14,
+      "end": 36.3
+    },
+    {
+      "word": "is",
+      "start": 36.3,
+      "end": 36.44
+    },
+    {
+      "word": "evidence",
+      "start": 36.44,
+      "end": 36.76
+    },
+    {
+      "word": "of",
+      "start": 36.76,
+      "end": 37.02
+    },
+    {
+      "word": "active",
+      "start": 37.02,
+      "end": 37.28
+    },
+    {
+      "word": "attacks",
+      "start": 37.28,
+      "end": 37.64
+    },
+    {
+      "word": "against",
+      "start": 37.64,
+      "end": 37.94
+    },
+    {
+      "word": "systems",
+      "start": 37.94,
+      "end": 38.44
+    },
+    {
+      "word": "still",
+      "start": 38.44,
+      "end": 38.7
+    },
+    {
+      "word": "exposed",
+      "start": 38.7,
+      "end": 39.08
+    },
+    {
+      "word": "to",
+      "start": 39.08,
+      "end": 39.46
+    },
+    {
+      "word": "the",
+      "start": 39.46,
+      "end": 39.56
+    },
+    {
+      "word": "flaw.",
+      "start": 39.56,
+      "end": 39.8
+    },
+    {
+      "word": "The",
+      "start": 40.52,
+      "end": 40.62
+    },
+    {
+      "word": "vulnerability",
+      "start": 40.62,
+      "end": 41.14
+    },
+    {
+      "word": "carries",
+      "start": 41.14,
+      "end": 41.62
+    },
+    {
+      "word": "a",
+      "start": 41.62,
+      "end": 41.74
+    },
+    {
+      "word": "critical",
+      "start": 41.74,
+      "end": 42.08
+    },
+    {
+      "word": "nine-point-eight",
+      "start": 42.08,
+      "end": 43.0
+    },
+    {
+      "word": "severity",
+      "start": 43.0,
+      "end": 43.48
+    },
+    {
+      "word": "score.",
+      "start": 43.48,
+      "end": 43.86
+    },
+    {
+      "word": "Microsoft",
+      "start": 44.2,
+      "end": 44.58
+    },
+    {
+      "word": "issued",
+      "start": 44.58,
+      "end": 45.0
+    },
+    {
+      "word": "a",
+      "start": 45.0,
+      "end": 45.14
+    },
+    {
+      "word": "patch",
+      "start": 45.14,
+      "end": 45.48
+    },
+    {
+      "word": "and",
+      "start": 45.48,
+      "end": 46.0
+    },
+    {
+      "word": "told",
+      "start": 46.0,
+      "end": 46.22
+    },
+    {
+      "word": "customers",
+      "start": 46.22,
+      "end": 46.72
+    },
+    {
+      "word": "running",
+      "start": 46.72,
+      "end": 47.02
+    },
+    {
+      "word": "affected",
+      "start": 47.02,
+      "end": 47.58
+    },
+    {
+      "word": "self-hosted",
+      "start": 47.58,
+      "end": 48.28
+    },
+    {
+      "word": "services",
+      "start": 48.28,
+      "end": 48.76
+    },
+    {
+      "word": "to",
+      "start": 48.76,
+      "end": 49.04
+    },
+    {
+      "word": "apply",
+      "start": 49.04,
+      "end": 49.26
+    },
+    {
+      "word": "updates",
+      "start": 49.26,
+      "end": 49.74
+    },
+    {
+      "word": "and",
+      "start": 49.74,
+      "end": 50.1
+    },
+    {
+      "word": "restart",
+      "start": 50.1,
+      "end": 50.38
+    },
+    {
+      "word": "servers",
+      "start": 50.38,
+      "end": 50.92
+    },
+    {
+      "word": "promptly.",
+      "start": 50.92,
+      "end": 51.36
+    },
+    {
+      "word": "The",
+      "start": 51.66,
+      "end": 51.7
+    },
+    {
+      "word": "practical",
+      "start": 51.7,
+      "end": 52.04
+    },
+    {
+      "word": "sequence",
+      "start": 52.04,
+      "end": 52.54
+    },
+    {
+      "word": "is",
+      "start": 52.54,
+      "end": 52.82
+    },
+    {
+      "word": "clear:",
+      "start": 52.82,
+      "end": 53.16
+    },
+    {
+      "word": "identify",
+      "start": 53.78,
+      "end": 54.32
+    },
+    {
+      "word": "exposed",
+      "start": 54.32,
+      "end": 54.9
+    },
+    {
+      "word": "servers,",
+      "start": 54.9,
+      "end": 55.3
+    },
+    {
+      "word": "install",
+      "start": 55.7,
+      "end": 55.96
+    },
+    {
+      "word": "the",
+      "start": 55.96,
+      "end": 56.16
+    },
+    {
+      "word": "fix,",
+      "start": 56.16,
+      "end": 56.4
+    },
+    {
+      "word": "restart,",
+      "start": 56.58,
+      "end": 56.84
+    },
+    {
+      "word": "and",
+      "start": 56.84,
+      "end": 57.18
+    },
+    {
+      "word": "investigate",
+      "start": 57.18,
+      "end": 57.64
+    },
+    {
+      "word": "systems",
+      "start": 57.64,
+      "end": 58.1
+    },
+    {
+      "word": "that",
+      "start": 58.1,
+      "end": 58.38
+    },
+    {
+      "word": "may",
+      "start": 58.38,
+      "end": 58.52
+    },
+    {
+      "word": "already",
+      "start": 58.52,
+      "end": 58.76
+    },
+    {
+      "word": "have",
+      "start": 58.76,
+      "end": 58.98
+    },
+    {
+      "word": "been",
+      "start": 58.98,
+      "end": 59.1
+    },
+    {
+      "word": "reached.",
+      "start": 59.1,
+      "end": 59.5
+    }
+  ],
+  "raw_duration": 57.81599999999999,
+  "atempo": 0.9692539815590945,
+  "asr_token_agreement": 0.925,
+  "spoken_words": 160,
+  "words_per_minute": 160.9,
+  "cuts": [
+    {
+      "start": 0,
+      "end": 2,
+      "kind": "router",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 2,
+      "end": 4,
+      "kind": "security",
+      "setup": 1,
+      "asset": null
+    },
+    {
+      "start": 4,
+      "end": 6,
+      "kind": "database",
+      "setup": 2,
+      "asset": null
+    },
+    {
+      "start": 6,
+      "end": 8,
+      "kind": "router",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 8,
+      "end": 10,
+      "kind": "database",
+      "setup": 1,
+      "asset": null
+    },
+    {
+      "start": 10,
+      "end": 12,
+      "kind": "router",
+      "setup": 2,
+      "asset": null
+    },
+    {
+      "start": 12,
+      "end": 14,
+      "kind": "security",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 14,
+      "end": 16,
+      "kind": "database",
+      "setup": 1,
+      "asset": null
+    },
+    {
+      "start": 16,
+      "end": 18,
+      "kind": "security",
+      "setup": 2,
+      "asset": null
+    },
+    {
+      "start": 18,
+      "end": 20,
+      "kind": "database",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 20,
+      "end": 22,
+      "kind": "router",
+      "setup": 1,
+      "asset": null
+    },
+    {
+      "start": 22,
+      "end": 24,
+      "kind": "security",
+      "setup": 2,
+      "asset": null
+    },
+    {
+      "start": 24,
+      "end": 26,
+      "kind": "router",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 26,
+      "end": 28,
+      "kind": "photo",
+      "setup": 1,
+      "asset": "33956c8b72114a89"
+    },
+    {
+      "start": 28,
+      "end": 30,
+      "kind": "photo",
+      "setup": 2,
+      "asset": "33956c8b72114a89"
+    },
+    {
+      "start": 30,
+      "end": 32,
+      "kind": "photo",
+      "setup": 0,
+      "asset": "33956c8b72114a89"
+    },
+    {
+      "start": 32,
+      "end": 34,
+      "kind": "photo",
+      "setup": 1,
+      "asset": "33956c8b72114a89"
+    },
+    {
+      "start": 34,
+      "end": 36,
+      "kind": "router",
+      "setup": 2,
+      "asset": null
+    },
+    {
+      "start": 36,
+      "end": 38,
+      "kind": "security",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 38,
+      "end": 40,
+      "kind": "database",
+      "setup": 1,
+      "asset": null
+    },
+    {
+      "start": 40,
+      "end": 42,
+      "kind": "router",
+      "setup": 2,
+      "asset": null
+    },
+    {
+      "start": 42,
+      "end": 44,
+      "kind": "security",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 44,
+      "end": 46,
+      "kind": "router",
+      "setup": 1,
+      "asset": null
+    },
+    {
+      "start": 46,
+      "end": 48,
+      "kind": "security",
+      "setup": 2,
+      "asset": null
+    },
+    {
+      "start": 48,
+      "end": 50,
+      "kind": "database",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 50,
+      "end": 52,
+      "kind": "router",
+      "setup": 1,
+      "asset": null
+    },
+    {
+      "start": 52,
+      "end": 54,
+      "kind": "database",
+      "setup": 2,
+      "asset": null
+    },
+    {
+      "start": 54,
+      "end": 56,
+      "kind": "router",
+      "setup": 0,
+      "asset": null
+    },
+    {
+      "start": 56,
+      "end": 58,
+      "kind": "security",
+      "setup": 1,
+      "asset": null
+    },
+    {
+      "start": 58,
+      "end": 60,
+      "kind": "database",
+      "setup": 2,
+      "asset": null
+    }
+  ],
+  "map_events": [],
+  "source_url": "https://www.cybersecuritydive.com/news/attackers-critical-microsoft-vulnerability-hours-disclosure/876837/",
+  "w": 1920,
+  "h": 1080,
+  "photo_alternate": null,
+  "budget_seconds": {
+    "three_d": 52,
+    "photo": 8,
+    "map": 0,
+    "fact": 0
+  }
+}

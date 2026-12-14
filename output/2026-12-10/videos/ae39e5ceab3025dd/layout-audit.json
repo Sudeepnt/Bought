@@ -1,0 +1,86 @@
+[
+  {
+    "time": 1,
+    "kind": "game",
+    "setup": 0,
+    "labels": [
+      {
+        "text": "Ubisoft game development · illustration",
+        "x": 989.0899166330374,
+        "y": 377.47812674832113,
+        "anchorX": 989.0899166330374,
+        "anchorY": 387.47812674832113,
+        "width": 573,
+        "height": 48
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 3,
+    "kind": "contract",
+    "setup": 1,
+    "labels": [
+      {
+        "text": "Binding agreement · closing pending",
+        "x": 960,
+        "y": 322.3821572584953,
+        "anchorX": 960,
+        "anchorY": 332.3821572584953,
+        "width": 531,
+        "height": 48
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 5,
+    "kind": "valuation",
+    "setup": 2,
+    "labels": [
+      {
+        "text": "Vantage shares",
+        "x": 783.4653518043584,
+        "y": 327.88177229222805,
+        "anchorX": 783.4653518043584,
+        "anchorY": 337.88177229222805,
+        "width": 244,
+        "height": 48
+      },
+      {
+        "text": "Vantage bonds",
+        "x": 1002.3131779818094,
+        "y": 259.88177229222805,
+        "anchorX": 1002.3131779818094,
+        "anchorY": 363.99136812789123,
+        "width": 236,
+        "height": 48
+      },
+      {
+        "text": "Ubisoft bonds",
+        "x": 1235.0729457402924,
+        "y": 514.1448895568777,
+        "anchorX": 1235.0729457402924,
+        "anchorY": 524.1448895568777,
+        "width": 223,
+        "height": 48
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 27,
+    "kind": "photo",
+    "setup": 1,
+    "labels": [],
+    "country": null,
+    "photoScale": "scale(1.02625)",
+    "photoArea": 0.5984266785044728
+  }
+]

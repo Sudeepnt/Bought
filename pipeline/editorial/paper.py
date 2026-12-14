@@ -260,7 +260,8 @@ def editor_fields(ps: dict, bs: dict, images: dict) -> dict:
         else:
             card = {"use": "none"}
     return {"section": NAMES.get(ps["section"], "Technology"), "front": ps.get("front"), "rank": ps.get("rank", 999), "kick": ps.get("kick", ""),
-            "t": ps["t"], "dek": ps.get("dek", ""), "gist": list(ps.get("gist") or []), "body": body[:4], "why": ps.get("why", ""), "card_image": card}
+            "t": ps["t"], "dek": ps.get("dek", ""), "gist": list(ps.get("gist") or []), "body": body[:4], "why": ps.get("why", ""), "card_image": card,
+            "geography": ps.get("geography", [])}
 
 
 def engine_plan(video: dict, bs: dict, cat: dict) -> dict:

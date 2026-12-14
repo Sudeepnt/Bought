@@ -1,0 +1,71 @@
+{
+  "mode": "Built-in image generation",
+  "purpose": "Private concept review, not deployed",
+  "sheets": [
+    {
+      "study": 7,
+      "direction": "windup",
+      "image": "journalist-character-sheet-v7-windup.png",
+      "prompt": "journalist-character-sheet-v7-windup.prompt.txt",
+      "sha256": "d066a7da384b5ae35e610d4287261e8c3927399ba87b9b7118455988aff82013",
+      "characters": [
+        "Ira",
+        "Kabir",
+        "Rio",
+        "Noor"
+      ]
+    },
+    {
+      "study": 8,
+      "direction": "tidepool",
+      "image": "journalist-character-sheet-v8-tidepool.png",
+      "prompt": "journalist-character-sheet-v8-tidepool.prompt.txt",
+      "sha256": "c7333eff02239c460f95e1dd124b353e5cb9e80f4d6d23b4491351adb10049ca",
+      "characters": [
+        "Ira",
+        "Kabir",
+        "Rio",
+        "Noor"
+      ]
+    },
+    {
+      "study": 9,
+      "direction": "weather",
+      "image": "journalist-character-sheet-v9-weather.png",
+      "prompt": "journalist-character-sheet-v9-weather.prompt.txt",
+      "sha256": "0827fbcdfbd5539d598f2c5f2c5c19918cfad7377a6a345e3884492215413b70",
+      "characters": [
+        "Ira",
+        "Kabir",
+        "Rio",
+        "Noor"
+      ]
+    },
+    {
+      "study": 10,
+      "direction": "botanical",
+      "image": "journalist-character-sheet-v10-botanical.png",
+      "prompt": "journalist-character-sheet-v10-botanical.prompt.txt",
+      "sha256": "95948f3fe78e32d40bdcff3bf189c1bf199f393022c8e34f3a297544afd6fdd6",
+      "characters": [
+        "Ira",
+        "Kabir",
+        "Rio",
+        "Noor"
+      ]
+    },
+    {
+      "study": 11,
+      "direction": "microcosm",
+      "image": "journalist-character-sheet-v11-microcosm.png",
+      "prompt": "journalist-character-sheet-v11-microcosm.prompt.txt",
+      "sha256": "631a34ed190bdc60b6eaa21bce6415f98453f7ac46629572885f56d53e224ed7",
+      "characters": [
+        "Ira",
+        "Kabir",
+        "Rio",
+        "Noor"
+      ]
+    }
+  ]
+}

@@ -4,6 +4,7 @@
 const Live={on:false,user:false,lib:null,cfg:null,local:{},seen:store.get("bought-notice-seen",0),polls:0,
  client(){return Live.lib||(Live.lib=import("./live/client.js?v=18"))},
  async boot(){
+  if(ADS_DORMANT)return false;
   let cfg=booted("api/bought/config")||null;
   if(!cfg)try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),2500);const r=await fetch("api/bought/config",{signal:c.signal,cache:"no-store"});clearTimeout(tm);if(r.ok)cfg=await r.json()}catch{}
   if(!cfg||!cfg.live)return false;
@@ -196,7 +197,7 @@ const Live={on:false,user:false,lib:null,cfg:null,local:{},seen:store.get("bough
  /* ---------- readers: the ads that won this issue ---------- */
  async winners(date){
   clearObj(ISSUE_ADS);ISSUE_CLS.length=0;
-  if(!Live.on)return;
+  if(ADS_DORMANT||!Live.on)return;
   try{
    const lib=await Live.client(),{winners}=await lib.api("ads/winners?date="+encodeURIComponent(date));
    winners.forEach(w=>{

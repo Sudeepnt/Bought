@@ -1,0 +1,131 @@
+{
+  "script": "Chinese companies are exploring access to US-based Nvidia chips through rentals, the Wall Street Journal reports. Washington has tightened the rules on remote access.",
+  "agreement": 0.9387755102040817,
+  "words": [
+    {
+      "word": "Chinese",
+      "start": 0.0,
+      "end": 0.36
+    },
+    {
+      "word": "companies",
+      "start": 0.36,
+      "end": 0.92
+    },
+    {
+      "word": "are",
+      "start": 0.92,
+      "end": 1.08
+    },
+    {
+      "word": "exploring",
+      "start": 1.08,
+      "end": 1.58
+    },
+    {
+      "word": "access",
+      "start": 1.58,
+      "end": 2.0
+    },
+    {
+      "word": "to",
+      "start": 2.0,
+      "end": 2.26
+    },
+    {
+      "word": "US",
+      "start": 2.26,
+      "end": 2.58
+    },
+    {
+      "word": "-based",
+      "start": 2.58,
+      "end": 2.94
+    },
+    {
+      "word": "Nvidia",
+      "start": 2.94,
+      "end": 3.36
+    },
+    {
+      "word": "chips",
+      "start": 3.36,
+      "end": 3.74
+    },
+    {
+      "word": "through",
+      "start": 3.74,
+      "end": 4.0
+    },
+    {
+      "word": "rentals,",
+      "start": 4.0,
+      "end": 4.54
+    },
+    {
+      "word": "the",
+      "start": 4.94,
+      "end": 5.02
+    },
+    {
+      "word": "Wall",
+      "start": 5.02,
+      "end": 5.18
+    },
+    {
+      "word": "Street",
+      "start": 5.18,
+      "end": 5.4
+    },
+    {
+      "word": "Journal",
+      "start": 5.4,
+      "end": 5.74
+    },
+    {
+      "word": "reports.",
+      "start": 5.74,
+      "end": 6.26
+    },
+    {
+      "word": "Washington",
+      "start": 6.88,
+      "end": 7.48
+    },
+    {
+      "word": "has",
+      "start": 7.48,
+      "end": 7.74
+    },
+    {
+      "word": "tightened",
+      "start": 7.74,
+      "end": 8.12
+    },
+    {
+      "word": "the",
+      "start": 8.12,
+      "end": 8.34
+    },
+    {
+      "word": "rules",
+      "start": 8.34,
+      "end": 8.52
+    },
+    {
+      "word": "on",
+      "start": 8.52,
+      "end": 8.72
+    },
+    {
+      "word": "remote",
+      "start": 8.72,
+      "end": 9.0
+    },
+    {
+      "word": "access.",
+      "start": 9.0,
+      "end": 9.4
+    }
+  ]
+}

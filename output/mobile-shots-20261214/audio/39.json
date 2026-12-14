@@ -1,0 +1,91 @@
+{
+  "script": "Amca announced nine hundred and sixty million dollars in financing for industrial engineering. The total includes debt as well as equity.",
+  "agreement": 0.7894736842105263,
+  "words": [
+    {
+      "word": "Amker",
+      "start": 0.0,
+      "end": 0.36
+    },
+    {
+      "word": "announced",
+      "start": 0.36,
+      "end": 0.78
+    },
+    {
+      "word": "$960",
+      "start": 0.78,
+      "end": 1.56
+    },
+    {
+      "word": "million",
+      "start": 1.56,
+      "end": 1.88
+    },
+    {
+      "word": "in",
+      "start": 1.88,
+      "end": 2.36
+    },
+    {
+      "word": "financing",
+      "start": 2.36,
+      "end": 2.86
+    },
+    {
+      "word": "for",
+      "start": 2.86,
+      "end": 3.1
+    },
+    {
+      "word": "industrial",
+      "start": 3.1,
+      "end": 3.52
+    },
+    {
+      "word": "engineering.",
+      "start": 3.52,
+      "end": 4.12
+    },
+    {
+      "word": "The",
+      "start": 4.68,
+      "end": 4.92
+    },
+    {
+      "word": "total",
+      "start": 4.92,
+      "end": 5.16
+    },
+    {
+      "word": "includes",
+      "start": 5.16,
+      "end": 5.68
+    },
+    {
+      "word": "debt",
+      "start": 5.68,
+      "end": 5.88
+    },
+    {
+      "word": "as",
+      "start": 5.88,
+      "end": 6.1
+    },
+    {
+      "word": "well",
+      "start": 6.1,
+      "end": 6.24
+    },
+    {
+      "word": "as",
+      "start": 6.24,
+      "end": 6.42
+    },
+    {
+      "word": "equity.",
+      "start": 6.42,
+      "end": 6.74
+    }
+  ]
+}

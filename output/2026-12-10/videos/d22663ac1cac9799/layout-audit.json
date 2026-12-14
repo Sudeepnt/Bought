@@ -1,0 +1,104 @@
+[
+  {
+    "time": 1,
+    "kind": "datacards",
+    "setup": 0,
+    "labels": [
+      {
+        "text": "Lending",
+        "x": 308.3842439011615,
+        "y": 665.5997950180404,
+        "anchorX": 308.3842439011615,
+        "anchorY": 675.5997950180404,
+        "width": 124,
+        "height": 43
+      },
+      {
+        "text": "Insurance",
+        "x": 549.484419680839,
+        "y": 725.1469918578869,
+        "anchorX": 549.484419680839,
+        "anchorY": 735.1469918578869,
+        "width": 148,
+        "height": 43
+      },
+      {
+        "text": "UPI payments",
+        "x": 820.7768844587191,
+        "y": 792.1511147252966,
+        "anchorX": 820.7768844587191,
+        "anchorY": 802.1511147252966,
+        "width": 196,
+        "height": 43
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 3,
+    "kind": "database",
+    "setup": 1,
+    "labels": [
+      {
+        "text": "Navi platform · illustration",
+        "x": 539.9999999999998,
+        "y": 525.4536696689993,
+        "anchorX": 539.9999999999998,
+        "anchorY": 535.4536696689993,
+        "width": 345,
+        "height": 43
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 5,
+    "kind": "valuation",
+    "setup": 2,
+    "labels": [
+      {
+        "text": "August round · $100M",
+        "x": 371.56322997423416,
+        "y": 660.856676841217,
+        "anchorX": 371.56322997423416,
+        "anchorY": 670.856676841217,
+        "width": 297,
+        "height": 43
+      },
+      {
+        "text": "Latest round · $100M",
+        "x": 715.6932220657474,
+        "y": 704.1890460960103,
+        "anchorX": 715.6932220657474,
+        "anchorY": 714.1890460960103,
+        "width": 287,
+        "height": 43
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 23,
+    "kind": "map",
+    "setup": 2,
+    "labels": [],
+    "country": "IND",
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 27,
+    "kind": "photo",
+    "setup": 1,
+    "labels": [],
+    "country": null,
+    "photoScale": "scale(1.12625)",
+    "photoArea": 0.8342730578669796
+  }
+]

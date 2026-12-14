@@ -1,5 +1,4 @@
-// The full run's last step: open the paper as a reader would and check that its video spot plays the explainer.
-//   node paper_plays.cjs http://127.0.0.1:PORT/ STORY_ID     prints {"src", "played", "duration", "clips"}
+// Legacy exports remain playable files. Their stories open as text in the paper.
 'use strict';
 const path = require('path');
 const { chromium } = require(require.resolve('playwright-core', { paths: [path.resolve(__dirname, '../../../..')] }));
@@ -12,18 +11,25 @@ const { chromium } = require(require.resolve('playwright-core', { paths: [path.r
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.goto(url, { waitUntil: 'load' });
-    const sel = `video[src*="explainers/${story}/16x9.mp4"]`;
-    await page.waitForSelector(sel, { timeout: 20000, state: 'attached' });
-    const out = await page.evaluate(async (s) => {
-      const v = document.querySelector(s);
+    const index = await (await page.request.get(new URL('issues/index.json', url).href)).json();
+    const issue = await (await page.request.get(new URL(`issues/${index.latest}/issue.json`, url).href)).json();
+    const article = issue.stories.find(s => s.uid === story);
+    await page.locator(`[data-open="${article.id}"]`).first().click();
+    await page.waitForSelector('#reader:not([hidden])');
+    if (await page.locator('#reader .hl').textContent() !== article.t ||
+        await page.locator('#reader video, #v-paper video, #v-paper .clip').count()) {
+      throw new Error('The archive story should open as text without an individual player');
+    }
+    const out = await page.evaluate(async (src) => {
+      const v = document.createElement('video');
+      v.src = src;
       v.muted = true;
       v.preload = 'auto';
       await v.play().catch(() => {});
       const t0 = performance.now();
       while (v.currentTime < 0.5 && performance.now() - t0 < 8000) await new Promise((r) => setTimeout(r, 100));
       return { src: v.getAttribute('src'), played: v.currentTime, duration: v.duration, width: v.videoWidth, height: v.videoHeight };
-    }, sel);
-    out.clips = await page.evaluate((id) => document.querySelectorAll('.clip').length, story);
+    }, article.video);
     out.errors = errors;
     process.stdout.write(JSON.stringify(out));
   } finally {

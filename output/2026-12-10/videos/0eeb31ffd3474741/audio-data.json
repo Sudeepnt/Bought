@@ -1,0 +1,873 @@
+{
+  "duration": 60,
+  "cues": [
+    {
+      "text": "A new drug does not reach patients just because a molecule looks promising. Clinical trials and regulatory review take years of careful evidence work.",
+      "start": 0.12326077972172476,
+      "end": 8.340646094503375
+    },
+    {
+      "text": "Valkai says its AI agents can help teams analyze trial data and prepare filings. Its focus is the development process, not discovering molecules.",
+      "start": 8.422819947651192,
+      "end": 17.450987280157968
+    },
+    {
+      "text": "Forbes reports that the young startup has raised two hundred fifty million dollars from Sequoia, Andreessen Horowitz and Index Ventures.",
+      "start": 17.533161133305782,
+      "end": 24.6768081002893
+    },
+    {
+      "text": "The investment values the company at one and a half billion dollars. Valkai says it has customers including large drug and medical-device companies.",
+      "start": 24.758981953437114,
+      "end": 32.86680213068835
+    },
+    {
+      "text": "Its founder says the agents are chained together and evaluated independently, but also recommends that customers check their work. The company says those agents handle different pieces of a trial or regulatory workflow.",
+      "start": 32.94897598383616,
+      "end": 45.02305413968867
+    },
+    {
+      "text": "That human review matters: a filing can affect trial decisions, and an AI-generated answer is not evidence by itself.",
+      "start": 45.10522799283648,
+      "end": 52.20504890480783
+    },
+    {
+      "text": "The funding shows investor interest in speeding paperwork. It does not yet prove that a medicine has reached patients faster or more safely.",
+      "start": 52.28722275795565,
+      "end": 59.650000000000006
+    }
+  ],
+  "words": [
+    {
+      "word": "A",
+      "start": 0.0,
+      "end": 0.2
+    },
+    {
+      "word": "new",
+      "start": 0.2,
+      "end": 0.36
+    },
+    {
+      "word": "drug",
+      "start": 0.36,
+      "end": 0.62
+    },
+    {
+      "word": "does",
+      "start": 0.62,
+      "end": 0.82
+    },
+    {
+      "word": "not",
+      "start": 0.82,
+      "end": 0.96
+    },
+    {
+      "word": "reach",
+      "start": 0.96,
+      "end": 1.16
+    },
+    {
+      "word": "patients",
+      "start": 1.16,
+      "end": 1.66
+    },
+    {
+      "word": "just",
+      "start": 1.66,
+      "end": 2.04
+    },
+    {
+      "word": "because",
+      "start": 2.04,
+      "end": 2.34
+    },
+    {
+      "word": "a",
+      "start": 2.34,
+      "end": 2.48
+    },
+    {
+      "word": "molecule",
+      "start": 2.48,
+      "end": 2.82
+    },
+    {
+      "word": "looks",
+      "start": 2.82,
+      "end": 3.2
+    },
+    {
+      "word": "promising.",
+      "start": 3.2,
+      "end": 3.72
+    },
+    {
+      "word": "Clinical",
+      "start": 4.34,
+      "end": 4.62
+    },
+    {
+      "word": "trials",
+      "start": 4.62,
+      "end": 5.12
+    },
+    {
+      "word": "and",
+      "start": 5.12,
+      "end": 5.38
+    },
+    {
+      "word": "regulatory",
+      "start": 5.38,
+      "end": 5.72
+    },
+    {
+      "word": "review",
+      "start": 5.72,
+      "end": 6.3
+    },
+    {
+      "word": "take",
+      "start": 6.3,
+      "end": 6.58
+    },
+    {
+      "word": "years",
+      "start": 6.58,
+      "end": 6.9
+    },
+    {
+      "word": "of",
+      "start": 6.9,
+      "end": 7.06
+    },
+    {
+      "word": "careful",
+      "start": 7.06,
+      "end": 7.38
+    },
+    {
+      "word": "evidence",
+      "start": 7.38,
+      "end": 7.78
+    },
+    {
+      "word": "work.",
+      "start": 7.78,
+      "end": 8.24
+    },
+    {
+      "word": "Valkai",
+      "start": 8.48,
+      "end": 8.88
+    },
+    {
+      "word": "says",
+      "start": 8.88,
+      "end": 9.06
+    },
+    {
+      "word": "its",
+      "start": 9.06,
+      "end": 9.26
+    },
+    {
+      "word": "AI",
+      "start": 9.26,
+      "end": 9.46
+    },
+    {
+      "word": "agents",
+      "start": 9.46,
+      "end": 9.96
+    },
+    {
+      "word": "can",
+      "start": 9.96,
+      "end": 10.2
+    },
+    {
+      "word": "help",
+      "start": 10.2,
+      "end": 10.4
+    },
+    {
+      "word": "teams",
+      "start": 10.4,
+      "end": 10.76
+    },
+    {
+      "word": "analyze",
+      "start": 10.76,
+      "end": 11.14
+    },
+    {
+      "word": "trial",
+      "start": 11.14,
+      "end": 11.52
+    },
+    {
+      "word": "data",
+      "start": 11.52,
+      "end": 11.98
+    },
+    {
+      "word": "and",
+      "start": 11.98,
+      "end": 12.3
+    },
+    {
+      "word": "prepare",
+      "start": 12.3,
+      "end": 12.56
+    },
+    {
+      "word": "filings.",
+      "start": 12.56,
+      "end": 13.18
+    },
+    {
+      "word": "Its",
+      "start": 13.72,
+      "end": 13.96
+    },
+    {
+      "word": "focus",
+      "start": 13.96,
+      "end": 14.32
+    },
+    {
+      "word": "is",
+      "start": 14.32,
+      "end": 14.6
+    },
+    {
+      "word": "the",
+      "start": 14.6,
+      "end": 14.7
+    },
+    {
+      "word": "development",
+      "start": 14.7,
+      "end": 15.08
+    },
+    {
+      "word": "process,",
+      "start": 15.08,
+      "end": 15.7
+    },
+    {
+      "word": "not",
+      "start": 15.98,
+      "end": 16.22
+    },
+    {
+      "word": "discovering",
+      "start": 16.22,
+      "end": 16.72
+    },
+    {
+      "word": "molecules.",
+      "start": 16.72,
+      "end": 17.18
+    },
+    {
+      "word": "Forbes",
+      "start": 17.62,
+      "end": 17.74
+    },
+    {
+      "word": "reports",
+      "start": 17.74,
+      "end": 18.14
+    },
+    {
+      "word": "that",
+      "start": 18.14,
+      "end": 18.44
+    },
+    {
+      "word": "the",
+      "start": 18.44,
+      "end": 18.54
+    },
+    {
+      "word": "young",
+      "start": 18.54,
+      "end": 18.68
+    },
+    {
+      "word": "startup",
+      "start": 18.68,
+      "end": 19.24
+    },
+    {
+      "word": "has",
+      "start": 19.24,
+      "end": 19.44
+    },
+    {
+      "word": "raised",
+      "start": 19.44,
+      "end": 19.64
+    },
+    {
+      "word": "two",
+      "start": 19.64,
+      "end": 19.886666666666667
+    },
+    {
+      "word": "hundred",
+      "start": 19.886666666666667,
+      "end": 20.133333333333333
+    },
+    {
+      "word": "fifty",
+      "start": 20.133333333333333,
+      "end": 20.38
+    },
+    {
+      "word": "million",
+      "start": 20.38,
+      "end": 20.86
+    },
+    {
+      "word": "dollars",
+      "start": 20.86,
+      "end": 20.88
+    },
+    {
+      "word": "from",
+      "start": 20.86,
+      "end": 21.46
+    },
+    {
+      "word": "Sequoia,",
+      "start": 21.46,
+      "end": 22.21
+    },
+    {
+      "word": "Andreessen",
+      "start": 22.21,
+      "end": 22.96
+    },
+    {
+      "word": "Horowitz",
+      "start": 22.96,
+      "end": 23.36
+    },
+    {
+      "word": "and",
+      "start": 23.36,
+      "end": 23.68
+    },
+    {
+      "word": "Index",
+      "start": 23.68,
+      "end": 23.98
+    },
+    {
+      "word": "Ventures.",
+      "start": 23.98,
+      "end": 24.5
+    },
+    {
+      "word": "The",
+      "start": 24.78,
+      "end": 24.86
+    },
+    {
+      "word": "investment",
+      "start": 24.86,
+      "end": 25.3
+    },
+    {
+      "word": "values",
+      "start": 25.3,
+      "end": 25.66
+    },
+    {
+      "word": "the",
+      "start": 25.66,
+      "end": 25.82
+    },
+    {
+      "word": "company",
+      "start": 25.82,
+      "end": 26.12
+    },
+    {
+      "word": "at",
+      "start": 26.12,
+      "end": 26.36
+    },
+    {
+      "word": "one",
+      "start": 26.36,
+      "end": 26.57
+    },
+    {
+      "word": "and",
+      "start": 26.57,
+      "end": 26.78
+    },
+    {
+      "word": "a",
+      "start": 26.78,
+      "end": 26.99
+    },
+    {
+      "word": "half",
+      "start": 26.99,
+      "end": 27.2
+    },
+    {
+      "word": "billion",
+      "start": 27.2,
+      "end": 27.6
+    },
+    {
+      "word": "dollars.",
+      "start": 28.56,
+      "end": 28.869999999999997
+    },
+    {
+      "word": "Valkai",
+      "start": 28.869999999999997,
+      "end": 29.18
+    },
+    {
+      "word": "says",
+      "start": 29.18,
+      "end": 29.36
+    },
+    {
+      "word": "it",
+      "start": 29.36,
+      "end": 29.48
+    },
+    {
+      "word": "has",
+      "start": 29.48,
+      "end": 29.58
+    },
+    {
+      "word": "customers",
+      "start": 29.58,
+      "end": 29.98
+    },
+    {
+      "word": "including",
+      "start": 29.98,
+      "end": 30.42
+    },
+    {
+      "word": "large",
+      "start": 30.42,
+      "end": 30.88
+    },
+    {
+      "word": "drug",
+      "start": 30.88,
+      "end": 31.22
+    },
+    {
+      "word": "and",
+      "start": 31.22,
+      "end": 31.46
+    },
+    {
+      "word": "medical-device",
+      "start": 31.46,
+      "end": 32.16
+    },
+    {
+      "word": "companies.",
+      "start": 32.16,
+      "end": 32.66
+    },
+    {
+      "word": "Its",
+      "start": 32.96,
+      "end": 33.08
+    },
+    {
+      "word": "founder",
+      "start": 33.08,
+      "end": 33.32
+    },
+    {
+      "word": "says",
+      "start": 33.32,
+      "end": 33.58
+    },
+    {
+      "word": "the",
+      "start": 33.58,
+      "end": 33.78
+    },
+    {
+      "word": "agents",
+      "start": 33.78,
+      "end": 34.1
+    },
+    {
+      "word": "are",
+      "start": 34.1,
+      "end": 34.32
+    },
+    {
+      "word": "chained",
+      "start": 34.32,
+      "end": 34.6
+    },
+    {
+      "word": "together",
+      "start": 34.6,
+      "end": 34.98
+    },
+    {
+      "word": "and",
+      "start": 34.98,
+      "end": 35.38
+    },
+    {
+      "word": "evaluated",
+      "start": 35.38,
+      "end": 35.8
+    },
+    {
+      "word": "independently,",
+      "start": 35.8,
+      "end": 36.68
+    },
+    {
+      "word": "but",
+      "start": 36.68,
+      "end": 37.32
+    },
+    {
+      "word": "also",
+      "start": 37.32,
+      "end": 37.62
+    },
+    {
+      "word": "recommends",
+      "start": 37.62,
+      "end": 38.04
+    },
+    {
+      "word": "that",
+      "start": 38.04,
+      "end": 38.34
+    },
+    {
+      "word": "customers",
+      "start": 38.34,
+      "end": 38.76
+    },
+    {
+      "word": "check",
+      "start": 38.76,
+      "end": 39.06
+    },
+    {
+      "word": "their",
+      "start": 39.06,
+      "end": 39.32
+    },
+    {
+      "word": "work.",
+      "start": 39.32,
+      "end": 39.6
+    },
+    {
+      "word": "The",
+      "start": 40.34,
+      "end": 40.5
+    },
+    {
+      "word": "company",
+      "start": 40.5,
+      "end": 40.8
+    },
+    {
+      "word": "says",
+      "start": 40.8,
+      "end": 41.04
+    },
+    {
+      "word": "those",
+      "start": 41.04,
+      "end": 41.28
+    },
+    {
+      "word": "agents",
+      "start": 41.28,
+      "end": 41.7
+    },
+    {
+      "word": "handle",
+      "start": 41.7,
+      "end": 42.08
+    },
+    {
+      "word": "different",
+      "start": 42.08,
+      "end": 42.44
+    },
+    {
+      "word": "pieces",
+      "start": 42.44,
+      "end": 42.82
+    },
+    {
+      "word": "of",
+      "start": 42.82,
+      "end": 43.04
+    },
+    {
+      "word": "a",
+      "start": 43.04,
+      "end": 43.08
+    },
+    {
+      "word": "trial",
+      "start": 43.08,
+      "end": 43.4
+    },
+    {
+      "word": "or",
+      "start": 43.4,
+      "end": 43.74
+    },
+    {
+      "word": "regulatory",
+      "start": 43.74,
+      "end": 44.12
+    },
+    {
+      "word": "workflow.",
+      "start": 44.12,
+      "end": 44.8
+    },
+    {
+      "word": "That",
+      "start": 44.8,
+      "end": 45.18
+    },
+    {
+      "word": "human",
+      "start": 45.18,
+      "end": 45.48
+    },
+    {
+      "word": "review",
+      "start": 45.48,
+      "end": 45.82
+    },
+    {
+      "word": "matters:",
+      "start": 45.82,
+      "end": 46.18
+    },
+    {
+      "word": "a",
+      "start": 46.68,
+      "end": 46.88
+    },
+    {
+      "word": "filing",
+      "start": 46.88,
+      "end": 47.24
+    },
+    {
+      "word": "can",
+      "start": 47.24,
+      "end": 47.46
+    },
+    {
+      "word": "affect",
+      "start": 47.46,
+      "end": 47.66
+    },
+    {
+      "word": "trial",
+      "start": 47.66,
+      "end": 48.06
+    },
+    {
+      "word": "decisions,",
+      "start": 48.06,
+      "end": 48.6
+    },
+    {
+      "word": "and",
+      "start": 48.6,
+      "end": 49.12
+    },
+    {
+      "word": "an",
+      "start": 49.12,
+      "end": 49.26
+    },
+    {
+      "word": "AI-generated",
+      "start": 49.26,
+      "end": 50.12
+    },
+    {
+      "word": "answer",
+      "start": 50.12,
+      "end": 50.5
+    },
+    {
+      "word": "is",
+      "start": 50.5,
+      "end": 50.74
+    },
+    {
+      "word": "not",
+      "start": 50.74,
+      "end": 50.9
+    },
+    {
+      "word": "evidence",
+      "start": 50.9,
+      "end": 51.28
+    },
+    {
+      "word": "by",
+      "start": 51.28,
+      "end": 51.58
+    },
+    {
+      "word": "itself.",
+      "start": 51.58,
+      "end": 52.02
+    },
+    {
+      "word": "The",
+      "start": 52.28,
+      "end": 52.36
+    },
+    {
+      "word": "funding",
+      "start": 52.36,
+      "end": 52.62
+    },
+    {
+      "word": "shows",
+      "start": 52.62,
+      "end": 52.94
+    },
+    {
+      "word": "investor",
+      "start": 52.94,
+      "end": 53.38
+    },
+    {
+      "word": "interest",
+      "start": 53.38,
+      "end": 53.92
+    },
+    {
+      "word": "in",
+      "start": 53.92,
+      "end": 54.16
+    },
+    {
+      "word": "speeding",
+      "start": 54.16,
+      "end": 54.5
+    },
+    {
+      "word": "paperwork.",
+      "start": 54.5,
+      "end": 55.02
+    },
+    {
+      "word": "It",
+      "start": 55.54,
+      "end": 55.78
+    },
+    {
+      "word": "does",
+      "start": 55.78,
+      "end": 55.9
+    },
+    {
+      "word": "not",
+      "start": 55.9,
+      "end": 56.06
+    },
+    {
+      "word": "yet",
+      "start": 56.06,
+      "end": 56.24
+    },
+    {
+      "word": "prove",
+      "start": 56.24,
+      "end": 56.52
+    },
+    {
+      "word": "that",
+      "start": 56.52,
+      "end": 56.74
+    },
+    {
+      "word": "a",
+      "start": 56.74,
+      "end": 56.84
+    },
+    {
+      "word": "medicine",
+      "start": 56.84,
+      "end": 57.1
+    },
+    {
+      "word": "has",
+      "start": 57.1,
+      "end": 57.4
+    },
+    {
+      "word": "reached",
+      "start": 57.4,
+      "end": 57.56
+    },
+    {
+      "word": "patients",
+      "start": 57.56,
+      "end": 58.04
+    },
+    {
+      "word": "faster",
+      "start": 58.04,
+      "end": 58.46
+    },
+    {
+      "word": "or",
+      "start": 58.46,
+      "end": 58.84
+    },
+    {
+      "word": "more",
+      "start": 58.84,
+      "end": 59.0
+    },
+    {
+      "word": "safely.",
+      "start": 59.0,
+      "end": 59.44
+    }
+  ],
+  "raw_duration": 58.071999999999996,
+  "atempo": 0.9735456831517182,
+  "asr_token_agreement": 0.861271676300578,
+  "voice": "bf_emma",
+  "spoken_words": 165,
+  "words_per_minute": 166.0
+}

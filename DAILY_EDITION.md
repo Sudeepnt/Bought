@@ -1,3 +1,47 @@
+## Three-Shot mobile preview approved — 14 December 2026
+
+The three groups are approved. Build a local newspaper preview with three
+portrait Shots above the text, using the current selected voice. Prioritize the
+mobile layout and show it before posting. Label archive source dates accurately.
+
+## Theme comparison authorized — 13 December 2026
+
+The owner subsequently requested a video for each of the ten proposed themes.
+The hold is lifted for those TEN local comparison previews only, using the same
+five archive stories in each. No final daily theme has been selected. Production
+release, UI deployment, schedules, paid APIs and posting remain outside this task.
+See the latest VIDEO_RULES.md update for the full preview scope.
+
+## Current format brief — 13 December 2026
+
+Select the AI-ranked top 30 from the 50 articles, then group them into three
+vertical Shots of about ten stories each. Present the grouping before building
+the videos. The latest VIDEO_RULES.md entry records the returning globe design,
+distribution targets, and month-one voice decision. The Shots shelf precedes
+the text edition. Use a source-backed country or economy tag on every article.
+Keep the full Listen episode and existing readiness and release times.
+
+## Earlier local review correction — 13 December 2026
+
+The owner confirmed three topic groups, with FIVE AI/technology business stories
+in Business & economy and ten each in AI & technology and Geopolitics & policy.
+That covers 25 stories; all 50 remain readable. New video creation is paused while
+the owner chooses from ten original reusable theme concepts. The previous Atlas
+world map/globe and country-lighting treatment is rejected for the new videos.
+See the latest VIDEO_RULES.md update. No production or schedule change is authorized.
+
+## Local review update — 13 December 2026
+
+The new proposed edition contract is 50 text articles plus THREE issue-level
+9:16 roundups covering the ranked top 30 (ten distinct articles per video), with
+all 50 articles and the full Listen episode available. See VIDEO_RULES.md for the
+latest hook, repeatable Atlas globe theme, voice and Shots shelf requirements.
+Grouping awaits the owner's choice before building new grouped video exports.
+This is local review work: do not deploy, replace historical issues, change the
+active release schedule, send email or post socially. The existing production
+release checks below remain in place until this format is reviewed and integrated.
+Advertising remains dormant; launch and the proposed 99/1 credit policy are pending.
+
 # Bought daily edition — owner schedule, 6 December 2026
 
 Production scope: prepare and publish the next real newspaper automatically.

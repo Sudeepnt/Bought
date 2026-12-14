@@ -1,0 +1,33 @@
+[
+  {
+    "id": "01-scenario-male",
+    "label": "1 \u00b7 Scenario / male",
+    "voice": "am_michael",
+    "speed": 0.99,
+    "lines": [
+      "They offer you a job.",
+      "Then they ask you for two hundred dollars.",
+      "WhatsApp uses this example to show the kind of message its new scam warning can flag."
+    ]
+  },
+  {
+    "id": "02-direct-female",
+    "label": "2 \u00b7 Direct / female, slower",
+    "voice": "bf_emma",
+    "speed": 0.88,
+    "lines": [
+      "The job offer comes with a two-hundred-dollar fee.",
+      "WhatsApp uses this example to explain Scam Alert, a new optional warning for suspicious messages."
+    ]
+  },
+  {
+    "id": "03-conversational-female",
+    "label": "3 \u00b7 Conversational / female, slower",
+    "voice": "af_heart",
+    "speed": 0.87,
+    "lines": [
+      "Someone offers you a job, then asks you to pay first.",
+      "WhatsApp's new optional Scam Alert can pause a chat like this and show you a warning."
+    ]
+  }
+]

@@ -1,0 +1,838 @@
+{
+  "duration": 60,
+  "cues": [
+    {
+      "text": "The United Kingdom is investigating whether Meta can keep rival AI assistants away from WhatsApp while its own assistant reaches users there.",
+      "start": 0.13209241671177602,
+      "end": 8.468591604743862
+    },
+    {
+      "text": "The competition regulator says it is considering temporary measures that would restore earlier access terms for competing agents during its investigation.",
+      "start": 8.556653215885047,
+      "end": 17.40978052261208
+    },
+    {
+      "text": "Its concern follows Meta\u2019s launch of Muse in the United Kingdom and changes to access through the WhatsApp Business API.",
+      "start": 17.497842133753263,
+      "end": 24.660186506569566
+    },
+    {
+      "text": "Meta disputes the case. It says Muse does not use that API and argues the regulator misunderstands how chatbots reach people.",
+      "start": 24.748248117710748,
+      "end": 33.01429801682989
+    },
+    {
+      "text": "The regulator must first assess Meta\u2019s market position, then decide whether the conduct breaks competition law. It has not made that finding. The proposed interim measures would apply while that full process continues.",
+      "start": 33.10235962797107,
+      "end": 45.80671472860588
+    },
+    {
+      "text": "For rival developers, the near-term question is whether they can return to the platform while the case runs.",
+      "start": 45.89477633974706,
+      "end": 51.648134934304416
+    },
+    {
+      "text": "For users, the outcome could affect which assistants appear in a familiar messaging app. For now, this is an investigation, not a verdict.",
+      "start": 51.7361965454456,
+      "end": 59.65
+    }
+  ],
+  "words": [
+    {
+      "word": "The",
+      "start": 0.0,
+      "end": 0.22
+    },
+    {
+      "word": "United",
+      "start": 0.22,
+      "end": 0.5
+    },
+    {
+      "word": "Kingdom",
+      "start": 0.5,
+      "end": 1.02
+    },
+    {
+      "word": "is",
+      "start": 1.02,
+      "end": 1.34
+    },
+    {
+      "word": "investigating",
+      "start": 1.34,
+      "end": 1.96
+    },
+    {
+      "word": "whether",
+      "start": 1.96,
+      "end": 2.52
+    },
+    {
+      "word": "Meta",
+      "start": 2.52,
+      "end": 2.88
+    },
+    {
+      "word": "can",
+      "start": 2.88,
+      "end": 3.04
+    },
+    {
+      "word": "keep",
+      "start": 3.04,
+      "end": 3.28
+    },
+    {
+      "word": "rival",
+      "start": 3.28,
+      "end": 3.66
+    },
+    {
+      "word": "AI",
+      "start": 3.66,
+      "end": 4.06
+    },
+    {
+      "word": "assistants",
+      "start": 4.06,
+      "end": 4.64
+    },
+    {
+      "word": "away",
+      "start": 4.64,
+      "end": 5.02
+    },
+    {
+      "word": "from",
+      "start": 5.02,
+      "end": 5.26
+    },
+    {
+      "word": "WhatsApp",
+      "start": 5.26,
+      "end": 5.7
+    },
+    {
+      "word": "while",
+      "start": 6.2,
+      "end": 6.36
+    },
+    {
+      "word": "its",
+      "start": 6.36,
+      "end": 6.52
+    },
+    {
+      "word": "own",
+      "start": 6.52,
+      "end": 6.74
+    },
+    {
+      "word": "assistant",
+      "start": 6.74,
+      "end": 7.12
+    },
+    {
+      "word": "reaches",
+      "start": 7.12,
+      "end": 7.56
+    },
+    {
+      "word": "users",
+      "start": 7.56,
+      "end": 7.98
+    },
+    {
+      "word": "there.",
+      "start": 7.98,
+      "end": 8.28
+    },
+    {
+      "word": "The",
+      "start": 8.56,
+      "end": 8.62
+    },
+    {
+      "word": "competition",
+      "start": 8.62,
+      "end": 9.12
+    },
+    {
+      "word": "regulator",
+      "start": 9.12,
+      "end": 9.72
+    },
+    {
+      "word": "says",
+      "start": 9.72,
+      "end": 10.38
+    },
+    {
+      "word": "it",
+      "start": 10.38,
+      "end": 10.6
+    },
+    {
+      "word": "is",
+      "start": 10.6,
+      "end": 10.76
+    },
+    {
+      "word": "considering",
+      "start": 10.76,
+      "end": 11.28
+    },
+    {
+      "word": "temporary",
+      "start": 11.28,
+      "end": 11.76
+    },
+    {
+      "word": "measures",
+      "start": 11.76,
+      "end": 12.22
+    },
+    {
+      "word": "that",
+      "start": 12.22,
+      "end": 12.78
+    },
+    {
+      "word": "would",
+      "start": 12.78,
+      "end": 12.9
+    },
+    {
+      "word": "restore",
+      "start": 12.9,
+      "end": 13.22
+    },
+    {
+      "word": "earlier",
+      "start": 13.22,
+      "end": 13.76
+    },
+    {
+      "word": "access",
+      "start": 13.76,
+      "end": 14.12
+    },
+    {
+      "word": "terms",
+      "start": 14.12,
+      "end": 14.64
+    },
+    {
+      "word": "for",
+      "start": 14.64,
+      "end": 14.86
+    },
+    {
+      "word": "competing",
+      "start": 14.86,
+      "end": 15.28
+    },
+    {
+      "word": "agents",
+      "start": 15.28,
+      "end": 15.74
+    },
+    {
+      "word": "during",
+      "start": 15.74,
+      "end": 16.22
+    },
+    {
+      "word": "its",
+      "start": 16.22,
+      "end": 16.42
+    },
+    {
+      "word": "investigation.",
+      "start": 16.42,
+      "end": 17.14
+    },
+    {
+      "word": "Its",
+      "start": 17.5,
+      "end": 17.64
+    },
+    {
+      "word": "concern",
+      "start": 17.64,
+      "end": 18.04
+    },
+    {
+      "word": "follows",
+      "start": 18.04,
+      "end": 18.5
+    },
+    {
+      "word": "Meta\u2019s",
+      "start": 18.5,
+      "end": 19.04
+    },
+    {
+      "word": "launch",
+      "start": 19.04,
+      "end": 19.2
+    },
+    {
+      "word": "of",
+      "start": 19.2,
+      "end": 19.5
+    },
+    {
+      "word": "Muse",
+      "start": 19.5,
+      "end": 19.64
+    },
+    {
+      "word": "in",
+      "start": 19.64,
+      "end": 19.92
+    },
+    {
+      "word": "the",
+      "start": 19.92,
+      "end": 20.02
+    },
+    {
+      "word": "United",
+      "start": 20.02,
+      "end": 20.32
+    },
+    {
+      "word": "Kingdom",
+      "start": 20.32,
+      "end": 20.76
+    },
+    {
+      "word": "and",
+      "start": 20.76,
+      "end": 21.38
+    },
+    {
+      "word": "changes",
+      "start": 21.38,
+      "end": 21.84
+    },
+    {
+      "word": "to",
+      "start": 21.84,
+      "end": 22.14
+    },
+    {
+      "word": "access",
+      "start": 22.14,
+      "end": 22.48
+    },
+    {
+      "word": "through",
+      "start": 22.48,
+      "end": 22.84
+    },
+    {
+      "word": "the",
+      "start": 22.84,
+      "end": 22.94
+    },
+    {
+      "word": "WhatsApp",
+      "start": 22.94,
+      "end": 23.26
+    },
+    {
+      "word": "Business",
+      "start": 23.26,
+      "end": 23.78
+    },
+    {
+      "word": "API.",
+      "start": 23.78,
+      "end": 24.42
+    },
+    {
+      "word": "Meta",
+      "start": 24.82,
+      "end": 25.02
+    },
+    {
+      "word": "disputes",
+      "start": 25.02,
+      "end": 25.36
+    },
+    {
+      "word": "the",
+      "start": 25.36,
+      "end": 25.66
+    },
+    {
+      "word": "case.",
+      "start": 25.66,
+      "end": 25.92
+    },
+    {
+      "word": "It",
+      "start": 26.39,
+      "end": 26.7
+    },
+    {
+      "word": "says",
+      "start": 26.7,
+      "end": 26.92
+    },
+    {
+      "word": "Muse",
+      "start": 26.92,
+      "end": 27.2
+    },
+    {
+      "word": "does",
+      "start": 27.2,
+      "end": 27.52
+    },
+    {
+      "word": "not",
+      "start": 27.52,
+      "end": 27.68
+    },
+    {
+      "word": "use",
+      "start": 27.68,
+      "end": 27.98
+    },
+    {
+      "word": "that",
+      "start": 27.98,
+      "end": 28.18
+    },
+    {
+      "word": "API",
+      "start": 28.18,
+      "end": 28.56
+    },
+    {
+      "word": "and",
+      "start": 28.56,
+      "end": 29.12
+    },
+    {
+      "word": "argues",
+      "start": 29.12,
+      "end": 29.46
+    },
+    {
+      "word": "the",
+      "start": 29.46,
+      "end": 29.68
+    },
+    {
+      "word": "regulator",
+      "start": 29.68,
+      "end": 30.24
+    },
+    {
+      "word": "misunderstands",
+      "start": 30.24,
+      "end": 31.56
+    },
+    {
+      "word": "how",
+      "start": 31.56,
+      "end": 31.68
+    },
+    {
+      "word": "chatbots",
+      "start": 31.68,
+      "end": 32.16
+    },
+    {
+      "word": "reach",
+      "start": 32.16,
+      "end": 32.38
+    },
+    {
+      "word": "people.",
+      "start": 32.38,
+      "end": 32.86
+    },
+    {
+      "word": "The",
+      "start": 33.12,
+      "end": 33.18
+    },
+    {
+      "word": "regulator",
+      "start": 33.18,
+      "end": 33.6
+    },
+    {
+      "word": "must",
+      "start": 33.6,
+      "end": 33.94
+    },
+    {
+      "word": "first",
+      "start": 33.94,
+      "end": 34.26
+    },
+    {
+      "word": "assess",
+      "start": 34.26,
+      "end": 34.58
+    },
+    {
+      "word": "Meta\u2019s",
+      "start": 34.58,
+      "end": 35.1
+    },
+    {
+      "word": "market",
+      "start": 35.1,
+      "end": 35.38
+    },
+    {
+      "word": "position,",
+      "start": 35.38,
+      "end": 35.9
+    },
+    {
+      "word": "then",
+      "start": 36.4,
+      "end": 36.56
+    },
+    {
+      "word": "decide",
+      "start": 36.56,
+      "end": 36.94
+    },
+    {
+      "word": "whether",
+      "start": 36.94,
+      "end": 37.34
+    },
+    {
+      "word": "the",
+      "start": 37.34,
+      "end": 37.5
+    },
+    {
+      "word": "conduct",
+      "start": 37.5,
+      "end": 37.82
+    },
+    {
+      "word": "breaks",
+      "start": 37.82,
+      "end": 38.16
+    },
+    {
+      "word": "competition",
+      "start": 38.16,
+      "end": 38.8
+    },
+    {
+      "word": "law.",
+      "start": 38.8,
+      "end": 39.08
+    },
+    {
+      "word": "It",
+      "start": 39.7,
+      "end": 39.92
+    },
+    {
+      "word": "has",
+      "start": 39.92,
+      "end": 40.08
+    },
+    {
+      "word": "not",
+      "start": 40.08,
+      "end": 40.22
+    },
+    {
+      "word": "made",
+      "start": 40.22,
+      "end": 40.46
+    },
+    {
+      "word": "that",
+      "start": 40.46,
+      "end": 40.68
+    },
+    {
+      "word": "finding.",
+      "start": 40.68,
+      "end": 41.16
+    },
+    {
+      "word": "The",
+      "start": 41.78,
+      "end": 41.86
+    },
+    {
+      "word": "proposed",
+      "start": 41.86,
+      "end": 42.26
+    },
+    {
+      "word": "interim",
+      "start": 42.26,
+      "end": 42.66
+    },
+    {
+      "word": "measures",
+      "start": 42.66,
+      "end": 43.0
+    },
+    {
+      "word": "would",
+      "start": 43.0,
+      "end": 43.24
+    },
+    {
+      "word": "apply",
+      "start": 43.24,
+      "end": 43.56
+    },
+    {
+      "word": "while",
+      "start": 43.56,
+      "end": 43.82
+    },
+    {
+      "word": "that",
+      "start": 43.82,
+      "end": 44.02
+    },
+    {
+      "word": "full",
+      "start": 44.02,
+      "end": 44.32
+    },
+    {
+      "word": "process",
+      "start": 44.32,
+      "end": 44.82
+    },
+    {
+      "word": "continues.",
+      "start": 44.82,
+      "end": 45.52
+    },
+    {
+      "word": "For",
+      "start": 45.88,
+      "end": 46.0
+    },
+    {
+      "word": "rival",
+      "start": 46.0,
+      "end": 46.3
+    },
+    {
+      "word": "developers,",
+      "start": 46.3,
+      "end": 46.9
+    },
+    {
+      "word": "the",
+      "start": 47.32,
+      "end": 47.4
+    },
+    {
+      "word": "near-term",
+      "start": 47.4,
+      "end": 47.84
+    },
+    {
+      "word": "question",
+      "start": 47.84,
+      "end": 48.34
+    },
+    {
+      "word": "is",
+      "start": 48.34,
+      "end": 48.64
+    },
+    {
+      "word": "whether",
+      "start": 48.64,
+      "end": 48.92
+    },
+    {
+      "word": "they",
+      "start": 48.92,
+      "end": 49.12
+    },
+    {
+      "word": "can",
+      "start": 49.12,
+      "end": 49.28
+    },
+    {
+      "word": "return",
+      "start": 49.28,
+      "end": 49.6
+    },
+    {
+      "word": "to",
+      "start": 49.6,
+      "end": 49.8
+    },
+    {
+      "word": "the",
+      "start": 49.8,
+      "end": 49.88
+    },
+    {
+      "word": "platform",
+      "start": 49.88,
+      "end": 50.34
+    },
+    {
+      "word": "while",
+      "start": 50.34,
+      "end": 50.64
+    },
+    {
+      "word": "the",
+      "start": 50.64,
+      "end": 50.78
+    },
+    {
+      "word": "case",
+      "start": 50.78,
+      "end": 50.98
+    },
+    {
+      "word": "runs.",
+      "start": 50.98,
+      "end": 51.44
+    },
+    {
+      "word": "For",
+      "start": 51.44,
+      "end": 51.84
+    },
+    {
+      "word": "users,",
+      "start": 51.84,
+      "end": 52.14
+    },
+    {
+      "word": "the",
+      "start": 52.14,
+      "end": 52.46
+    },
+    {
+      "word": "outcome",
+      "start": 52.46,
+      "end": 52.82
+    },
+    {
+      "word": "could",
+      "start": 52.82,
+      "end": 53.1
+    },
+    {
+      "word": "affect",
+      "start": 53.1,
+      "end": 53.34
+    },
+    {
+      "word": "which",
+      "start": 53.34,
+      "end": 53.64
+    },
+    {
+      "word": "assistants",
+      "start": 53.64,
+      "end": 54.04
+    },
+    {
+      "word": "appear",
+      "start": 54.04,
+      "end": 54.46
+    },
+    {
+      "word": "in",
+      "start": 54.46,
+      "end": 54.72
+    },
+    {
+      "word": "a",
+      "start": 54.72,
+      "end": 54.8
+    },
+    {
+      "word": "familiar",
+      "start": 54.8,
+      "end": 55.12
+    },
+    {
+      "word": "messaging",
+      "start": 55.12,
+      "end": 55.68
+    },
+    {
+      "word": "app.",
+      "start": 55.68,
+      "end": 56.06
+    },
+    {
+      "word": "For",
+      "start": 56.44,
+      "end": 56.74
+    },
+    {
+      "word": "now,",
+      "start": 56.74,
+      "end": 56.98
+    },
+    {
+      "word": "this",
+      "start": 57.3,
+      "end": 57.44
+    },
+    {
+      "word": "is",
+      "start": 57.44,
+      "end": 57.58
+    },
+    {
+      "word": "an",
+      "start": 57.58,
+      "end": 57.7
+    },
+    {
+      "word": "investigation,",
+      "start": 57.7,
+      "end": 58.4
+    },
+    {
+      "word": "not",
+      "start": 58.76,
+      "end": 58.9
+    },
+    {
+      "word": "a",
+      "start": 58.9,
+      "end": 59.02
+    },
+    {
+      "word": "verdict.",
+      "start": 59.02,
+      "end": 59.34
+    }
+  ],
+  "raw_duration": 54.18933333333332,
+  "atempo": 0.9084548756635931,
+  "asr_token_agreement": 0.9779179810725552,
+  "voice": "bf_emma",
+  "spoken_words": 158,
+  "words_per_minute": 158.9
+}

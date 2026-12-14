@@ -1,0 +1,122 @@
+[
+  {
+    "time": 1,
+    "kind": "windowstack",
+    "setup": 0,
+    "labels": [
+      {
+        "text": "Sales",
+        "x": 758.7983294511616,
+        "y": 390.09152679950483,
+        "anchorX": 758.7983294511616,
+        "anchorY": 400.09152679950483,
+        "width": 105,
+        "height": 48
+      },
+      {
+        "text": "Inventory",
+        "x": 960,
+        "y": 371.40993012803176,
+        "anchorX": 960,
+        "anchorY": 381.40993012803176,
+        "width": 159,
+        "height": 48
+      },
+      {
+        "text": "Accounting",
+        "x": 1189.0322833903847,
+        "y": 350.1442580718591,
+        "anchorX": 1189.0322833903847,
+        "anchorY": 360.1442580718591,
+        "width": 187,
+        "height": 48
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 3,
+    "kind": "filetree",
+    "setup": 1,
+    "labels": [
+      {
+        "text": "Business modules",
+        "x": 515.6456042058553,
+        "y": 383.1570929520422,
+        "anchorX": 515.6456042058553,
+        "anchorY": 393.1570929520422,
+        "width": 280,
+        "height": 48
+      },
+      {
+        "text": "Connected workflows",
+        "x": 959.9999999999999,
+        "y": 316.84291773450474,
+        "anchorX": 959.9999999999999,
+        "anchorY": 326.84291773450474,
+        "width": 332,
+        "height": 48
+      },
+      {
+        "text": "Odoo platform",
+        "x": 1318.3566637124404,
+        "y": 280.8,
+        "anchorX": 1318.3566637124404,
+        "anchorY": 273.3627973334721,
+        "width": 229,
+        "height": 48
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 5,
+    "kind": "map",
+    "setup": 2,
+    "labels": [],
+    "country": "BEL",
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 9,
+    "kind": "handshake",
+    "setup": 1,
+    "labels": [
+      {
+        "text": "Existing holders",
+        "x": 610.8973708211513,
+        "y": 365.89830411587263,
+        "anchorX": 610.8973708211513,
+        "anchorY": 375.89830411587263,
+        "width": 251,
+        "height": 48
+      },
+      {
+        "text": "Secondary buyers",
+        "x": 1248.47504429009,
+        "y": 280.8,
+        "anchorX": 1248.47504429009,
+        "anchorY": 272.98675880157174,
+        "width": 278,
+        "height": 48
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 27,
+    "kind": "photo",
+    "setup": 1,
+    "labels": [],
+    "country": null,
+    "photoScale": "scale(1.12625)",
+    "photoArea": 0.5984266785044728
+  }
+]

@@ -11,7 +11,14 @@ const ISSUE_ADS={}, ISSUE_CLS=[];
 
 /* ---------- small parts ---------- */
 function fmtBadge(s){return !s.video?`<span class="fmtb">Text · ${s.min} min</span>`:s.media==="reveal"?`<span class="fmtb"><i></i>Video inside · ${s.min} min</span>`:`<span class="fmtb"><i></i>${fmt(s.len)} · ${s.min} min</span>`}
-function byline(s){return `<div class="meta"><span><b>${esc(s.src[0])}</b></span>${P.read.has(s.id)?'<span class="readtag">Read</span>':""}<button type="button" class="cmt" data-discuss="${s.id}" data-ccount="${s.id}" aria-label="Comments">${ICON_CM}<b>${cmCount(s.id)}</b></button></div>`}
+const sectionEconomy={AI:"AI sector",Technology:"Digital economy",Business:"Business sector",
+ Founders:"Startup economy",Launches:"Product markets",Geopolitics:"International economy"};
+function geographyHTML(s){
+ const tags=Array.isArray(s.geography)?s.geography.filter(g=>typeof g?.label==="string"&&g.label.trim()):[];
+ const labels=tags.length?tags.map(g=>g.label):[sectionEconomy[s.cat]||"Economy"];
+ return labels.map(label=>`<span class="geo-tag">${esc(label)}</span>`).join("");
+}
+function byline(s){return `<div class="meta"><span><b>${esc(s.src[0])}</b></span>${geographyHTML(s)}${P.read.has(s.id)?'<span class="readtag">Read</span>':""}<button type="button" class="cmt" data-discuss="${s.id}" data-ccount="${s.id}" aria-label="Comments">${ICON_CM}<b>${cmCount(s.id)}</b></button></div>`}
 
 /* ---------- engagement: polls and reactions ---------- */
 function pollHTML(id,anim){
@@ -56,7 +63,7 @@ function card(s,opt={}){
 /* A spot nobody won stays empty, or carries Bought's own ad if HOUSE_ADS has one for it (live or not). The sample ads
    (TODAY_ADS) appear only in the local simulation and as format previews on the Advertise page. */
 const isHouse=k=>!PREVIEW[k]&&!ISSUE_ADS[k]&&!!HOUSE_ADS[k];
-const spotEmpty=k=>!PREVIEW[k]&&!ISSUE_ADS[k]&&!HOUSE_ADS[k];
+const spotEmpty=k=>ADS_DORMANT||!PREVIEW[k]&&!ISSUE_ADS[k]&&!HOUSE_ADS[k];
 const adCre=(k,sample)=>PREVIEW[k]?.cre||ISSUE_ADS[k]?.cre||(sample?TODAY_ADS[k]:HOUSE_ADS[k]);
 const emptySpot=(k,lay)=>`<span hidden data-spot="${k}" data-layout="${lay}"></span>`;
 function spMeta(k,sample){
@@ -77,11 +84,13 @@ function spotHTML(k,layout,opt={}){
  return `<aside class="spot native rv f-${sp.fmt}" data-spot="${k}" data-layout="native"><div class="sp-media">${media}</div><div class="sp-txt"><div class="sp-meta">${m.label}</div><span class="sp-adv">${esc(cre.adv)}</span><b class="sp-hl">${esc(cre.line)}</b>${cre.sub?`<span class="sp-line">${esc(cre.sub)}</span>`:""}${adLinks(cre)||(cre.cta?`<span class="sp-cta">${esc(cre.cta)}</span>`:"")}<div class="sp-foot">${m.price}${bid}</div></div></aside>`;
 }
 function sponsorHTML(k,sample){
+ if(ADS_DORMANT)return emptySpot(k,"sponsor");
  if(!sample&&spotEmpty(k))return emptySpot(k,"sponsor");
  const cre=adCre(k,sample);
  return `<span class="sec-spon" data-spot="${k}" data-layout="sponsor"><span class="sp-l"><i></i>Presented by</span><button type="button" class="spav" data-adplay="${k}" aria-label="Play ad from ${esc(cre.adv)}">${personSVG(PEOPLE[cre.p||"me"],"av")}</button><b>${esc(cre.adv)}</b><button type="button" class="sp-bid" data-adv-spot="${k}">Bid</button></span>`;
 }
 function clsBlock(n){
+ if(ADS_DORMANT)return emptySpot("cls","cls-"+n);
  const lines=(ISSUE_CLS.length?ISSUE_CLS:HOUSE_CLS).slice(n*4,n*4+4), mine=PREVIEW.cls&&PREVIEW.cls.block===n?PREVIEW.cls:null;
  if(!lines.length&&!mine)return emptySpot("cls","cls-"+n);
  return `<aside class="cls-block rv" data-spot="cls" data-layout="cls-${n}">
@@ -89,12 +98,12 @@ function clsBlock(n){
   <ol class="cls-list">${mine?`<li class="mine"><b>${ptsShort(mine.amt)}</b><span>${esc(mine.cre.line)} <em>${esc(mine.cre.adv)} · your line, ${dayShort(mine.date)}</em></span></li>`:""}${lines.map(([p,t,w])=>`<li><b>${ptsShort(p)}</b><span>${esc(t)} <em>${esc(w)}</em></span></li>`).join("")}</ol>
   <button type="button" class="sp-bid" data-adv-spot="cls">Place a line in an upcoming issue</button></aside>`;
 }
-function clipAdHTML(){if(spotEmpty("clip"))return emptySpot("clip","clip");const cre=adCre("clip");return `<div class="clip-ad" data-spot="clip" data-layout="clip"><button type="button" class="clip-ad-btn" data-adplay="clip" aria-label="Play ad from ${esc(cre.adv)}">${bvHTML("ad-clip",cre,"vert")}</button><span class="sp-l"><i></i>Sponsored</span><button type="button" class="sp-bid" data-adv-spot="clip">Bid for this spot</button></div>`}
 function afterHTML(a){if(!a)return "";const inner=a==="half"?spotHTML("half","half"):a.startsWith("cls-")?clsBlock(+a.slice(4)):"";return inner}
 
 /* ---------- render the issue ---------- */
 const Paper={
  render(){
+  Shots.render();
   document.body.classList.toggle("no-issue",!S.length);
   $("m-date").innerHTML=`<span class="d-long">${dayLong(ISSUE_DAY)}</span><span class="d-short">${dayShort(ISSUE_DAY)}</span>`;
   $("m-edition").textContent=EDITION.name;
@@ -113,13 +122,11 @@ const Paper={
    const head=`<header class="pagehead rv"><span class="pg">${n+1}</span><div class="ph-t"><span class="ph-k">Page ${n+1} of ${PAGES.length}</span><h2>${c.name}</h2><p class="ph-index">${kicks.map(esc).join(" · ")} · ${L.main.length+L.briefs.length} stories</p></div>${c.spon?sponsorHTML(c.spon):""}</header>`;
    const cards=L.main.map(id=>card(S[id]));
    if(c.feed)cards.splice(3,0,spotHTML(c.feed,"native"));
-   const briefs=L.briefs.length?`<div class="inbrief rv"><b>In brief</b><ul>${L.briefs.map(id=>`<li data-id="${id}"><a href="#paper" data-open="${id}">${esc(S[id].t)}</a></li>`).join("")}</ul></div>`:"";
+   const briefs=L.briefs.length?`<div class="inbrief rv"><b>In brief</b><ul>${L.briefs.map(id=>`<li data-id="${id}"><a href="#paper" data-open="${id}">${esc(S[id].t)}</a> ${geographyHTML(S[id])}</li>`).join("")}</ul></div>`:"";
    return `<article class="page" data-page="${n}" id="sec-${c.pg}" aria-label="Page ${n+1}, ${c.name}" style="--c:var(${c.v})">${runHead(n)}<section class="sec">${head}<div class="g">${cards.join("")}</div><p class="pg-empty" hidden></p>${briefs}</section>${afterHTML(c.after)}</article>`;
   }).join("");
-  $("pindex").innerHTML=PAGES.slice(1).map((p,k)=>{const n=k+1,c=CATS[k],first=c&&S[LAYOUT[c.name].main[0]],hl=c?(first?first.t:""):"Clips, classifieds and the back page";return `<li style="--c:${p.c}"><button type="button" data-page-go="${n}"><span class="pg">${n+1}</span><span><b>${esc(p.name)}</b><em>${esc(hl)}</em></span></button></li>`}).join("");
+  $("pindex").innerHTML=PAGES.slice(1).map((p,k)=>{const n=k+1,c=CATS[k],first=c&&S[LAYOUT[c.name].main[0]],hl=c?(first?first.t:""):"Discussion and subscriptions";return `<li style="--c:${p.c}"><button type="button" data-page-go="${n}"><span class="pg">${n+1}</span><span><b>${esc(p.name)}</b><em>${esc(hl)}</em></span></button></li>`}).join("");
   $$("#pages [data-rh]").forEach(el=>{el.outerHTML=runHead(+el.dataset.rh)});
-  const tiles=CLIPIDS.map(id=>{const s=S[id];return `<button class="clip" type="button" data-clip="${id}" style="--c:${catColor(s.cat)};background:linear-gradient(rgba(0,0,0,.15) 30%,rgba(0,0,0,.82)),url('${esc(s.reel_poster||s.poster)}') center/cover"><small>${esc(s.cat)}</small><span class="pl"><i></i></span><span><b>${esc(s.t)}</b><em>${fmt(s.len)}</em></span></button>`});
-  tiles.splice(3,0,clipAdHTML());$("clips").innerHTML=tiles.join("");
   $("cls-end").innerHTML=clsBlock(1);
   $("issue-thread").innerHTML=discussHTML("issue",{title:"Today's open thread"});Talk.render();
   Vids.observe($("v-paper"));Paper.balance();Paper.progress();Paper.applyFilter(P.filter);Pager.nav();
@@ -146,7 +153,7 @@ const Paper={
  refreshAds(){
   $$("#v-paper [data-spot][data-layout]").forEach(el=>{
    const k=el.dataset.spot, lay=el.dataset.layout;
-   const html=lay==="sponsor"?sponsorHTML(k):lay==="clip"?clipAdHTML():lay.startsWith("cls-")?clsBlock(+lay.slice(4)):spotHTML(k,lay);
+   const html=lay==="sponsor"?sponsorHTML(k):lay.startsWith("cls-")?clsBlock(+lay.slice(4)):spotHTML(k,lay);
    el.outerHTML=html;
   });
   $$("#v-paper .spot.rv:not(.in),#v-paper .cls-block.rv:not(.in)").forEach(el=>el.classList.add("in"));
@@ -164,23 +171,27 @@ const Paper={
  },
  applyFilter(f){
   P.filter=f;const sel=$("pfilter");if(sel&&sel.value!==f)sel.value=f;
-  const lab={video:"video",quick:"2-minute",say:"have-your-say"}[f];
-  $$("#sections .card").forEach(c=>{c.hidden=f==="video"?!c.classList.contains("has-video"):f==="quick"?!c.classList.contains("quick"):f==="say"?!c.classList.contains("has-say"):false});
-  $$("#sections .g > .spot,#sections .inbrief").forEach(a=>a.hidden=f!=="all");
-  $$("#sections .page").forEach(pg=>{const any=[...pg.querySelectorAll(".card")].some(c=>!c.hidden),e=pg.querySelector(".pg-empty");e.hidden=any;if(!any)e.innerHTML=`No ${lab} stories on this page. <button type="button" class="linkbtn" data-turn="next">Turn the page</button> or <button type="button" class="linkbtn" data-filter="all">show everything</button>.`;
+  const covered=Shots.covered();
+  const lab={video:covered.size?"video-covered":"video",quick:"2-minute",say:"have-your-say"}[f];
+  $$("#sections .card").forEach(c=>{c.hidden=f==="video"?!covered.has(S[+c.dataset.id]?.uid):f==="quick"?!c.classList.contains("quick"):f==="say"?!c.classList.contains("has-say"):false});
+  $$("#sections .g > .spot").forEach(a=>a.hidden=f!=="all");
+  $$("#sections .inbrief").forEach(list=>{
+   const items=$$("li",list);
+   for(const item of items)item.hidden=f==="video"&&!covered.has(S[+item.dataset.id]?.uid);
+   list.hidden=(f!=="video"&&f!=="all")||items.every(item=>item.hidden);
+  });
+  $$("#sections .page").forEach(pg=>{const any=pg.querySelector(".card:not([hidden]),.inbrief:not([hidden])"),e=pg.querySelector(".pg-empty");e.hidden=!!any;if(!any)e.innerHTML=`No ${lab} stories on this page. <button type="button" class="linkbtn" data-turn="next">Turn the page</button> or <button type="button" class="linkbtn" data-filter="all">show everything</button>.`;
    const tab=document.querySelector(`#abp-tabs [data-page-go="${pg.dataset.page}"]`);if(tab)tab.classList.toggle("dim",!any)});
   document.body.classList.toggle("filtered",f!=="all");Paper.balance&&Paper.balance();
  },
  click(e){
+  if(Shots.click(e))return true;
   const t=e.target;
   const vt=t.closest("[data-vote]");if(vt){const[id,i]=vt.dataset.vote.split(":");vote(isNaN(+id)?id:+id,+i);return true}
   const rc=t.closest("[data-react]");if(rc){const[id,i]=rc.dataset.react.split(":");react(+id,+i);return true}
   const f=t.closest("[data-filter]");if(f){Paper.applyFilter(f.dataset.filter);return true}
   const li=t.closest("[data-listen]");if(li){Radio.listenTo(+li.dataset.listen);return true}
   const shr=t.closest("[data-share]");if(shr){shareStory(S[+shr.dataset.share]);return true}
-  const clip=t.closest("[data-clip]");if(clip){const id=+clip.dataset.clip,key="clip-"+id,st=vs(key);st.t=0;st.playing=true;st.user=true;st.muted=false;Radio.pause();
-   /* a clip plays as a 9:16 reel when the funnel made one; otherwise the wide video */
-   const s=S[id],r=s.reel;Ov.open(r?vidHTML(key,{...s,video:r,poster:s.reel_poster||s.poster},"vert"):vidHTML(key,s,"full"),!!r);Paper.markRead(id);return true}
   const apl=t.closest("[data-adplay]");if(apl){const k=apl.dataset.adplay,cre=adCre(k),vert=SPOTS[k].shape==="vert";Ov.open(bvHTML("ov-"+k,cre,vert?"vert":"std")+`<div class="ovcap"><span><b>${esc(cre.adv)}</b> · ${esc(cre.line||"")}</span>${adLinks(cre,"onvid")}<button class="sp-bid" type="button" data-adv-spot="${k}">Bid for this spot</button></div>`,vert);return true}
   const bvv=t.closest(".bv");if(bvv&&!bvv.closest("#ov")){toggleAd(bvv);return true}
   if(bvv&&bvv.closest("#ov")){toggleAd(bvv);return true}

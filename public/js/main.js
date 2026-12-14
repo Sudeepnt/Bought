@@ -69,7 +69,7 @@ addEventListener("resize",()=>{Toasts.place();clearTimeout(window._bal);window._
 /* every second: countdowns + auto-settle */
 function tickCountdowns(){$$(".cdx[data-until]").forEach(el=>{const left=+el.dataset.until-now();el.textContent=hms(left);
  if(el.hasAttribute("data-urgent"))el.classList.toggle("urgent",left>0&&left<URGENT_MS)})}
-setInterval(()=>{tickCountdowns();tickAuction();Adv.tickSold();Me.paint();Reward.show()},1000);
+if(!ADS_DORMANT)setInterval(()=>{tickCountdowns();tickAuction();Adv.tickSold();Me.paint();Reward.show()},1000);
 
 $("lang").addEventListener("change",e=>Data.setLang(e.target.value));
 
@@ -78,7 +78,7 @@ $("lang").addEventListener("change",e=>Data.setLang(e.target.value));
  const h=location.hash.slice(1), link=h.match(/^s-(\d{4}-\d{2}-\d{2})-(\w+)$/);
  try{
  Theme.paint();
- if(!await Live.boot())initAuction();ADV.date=AU.dates[0];Me.restore();   /* the prototype remembers a sign-in in this browser */
+ if(!await Live.boot()&&!ADS_DORMANT)initAuction();ADV.date=AU.dates[0];Me.restore();   /* the prototype remembers a sign-in in this browser */
  await Data.boot(link&&link[1]);
  Theme.edition(wdOf(ISSUE_DAY));document.body.classList.toggle("archive",!!LATEST&&ISSUE_DAY!==LATEST);
  Paper.render();Radio.init();Spec.render();

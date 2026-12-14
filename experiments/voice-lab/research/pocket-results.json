@@ -1,0 +1,29 @@
+[
+  {
+    "label": "pocket-reference",
+    "error": "We could not download the weights for the model with voice cloning, but you're trying to use voice cloning. Without voice cloning, you can use our catalog of voices ['cosette', 'marius', 'javert', 'alba', 'jean', 'anna', 'vera', 'fantine', 'charles', 'paul', 'eponine', 'azelma', 'george', 'mary', 'jane', 'michael', 'eve', 'bill_boerst', 'peter_yearsley', 'stuart_bell', 'caro_davy', 'giovanni', 'lola', 'juergen', 'rafael', 'daan', 'estelle']. If you want access to the model with voice cloning, go to https://huggingface.co/kyutai/pocket-tts and accept the terms, then make sure you're logged in locally with `uvx hf auth login`.",
+    "load_seconds": 1.1787899159990047
+  },
+  {
+    "label": "pocket-marius",
+    "path": "samples/pocket-marius.wav",
+    "load_seconds": 1.1787899159990047,
+    "conditioning_seconds": 0.001307208000071114,
+    "generation_seconds": 3.284247042000061,
+    "audio_seconds": 12.08,
+    "realtime_factor": 0.27187475513245535,
+    "text": "You walk through the front door, and the camera turns away. That sounds like the exact opposite of security. But think about what changes when you come home. The room is no longer empty. Now the camera needs to respect your privacy, too.",
+    "threads": 2
+  },
+  {
+    "label": "pocket-bill-boerst",
+    "path": "samples/pocket-bill-boerst.wav",
+    "load_seconds": 1.1787899159990047,
+    "conditioning_seconds": 2.793884374999834,
+    "generation_seconds": 4.007672499999899,
+    "audio_seconds": 14.72,
+    "realtime_factor": 0.27226036005434096,
+    "text": "You walk through the front door, and the camera turns away. That sounds like the exact opposite of security. But think about what changes when you come home. The room is no longer empty. Now the camera needs to respect your privacy, too.",
+    "threads": 2
+  }
+]

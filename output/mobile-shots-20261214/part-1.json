@@ -1,0 +1,1406 @@
+{
+  "title": "Tech & AI",
+  "duration": 92.11291666666666,
+  "chunks": [
+    {
+      "slug": "intro",
+      "start": 0.1,
+      "end": 3.5404166666666668,
+      "words": [
+        {
+          "word": "Here's",
+          "start": 0.1,
+          "end": 0.36
+        },
+        {
+          "word": "what",
+          "start": 0.36,
+          "end": 0.45999999999999996
+        },
+        {
+          "word": "happened",
+          "start": 0.45999999999999996,
+          "end": 0.74
+        },
+        {
+          "word": "in",
+          "start": 0.74,
+          "end": 0.88
+        },
+        {
+          "word": "the",
+          "start": 0.88,
+          "end": 0.96
+        },
+        {
+          "word": "last",
+          "start": 0.96,
+          "end": 1.1400000000000001
+        },
+        {
+          "word": "24",
+          "start": 1.1400000000000001,
+          "end": 1.58
+        },
+        {
+          "word": "hours",
+          "start": 1.58,
+          "end": 1.9600000000000002
+        },
+        {
+          "word": "in",
+          "start": 1.9600000000000002,
+          "end": 2.2600000000000002
+        },
+        {
+          "word": "tech",
+          "start": 2.2600000000000002,
+          "end": 2.48
+        },
+        {
+          "word": "and",
+          "start": 2.48,
+          "end": 2.66
+        },
+        {
+          "word": "geopolitics.",
+          "start": 2.66,
+          "end": 3.4
+        }
+      ],
+      "text": "Here's what happened in the last 24 hours in tech and geopolitics."
+    },
+    {
+      "slug": "2",
+      "start": 3.740416666666667,
+      "end": 12.231958333333333,
+      "words": [
+        {
+          "word": "Attackers",
+          "start": 3.740416666666667,
+          "end": 4.280416666666667
+        },
+        {
+          "word": "are",
+          "start": 4.280416666666667,
+          "end": 4.400416666666667
+        },
+        {
+          "word": "exploiting",
+          "start": 4.400416666666667,
+          "end": 4.900416666666667
+        },
+        {
+          "word": "a",
+          "start": 4.900416666666667,
+          "end": 5.060416666666667
+        },
+        {
+          "word": "critical",
+          "start": 5.060416666666667,
+          "end": 5.420416666666667
+        },
+        {
+          "word": "Microsoft",
+          "start": 5.420416666666667,
+          "end": 5.880416666666667
+        },
+        {
+          "word": "server",
+          "start": 5.880416666666667,
+          "end": 6.280416666666667
+        },
+        {
+          "word": "flaw.",
+          "start": 6.280416666666667,
+          "end": 6.620416666666667
+        },
+        {
+          "word": "Huntress",
+          "start": 7.020416666666667,
+          "end": 7.340416666666667
+        },
+        {
+          "word": "counted",
+          "start": 7.340416666666667,
+          "end": 7.680416666666667
+        },
+        {
+          "word": "more",
+          "start": 7.680416666666667,
+          "end": 7.920416666666666
+        },
+        {
+          "word": "than",
+          "start": 7.920416666666666,
+          "end": 8.060416666666667
+        },
+        {
+          "word": "four",
+          "start": 8.060416666666667,
+          "end": 8.350416666666668
+        },
+        {
+          "word": "hundred",
+          "start": 8.350416666666668,
+          "end": 8.640416666666667
+        },
+        {
+          "word": "affected",
+          "start": 8.640416666666667,
+          "end": 9.080416666666666
+        },
+        {
+          "word": "servers.",
+          "start": 9.080416666666666,
+          "end": 9.500416666666666
+        },
+        {
+          "word": "Disclosure",
+          "start": 9.940416666666668,
+          "end": 10.480416666666667
+        },
+        {
+          "word": "has",
+          "start": 10.480416666666667,
+          "end": 10.720416666666667
+        },
+        {
+          "word": "already",
+          "start": 10.720416666666667,
+          "end": 10.960416666666667
+        },
+        {
+          "word": "turned",
+          "start": 10.960416666666667,
+          "end": 11.220416666666667
+        },
+        {
+          "word": "into",
+          "start": 11.220416666666667,
+          "end": 11.540416666666667
+        },
+        {
+          "word": "attacks.",
+          "start": 11.540416666666667,
+          "end": 11.860416666666666
+        }
+      ],
+      "text": "Attackers are exploiting a critical Microsoft server flaw. Huntress counted more than four hundred affected servers. Disclosure has already turned into attacks.",
+      "uid": "33956c8b72114a89",
+      "headline": "Attackers exploit a critical Microsoft IIS flaw after disclosure",
+      "publisher": "Cybersecurity Dive",
+      "source": "https://www.cybersecuritydive.com/news/attackers-critical-microsoft-vulnerability-hours-disclosure/876837/",
+      "dek": "Huntress says attackers reached more than 400 servers at 200 organizations after the critical flaw was disclosed.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "Cybersecurity",
+      "photo": true
+    },
+    {
+      "slug": "0",
+      "start": 12.431958333333332,
+      "end": 20.744999999999997,
+      "words": [
+        {
+          "word": "Rivian",
+          "start": 12.431958333333332,
+          "end": 12.831958333333333
+        },
+        {
+          "word": "is",
+          "start": 12.831958333333333,
+          "end": 12.971958333333333
+        },
+        {
+          "word": "preparing",
+          "start": 12.971958333333333,
+          "end": 13.331958333333333
+        },
+        {
+          "word": "a",
+          "start": 13.331958333333333,
+          "end": 13.551958333333332
+        },
+        {
+          "word": "hands-free",
+          "start": 13.551958333333332,
+          "end": 13.991958333333333
+        },
+        {
+          "word": "driving",
+          "start": 13.991958333333333,
+          "end": 14.351958333333332
+        },
+        {
+          "word": "trial.",
+          "start": 14.351958333333332,
+          "end": 14.711958333333332
+        },
+        {
+          "word": "Drivers",
+          "start": 15.131958333333333,
+          "end": 15.411958333333333
+        },
+        {
+          "word": "still",
+          "start": 15.411958333333333,
+          "end": 15.691958333333332
+        },
+        {
+          "word": "have",
+          "start": 15.691958333333332,
+          "end": 15.871958333333332
+        },
+        {
+          "word": "to",
+          "start": 15.871958333333332,
+          "end": 16.031958333333332
+        },
+        {
+          "word": "watch",
+          "start": 16.031958333333332,
+          "end": 16.23195833333333
+        },
+        {
+          "word": "the",
+          "start": 16.23195833333333,
+          "end": 16.45195833333333
+        },
+        {
+          "word": "road.",
+          "start": 16.45195833333333,
+          "end": 16.651958333333333
+        },
+        {
+          "word": "This",
+          "start": 17.05195833333333,
+          "end": 17.191958333333332
+        },
+        {
+          "word": "is",
+          "start": 17.191958333333332,
+          "end": 17.291958333333334
+        },
+        {
+          "word": "supervised",
+          "start": 17.291958333333334,
+          "end": 17.73195833333333
+        },
+        {
+          "word": "assistance,",
+          "start": 17.73195833333333,
+          "end": 18.27195833333333
+        },
+        {
+          "word": "even",
+          "start": 18.73195833333333,
+          "end": 19.151958333333333
+        },
+        {
+          "word": "when",
+          "start": 19.151958333333333,
+          "end": 19.351958333333332
+        },
+        {
+          "word": "the",
+          "start": 19.351958333333332,
+          "end": 19.471958333333333
+        },
+        {
+          "word": "car",
+          "start": 19.471958333333333,
+          "end": 19.671958333333333
+        },
+        {
+          "word": "handles",
+          "start": 19.671958333333333,
+          "end": 19.991958333333333
+        },
+        {
+          "word": "turns.",
+          "start": 19.991958333333333,
+          "end": 20.351958333333332
+        }
+      ],
+      "text": "Rivian is preparing a hands-free driving trial. Drivers still have to watch the road. This is supervised assistance, even when the car handles turns.",
+      "uid": "0375c3d017bc3142",
+      "headline": "Rivian opens a supervised point-to-point driving trial next week",
+      "publisher": "Rivian",
+      "source": "https://rivian.com/stories/rivian-autonomy-and-ai-day-2026",
+      "dek": "The company says early participants will get hands-free assisted driving in selected markets. Drivers must keep watching the road.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "Automotive economy",
+      "photo": true
+    },
+    {
+      "slug": "8",
+      "start": 20.945,
+      "end": 31.113541666666666,
+      "words": [
+        {
+          "word": "OpenAI",
+          "start": 20.945,
+          "end": 21.405
+        },
+        {
+          "word": "is",
+          "start": 21.405,
+          "end": 21.665
+        },
+        {
+          "word": "adding",
+          "start": 21.665,
+          "end": 21.845
+        },
+        {
+          "word": "warnings",
+          "start": 21.845,
+          "end": 22.225
+        },
+        {
+          "word": "and",
+          "start": 22.225,
+          "end": 22.445
+        },
+        {
+          "word": "account",
+          "start": 22.445,
+          "end": 22.705000000000002
+        },
+        {
+          "word": "restrictions",
+          "start": 22.705000000000002,
+          "end": 23.265
+        },
+        {
+          "word": "for",
+          "start": 23.265,
+          "end": 23.565
+        },
+        {
+          "word": "potentially",
+          "start": 23.565,
+          "end": 24.045
+        },
+        {
+          "word": "violent",
+          "start": 24.045,
+          "end": 24.565
+        },
+        {
+          "word": "ChatGPT",
+          "start": 24.565,
+          "end": 25.465
+        },
+        {
+          "word": "conversations.",
+          "start": 25.465,
+          "end": 26.285
+        },
+        {
+          "word": "The",
+          "start": 26.625,
+          "end": 27.105
+        },
+        {
+          "word": "company",
+          "start": 27.105,
+          "end": 27.405
+        },
+        {
+          "word": "is",
+          "start": 27.405,
+          "end": 27.585
+        },
+        {
+          "word": "describing",
+          "start": 27.585,
+          "end": 28.005
+        },
+        {
+          "word": "its",
+          "start": 28.005,
+          "end": 28.205
+        },
+        {
+          "word": "safeguards,",
+          "start": 28.205,
+          "end": 28.825
+        },
+        {
+          "word": "rather",
+          "start": 28.825,
+          "end": 29.345
+        },
+        {
+          "word": "than",
+          "start": 29.345,
+          "end": 29.585
+        },
+        {
+          "word": "promising",
+          "start": 29.585,
+          "end": 29.965
+        },
+        {
+          "word": "they",
+          "start": 29.965,
+          "end": 30.205
+        },
+        {
+          "word": "catch",
+          "start": 30.205,
+          "end": 30.405
+        },
+        {
+          "word": "everything.",
+          "start": 30.405,
+          "end": 30.845
+        }
+      ],
+      "text": "OpenAI is adding warnings and account restrictions for potentially violent ChatGPT conversations. The company is describing its safeguards, rather than promising they catch everything.",
+      "uid": "bb111da3eabb0218",
+      "headline": "OpenAI adds interventions for violence-related ChatGPT conversations",
+      "publisher": "CNBC",
+      "source": "https://www.cnbc.com/2026/12/09/openai-chatgpt-violence-safeguards.html",
+      "dek": "The company describes warnings, conversation endings and account restrictions among its responses to potentially harmful interactions.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "AI sector",
+      "photo": true
+    },
+    {
+      "slug": "19",
+      "start": 31.313541666666666,
+      "end": 40.89754166666667,
+      "words": [
+        {
+          "word": "Google",
+          "start": 31.313541666666666,
+          "end": 31.653541666666666
+        },
+        {
+          "word": "is",
+          "start": 31.653541666666666,
+          "end": 31.873541666666664
+        },
+        {
+          "word": "expanding",
+          "start": 31.873541666666664,
+          "end": 32.25354166666666
+        },
+        {
+          "word": "its",
+          "start": 32.25354166666666,
+          "end": 32.51354166666667
+        },
+        {
+          "word": "Gemini",
+          "start": 32.51354166666667,
+          "end": 32.853541666666665
+        },
+        {
+          "word": "business",
+          "start": 32.853541666666665,
+          "end": 33.173541666666665
+        },
+        {
+          "word": "agent",
+          "start": 33.173541666666665,
+          "end": 33.533541666666665
+        },
+        {
+          "word": "worldwide.",
+          "start": 33.533541666666665,
+          "end": 34.133541666666666
+        },
+        {
+          "word": "Workspace",
+          "start": 34.69354166666667,
+          "end": 35.27354166666667
+        },
+        {
+          "word": "users",
+          "start": 35.27354166666667,
+          "end": 35.673541666666665
+        },
+        {
+          "word": "will",
+          "start": 35.673541666666665,
+          "end": 35.893541666666664
+        },
+        {
+          "word": "also",
+          "start": 35.893541666666664,
+          "end": 36.173541666666665
+        },
+        {
+          "word": "get",
+          "start": 36.173541666666665,
+          "end": 36.33354166666666
+        },
+        {
+          "word": "customizable",
+          "start": 36.33354166666666,
+          "end": 36.77354166666667
+        },
+        {
+          "word": "agents",
+          "start": 36.77354166666667,
+          "end": 37.313541666666666
+        },
+        {
+          "word": "for",
+          "start": 37.313541666666666,
+          "end": 37.55354166666667
+        },
+        {
+          "word": "recurring",
+          "start": 37.55354166666667,
+          "end": 37.93354166666666
+        },
+        {
+          "word": "tasks,",
+          "start": 37.93354166666666,
+          "end": 38.37354166666667
+        },
+        {
+          "word": "potentially",
+          "start": 38.813541666666666,
+          "end": 39.25354166666666
+        },
+        {
+          "word": "cutting",
+          "start": 39.25354166666666,
+          "end": 39.55354166666667
+        },
+        {
+          "word": "repetitive",
+          "start": 39.55354166666667,
+          "end": 39.993541666666665
+        },
+        {
+          "word": "office",
+          "start": 39.993541666666665,
+          "end": 40.37354166666667
+        },
+        {
+          "word": "work.",
+          "start": 40.37354166666667,
+          "end": 40.713541666666664
+        }
+      ],
+      "text": "Google is expanding its Gemini business agent worldwide. Workspace users will also get customizable agents for recurring tasks, potentially cutting repetitive office work.",
+      "uid": "93fe866390e02378",
+      "headline": "Google expands Gemini agent for Workspace users",
+      "publisher": "Axios",
+      "source": "https://www.axios.com/2026/12/09/google-gemini-agent-openai-anthropic",
+      "dek": "Google Cloud is rolling out its business agent globally and introducing customizable recurring-task agents called minis.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "Digital economy",
+      "photo": true
+    },
+    {
+      "slug": "13",
+      "start": 41.097541666666665,
+      "end": 48.36325,
+      "words": [
+        {
+          "word": "OpenAI",
+          "start": 41.097541666666665,
+          "end": 41.61754166666667
+        },
+        {
+          "word": "is",
+          "start": 41.61754166666667,
+          "end": 41.81754166666666
+        },
+        {
+          "word": "testing",
+          "start": 41.81754166666666,
+          "end": 42.097541666666665
+        },
+        {
+          "word": "agents",
+          "start": 42.097541666666665,
+          "end": 42.43754166666667
+        },
+        {
+          "word": "that",
+          "start": 42.43754166666667,
+          "end": 42.67754166666666
+        },
+        {
+          "word": "make",
+          "start": 42.67754166666666,
+          "end": 42.85754166666666
+        },
+        {
+          "word": "phone",
+          "start": 42.85754166666666,
+          "end": 43.137541666666664
+        },
+        {
+          "word": "calls",
+          "start": 43.137541666666664,
+          "end": 43.39754166666666
+        },
+        {
+          "word": "for",
+          "start": 43.39754166666666,
+          "end": 43.57754166666666
+        },
+        {
+          "word": "users.",
+          "start": 43.57754166666666,
+          "end": 43.89754166666666
+        },
+        {
+          "word": "Bloomberg",
+          "start": 44.697541666666666,
+          "end": 44.97754166666667
+        },
+        {
+          "word": "says",
+          "start": 44.97754166666667,
+          "end": 45.277541666666664
+        },
+        {
+          "word": "the",
+          "start": 45.277541666666664,
+          "end": 45.457541666666664
+        },
+        {
+          "word": "test",
+          "start": 45.457541666666664,
+          "end": 45.697541666666666
+        },
+        {
+          "word": "is",
+          "start": 45.697541666666666,
+          "end": 45.83754166666667
+        },
+        {
+          "word": "small,",
+          "start": 45.83754166666667,
+          "end": 46.137541666666664
+        },
+        {
+          "word": "and",
+          "start": 46.137541666666664,
+          "end": 46.557541666666665
+        },
+        {
+          "word": "the",
+          "start": 46.557541666666665,
+          "end": 46.65754166666667
+        },
+        {
+          "word": "agents",
+          "start": 46.65754166666667,
+          "end": 46.97754166666667
+        },
+        {
+          "word": "tell",
+          "start": 46.97754166666667,
+          "end": 47.237541666666665
+        },
+        {
+          "word": "people",
+          "start": 47.237541666666665,
+          "end": 47.53754166666666
+        },
+        {
+          "word": "they're",
+          "start": 47.53754166666666,
+          "end": 47.777541666666664
+        },
+        {
+          "word": "AI.",
+          "start": 47.777541666666664,
+          "end": 48.11754166666667
+        }
+      ],
+      "text": "OpenAI is testing agents that make phone calls for users. Bloomberg says the test is small, and the agents tell people they're AI.",
+      "uid": "50b78f1089e6a403",
+      "headline": "OpenAI tests outbound calls by its Dots agents",
+      "publisher": "Bloomberg",
+      "source": "https://www.bloomberg.com/news/articles/2026-12-09/openai-is-testing-ability-for-ai-tool-to-make-outbound-calls",
+      "dek": "A small test lets agents make calls on users\u2019 behalf, Bloomberg reports; the agents disclose that they are AI.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "AI sector",
+      "photo": true
+    },
+    {
+      "slug": "24",
+      "start": 48.56325,
+      "end": 56.51079166666666,
+      "words": [
+        {
+          "word": "Rapidus",
+          "start": 48.56325,
+          "end": 49.08325
+        },
+        {
+          "word": "and",
+          "start": 49.08325,
+          "end": 49.26325
+        },
+        {
+          "word": "Nvidia",
+          "start": 49.26325,
+          "end": 49.66325
+        },
+        {
+          "word": "plan",
+          "start": 49.66325,
+          "end": 49.88325
+        },
+        {
+          "word": "to",
+          "start": 49.88325,
+          "end": 50.06325
+        },
+        {
+          "word": "use",
+          "start": 50.06325,
+          "end": 50.26325
+        },
+        {
+          "word": "AI",
+          "start": 50.26325,
+          "end": 50.603249999999996
+        },
+        {
+          "word": "and",
+          "start": 50.603249999999996,
+          "end": 50.823249999999994
+        },
+        {
+          "word": "digital",
+          "start": 50.823249999999994,
+          "end": 51.143249999999995
+        },
+        {
+          "word": "twins",
+          "start": 51.143249999999995,
+          "end": 51.48325
+        },
+        {
+          "word": "in",
+          "start": 51.48325,
+          "end": 51.783249999999995
+        },
+        {
+          "word": "chip-factory",
+          "start": 51.783249999999995,
+          "end": 52.40325
+        },
+        {
+          "word": "design.",
+          "start": 52.40325,
+          "end": 52.823249999999994
+        },
+        {
+          "word": "The",
+          "start": 53.183249999999994,
+          "end": 53.26325
+        },
+        {
+          "word": "Japanese",
+          "start": 53.26325,
+          "end": 53.62325
+        },
+        {
+          "word": "chipmaker",
+          "start": 53.62325,
+          "end": 54.243249999999996
+        },
+        {
+          "word": "wants",
+          "start": 54.243249999999996,
+          "end": 54.423249999999996
+        },
+        {
+          "word": "to",
+          "start": 54.423249999999996,
+          "end": 54.603249999999996
+        },
+        {
+          "word": "speed",
+          "start": 54.603249999999996,
+          "end": 54.823249999999994
+        },
+        {
+          "word": "production",
+          "start": 54.823249999999994,
+          "end": 55.323249999999994
+        },
+        {
+          "word": "of",
+          "start": 55.323249999999994,
+          "end": 55.463249999999995
+        },
+        {
+          "word": "advanced",
+          "start": 55.463249999999995,
+          "end": 55.783249999999995
+        },
+        {
+          "word": "chips.",
+          "start": 55.783249999999995,
+          "end": 56.22324999999999
+        }
+      ],
+      "text": "Rapidus and Nvidia plan to use AI and digital twins in chip-factory design. The Japanese chipmaker wants to speed production of advanced chips.",
+      "uid": "a3cca636973cdc76",
+      "headline": "Rapidus and Nvidia plan AI-assisted chip-factory design",
+      "publisher": "Nikkei Asia",
+      "source": "https://asia.nikkei.com/business/tech/semiconductors/japan-s-rapidus-taps-nvidia-to-speed-up-chipmaking",
+      "dek": "The Japanese chipmaker says its Rapidus Dream initiative will use AI and digital twins to speed advanced chip production.",
+      "country": [
+        "JPN"
+      ],
+      "focus": [
+        138,
+        37
+      ],
+      "label": "Japan",
+      "photo": true
+    },
+    {
+      "slug": "15",
+      "start": 56.710791666666665,
+      "end": 65.93833333333333,
+      "words": [
+        {
+          "word": "Mazda",
+          "start": 56.710791666666665,
+          "end": 57.170791666666666
+        },
+        {
+          "word": "and",
+          "start": 57.170791666666666,
+          "end": 57.390791666666665
+        },
+        {
+          "word": "OpenAI",
+          "start": 57.390791666666665,
+          "end": 57.890791666666665
+        },
+        {
+          "word": "are",
+          "start": 57.890791666666665,
+          "end": 58.19079166666666
+        },
+        {
+          "word": "testing",
+          "start": 58.19079166666666,
+          "end": 58.47079166666666
+        },
+        {
+          "word": "agents",
+          "start": 58.47079166666666,
+          "end": 58.850791666666666
+        },
+        {
+          "word": "in",
+          "start": 58.850791666666666,
+          "end": 59.05079166666667
+        },
+        {
+          "word": "car",
+          "start": 59.05079166666667,
+          "end": 59.250791666666665
+        },
+        {
+          "word": "design.",
+          "start": 59.250791666666665,
+          "end": 59.610791666666664
+        },
+        {
+          "word": "They're",
+          "start": 60.070791666666665,
+          "end": 60.350791666666666
+        },
+        {
+          "word": "exploring",
+          "start": 60.350791666666666,
+          "end": 60.77079166666667
+        },
+        {
+          "word": "crash",
+          "start": 60.77079166666667,
+          "end": 61.110791666666664
+        },
+        {
+          "word": "components",
+          "start": 61.110791666666664,
+          "end": 61.59079166666667
+        },
+        {
+          "word": "and",
+          "start": 61.59079166666667,
+          "end": 61.83079166666666
+        },
+        {
+          "word": "aerodynamics",
+          "start": 61.83079166666666,
+          "end": 62.51079166666666
+        },
+        {
+          "word": "through",
+          "start": 62.51079166666666,
+          "end": 62.77079166666667
+        },
+        {
+          "word": "simulation.",
+          "start": 62.77079166666667,
+          "end": 63.290791666666664
+        },
+        {
+          "word": "These",
+          "start": 64.11079166666667,
+          "end": 64.37079166666666
+        },
+        {
+          "word": "are",
+          "start": 64.37079166666666,
+          "end": 64.53079166666666
+        },
+        {
+          "word": "research",
+          "start": 64.53079166666666,
+          "end": 64.87079166666666
+        },
+        {
+          "word": "experiments.",
+          "start": 64.87079166666666,
+          "end": 65.49079166666667
+        }
+      ],
+      "text": "Mazda and OpenAI are testing agents in car design. They're exploring crash components and aerodynamics through simulation. These are research experiments.",
+      "uid": "cb517d005a384349",
+      "headline": "Mazda and OpenAI test AI agents in automotive design",
+      "publisher": "OpenAI",
+      "source": "https://openai.com/index/mazda-openai-automotive-design-astra",
+      "dek": "Their research explores using simulation to assess crash components and aerodynamics; these are design experiments.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "Automotive economy",
+      "photo": true
+    },
+    {
+      "slug": "26",
+      "start": 66.13833333333334,
+      "end": 74.16145833333334,
+      "words": [
+        {
+          "word": "Anthropic",
+          "start": 66.13833333333334,
+          "end": 66.79833333333333
+        },
+        {
+          "word": "has",
+          "start": 66.79833333333333,
+          "end": 66.97833333333334
+        },
+        {
+          "word": "added",
+          "start": 66.97833333333334,
+          "end": 67.17833333333334
+        },
+        {
+          "word": "an",
+          "start": 67.17833333333334,
+          "end": 67.35833333333333
+        },
+        {
+          "word": "Explore",
+          "start": 67.35833333333333,
+          "end": 67.87833333333333
+        },
+        {
+          "word": "page",
+          "start": 67.87833333333333,
+          "end": 68.17833333333334
+        },
+        {
+          "word": "for",
+          "start": 68.17833333333334,
+          "end": 68.35833333333333
+        },
+        {
+          "word": "shared",
+          "start": 68.35833333333333,
+          "end": 68.71833333333333
+        },
+        {
+          "word": "Claude",
+          "start": 68.71833333333333,
+          "end": 69.19833333333334
+        },
+        {
+          "word": "artifacts.",
+          "start": 69.19833333333334,
+          "end": 69.83833333333334
+        },
+        {
+          "word": "Teams",
+          "start": 70.29833333333333,
+          "end": 70.61833333333334
+        },
+        {
+          "word": "can",
+          "start": 70.61833333333334,
+          "end": 70.81833333333333
+        },
+        {
+          "word": "browse",
+          "start": 70.81833333333333,
+          "end": 71.05833333333334
+        },
+        {
+          "word": "colleagues'",
+          "start": 71.05833333333334,
+          "end": 71.43833333333333
+        },
+        {
+          "word": "work,",
+          "start": 71.61833333333334,
+          "end": 71.87833333333333
+        },
+        {
+          "word": "while",
+          "start": 71.87833333333333,
+          "end": 72.25833333333334
+        },
+        {
+          "word": "a",
+          "start": 72.25833333333334,
+          "end": 72.37833333333333
+        },
+        {
+          "word": "separate",
+          "start": 72.37833333333333,
+          "end": 72.69833333333334
+        },
+        {
+          "word": "public",
+          "start": 72.69833333333334,
+          "end": 73.01833333333333
+        },
+        {
+          "word": "page",
+          "start": 73.01833333333333,
+          "end": 73.37833333333333
+        },
+        {
+          "word": "is",
+          "start": 73.37833333333333,
+          "end": 73.51833333333333
+        },
+        {
+          "word": "in",
+          "start": 73.51833333333333,
+          "end": 73.61833333333334
+        },
+        {
+          "word": "beta.",
+          "start": 73.61833333333334,
+          "end": 73.91833333333334
+        }
+      ],
+      "text": "Anthropic has added an Explore page for shared Claude artifacts. Teams can browse colleagues' work, while a separate public page is in beta.",
+      "uid": "7f620094f3e091db",
+      "headline": "Anthropic adds a shared Explore page for Claude artifacts",
+      "publisher": "Anthropic",
+      "source": "https://claude.com/resources/articles/explore-artifacts",
+      "dek": "Team and Enterprise users can browse colleagues\u2019 shared artifacts; Anthropic also opened a public Explore page in beta.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "Digital economy",
+      "photo": false
+    },
+    {
+      "slug": "12",
+      "start": 74.36145833333333,
+      "end": 83.34745833333334,
+      "words": [
+        {
+          "word": "Samsung",
+          "start": 74.36145833333333,
+          "end": 74.80145833333333
+        },
+        {
+          "word": "has",
+          "start": 74.80145833333333,
+          "end": 75.08145833333333
+        },
+        {
+          "word": "demonstrated",
+          "start": 75.08145833333333,
+          "end": 75.62145833333334
+        },
+        {
+          "word": "Google",
+          "start": 75.62145833333334,
+          "end": 75.96145833333333
+        },
+        {
+          "word": "AI",
+          "start": 75.96145833333333,
+          "end": 76.24145833333333
+        },
+        {
+          "word": "in",
+          "start": 76.24145833333333,
+          "end": 76.66145833333333
+        },
+        {
+          "word": "everyday",
+          "start": 76.66145833333333,
+          "end": 77.12145833333334
+        },
+        {
+          "word": "eyewear.",
+          "start": 77.12145833333334,
+          "end": 77.58145833333333
+        },
+        {
+          "word": "The",
+          "start": 78.04145833333334,
+          "end": 78.12145833333334
+        },
+        {
+          "word": "Elec",
+          "start": 78.12145833333334,
+          "end": 78.32145833333333
+        },
+        {
+          "word": "describes",
+          "start": 78.32145833333333,
+          "end": 78.90145833333334
+        },
+        {
+          "word": "activation",
+          "start": 78.90145833333334,
+          "end": 79.64145833333333
+        },
+        {
+          "word": "through",
+          "start": 79.64145833333333,
+          "end": 79.88145833333333
+        },
+        {
+          "word": "a",
+          "start": 79.88145833333333,
+          "end": 79.98145833333334
+        },
+        {
+          "word": "long",
+          "start": 79.98145833333334,
+          "end": 80.18145833333332
+        },
+        {
+          "word": "press",
+          "start": 80.18145833333332,
+          "end": 80.56145833333333
+        },
+        {
+          "word": "on",
+          "start": 80.56145833333333,
+          "end": 80.76145833333334
+        },
+        {
+          "word": "the",
+          "start": 80.76145833333334,
+          "end": 80.86145833333333
+        },
+        {
+          "word": "glasses.",
+          "start": 80.86145833333333,
+          "end": 81.18145833333332
+        },
+        {
+          "word": "It's",
+          "start": 82.10145833333333,
+          "end": 82.38145833333333
+        },
+        {
+          "word": "a",
+          "start": 82.38145833333333,
+          "end": 82.42145833333333
+        },
+        {
+          "word": "demonstration.",
+          "start": 82.42145833333333,
+          "end": 82.98145833333334
+        }
+      ],
+      "text": "Samsung has demonstrated Google AI in everyday eyewear. The Elec describes activation through a long press on the glasses. It's a demonstration.",
+      "uid": "5c794346d7355b4c",
+      "headline": "Samsung demonstrates AI features in everyday eyewear",
+      "publisher": "The Elec",
+      "source": "https://www.thelec.net/news/articleView.html",
+      "dek": "A demonstration described by The Elec used a long press on the glasses to activate Google AI.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "Consumer technology",
+      "photo": true
+    },
+    {
+      "slug": "9",
+      "start": 83.54745833333334,
+      "end": 91.91291666666667,
+      "words": [
+        {
+          "word": "Open",
+          "start": 83.54745833333334,
+          "end": 83.82745833333334
+        },
+        {
+          "word": "models",
+          "start": 83.82745833333334,
+          "end": 84.14745833333333
+        },
+        {
+          "word": "carried",
+          "start": 84.14745833333333,
+          "end": 84.54745833333334
+        },
+        {
+          "word": "seventy",
+          "start": 84.54745833333334,
+          "end": 84.91745833333334
+        },
+        {
+          "word": "percent",
+          "start": 84.91745833333334,
+          "end": 85.28745833333333
+        },
+        {
+          "word": "of",
+          "start": 85.28745833333333,
+          "end": 85.44745833333334
+        },
+        {
+          "word": "November",
+          "start": 85.44745833333334,
+          "end": 85.70745833333334
+        },
+        {
+          "word": "tokens",
+          "start": 85.70745833333334,
+          "end": 86.14745833333333
+        },
+        {
+          "word": "on",
+          "start": 86.14745833333333,
+          "end": 86.40745833333334
+        },
+        {
+          "word": "LLM",
+          "start": 86.40745833333334,
+          "end": 86.90745833333334
+        },
+        {
+          "word": "Gateway.",
+          "start": 86.90745833333334,
+          "end": 87.20745833333334
+        },
+        {
+          "word": "They",
+          "start": 87.70745833333334,
+          "end": 87.96745833333334
+        },
+        {
+          "word": "represented",
+          "start": 87.96745833333334,
+          "end": 88.48745833333334
+        },
+        {
+          "word": "eighteen",
+          "start": 88.48745833333334,
+          "end": 88.85745833333334
+        },
+        {
+          "word": "percent",
+          "start": 88.85745833333334,
+          "end": 89.22745833333335
+        },
+        {
+          "word": "of",
+          "start": 89.22745833333335,
+          "end": 89.38745833333334
+        },
+        {
+          "word": "requests.",
+          "start": 89.38745833333334,
+          "end": 89.70745833333334
+        },
+        {
+          "word": "That's",
+          "start": 90.26745833333334,
+          "end": 90.54745833333334
+        },
+        {
+          "word": "one",
+          "start": 90.54745833333334,
+          "end": 90.70745833333334
+        },
+        {
+          "word": "service's",
+          "start": 90.70745833333334,
+          "end": 91.32745833333334
+        },
+        {
+          "word": "traffic.",
+          "start": 91.32745833333334,
+          "end": 91.64745833333333
+        }
+      ],
+      "text": "Open models carried seventy percent of November tokens on LLM Gateway. They represented eighteen percent of requests. That's one service's traffic.",
+      "uid": "aa5e5c2002c6e655",
+      "headline": "One AI gateway sees open models dominate token traffic",
+      "publisher": "LLM Gateway",
+      "source": "https://llmgateway.io/blog/state-of-ai-usage-2026",
+      "dek": "LLM Gateway says open-weight models accounted for 70% of its tokens in November but only 18% of requests; its figures represent one service.",
+      "country": [],
+      "focus": [
+        15,
+        20
+      ],
+      "label": "AI sector",
+      "photo": true
+    }
+  ]
+}

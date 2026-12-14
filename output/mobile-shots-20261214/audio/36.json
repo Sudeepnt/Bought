@@ -1,0 +1,106 @@
+{
+  "script": "The US House passed restrictions on officials buying stocks, by two hundred and ninety-six votes to a hundred and twenty-six. The Senate had not acted.",
+  "agreement": 0.7111111111111111,
+  "words": [
+    {
+      "word": "The",
+      "start": 0.0,
+      "end": 0.18
+    },
+    {
+      "word": "U",
+      "start": 0.18,
+      "end": 0.32
+    },
+    {
+      "word": ".S.",
+      "start": 0.32,
+      "end": 0.42
+    },
+    {
+      "word": "House",
+      "start": 0.56,
+      "end": 0.7
+    },
+    {
+      "word": "passed",
+      "start": 0.7,
+      "end": 1.08
+    },
+    {
+      "word": "restrictions",
+      "start": 1.08,
+      "end": 1.54
+    },
+    {
+      "word": "on",
+      "start": 1.54,
+      "end": 1.74
+    },
+    {
+      "word": "officials",
+      "start": 1.74,
+      "end": 2.04
+    },
+    {
+      "word": "buying",
+      "start": 2.04,
+      "end": 2.38
+    },
+    {
+      "word": "stocks",
+      "start": 2.38,
+      "end": 2.78
+    },
+    {
+      "word": "by",
+      "start": 2.78,
+      "end": 3.32
+    },
+    {
+      "word": "296",
+      "start": 3.32,
+      "end": 4.36
+    },
+    {
+      "word": "votes",
+      "start": 4.36,
+      "end": 4.72
+    },
+    {
+      "word": "to",
+      "start": 4.72,
+      "end": 4.9
+    },
+    {
+      "word": "126.",
+      "start": 4.9,
+      "end": 5.96
+    },
+    {
+      "word": "The",
+      "start": 6.64,
+      "end": 6.8
+    },
+    {
+      "word": "Senate",
+      "start": 6.8,
+      "end": 7.06
+    },
+    {
+      "word": "had",
+      "start": 7.06,
+      "end": 7.24
+    },
+    {
+      "word": "not",
+      "start": 7.24,
+      "end": 7.4
+    },
+    {
+      "word": "acted.",
+      "start": 7.4,
+      "end": 7.74
+    }
+  ]
+}

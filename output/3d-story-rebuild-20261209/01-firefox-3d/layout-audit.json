@@ -1,0 +1,235 @@
+[
+  {
+    "time": 1.7860159925426393,
+    "kind": "phone-switch",
+    "only3D": true,
+    "models": {
+      "meshes": 32,
+      "triangles": 24720
+    },
+    "caption": "Switch on a VPN, then open",
+    "headline": "A VPN switch. Then another app.",
+    "labels": [
+      {
+        "text": "One switch. Different apps.",
+        "rect": {
+          "x": 815.453125,
+          "y": 286,
+          "width": 288.75,
+          "height": 44,
+          "top": 286,
+          "right": 1104.203125,
+          "bottom": 330,
+          "left": 815.453125
+        }
+      }
+    ]
+  },
+  {
+    "time": 5.058042151565026,
+    "kind": "phone-explode",
+    "only3D": true,
+    "models": {
+      "meshes": 43,
+      "triangles": 35524
+    },
+    "caption": "You might expect both connections to",
+    "headline": "Two connections",
+    "labels": [
+      {
+        "text": "Apps keep separate connections",
+        "rect": {
+          "x": 809.296875,
+          "y": 283,
+          "width": 349.21875,
+          "height": 47,
+          "top": 283,
+          "right": 1158.515625,
+          "bottom": 330,
+          "left": 809.296875
+        }
+      }
+    ]
+  },
+  {
+    "time": 8.344087274422126,
+    "kind": "browser-close",
+    "only3D": true,
+    "models": {
+      "meshes": 32,
+      "triangles": 24720
+    },
+    "caption": "Firefox's new iPhone rollout works differently.",
+    "headline": "Firefox on iPhone",
+    "labels": []
+  },
+  {
+    "time": 12.796510188327481,
+    "kind": "proxy-path",
+    "only3D": true,
+    "models": {
+      "meshes": 44,
+      "triangles": 36752
+    },
+    "caption": "address while you are browsing in",
+    "headline": "Browsing through a proxy",
+    "labels": [
+      {
+        "text": "Firefox",
+        "rect": {
+          "x": 375.4609375,
+          "y": 283,
+          "width": 103.140625,
+          "height": 47,
+          "top": 283,
+          "right": 478.6015625,
+          "bottom": 330,
+          "left": 375.4609375
+        }
+      },
+      {
+        "text": "Proxy",
+        "rect": {
+          "x": 914.3515625,
+          "y": 338.265625,
+          "width": 90.640625,
+          "height": 47,
+          "top": 338.265625,
+          "right": 1004.9921875,
+          "bottom": 385.265625,
+          "left": 914.3515625
+        }
+      },
+      {
+        "text": "Website",
+        "rect": {
+          "x": 1545.0078125,
+          "y": 434.25,
+          "width": 114.546875,
+          "height": 47,
+          "top": 434.25,
+          "right": 1659.5546875,
+          "bottom": 481.25,
+          "left": 1545.0078125
+        }
+      }
+    ]
+  },
+  {
+    "time": 18.07885576124794,
+    "kind": "allowance",
+    "only3D": true,
+    "models": {
+      "meshes": 64,
+      "triangles": 55824
+    },
+    "caption": "a month, with no account required.",
+    "headline": "5 GB each month",
+    "labels": [
+      {
+        "text": "Monthly allowance · not a live usage meter",
+        "rect": {
+          "x": 661.15625,
+          "y": 283,
+          "width": 443.59375,
+          "height": 47,
+          "top": 283,
+          "right": 1104.75,
+          "bottom": 330,
+          "left": 661.15625
+        }
+      }
+    ]
+  },
+  {
+    "time": 22.29576008273009,
+    "kind": "other-apps",
+    "only3D": true,
+    "models": {
+      "meshes": 44,
+      "triangles": 36296
+    },
+    "caption": "their own connections.",
+    "headline": "Other apps: their own routes",
+    "labels": [
+      {
+        "text": "Other apps use their own routes",
+        "rect": {
+          "x": 902.2421875,
+          "y": 361.703125,
+          "width": 344.828125,
+          "height": 47,
+          "top": 361.703125,
+          "right": 1247.0703125,
+          "bottom": 408.703125,
+          "left": 902.2421875
+        }
+      }
+    ]
+  },
+  {
+    "time": 26.10891824577246,
+    "kind": "browser-resolve",
+    "only3D": true,
+    "models": {
+      "meshes": 42,
+      "triangles": 34916
+    },
+    "caption": "private browsing inside Firefox.",
+    "headline": "Only Firefox uses this connection",
+    "labels": [
+      {
+        "text": "Firefox route",
+        "rect": {
+          "x": 1150.203125,
+          "y": 358.78125,
+          "width": 158.5,
+          "height": 47,
+          "top": 358.78125,
+          "right": 1308.703125,
+          "bottom": 405.78125,
+          "left": 1150.203125
+        }
+      },
+      {
+        "text": "Separate app route",
+        "rect": {
+          "x": 1111.96875,
+          "y": 621.796875,
+          "width": 220.5625,
+          "height": 47,
+          "top": 621.796875,
+          "right": 1332.53125,
+          "bottom": 668.796875,
+          "left": 1111.96875
+        }
+      }
+    ]
+  },
+  {
+    "time": 30.66756485136257,
+    "kind": "device-wide",
+    "only3D": true,
+    "models": {
+      "meshes": 43,
+      "triangles": 35692
+    },
+    "caption": "separate, device-wide VPN.",
+    "headline": "A device-wide VPN is different",
+    "labels": [
+      {
+        "text": "Device-wide VPN · comparison",
+        "rect": {
+          "x": 799.796875,
+          "y": 283,
+          "width": 331.15625,
+          "height": 47,
+          "top": 283,
+          "right": 1130.953125,
+          "bottom": 330,
+          "left": 799.796875
+        }
+      }
+    ]
+  }
+]

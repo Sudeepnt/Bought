@@ -1,0 +1,356 @@
+{
+  "manifest": "1e62d99bd4ac2f2f",
+  "duration_s": 1018.51,
+  "chapters": [
+    {
+      "id": "6bf395d5a3765041",
+      "title": "Filing: Elon Musk was the 2026 midterms' top donor at $486M, up from his 2024 total of $288M+, after giving another $41M in the final days before the election",
+      "category": "Business",
+      "start": 6.05,
+      "end": 32.7
+    },
+    {
+      "id": "0ff092631abd435b",
+      "title": "TeraWulf seeks ~$5B in debt led by Morgan Stanley and will commit ~$1B in equity to fund a 401MW Kentucky data center leased to Anthropic for 20 years, sources say",
+      "category": "Technology",
+      "start": 33.4,
+      "end": 56.85
+    },
+    {
+      "id": "f639a04f36767a89",
+      "title": "US Congress nears tighter AI chip and chipmaking tool export rules for China, as Sen. Tim Scott backs adding three bills to a must-pass defense package, sources say",
+      "category": "Geopolitics",
+      "start": 57.55,
+      "end": 78.69
+    },
+    {
+      "id": "762f11d1c8d48120",
+      "title": "DoorDash says hackers used AI tools to access users' data in the US, Canada, Australia, and New Zealand, but no payment card info or passwords were accessed",
+      "category": "AI",
+      "start": 79.39,
+      "end": 100.34
+    },
+    {
+      "id": "29f934f37c21b862",
+      "title": "Inference startup Baseten raises $3B at $30B valuation",
+      "category": "Founders",
+      "start": 101.04,
+      "end": 118.34
+    },
+    {
+      "id": "4220ab6db23fc095",
+      "title": "Amazon just broke its own record for the largest launch contract in history",
+      "category": "Launches",
+      "start": 119.04,
+      "end": 133.82
+    },
+    {
+      "id": "dd197d5a58908895",
+      "title": "Australia's AirTrunk plans to invest ~$19B in new data centers in Japan, targeting ~900MW of additional compute capacity across Tokyo, Osaka, and regional Japan",
+      "category": "Business",
+      "start": 134.52,
+      "end": 158.93
+    },
+    {
+      "id": "11ea8de430c5fd1d",
+      "title": "A profile of Oregon-based Panthalassa, which is building a wave-powered, floating power plant and AI data center and recently raised $250M at a $1.95B valuation",
+      "category": "Technology",
+      "start": 159.63,
+      "end": 183.58
+    },
+    {
+      "id": "2d119b34e6b99b4e",
+      "title": "Jensen Huang held the Energy Department's Q-level security clearance from 2019 until at least March 2026, granting him access to US nuclear secrets, sources say",
+      "category": "Geopolitics",
+      "start": 184.28,
+      "end": 207.49
+    },
+    {
+      "id": "905fb1f05751ae82",
+      "title": "Nvidia says Jensen Huang's Thursday testimony demonstrates the company's \"broad commitment\" to \"promote national security and American technology leadership\"",
+      "category": "AI",
+      "start": 208.19,
+      "end": 228.35
+    },
+    {
+      "id": "43fef165e6af4dbb",
+      "title": "13 cybersecurity startups to watch, according to VCs",
+      "category": "Founders",
+      "start": 229.05,
+      "end": 243.18
+    },
+    {
+      "id": "82167a400b8f5083",
+      "title": "Rex is now available to everyone \u2014 Superlogical",
+      "category": "Launches",
+      "start": 243.88,
+      "end": 257.0
+    },
+    {
+      "id": "0f570f04b24c53a7",
+      "title": "OpenAI ended November with $50B in annualized revenue, about where it stood two months earlier and 20% lower than its internal outlook for the quarter, sources say",
+      "category": "Business",
+      "start": 257.7,
+      "end": 279.73
+    },
+    {
+      "id": "14fb98ae9984d9cf",
+      "title": "Memo: Coinbase CEO Brian Armstrong calls a \"code red\" to prioritize post-quantum security, saying it has been \"preparing for years\" and upgrades are \"underway\"",
+      "category": "Technology",
+      "start": 280.43,
+      "end": 300.4
+    },
+    {
+      "id": "043c60839e640679",
+      "title": "Jensen Huang lied to Congress and should be prosecuted, Warren says",
+      "category": "Geopolitics",
+      "start": 301.1,
+      "end": 319.07
+    },
+    {
+      "id": "e06d5c49fd9857a7",
+      "title": "Anthropic will join the Nasdaq 100 before market open on December 21 at Nasdaq's annual review; it was eligible for expedited inclusion after new rules in May",
+      "category": "AI",
+      "start": 319.77,
+      "end": 342.57
+    },
+    {
+      "id": "b75540e1ccf4cfe6",
+      "title": "T. Rowe Price raises $880M for late-stage startups",
+      "category": "Founders",
+      "start": 343.27,
+      "end": 365.12
+    },
+    {
+      "id": "2e4b1247b2e9df27",
+      "title": "SonicBoom 0.1.0 Released",
+      "category": "Launches",
+      "start": 365.82,
+      "end": 393.02
+    },
+    {
+      "id": "2c6828cafe4406dc",
+      "title": "OpenAI falls short of internal fourth-quarter revenue targets, report says",
+      "category": "Business",
+      "start": 393.72,
+      "end": 413.28
+    },
+    {
+      "id": "340d07be819c8674",
+      "title": "Live updates: Bitcoin nosedives below $53,000 as U.S. issues quantum warning",
+      "category": "Technology",
+      "start": 413.98,
+      "end": 424.88
+    },
+    {
+      "id": "3b89e611a996b5f1",
+      "title": "Warren tears into Nvidia\u2019s Huang over China chip sales and Trump ties",
+      "category": "Geopolitics",
+      "start": 425.58,
+      "end": 449.32
+    },
+    {
+      "id": "238924454a6d7f07",
+      "title": "at least one Nvidia director urged Jensen Huang to resign in November or face possible firing; Huang told Congress the board didn't ask him to leave, sources say",
+      "category": "AI",
+      "start": 450.02,
+      "end": 470.8
+    },
+    {
+      "id": "5b9ed455b4366a0d",
+      "title": "Vibe-coding startups look to advertising for growth, but spam risks loom",
+      "category": "Founders",
+      "start": 471.5,
+      "end": 490.32
+    },
+    {
+      "id": "0ffe660b6edb7c4c",
+      "title": "Backbone expands into PC gaming and debuts its new PlayStation-style controller",
+      "category": "Launches",
+      "start": 491.02,
+      "end": 511.09
+    },
+    {
+      "id": "b8496102640471a4",
+      "title": "Cognition reaches $78B valuation just 3 months after hitting $48B",
+      "category": "Business",
+      "start": 511.79,
+      "end": 535.62
+    },
+    {
+      "id": "342531c628198862",
+      "title": "AI infrastructure spent a decade being a GPU story: The CPU is reclaiming its rightful place",
+      "category": "Technology",
+      "start": 536.32,
+      "end": 552.19
+    },
+    {
+      "id": "56b86093f7ea50e4",
+      "title": "Shocks, geopolitics forcing EU to step up efforts to stop being digital colony",
+      "category": "Geopolitics",
+      "start": 552.89,
+      "end": 572.52
+    },
+    {
+      "id": "69a60f6e0496dc06",
+      "title": "the White House's AI task force and AI companies agreed to a December 31 deadline for frontier labs to set up safety teams and engage external auditors, a source says",
+      "category": "AI",
+      "start": 573.22,
+      "end": 595.9
+    },
+    {
+      "id": "3c825d813a83bb54",
+      "title": "Jeff Dean's new startup Discovery Loop raises whopping $1.2B seed",
+      "category": "Founders",
+      "start": 596.6,
+      "end": 617.16
+    },
+    {
+      "id": "f1b50b634a8513ac",
+      "title": "Meet Muse Charm, the First Device Made Just for Your Muse",
+      "category": "Launches",
+      "start": 617.86,
+      "end": 639.92
+    },
+    {
+      "id": "bfd36a9d8f988c4c",
+      "title": "An Interview With AWS CEO Matt Garman About AWS\u2019s Past and Future",
+      "category": "Business",
+      "start": 640.62,
+      "end": 658.27
+    },
+    {
+      "id": "3e96477d6f29a4af",
+      "title": "Bitcoin Developers Prioritize Post-Quantum Signatures by 2027",
+      "category": "Technology",
+      "start": 658.97,
+      "end": 668.93
+    },
+    {
+      "id": "98d7e4733e760875",
+      "title": "Nvidia CEO Jensen Huang\u2019s credibility takes a beating in the Senate",
+      "category": "AI",
+      "start": 669.63,
+      "end": 691.11
+    },
+    {
+      "id": "818b7edb390d7131",
+      "title": "The founder vanity trap",
+      "category": "Founders",
+      "start": 691.81,
+      "end": 703.63
+    },
+    {
+      "id": "dcd2e5c73f0a3d5d",
+      "title": "Anthropic data centre partner looks to raise $5bn in first post-IPO deal",
+      "category": "Business",
+      "start": 704.33,
+      "end": 714.46
+    },
+    {
+      "id": "55b543ac41dc6b7f",
+      "title": "Ford rethinks hands-free driving from the chip up, starting with its Fathom electric truck",
+      "category": "Technology",
+      "start": 715.16,
+      "end": 739.8
+    },
+    {
+      "id": "1aac8a542280ca47",
+      "title": "Tool schemas and stopping conditions for reliable agent loops",
+      "category": "AI",
+      "start": 740.5,
+      "end": 758.36
+    },
+    {
+      "id": "a6b60de97b04e9cb",
+      "title": "When should founders stop running sales?",
+      "category": "Founders",
+      "start": 759.06,
+      "end": 771.65
+    },
+    {
+      "id": "e8d5ab573a959d15",
+      "title": "Nvidia is issuing one-time RSUs to some employees that vest in two years, vs. the usual four, after its shares fell 30%+ from an October peak, sources say",
+      "category": "Business",
+      "start": 772.35,
+      "end": 795.64
+    },
+    {
+      "id": "5c9635a6c4a5e233",
+      "title": "Nvidia\u2019s chips helped train a Chinese satellite\u2019s AI. Then Iran used it to attack the U.S",
+      "category": "Technology",
+      "start": 796.34,
+      "end": 806.88
+    },
+    {
+      "id": "27013ee30fa14ffd",
+      "title": "Prelude 9B: the first open model from OpenEuroLLM \ud83c\udfb6 | OpenEuroLLM",
+      "category": "AI",
+      "start": 807.58,
+      "end": 825.41
+    },
+    {
+      "id": "c21b6bd8e3886e20",
+      "title": "Danish podcast platform Podimo raises \u20ac31 million and makes fifth acquisition with Berlin\u2019s CampfireFM",
+      "category": "Founders",
+      "start": 826.11,
+      "end": 853.25
+    },
+    {
+      "id": "0ef16b2e77b2c4f1",
+      "title": "Waymo is in talks for a ~$500M employee tender offer at a ~$140B valuation, up from $126B in February; Blackstone and Sequoia may co-lead the tender, sources say",
+      "category": "Business",
+      "start": 853.95,
+      "end": 879.15
+    },
+    {
+      "id": "5df2d6392c8414b2",
+      "title": "Howard Lutnick and deputies impeded dozens of probes into Nvidia chip smuggling, leading frustrated Commerce investigators to send cases to the FBI, sources say",
+      "category": "Technology",
+      "start": 879.85,
+      "end": 902.99
+    },
+    {
+      "id": "340e7670ba47a108",
+      "title": "AI Coding Agents Ranked by Real Usage and Cost",
+      "category": "AI",
+      "start": 903.69,
+      "end": 923.11
+    },
+    {
+      "id": "e4f5cc787b6c94c8",
+      "title": "In a tough year for VC funding, which Irish start-ups raised big?",
+      "category": "Founders",
+      "start": 923.81,
+      "end": 940.68
+    },
+    {
+      "id": "b05b887b7baf2eda",
+      "title": "Aikido quadruples its valuation to $4B, becoming Europe\u2019s most valuable cybersecurity startup",
+      "category": "Business",
+      "start": 941.38,
+      "end": 958.79
+    },
+    {
+      "id": "72de701ca4106d02",
+      "title": "DeepSeek says it may no longer make its top models open source, citing safety concerns including cyberattacks, chemical or biological risks, and manipulation",
+      "category": "Technology",
+      "start": 959.49,
+      "end": 974.74
+    },
+    {
+      "id": "51ebaf48f85c2f1f",
+      "title": "AI Bubble Tracker: Financial Stress and Exposure Metrics",
+      "category": "AI",
+      "start": 975.44,
+      "end": 993.72
+    },
+    {
+      "id": "90981491d2d4b8f1",
+      "title": "\ud83d\udc68\ud83c\udfff\ud83d\ude80TechCabal Daily \u2013 \u2018May the forex be with you\u2019",
+      "category": "Founders",
+      "start": 994.42,
+      "end": 1013.28
+    }
+  ]
+}

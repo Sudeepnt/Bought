@@ -1,0 +1,160 @@
+[
+  {
+    "id": "01-motor-cinema-30s",
+    "title": "What replaces the magnets?",
+    "short": "What replaces the magnets?",
+    "duration": 30,
+    "w": 1920,
+    "h": 1080,
+    "voice": "am_michael",
+    "lines": [
+      "An electric motor without rare-earth magnets?",
+      "Oak Ridge and BorgWarner are developing one that also eliminates brushes, the contacts that wear out.",
+      "A rotary transformer sends power across a gap into the spinning rotor.",
+      "That powers its windings without a sliding connection.",
+      "The goal is fewer wear parts and less reliance on scarce materials.",
+      "This is still an engineering development. Manufacturing, cooling and durability will determine whether it reaches the road."
+    ],
+    "source_url": "https://www.ornl.gov/news/brushless-magnet-free-electric-motor-could-reduce-reliance-on-rare-earth-materials/",
+    "shots": [
+      {
+        "start": 0,
+        "end": 2.7,
+        "kind": "car",
+        "asset": null,
+        "headline": "Lose the rare earths?",
+        "sub": "Representative concept car \u00b7 illustration"
+      },
+      {
+        "start": 2.7,
+        "end": 6.1,
+        "kind": "photo",
+        "asset": "motor-render",
+        "headline": "The hardware is real.",
+        "sub": "ORNL / BorgWarner \u00b7 prototype photograph"
+      },
+      {
+        "start": 6.1,
+        "end": 9.3,
+        "kind": "motor",
+        "asset": null,
+        "headline": "What changes inside?",
+        "sub": "Explanatory model \u00b7 not an exact engineering drawing"
+      },
+      {
+        "start": 9.3,
+        "end": 12.9,
+        "kind": "photo",
+        "asset": "motor-cad",
+        "headline": "A brushless design",
+        "sub": "BorgWarner \u00b7 published 2025 CAD archive"
+      },
+      {
+        "start": 12.9,
+        "end": 16.2,
+        "kind": "coupler",
+        "asset": null,
+        "headline": "Power across a gap.",
+        "sub": "Rotary transformer \u00b7 conceptual cutaway"
+      },
+      {
+        "start": 16.2,
+        "end": 20.4,
+        "kind": "photo",
+        "asset": "motor-comparison",
+        "headline": "Remove the wear parts.",
+        "sub": "BorgWarner \u00b7 published design comparison"
+      },
+      {
+        "start": 20.4,
+        "end": 23.6,
+        "kind": "windings",
+        "asset": null,
+        "headline": "Windings make the field.",
+        "sub": "Representative energized rotor"
+      },
+      {
+        "start": 23.6,
+        "end": 26.6,
+        "kind": "testbench",
+        "asset": null,
+        "headline": "Now test durability.",
+        "sub": "Manufacturing and endurance remain the challenge"
+      },
+      {
+        "start": 26.6,
+        "end": 30.0,
+        "kind": "drivetrain",
+        "asset": null,
+        "headline": "Can it reach the road?",
+        "sub": "Conceptual powertrain \u00b7 not a production announcement"
+      }
+    ],
+    "theme": "Copper / Motion",
+    "bg": "#080c10",
+    "ink": "#f4f0e6",
+    "accent": "#ffae65"
+  },
+  {
+    "id": "02-atom-cinema-15s",
+    "title": "A computer held by light",
+    "short": "A computer held by light",
+    "duration": 15,
+    "w": 1080,
+    "h": 1920,
+    "voice": "bf_emma",
+    "lines": [
+      "Lasers hold this computer's building blocks.",
+      "Atom Computing uses individual atoms as quantum bits.",
+      "It has raised three hundred fifty-five million dollars to expand production and deployment.",
+      "The challenge now: turning fragile quantum states into dependable computing."
+    ],
+    "source_url": "https://atom-computing.com/atom-computing-raises-355-million-series-d-at-a-6-billion-post-money-valuation-following-record-year-of-commercial-and-technical-milestones/",
+    "shots": [
+      {
+        "start": 0,
+        "end": 2.7,
+        "kind": "opticalbench",
+        "asset": null,
+        "headline": "Held by light.",
+        "sub": "Neutral-atom computing \u00b7 explanatory model"
+      },
+      {
+        "start": 2.7,
+        "end": 5.8,
+        "kind": "photo",
+        "asset": "atom-team",
+        "headline": "Individual atoms.",
+        "sub": "Atom Computing \u00b7 company laboratory archive"
+      },
+      {
+        "start": 5.8,
+        "end": 8.5,
+        "kind": "trap",
+        "asset": null,
+        "headline": "$355 million raised",
+        "sub": "Company announcement \u00b7 8 December"
+      },
+      {
+        "start": 8.5,
+        "end": 12.0,
+        "kind": "photo",
+        "asset": "atom-engineer",
+        "headline": "Build. Deploy. Prove.",
+        "sub": "Atom Computing \u00b7 optical engineering archive"
+      },
+      {
+        "start": 12.0,
+        "end": 15.0,
+        "kind": "controlrack",
+        "asset": null,
+        "headline": "Dependability is the test.",
+        "sub": "Representative control electronics \u00b7 illustration"
+      }
+    ],
+    "theme": "Light / Matter",
+    "bg": "#080c10",
+    "ink": "#f4f0e6",
+    "accent": "#88e8e0"
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "viewports": [
+    390,
+    1440
+  ],
+  "videos": 10,
+  "playback_checked": [
+    "contact-sheet",
+    "annotated-newspaper",
+    "moving-news-strip",
+    "split-screen",
+    "evidence-folder",
+    "timeline-rail",
+    "colour-stage",
+    "news-ledger",
+    "cause-effect-board",
+    "broadcast-frame"
+  ],
+  "errors": []
+}

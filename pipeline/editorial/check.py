@@ -340,6 +340,9 @@ def build_schema(briefing: dict) -> dict:
                 "gist": {"type": "array", "maxItems": LIMITS["gist"], "items": _string(LIMITS["gist_item"])},
                 "body": {"type": "array", "maxItems": LIMITS["body"], "items": _string(LIMITS["body_item"])},
                 "why": _string(LIMITS["why"], 0),
+                "geography": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {
+                    "type": "object", "additionalProperties": False, "required": ["kind", "label"],
+                    "properties": {"kind": {"enum": ["country", "economy"]}, "label": _string(80)}}},
                 "quote_ids": {"type": "array", "maxItems": 2, "items": {"type": "string", "enum": quotes}} if quotes else {"type": "array", "maxItems": 0},
                 "card_image": {"anyOf": card_ids},
                 "video": {"anyOf": [{"type": "null"}, video]} if st.get("video") else {"type": "null"},

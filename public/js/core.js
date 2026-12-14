@@ -1,5 +1,7 @@
 /* Bought. Daily — core: helpers, IST clock, day/night theme, router, app shell, motion, toasts, overlays */
 
+// Owner launch hold: advertising remains dormant during local format review.
+const ADS_DORMANT=true;
 const $=id=>document.getElementById(id);
 const $$=(sel,root=document)=>[...root.querySelectorAll(sel)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

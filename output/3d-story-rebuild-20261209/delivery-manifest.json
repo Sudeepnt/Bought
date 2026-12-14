@@ -1,0 +1,296 @@
+[
+  {
+    "id": "01-firefox-3d",
+    "title": "What the Firefox VPN switch covers",
+    "width": 1920,
+    "height": 1080,
+    "duration": 33.0,
+    "voice": "am_michael",
+    "words_per_minute": 142.0,
+    "script": [
+      "Switch on a VPN, then open a different app.",
+      "You might expect both connections to be covered.",
+      "Firefox's new iPhone rollout works differently.",
+      "Mozilla says it hides your internet address while you are browsing in Firefox.",
+      "Where available, you get five gigabytes a month, with no account required.",
+      "But your other apps keep using their own connections.",
+      "So that switch gives you more private browsing inside Firefox.",
+      "Covering the whole phone takes a separate, device-wide VPN."
+    ],
+    "story_arc": "A browser privacy switch \u2192 proxy routing \u2192 other apps keep their own connections \u2192 device-wide coverage requires a different type of VPN",
+    "source": "https://support.mozilla.org/en-US/kb/mobile-ios-vpn",
+    "report": "https://www.macrumors.com/2026/12/08/firefox-iphone-vpn/",
+    "shots": [
+      {
+        "start": 0,
+        "end": 3.5720319850852786,
+        "kind": "phone-switch",
+        "asset": null,
+        "headline": "A VPN switch. Then another app.",
+        "sub": "Illustrative 3D \u2022 schematic interfaces"
+      },
+      {
+        "start": 3.5720319850852786,
+        "end": 6.5440523180447725,
+        "kind": "phone-explode",
+        "asset": null,
+        "headline": "Two connections",
+        "sub": "Illustrative 3D \u2022 schematic interfaces"
+      },
+      {
+        "start": 6.5440523180447725,
+        "end": 10.144122230799479,
+        "kind": "browser-close",
+        "asset": null,
+        "headline": "Firefox on iPhone",
+        "sub": "Illustrative 3D \u2022 schematic interfaces"
+      },
+      {
+        "start": 10.144122230799479,
+        "end": 15.448898145855482,
+        "kind": "proxy-path",
+        "asset": null,
+        "headline": "Browsing through a proxy",
+        "sub": "Illustrative 3D \u2022 schematic interfaces"
+      },
+      {
+        "start": 15.448898145855482,
+        "end": 20.7088133766404,
+        "kind": "allowance",
+        "asset": null,
+        "headline": "5 GB each month",
+        "sub": "Illustrative 3D \u2022 schematic interfaces"
+      },
+      {
+        "start": 20.7088133766404,
+        "end": 23.882706788819785,
+        "kind": "other-apps",
+        "asset": null,
+        "headline": "Other apps: their own routes",
+        "sub": "Illustrative 3D \u2022 schematic interfaces"
+      },
+      {
+        "start": 23.882706788819785,
+        "end": 28.335129702725137,
+        "kind": "browser-resolve",
+        "asset": null,
+        "headline": "Only Firefox uses this connection",
+        "sub": "Illustrative 3D \u2022 schematic interfaces"
+      },
+      {
+        "start": 28.335129702725137,
+        "end": 33.0,
+        "kind": "device-wide",
+        "asset": null,
+        "headline": "A device-wide VPN is different",
+        "sub": "Illustrative 3D \u2022 schematic interfaces"
+      }
+    ],
+    "model_quality": {
+      "renderer": {
+        "revision": "171",
+        "only3D": true,
+        "photographicShots": 0
+      },
+      "models": {
+        "phone-switch": {
+          "meshes": 32,
+          "triangles": 24720
+        },
+        "phone-explode": {
+          "meshes": 43,
+          "triangles": 35524
+        },
+        "browser-close": {
+          "meshes": 32,
+          "triangles": 24720
+        },
+        "proxy-path": {
+          "meshes": 44,
+          "triangles": 36752
+        },
+        "allowance": {
+          "meshes": 64,
+          "triangles": 55824
+        },
+        "other-apps": {
+          "meshes": 44,
+          "triangles": 36296
+        },
+        "browser-resolve": {
+          "meshes": 42,
+          "triangles": 34916
+        },
+        "device-wide": {
+          "meshes": 43,
+          "triangles": 35692
+        },
+        "camera-hero": {
+          "meshes": 35,
+          "triangles": 27072
+        },
+        "room-arrival": {
+          "meshes": 81,
+          "triangles": 60120
+        },
+        "camera-tilt": {
+          "meshes": 35,
+          "triangles": 27072
+        },
+        "home-control": {
+          "meshes": 67,
+          "triangles": 51792
+        },
+        "camera-detail": {
+          "meshes": 35,
+          "triangles": 27072
+        },
+        "home-resolve": {
+          "meshes": 81,
+          "triangles": 60120
+        }
+      }
+    },
+    "photo_seconds": 0,
+    "only_3d": true,
+    "status": "local unapproved review"
+  },
+  {
+    "id": "02-home-camera-3d",
+    "title": "The camera that looks away when you get home",
+    "width": 1080,
+    "height": 1920,
+    "duration": 32.333333333333336,
+    "voice": "bf_emma",
+    "words_per_minute": 127.9,
+    "script": [
+      "You are home. The lens turns away.",
+      "LG's indoor camera is designed to stop monitoring when the first household member returns.",
+      "Its lens physically tilts down, instead of continuing to face the room.",
+      "You can also tilt it yourself, or control the view in Apple's Home app.",
+      "The feature was announced in October; this week's report explains it.",
+      "The lens is now pointing down, away from the room."
+    ],
+    "story_arc": "Homecoming \u2192 camera tilts away \u2192 manual/Home app control \u2192 lens visibly faces down",
+    "source": "https://9to5mac.com/2026/12/08/lgs-new-apple-home-indoor-camera-does-something-clever-to-protect-your-privacy/",
+    "report": "https://9to5mac.com/2026/12/08/lgs-new-apple-home-indoor-camera-does-something-clever-to-protect-your-privacy/",
+    "shots": [
+      {
+        "start": 0,
+        "end": 3.0608957038638205,
+        "kind": "camera-hero",
+        "asset": null,
+        "headline": "Home again. Lens down.",
+        "sub": "Illustrative product model \u2022 reported feature"
+      },
+      {
+        "start": 3.0608957038638205,
+        "end": 10.676101053769251,
+        "kind": "room-arrival",
+        "asset": null,
+        "headline": "Someone comes home",
+        "sub": "Illustrative product model \u2022 reported feature"
+      },
+      {
+        "start": 10.676101053769251,
+        "end": 16.527458794920292,
+        "kind": "camera-tilt",
+        "asset": null,
+        "headline": "The lens turns away",
+        "sub": "Illustrative product model \u2022 reported feature"
+      },
+      {
+        "start": 16.527458794920292,
+        "end": 22.241015941637393,
+        "kind": "home-control",
+        "asset": null,
+        "headline": "You can control the view",
+        "sub": "Illustrative product model \u2022 reported feature"
+      },
+      {
+        "start": 22.241015941637393,
+        "end": 27.982133207241283,
+        "kind": "camera-detail",
+        "asset": null,
+        "headline": "Feature announced in October",
+        "sub": "Illustrative product model \u2022 reported feature"
+      },
+      {
+        "start": 27.982133207241283,
+        "end": 32.333333333333336,
+        "kind": "home-resolve",
+        "asset": null,
+        "headline": "Looking down, away from the room",
+        "sub": "Illustrative product model \u2022 reported feature"
+      }
+    ],
+    "model_quality": {
+      "renderer": {
+        "revision": "171",
+        "only3D": true,
+        "photographicShots": 0
+      },
+      "models": {
+        "phone-switch": {
+          "meshes": 32,
+          "triangles": 24720
+        },
+        "phone-explode": {
+          "meshes": 43,
+          "triangles": 35524
+        },
+        "browser-close": {
+          "meshes": 32,
+          "triangles": 24720
+        },
+        "proxy-path": {
+          "meshes": 44,
+          "triangles": 36752
+        },
+        "allowance": {
+          "meshes": 64,
+          "triangles": 55824
+        },
+        "other-apps": {
+          "meshes": 44,
+          "triangles": 36296
+        },
+        "browser-resolve": {
+          "meshes": 42,
+          "triangles": 34916
+        },
+        "device-wide": {
+          "meshes": 43,
+          "triangles": 35692
+        },
+        "camera-hero": {
+          "meshes": 35,
+          "triangles": 27072
+        },
+        "room-arrival": {
+          "meshes": 81,
+          "triangles": 60120
+        },
+        "camera-tilt": {
+          "meshes": 35,
+          "triangles": 27072
+        },
+        "home-control": {
+          "meshes": 67,
+          "triangles": 51792
+        },
+        "camera-detail": {
+          "meshes": 35,
+          "triangles": 27072
+        },
+        "home-resolve": {
+          "meshes": 81,
+          "triangles": 60120
+        }
+      }
+    },
+    "photo_seconds": 0,
+    "only_3d": true,
+    "status": "local unapproved review"
+  }
+]

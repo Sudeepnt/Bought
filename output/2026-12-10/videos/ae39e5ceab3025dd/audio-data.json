@@ -1,0 +1,863 @@
+{
+  "duration": 60,
+  "cues": [
+    {
+      "text": "Ubisoft has agreed to a new investment from Tencent, but the money is not in the bank yet.",
+      "start": 0.127427011630667,
+      "end": 5.269814858770473
+    },
+    {
+      "text": "The companies signed a binding deal for four hundred forty-eight million euros, aimed at supporting game development and easing upcoming debt pressures.",
+      "start": 5.3547661998575835,
+      "end": 13.464787562307144
+    },
+    {
+      "text": "The proposed funding has three parts. Tencent would buy one hundred seventy-five million euros of new shares in Vantage Studios.",
+      "start": 13.549738903394257,
+      "end": 20.730958936624734
+    },
+    {
+      "text": "It would also buy one hundred seventy-five million euros of Vantage convertible bonds, plus ninety-eight million euros of bonds issued by Ubisoft itself.",
+      "start": 20.815910277711843,
+      "end": 29.85473296938049
+    },
+    {
+      "text": "Vantage houses some of Ubisoft\u2019s major game brands. The financing is meant to give the group more room to deliver its coming releases.",
+      "start": 29.939684310467598,
+      "end": 37.234172798480884
+    },
+    {
+      "text": "The agreement still needs regulatory review. Ubisoft expects closing in the coming months, so an announcement today does not mean all three tranches have been paid. Vantage shares are priced against a three-point-eight-billion-euro pre-money valuation.",
+      "start": 37.319124139568,
+      "end": 51.25114407785425
+    },
+    {
+      "text": "For players, the promised outcome is a stronger production pipeline. For the company, the immediate fact is a financing agreement awaiting completion.",
+      "start": 51.33609541894136,
+      "end": 59.649999999999984
+    }
+  ],
+  "words": [
+    {
+      "word": "Ubisoft",
+      "start": 0.0,
+      "end": 0.54
+    },
+    {
+      "word": "has",
+      "start": 0.54,
+      "end": 0.82
+    },
+    {
+      "word": "agreed",
+      "start": 0.82,
+      "end": 1.08
+    },
+    {
+      "word": "to",
+      "start": 1.08,
+      "end": 1.32
+    },
+    {
+      "word": "a",
+      "start": 1.32,
+      "end": 1.42
+    },
+    {
+      "word": "new",
+      "start": 1.42,
+      "end": 1.58
+    },
+    {
+      "word": "investment",
+      "start": 1.58,
+      "end": 2.06
+    },
+    {
+      "word": "from",
+      "start": 2.06,
+      "end": 2.36
+    },
+    {
+      "word": "Tencent,",
+      "start": 2.36,
+      "end": 2.82
+    },
+    {
+      "word": "but",
+      "start": 3.12,
+      "end": 3.42
+    },
+    {
+      "word": "the",
+      "start": 3.42,
+      "end": 3.52
+    },
+    {
+      "word": "money",
+      "start": 3.52,
+      "end": 3.76
+    },
+    {
+      "word": "is",
+      "start": 3.76,
+      "end": 3.98
+    },
+    {
+      "word": "not",
+      "start": 3.98,
+      "end": 4.16
+    },
+    {
+      "word": "in",
+      "start": 4.16,
+      "end": 4.4
+    },
+    {
+      "word": "the",
+      "start": 4.4,
+      "end": 4.5
+    },
+    {
+      "word": "bank",
+      "start": 4.5,
+      "end": 4.72
+    },
+    {
+      "word": "yet.",
+      "start": 4.72,
+      "end": 5.04
+    },
+    {
+      "word": "The",
+      "start": 5.34,
+      "end": 5.42
+    },
+    {
+      "word": "companies",
+      "start": 5.42,
+      "end": 5.72
+    },
+    {
+      "word": "signed",
+      "start": 5.72,
+      "end": 6.06
+    },
+    {
+      "word": "a",
+      "start": 6.06,
+      "end": 6.22
+    },
+    {
+      "word": "binding",
+      "start": 6.22,
+      "end": 6.52
+    },
+    {
+      "word": "deal",
+      "start": 6.52,
+      "end": 6.84
+    },
+    {
+      "word": "for",
+      "start": 6.84,
+      "end": 7.04
+    },
+    {
+      "word": "four",
+      "start": 7.04,
+      "end": 7.413333333333333
+    },
+    {
+      "word": "hundred",
+      "start": 7.413333333333333,
+      "end": 7.786666666666667
+    },
+    {
+      "word": "forty-eight",
+      "start": 7.786666666666667,
+      "end": 8.16
+    },
+    {
+      "word": "million",
+      "start": 8.16,
+      "end": 8.48
+    },
+    {
+      "word": "euros,",
+      "start": 8.48,
+      "end": 8.92
+    },
+    {
+      "word": "aimed",
+      "start": 9.56,
+      "end": 9.82
+    },
+    {
+      "word": "at",
+      "start": 9.82,
+      "end": 9.94
+    },
+    {
+      "word": "supporting",
+      "start": 9.94,
+      "end": 10.34
+    },
+    {
+      "word": "game",
+      "start": 10.34,
+      "end": 10.64
+    },
+    {
+      "word": "development",
+      "start": 10.64,
+      "end": 11.2
+    },
+    {
+      "word": "and",
+      "start": 11.2,
+      "end": 11.68
+    },
+    {
+      "word": "easing",
+      "start": 11.68,
+      "end": 12.06
+    },
+    {
+      "word": "upcoming",
+      "start": 12.06,
+      "end": 12.4
+    },
+    {
+      "word": "debt",
+      "start": 12.4,
+      "end": 12.78
+    },
+    {
+      "word": "pressures.",
+      "start": 12.78,
+      "end": 13.18
+    },
+    {
+      "word": "The",
+      "start": 13.56,
+      "end": 13.62
+    },
+    {
+      "word": "proposed",
+      "start": 13.62,
+      "end": 13.96
+    },
+    {
+      "word": "funding",
+      "start": 13.96,
+      "end": 14.38
+    },
+    {
+      "word": "has",
+      "start": 14.38,
+      "end": 14.64
+    },
+    {
+      "word": "three",
+      "start": 14.64,
+      "end": 14.9
+    },
+    {
+      "word": "parts.",
+      "start": 14.9,
+      "end": 15.32
+    },
+    {
+      "word": "Tencent",
+      "start": 16.0,
+      "end": 16.44
+    },
+    {
+      "word": "would",
+      "start": 16.44,
+      "end": 16.62
+    },
+    {
+      "word": "buy",
+      "start": 16.62,
+      "end": 16.84
+    },
+    {
+      "word": "one",
+      "start": 16.84,
+      "end": 17.113333333333333
+    },
+    {
+      "word": "hundred",
+      "start": 17.113333333333333,
+      "end": 17.386666666666667
+    },
+    {
+      "word": "seventy-five",
+      "start": 17.386666666666667,
+      "end": 17.66
+    },
+    {
+      "word": "million",
+      "start": 17.66,
+      "end": 18.38
+    },
+    {
+      "word": "euros",
+      "start": 18.38,
+      "end": 18.74
+    },
+    {
+      "word": "of",
+      "start": 18.74,
+      "end": 18.9
+    },
+    {
+      "word": "new",
+      "start": 18.9,
+      "end": 19.06
+    },
+    {
+      "word": "shares",
+      "start": 19.06,
+      "end": 19.38
+    },
+    {
+      "word": "in",
+      "start": 19.38,
+      "end": 19.64
+    },
+    {
+      "word": "Vantage",
+      "start": 19.64,
+      "end": 19.92
+    },
+    {
+      "word": "Studios.",
+      "start": 19.92,
+      "end": 20.44
+    },
+    {
+      "word": "It",
+      "start": 20.8,
+      "end": 20.9
+    },
+    {
+      "word": "would",
+      "start": 20.9,
+      "end": 21.0
+    },
+    {
+      "word": "also",
+      "start": 21.0,
+      "end": 21.24
+    },
+    {
+      "word": "buy",
+      "start": 21.24,
+      "end": 21.48
+    },
+    {
+      "word": "one",
+      "start": 21.48,
+      "end": 21.773333333333333
+    },
+    {
+      "word": "hundred",
+      "start": 21.773333333333333,
+      "end": 22.066666666666666
+    },
+    {
+      "word": "seventy-five",
+      "start": 22.066666666666666,
+      "end": 22.36
+    },
+    {
+      "word": "million",
+      "start": 22.36,
+      "end": 23.16
+    },
+    {
+      "word": "euros",
+      "start": 23.16,
+      "end": 23.62
+    },
+    {
+      "word": "of",
+      "start": 23.62,
+      "end": 23.82
+    },
+    {
+      "word": "Vantage",
+      "start": 23.82,
+      "end": 24.18
+    },
+    {
+      "word": "convertible",
+      "start": 24.18,
+      "end": 24.86
+    },
+    {
+      "word": "bonds,",
+      "start": 24.86,
+      "end": 25.28
+    },
+    {
+      "word": "plus",
+      "start": 25.72,
+      "end": 25.98
+    },
+    {
+      "word": "ninety-eight",
+      "start": 25.98,
+      "end": 26.58
+    },
+    {
+      "word": "million",
+      "start": 26.58,
+      "end": 27.0
+    },
+    {
+      "word": "euros",
+      "start": 27.0,
+      "end": 27.4
+    },
+    {
+      "word": "of",
+      "start": 27.4,
+      "end": 27.58
+    },
+    {
+      "word": "bonds",
+      "start": 27.58,
+      "end": 27.9
+    },
+    {
+      "word": "issued",
+      "start": 28.2,
+      "end": 28.48
+    },
+    {
+      "word": "by",
+      "start": 28.48,
+      "end": 28.68
+    },
+    {
+      "word": "Ubisoft",
+      "start": 28.68,
+      "end": 29.14
+    },
+    {
+      "word": "itself.",
+      "start": 29.14,
+      "end": 29.64
+    },
+    {
+      "word": "Vantage",
+      "start": 29.64,
+      "end": 30.26
+    },
+    {
+      "word": "houses",
+      "start": 30.26,
+      "end": 30.68
+    },
+    {
+      "word": "some",
+      "start": 30.68,
+      "end": 30.96
+    },
+    {
+      "word": "of",
+      "start": 30.96,
+      "end": 31.1
+    },
+    {
+      "word": "Ubisoft\u2019s",
+      "start": 31.1,
+      "end": 31.72
+    },
+    {
+      "word": "major",
+      "start": 31.72,
+      "end": 32.02
+    },
+    {
+      "word": "game",
+      "start": 32.02,
+      "end": 32.34
+    },
+    {
+      "word": "brands.",
+      "start": 32.34,
+      "end": 32.78
+    },
+    {
+      "word": "The",
+      "start": 33.26,
+      "end": 33.48
+    },
+    {
+      "word": "financing",
+      "start": 33.48,
+      "end": 33.96
+    },
+    {
+      "word": "is",
+      "start": 33.96,
+      "end": 34.24
+    },
+    {
+      "word": "meant",
+      "start": 34.24,
+      "end": 34.42
+    },
+    {
+      "word": "to",
+      "start": 34.42,
+      "end": 34.6
+    },
+    {
+      "word": "give",
+      "start": 34.6,
+      "end": 34.74
+    },
+    {
+      "word": "the",
+      "start": 34.74,
+      "end": 34.86
+    },
+    {
+      "word": "group",
+      "start": 34.86,
+      "end": 35.06
+    },
+    {
+      "word": "more",
+      "start": 35.06,
+      "end": 35.32
+    },
+    {
+      "word": "room",
+      "start": 35.32,
+      "end": 35.58
+    },
+    {
+      "word": "to",
+      "start": 35.58,
+      "end": 35.72
+    },
+    {
+      "word": "deliver",
+      "start": 35.72,
+      "end": 36.0
+    },
+    {
+      "word": "its",
+      "start": 36.0,
+      "end": 36.22
+    },
+    {
+      "word": "coming",
+      "start": 36.22,
+      "end": 36.46
+    },
+    {
+      "word": "releases.",
+      "start": 36.46,
+      "end": 36.94
+    },
+    {
+      "word": "The",
+      "start": 37.34,
+      "end": 37.42
+    },
+    {
+      "word": "agreement",
+      "start": 37.42,
+      "end": 37.7
+    },
+    {
+      "word": "still",
+      "start": 37.7,
+      "end": 38.04
+    },
+    {
+      "word": "needs",
+      "start": 38.04,
+      "end": 38.3
+    },
+    {
+      "word": "regulatory",
+      "start": 38.3,
+      "end": 38.78
+    },
+    {
+      "word": "review.",
+      "start": 38.78,
+      "end": 39.28
+    },
+    {
+      "word": "Ubisoft",
+      "start": 39.94,
+      "end": 40.26
+    },
+    {
+      "word": "expects",
+      "start": 40.26,
+      "end": 40.7
+    },
+    {
+      "word": "closing",
+      "start": 40.7,
+      "end": 41.24
+    },
+    {
+      "word": "in",
+      "start": 41.24,
+      "end": 41.44
+    },
+    {
+      "word": "the",
+      "start": 41.44,
+      "end": 41.5
+    },
+    {
+      "word": "coming",
+      "start": 41.5,
+      "end": 41.76
+    },
+    {
+      "word": "months,",
+      "start": 41.76,
+      "end": 42.22
+    },
+    {
+      "word": "so",
+      "start": 42.54,
+      "end": 42.72
+    },
+    {
+      "word": "an",
+      "start": 42.72,
+      "end": 42.84
+    },
+    {
+      "word": "announcement",
+      "start": 42.84,
+      "end": 43.2
+    },
+    {
+      "word": "today",
+      "start": 43.2,
+      "end": 43.6
+    },
+    {
+      "word": "does",
+      "start": 43.6,
+      "end": 43.86
+    },
+    {
+      "word": "not",
+      "start": 43.86,
+      "end": 44.0
+    },
+    {
+      "word": "mean",
+      "start": 44.0,
+      "end": 44.22
+    },
+    {
+      "word": "all",
+      "start": 44.22,
+      "end": 44.5
+    },
+    {
+      "word": "three",
+      "start": 44.5,
+      "end": 44.8
+    },
+    {
+      "word": "tranches",
+      "start": 44.8,
+      "end": 45.2
+    },
+    {
+      "word": "have",
+      "start": 45.2,
+      "end": 45.4
+    },
+    {
+      "word": "been",
+      "start": 45.4,
+      "end": 45.52
+    },
+    {
+      "word": "paid.",
+      "start": 45.52,
+      "end": 45.88
+    },
+    {
+      "word": "Vantage",
+      "start": 45.88,
+      "end": 47.02
+    },
+    {
+      "word": "shares",
+      "start": 47.02,
+      "end": 47.42
+    },
+    {
+      "word": "are",
+      "start": 47.42,
+      "end": 47.66
+    },
+    {
+      "word": "priced",
+      "start": 47.66,
+      "end": 47.94
+    },
+    {
+      "word": "against",
+      "start": 47.94,
+      "end": 48.26
+    },
+    {
+      "word": "a",
+      "start": 48.26,
+      "end": 48.42
+    },
+    {
+      "word": "three-point-eight-billion-euro",
+      "start": 48.42,
+      "end": 49.41
+    },
+    {
+      "word": "pre-money",
+      "start": 49.41,
+      "end": 50.4
+    },
+    {
+      "word": "valuation.",
+      "start": 50.4,
+      "end": 51.04
+    },
+    {
+      "word": "For",
+      "start": 51.34,
+      "end": 51.42
+    },
+    {
+      "word": "players,",
+      "start": 51.42,
+      "end": 51.78
+    },
+    {
+      "word": "the",
+      "start": 51.78,
+      "end": 52.04
+    },
+    {
+      "word": "promised",
+      "start": 52.04,
+      "end": 52.36
+    },
+    {
+      "word": "outcome",
+      "start": 52.36,
+      "end": 52.8
+    },
+    {
+      "word": "is",
+      "start": 52.8,
+      "end": 53.08
+    },
+    {
+      "word": "a",
+      "start": 53.08,
+      "end": 53.16
+    },
+    {
+      "word": "stronger",
+      "start": 53.16,
+      "end": 53.52
+    },
+    {
+      "word": "production",
+      "start": 53.52,
+      "end": 54.04
+    },
+    {
+      "word": "pipeline.",
+      "start": 54.04,
+      "end": 54.48
+    },
+    {
+      "word": "For",
+      "start": 55.08,
+      "end": 55.3
+    },
+    {
+      "word": "the",
+      "start": 55.3,
+      "end": 55.38
+    },
+    {
+      "word": "company,",
+      "start": 55.38,
+      "end": 55.78
+    },
+    {
+      "word": "the",
+      "start": 56.16,
+      "end": 56.26
+    },
+    {
+      "word": "immediate",
+      "start": 56.26,
+      "end": 56.64
+    },
+    {
+      "word": "fact",
+      "start": 56.64,
+      "end": 56.96
+    },
+    {
+      "word": "is",
+      "start": 56.96,
+      "end": 57.28
+    },
+    {
+      "word": "a",
+      "start": 57.28,
+      "end": 57.36
+    },
+    {
+      "word": "financing",
+      "start": 57.36,
+      "end": 57.82
+    },
+    {
+      "word": "agreement",
+      "start": 57.82,
+      "end": 58.34
+    },
+    {
+      "word": "awaiting",
+      "start": 58.34,
+      "end": 58.78
+    },
+    {
+      "word": "completion.",
+      "start": 58.78,
+      "end": 59.1
+    }
+  ],
+  "raw_duration": 56.173333333333325,
+  "atempo": 0.9417155630064263,
+  "asr_token_agreement": 0.9135802469135802,
+  "voice": "bf_emma",
+  "spoken_words": 163,
+  "words_per_minute": 164.0
+}

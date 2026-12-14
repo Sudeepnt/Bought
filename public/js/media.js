@@ -224,7 +224,7 @@ setInterval(()=>{$$(".bv.playing").forEach(el=>{
 /* ---------- overlay player (sponsor ads, clip break, 60-second clips) ---------- */
 const Ov={
  open(html,vert){
-  Vids.stop();stopAds();
+  Ov.lastFocus=document.activeElement;Vids.stop();stopAds();
   $("ovbox").className="vbox"+(vert?" vert":" wide");$("ovbox").innerHTML=html;$("ov").hidden=false;Lock.sync();
   const b=$("ovbox").querySelector(".bv");if(b)setPlaying(b,true);
   $$(".vid",$("ovbox")).forEach(updVid);
@@ -233,7 +233,10 @@ const Ov={
  close(){
   if($("ov").hidden)return;
   $$(".vid",$("ovbox")).forEach(v=>vs(v.dataset.key).playing=false);stopAds();
-  $("ov").hidden=true;$("ovbox").innerHTML="";Lock.sync();Vids.wake();
+  $$("video",$("ovbox")).forEach(v=>v.pause());
+  $("ov").hidden=true;$("ovbox").innerHTML="";$("ov").classList.remove("shots-open");
+  for(const key of ["role","aria-modal","aria-labelledby"])$("ov").removeAttribute(key);
+  Lock.sync();Vids.wake();if(Ov.lastFocus?.isConnected)Ov.lastFocus.focus({preventScroll:true});
  }
 };
 

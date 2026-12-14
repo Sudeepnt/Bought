@@ -1,0 +1,46 @@
+{
+  "agreement": 1.0,
+  "script": "The last 24 hours in AI and technology.",
+  "asr": [
+    {
+      "word": "The",
+      "start": 0.0,
+      "end": 0.16
+    },
+    {
+      "word": "last",
+      "start": 0.16,
+      "end": 0.36
+    },
+    {
+      "word": "24",
+      "start": 0.36,
+      "end": 0.86
+    },
+    {
+      "word": "hours",
+      "start": 0.86,
+      "end": 1.16
+    },
+    {
+      "word": "in",
+      "start": 1.16,
+      "end": 1.42
+    },
+    {
+      "word": "AI",
+      "start": 1.42,
+      "end": 1.72
+    },
+    {
+      "word": "and",
+      "start": 1.72,
+      "end": 1.98
+    },
+    {
+      "word": "technology.",
+      "start": 1.98,
+      "end": 2.46
+    }
+  ]
+}

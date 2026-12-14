@@ -1,0 +1,168 @@
+[
+  {
+    "time": 1.35,
+    "kind": "car",
+    "asset": null,
+    "headline": "Lose the rare earths?",
+    "caption": "An electric motor without rare-earth magnets?",
+    "models": {
+      "meshes": 109,
+      "triangles": 213347
+    },
+    "labels": []
+  },
+  {
+    "time": 4.4,
+    "kind": "photo",
+    "asset": "motor-render",
+    "headline": "The hardware is real.",
+    "caption": "Oak Ridge and BorgWarner are developing",
+    "labels": []
+  },
+  {
+    "time": 7.7,
+    "kind": "motor",
+    "asset": null,
+    "headline": "What changes inside?",
+    "caption": "one that also eliminates brushes, the",
+    "models": {
+      "meshes": 206,
+      "triangles": 124804
+    },
+    "labels": [
+      {
+        "text": "Energized windings",
+        "rect": {
+          "x": 612.3203125,
+          "y": 275,
+          "width": 241.796875,
+          "height": 50,
+          "top": 275,
+          "right": 854.1171875,
+          "bottom": 325,
+          "left": 612.3203125
+        }
+      }
+    ]
+  },
+  {
+    "time": 11.100000000000001,
+    "kind": "photo",
+    "asset": "motor-cad",
+    "headline": "A brushless design",
+    "caption": "A rotary transformer sends power across",
+    "labels": []
+  },
+  {
+    "time": 14.55,
+    "kind": "coupler",
+    "asset": null,
+    "headline": "Power across a gap.",
+    "caption": "That powers its windings without a",
+    "models": {
+      "meshes": 73,
+      "triangles": 80896
+    },
+    "labels": [
+      {
+        "text": "No sliding electrical contact",
+        "rect": {
+          "x": 794.8828125,
+          "y": 275,
+          "width": 330.234375,
+          "height": 50,
+          "top": 275,
+          "right": 1125.1171875,
+          "bottom": 325,
+          "left": 794.8828125
+        }
+      }
+    ]
+  },
+  {
+    "time": 18.299999999999997,
+    "kind": "photo",
+    "asset": "motor-comparison",
+    "headline": "Remove the wear parts.",
+    "caption": "The goal is fewer wear parts",
+    "labels": []
+  },
+  {
+    "time": 22,
+    "kind": "windings",
+    "asset": null,
+    "headline": "Windings make the field.",
+    "caption": "This is still an engineering development.",
+    "models": {
+      "meshes": 146,
+      "triangles": 115840
+    },
+    "labels": [
+      {
+        "text": "Electromagnet rotor",
+        "rect": {
+          "x": 835.9453125,
+          "y": 275,
+          "width": 248.109375,
+          "height": 50,
+          "top": 275,
+          "right": 1084.0546875,
+          "bottom": 325,
+          "left": 835.9453125
+        }
+      }
+    ]
+  },
+  {
+    "time": 25.1,
+    "kind": "testbench",
+    "asset": null,
+    "headline": "Now test durability.",
+    "caption": "Manufacturing, cooling and durability will determine",
+    "models": {
+      "meshes": 183,
+      "triangles": 145972
+    },
+    "labels": [
+      {
+        "text": "Endurance and control",
+        "rect": {
+          "x": 983.671875,
+          "y": 275,
+          "width": 273.8125,
+          "height": 50,
+          "top": 275,
+          "right": 1257.484375,
+          "bottom": 325,
+          "left": 983.671875
+        }
+      }
+    ]
+  },
+  {
+    "time": 28.3,
+    "kind": "drivetrain",
+    "asset": null,
+    "headline": "Can it reach the road?",
+    "caption": "",
+    "models": {
+      "meshes": 144,
+      "triangles": 40464
+    },
+    "labels": [
+      {
+        "text": "Representative powertrain",
+        "rect": {
+          "x": 570.9921875,
+          "y": 275,
+          "width": 313.421875,
+          "height": 50,
+          "top": 275,
+          "right": 884.4140625,
+          "bottom": 325,
+          "left": 570.9921875
+        }
+      }
+    ]
+  }
+]

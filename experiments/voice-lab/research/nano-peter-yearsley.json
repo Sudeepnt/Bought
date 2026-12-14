@@ -1,0 +1,19 @@
+{
+  "label": "nano-peter-yearsley",
+  "model": "ResembleAI/chatterbox-nano",
+  "revision": "71ccd1d0081b430592cea481f4307e764e07bc64",
+  "device": "cpu",
+  "threads": 2,
+  "temperature": 0.75,
+  "text": "You walk through the front door, and the camera turns away. That sounds like the exact opposite of security. But think about what changes when you come home. The room is no longer empty. Now the camera needs to respect your privacy, too.",
+  "reference": "inputs/library/peter_yearsley-normalized.wav",
+  "load_seconds": 4.73163483699318,
+  "conditioning_seconds": 2.7291105970507488,
+  "generation_seconds": 52.25731932395138,
+  "audio_seconds": 18.5,
+  "realtime_factor": 2.824719963456831,
+  "peak_process_rss_mb": 4302.01953125,
+  "path": "samples/nano-peter-yearsley.wav",
+  "watermark": "upstream Perth watermark retained",
+  "compatibility": "Explicit float32 inference and pre-normalized input avoid upstream Float/Double mismatch on modern CPU dependencies"
+}

@@ -1,0 +1,212 @@
+[
+  {
+    "uid": "0375c3d017bc3142",
+    "id": 0,
+    "channel": "newspaper",
+    "ratio": "16x9",
+    "title": "A car that still needs you",
+    "source_url": "https://rivian.com/stories/rivian-autonomy-and-ai-day-2026",
+    "voice": "bf_emma",
+    "words_per_minute": 170.0,
+    "worlds": [
+      "car",
+      "road",
+      "sensor"
+    ],
+    "budget": {
+      "three_d": 42,
+      "photo": 18,
+      "map": 0,
+      "fact": 0
+    }
+  },
+  {
+    "uid": "ae39e5ceab3025dd",
+    "id": 1,
+    "channel": "newspaper",
+    "ratio": "16x9",
+    "title": "The Ubisoft financing deal",
+    "source_url": "https://www.globenewswire.com/news-release/2026/12/09/3418564/0/en/ubisoft-announces-a-c-450-million-investment-from-tencent-supporting-ubisoft-s-strategic-roadmap.html",
+    "voice": "bf_emma",
+    "words_per_minute": 164.0,
+    "worlds": [
+      "game",
+      "contract",
+      "valuation"
+    ],
+    "budget": {
+      "three_d": 52,
+      "photo": 8,
+      "map": 0,
+      "fact": 0
+    }
+  },
+  {
+    "uid": "33956c8b72114a89",
+    "id": 2,
+    "channel": "newspaper",
+    "ratio": "16x9",
+    "title": "An IIS patch race",
+    "source_url": "https://www.cybersecuritydive.com/news/attackers-critical-microsoft-vulnerability-hours-disclosure/876837/",
+    "voice": "bf_emma",
+    "words_per_minute": 160.9,
+    "worlds": [
+      "router",
+      "security",
+      "database"
+    ],
+    "budget": {
+      "three_d": 52,
+      "photo": 8,
+      "map": 0,
+      "fact": 0
+    }
+  },
+  {
+    "uid": "fbcff0a31a573beb",
+    "id": 3,
+    "channel": "newspaper",
+    "ratio": "16x9",
+    "title": "Odoo\u2019s ten-billion mark",
+    "source_url": "https://tech.eu/2026/12/09/belgian-software-scaleup-odoo-valued-at-eur10b-in-secondary-sale/",
+    "voice": "bf_emma",
+    "words_per_minute": 158.9,
+    "worlds": [
+      "windowstack",
+      "filetree",
+      "handshake"
+    ],
+    "budget": {
+      "three_d": 50,
+      "photo": 8,
+      "map": 2,
+      "fact": 0
+    }
+  },
+  {
+    "uid": "daf1d7ce4eb859c6",
+    "id": 4,
+    "channel": "newspaper",
+    "ratio": "16x9",
+    "title": "Britain\u2019s cyber basics",
+    "source_url": "https://therecord.media/uk-national-cyber-action-plan",
+    "voice": "bf_emma",
+    "words_per_minute": 163.0,
+    "worlds": [
+      "council",
+      "network",
+      "controls"
+    ],
+    "budget": {
+      "three_d": 50,
+      "photo": 8,
+      "map": 2,
+      "fact": 0
+    }
+  },
+  {
+    "uid": "2f162acc9687e13f",
+    "id": 5,
+    "channel": "clips",
+    "ratio": "9x16",
+    "title": "WhatsApp\u2019s AI gate",
+    "source_url": "https://thenextweb.com/news/cma-investigates-meta-whatsapp-rival-ai-agents-muse",
+    "voice": "bf_emma",
+    "words_per_minute": 158.9,
+    "worlds": [
+      "phone",
+      "scales",
+      "handshake"
+    ],
+    "budget": {
+      "three_d": 48,
+      "photo": 8,
+      "map": 4,
+      "fact": 0
+    }
+  },
+  {
+    "uid": "ab6d0f7efd4221eb",
+    "id": 6,
+    "channel": "clips",
+    "ratio": "9x16",
+    "title": "A market says it is speech",
+    "source_url": "https://www.wired.com/story/polymarket-claims-its-a-media-company-and-cant-be-banned/",
+    "voice": "bf_emma",
+    "words_per_minute": 155.9,
+    "worlds": [
+      "chart",
+      "scales",
+      "contract"
+    ],
+    "budget": {
+      "three_d": 52,
+      "photo": 8,
+      "map": 0,
+      "fact": 0
+    }
+  },
+  {
+    "uid": "0eeb31ffd3474741",
+    "id": 7,
+    "channel": "clips",
+    "ratio": "9x16",
+    "title": "AI enters trial paperwork",
+    "source_url": "https://www.forbes.com/sites/innovationrx/2026/12/09/this-29-year-old-founder-is-using-ai-to-fix-the-broken-drug-development-process",
+    "voice": "bf_emma",
+    "words_per_minute": 166.0,
+    "worlds": [
+      "lab",
+      "trial",
+      "proofgraph"
+    ],
+    "budget": {
+      "three_d": 52,
+      "photo": 8,
+      "map": 0,
+      "fact": 0
+    }
+  },
+  {
+    "uid": "d22663ac1cac9799",
+    "id": 8,
+    "channel": "clips",
+    "ratio": "9x16",
+    "title": "Fresh money for Navi",
+    "source_url": "https://entrackr.com/news/navi-raises-additional-100-mn-from-elevation-capital-and-prosus-12876014",
+    "voice": "bf_emma",
+    "words_per_minute": 153.9,
+    "worlds": [
+      "datacards",
+      "database",
+      "valuation"
+    ],
+    "budget": {
+      "three_d": 50,
+      "photo": 8,
+      "map": 2,
+      "fact": 0
+    }
+  },
+  {
+    "uid": "1a5cee8a505d04c2",
+    "id": 9,
+    "channel": "clips",
+    "ratio": "9x16",
+    "title": "Intelligence and AI rivalry",
+    "source_url": "https://www.euronews.com/2026/12/09/china-alarmed-by-report-that-the-cia-is-helping-us-ai-companies-stay-ahead",
+    "voice": "bf_emma",
+    "words_per_minute": 152.9,
+    "worlds": [
+      "research",
+      "security",
+      "contract"
+    ],
+    "budget": {
+      "three_d": 50,
+      "photo": 8,
+      "map": 2,
+      "fact": 0
+    }
+  }
+]

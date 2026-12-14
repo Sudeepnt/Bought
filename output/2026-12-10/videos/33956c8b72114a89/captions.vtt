@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:00.124 --> 00:00:06.947
+A newly disclosed Microsoft web-server flaw was being exploited within a day, leaving administrators little time to patch.
+
+00:00:07.029 --> 00:00:15.613
+The vulnerability is in Internet Information Services, or IIS. It can allow an attacker to run code with the permissions of an affected application.
+
+00:00:15.696 --> 00:00:24.852
+Huntress told Cybersecurity Dive it had seen more than four hundred exploited servers across two hundred organizations. Those are the figures in the linked report.
+
+00:00:24.935 --> 00:00:32.726
+Researchers also warned that attackers were trying to steal ASP dot NET secrets. Those keys can help an intruder hide later activity.
+
+00:00:32.809 --> 00:00:44.056
+This is not a claim that every IIS server is compromised. It is evidence of active attacks against systems still exposed to the flaw. The vulnerability carries a critical nine-point-eight severity score.
+
+00:00:44.138 --> 00:00:51.556
+Microsoft issued a patch and told customers running affected self-hosted services to apply updates and restart servers promptly.
+
+00:00:51.638 --> 00:00:59.650
+The practical sequence is clear: identify exposed servers, install the fix, restart, and investigate systems that may already have been reached.

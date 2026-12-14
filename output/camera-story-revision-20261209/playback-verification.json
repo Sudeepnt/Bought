@@ -1,0 +1,27 @@
+[
+  {
+    "id": "camera-story-revised",
+    "duration": 37.541667,
+    "width": 1080,
+    "height": 1920,
+    "advanced": true,
+    "checkpoints": [
+      {
+        "requested": 9.38541675,
+        "time": 9.385416,
+        "readyState": 4
+      },
+      {
+        "requested": 20.64791685,
+        "time": 20.647916,
+        "readyState": 4
+      },
+      {
+        "requested": 37.341666999999994,
+        "time": 37.341666,
+        "readyState": 4
+      }
+    ],
+    "error": null
+  }
+]

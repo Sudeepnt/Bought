@@ -18,7 +18,7 @@
 <link rel="preload" href="fonts/fraunces-normal-48282a415e.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist-normal-9b6f5ff45b.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css?v=1">
-<link rel="stylesheet" href="styles.css?v=29">
+<link rel="stylesheet" href="styles.css?v=4dcb2f7d5207">
 
 <header class="appbar" id="appbar">
  <div class="ab-in">
@@ -41,7 +41,7 @@
   <button class="abp-arrow" type="button" data-turn="prev" aria-label="Previous page">‹</button>
   <nav class="abp-tabs" id="abp-tabs" aria-label="Pages"></nav>
   <button class="abp-arrow" type="button" data-turn="next" aria-label="Next page">›</button>
-  <label class="abp-filter"><span class="vh">Show</span><select id="pfilter"><option value="all">All stories</option><option value="video">Video</option><option value="quick">2-min reads</option><option value="say">Have your say</option></select></label>
+  <label class="abp-filter"><span class="vh">Show</span><select id="pfilter"><option value="all">All stories</option><option value="video">Covered in Shots</option><option value="quick">2-min reads</option><option value="say">Have your say</option></select></label>
  </div></div>
  <div class="ab-progress" aria-hidden="true"><i id="readline"></i></div>
 </header>
@@ -52,6 +52,7 @@
   <div class="pages" id="pages">
    <!-- page 1: the front page -->
    <article class="page front" data-page="0" aria-label="Page 1, front page" style="--c:var(--theme)">
+    <section id="shots" class="shots-shelf" aria-label="The last 24 hours in tech and geopolitics" hidden></section>
     <header class="mast">
      <div class="arch" id="arch" hidden></div>
      <div class="mast-top"><div class="mt-l"><span id="m-date"></span><span class="ed-name" id="m-edition"></span></div>
@@ -78,13 +79,12 @@
    </article>
    <!-- pages 2–7: one section per page -->
    <div id="sections" class="pages-mid"></div>
-   <!-- page 8: clips, classifieds, back page -->
+   <!-- page 8: back page -->
    <article class="page back" data-page="7" aria-label="Page 8, back page" style="--c:var(--ink-2)">
     <div class="rh-slot" data-rh="7"></div>
-    <section class="sec" id="sec-clips"><div class="pagehead rv"><span class="pg">8</span><div><h2>Clips</h2><p class="ph-index">Today's biggest stories, about a minute each</p></div></div><div class="clips" id="clips"></div></section>
     <div id="issue-thread"></div>
     <div id="cls-end"></div>
-    <div class="subrow rv"><p>Get the next issue at <span data-next-time>06:00 UTC</span>.</p><form id="subform" novalidate><label for="email" class="vh">Email address</label><input id="email" type="email" placeholder="you@company.com" autocomplete="email"><label class="ctry" for="country" hidden title="Your country"><span class="vh">Country</span><span class="ctry-v" aria-hidden="true"><b id="ctry-f"></b><i id="ctry-c"></i></span><select id="country" autocomplete="country"></select></label><button class="btn" type="submit">Subscribe</button></form><p class="toast-sub" id="toast-sub" hidden></p></div>
+    <div class="subrow rv"><p>Get the last 24 hours in tech and geopolitics. The next issue goes live at <span data-next-time>06:00 UTC</span>.</p><form id="subform" novalidate><label for="email" class="vh">Email address</label><input id="email" type="email" placeholder="you@company.com" autocomplete="email"><label class="ctry" for="country" hidden title="Your country"><span class="vh">Country</span><span class="ctry-v" aria-hidden="true"><b id="ctry-f"></b><i id="ctry-c"></i></span><select id="country" autocomplete="country"></select></label><button class="btn" type="submit">Subscribe</button></form><p class="toast-sub" id="toast-sub" hidden></p></div>
     <div class="done" id="done" hidden><div class="seal">ALL<br>READ</div><h2>You're up to date.</h2><p>Next issue at <span data-next-time>06:00 UTC</span>.</p></div>
     <section class="engine rv" id="engine" aria-label="How this issue was made"></section>
     <footer class="foot"><span>© 2026 Bought. Stories link to their original sources.<span class="sampnote"> Comments, votes, advertisers and bids are sample data for now.</span></span><nav><button type="button" class="linkbtn" data-go="advertise">Advertise</button><button type="button" class="linkbtn" data-go="spec">For developers</button></nav></footer>
@@ -127,21 +127,22 @@
 <div class="ov" id="ov" hidden><button class="close" id="ovx" type="button">Close</button><div class="vbox" id="ovbox"></div></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="js/data.stories.js?v=13"></script>
-<script src="js/data.template.js?v=14"></script>
+<script src="js/data.stories.js?v=adf674b04659"></script>
+<script src="js/data.template.js?v=697ad4d6b4dc"></script>
 <script src="js/data.comments.js?v=13"></script>
-<script src="js/core.js?v=adea03eaabc9aar2"></script>
-<script src="js/media.js?v=17"></script>
+<script src="js/core.js?v=45ba02a497cc"></script>
+<script src="js/media.js?v=00ef7417cb4b"></script>
 <script src="js/discuss.js?v=15"></script>
-<script src="js/paper.js?v=28a89dc56d1800r4"></script>
+<script src="js/shots.js?v=88e353a019e7"></script>
+<script src="js/paper.js?v=77862ef60eca"></script>
 <script src="js/radio.js?v=445b9d9f64dc52r2"></script>
 <script src="js/auction.js?v=13"></script>
-<script src="js/advertise.js?v=29"></script>
+<script src="js/advertise.js?v=04cd6b1d3190"></script>
 <script src="js/spec.js?v=15"></script>
-<script src="js/issue.js?v=0d94c60ba9c14cr2"></script>
-<script src="js/live.js?v=25"></script>
+<script src="js/issue.js?v=ad081740ac20"></script>
+<script src="js/live.js?v=27a2e53a71d5"></script>
 <script src="js/stats.js?v=14"></script>
-<script src="js/main.js?v=tz3"></script>
+<script src="js/main.js?v=ba4a695e0e58"></script>
 
 </body>
 </html>

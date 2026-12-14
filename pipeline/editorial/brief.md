@@ -20,6 +20,9 @@ Use `thin` stories sparingly: keep them short and don't make a video from them u
 - `t`: the headline, your own words, at most 120 characters.
 - `dek`: one sentence under the headline.
 - `gist`: up to 3 short bullets. `body`: up to 3 short paragraphs. `why`: one or two sentences on why it matters.
+- Give each story a `geography` list. Each tag has a `kind` of `country` or
+  `economy` and a short `label`. Use the country affected by the event, or the
+  relevant economy or sector when the source establishes no country.
 - `quote_ids`: up to 2 quotes from that story's `quote_candidates`; code inserts the exact words, so never retype a quote.
 - `card_image`: `{"use": "source", "id": "<one of the story's images>"}`, `{"use": "library", "id": "<library image>"}` or `{"use": "none"}`.
   Pick a picture by its `alt`, `caption` and the contact sheet.

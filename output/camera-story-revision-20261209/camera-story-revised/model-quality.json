@@ -1,0 +1,65 @@
+{
+  "renderer": {
+    "revision": "171",
+    "only3D": true,
+    "photographicShots": 0
+  },
+  "models": {
+    "phone-switch": {
+      "meshes": 32,
+      "triangles": 24720
+    },
+    "phone-explode": {
+      "meshes": 43,
+      "triangles": 35524
+    },
+    "browser-close": {
+      "meshes": 32,
+      "triangles": 24720
+    },
+    "proxy-path": {
+      "meshes": 44,
+      "triangles": 36752
+    },
+    "allowance": {
+      "meshes": 64,
+      "triangles": 55824
+    },
+    "other-apps": {
+      "meshes": 44,
+      "triangles": 36296
+    },
+    "browser-resolve": {
+      "meshes": 42,
+      "triangles": 34916
+    },
+    "device-wide": {
+      "meshes": 43,
+      "triangles": 35692
+    },
+    "camera-hero": {
+      "meshes": 35,
+      "triangles": 27072
+    },
+    "room-arrival": {
+      "meshes": 81,
+      "triangles": 60120
+    },
+    "camera-tilt": {
+      "meshes": 35,
+      "triangles": 27072
+    },
+    "home-control": {
+      "meshes": 67,
+      "triangles": 51792
+    },
+    "camera-detail": {
+      "meshes": 35,
+      "triangles": 27072
+    },
+    "home-resolve": {
+      "meshes": 81,
+      "triangles": 60120
+    }
+  }
+}

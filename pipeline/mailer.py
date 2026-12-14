@@ -296,10 +296,16 @@ def issue_message(page: dict, to: str, site: str, unsubscribe_url: str, address:
     lead = tops[0][0] if tops else page["stories"][0]
     msg = EmailMessage()
     msg["To"], msg["Message-ID"] = to, make_msgid()
-    msg["Subject"] = f"Bought. {datetime.strptime(page['issue'], '%Y-%m-%d').strftime('%d %b')}: {lead['t']}"[:150]
     msg["List-Unsubscribe"] = f"<{unsubscribe_url}>"
     msg["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
-    lines = [f"Bought. {day}", "", "TODAY"]
+    # Historical editions predate the 24-hour roundup format.
+    shots = bool(page.get("videos")) and not page.get("review_only")
+    intro = "Here's what happened in the last 24 hours in tech and geopolitics." if shots else ""
+    if shots:
+        msg["Subject"] = f"Bought. The last 24 hours in tech and geopolitics · {day}"
+    else:
+        msg["Subject"] = f"Bought. {datetime.strptime(page['issue'], '%Y-%m-%d').strftime('%d %b')}: {lead['t']}"[:150]
+    lines = [f"Bought. {day}", "", intro or "TODAY"]
     lines += [f"- {s['t']}\n  {link}" for s, link in tops]
     for name, items in groups:
         lines += ["", name.upper()] + [f"- {s['t']}\n  {link}" for s, link in items]
@@ -311,6 +317,7 @@ def issue_message(page: dict, to: str, site: str, unsubscribe_url: str, address:
         body += f'<h2 style="margin:26px 0 12px;padding-top:12px;border-top:2px solid #1d1b18;font:bold 12px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#1d1b18">{e(name)}</h2>' + "".join(row(s, link, 16) for s, link in items)
     msg.add_alternative(f'''<!doctype html><html><body style="margin:0;background:#f3eee4"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fbf8f1"><tr><td style="padding:28px 24px">
 <p style="margin:0;font:bold 36px Georgia,serif;color:#1d1b18">Bought<span style="color:#b4432b">.</span></p><p style="margin:4px 0 22px;font:12px Arial,sans-serif;color:#8a8378">{e(day)}</p>
+{f'<p>{e(intro)}</p>' if intro else ''}
 {body}
 <p style="margin:24px 0"><a href="{e(site)}/" style="display:inline-block;padding:10px 18px;background:#1d1b18;color:#fbf8f1;text-decoration:none;font:bold 13px Arial,sans-serif;border-radius:4px">Read the whole issue</a></p>
 <p style="margin:0;font:12px/1.6 Arial,sans-serif;color:#8a8378"><a href="{e(unsubscribe_url)}" style="color:#8a8378">Unsubscribe</a>{("<br>" + e(address)) if address else ""}</p>

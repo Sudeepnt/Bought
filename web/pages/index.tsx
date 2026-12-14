@@ -42,7 +42,7 @@ function AppBar() {
         <button className="abp-arrow" type="button" data-turn="prev" aria-label="Previous page">‹</button>
         <nav className="abp-tabs" id="abp-tabs" aria-label="Pages"></nav>
         <button className="abp-arrow" type="button" data-turn="next" aria-label="Next page">›</button>
-        <label className="abp-filter"><span className="vh">Show</span><select id="pfilter"><option value="all">All stories</option><option value="video">Video</option><option value="quick">2-min reads</option><option value="say">Have your say</option></select></label>
+        <label className="abp-filter"><span className="vh">Show</span><select id="pfilter"><option value="all">All stories</option><option value="video">Covered in Shots</option><option value="quick">2-min reads</option><option value="say">Have your say</option></select></label>
       </div></div>
       <div className="ab-progress" aria-hidden="true"><i id="readline"></i></div>
     </header>
@@ -55,6 +55,7 @@ function Today() {
       <div className="pages" id="pages">
         {/* page 1: the front page */}
         <article className="page front" data-page="0" aria-label="Page 1, front page" style={v("var(--theme)")}>
+          <section id="shots" className="shots-shelf" aria-label="The last 24 hours in tech and geopolitics" hidden></section>
           <header className="mast">
             <div className="arch" id="arch" hidden></div>
             <div className="mast-top"><div className="mt-l"><span id="m-date"></span><span className="ed-name" id="m-edition"></span></div>
@@ -81,13 +82,12 @@ function Today() {
         </article>
         {/* pages 2–7: one section per page */}
         <div id="sections" className="pages-mid"></div>
-        {/* page 8: clips, classifieds, back page */}
+        {/* page 8: back page */}
         <article className="page back" data-page="7" aria-label="Page 8, back page" style={v("var(--ink-2)")}>
           <div className="rh-slot" data-rh="7"></div>
-          <section className="sec" id="sec-clips"><div className="pagehead rv"><span className="pg">8</span><div><h2>Clips</h2><p className="ph-index">Today's biggest stories, about a minute each</p></div></div><div className="clips" id="clips"></div></section>
           <div id="issue-thread"></div>
           <div id="cls-end"></div>
-          <div className="subrow rv"><p>Get the next issue at <span data-next-time="">06:00 UTC</span>.</p><form id="subform" noValidate><label htmlFor="email" className="vh">Email address</label><input id="email" type="email" placeholder="you@company.com" autoComplete="email" /><label className="ctry" htmlFor="country" hidden title="Your country"><span className="vh">Country</span><span className="ctry-v" aria-hidden="true"><b id="ctry-f"></b><i id="ctry-c"></i></span><select id="country" autoComplete="country"></select></label><button className="btn" type="submit">Subscribe</button></form><p className="toast-sub" id="toast-sub" hidden></p></div>
+          <div className="subrow rv"><p>Get the last 24 hours in tech and geopolitics. The next issue goes live at <span data-next-time="">06:00 UTC</span>.</p><form id="subform" noValidate><label htmlFor="email" className="vh">Email address</label><input id="email" type="email" placeholder="you@company.com" autoComplete="email" /><label className="ctry" htmlFor="country" hidden title="Your country"><span className="vh">Country</span><span className="ctry-v" aria-hidden="true"><b id="ctry-f"></b><i id="ctry-c"></i></span><select id="country" autoComplete="country"></select></label><button className="btn" type="submit">Subscribe</button></form><p className="toast-sub" id="toast-sub" hidden></p></div>
           <div className="done" id="done" hidden><div className="seal">ALL<br />READ</div><h2>You're up to date.</h2><p>Next issue at <span data-next-time="">06:00 UTC</span>.</p></div>
           <section className="engine rv" id="engine" aria-label="How this issue was made"></section>
           <footer className="foot"><span>© 2026 Bought. Stories link to their original sources.<span className="sampnote"> Comments, votes, advertisers and bids are sample data for now.</span></span><nav><button type="button" className="linkbtn" data-go="advertise">Advertise</button><button type="button" className="linkbtn" data-go="spec">For developers</button></nav></footer>

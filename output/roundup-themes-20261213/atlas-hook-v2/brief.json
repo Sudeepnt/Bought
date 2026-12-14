@@ -1,0 +1,93 @@
+{
+  "title": "The last 24 hours in AI and technology",
+  "review_date": "13 DEC 2026",
+  "intro": "The last 24 hours in AI and technology.",
+  "outro": "",
+  "stories": [
+    {
+      "id": "8184976bee517c59",
+      "slug": "furiosa",
+      "country": [
+        "KOR"
+      ],
+      "focus": [
+        127.7,
+        36,
+        26
+      ],
+      "location": "SEOUL \u00b7 SOUTH KOREA",
+      "publisher": "SRF",
+      "date": "12 DEC 2026",
+      "url": "https://www.srf.ch/news/international/wettlauf-um-ki-chips-wie-suedkorea-nvidias-ki-dominanz-angreifen-will",
+      "headline": "Wie S\u00fcdkorea Nvidias KI-Dominanz angreifen will",
+      "title": "A smaller chip challenger",
+      "stat": "Power per watt",
+      "statlabel": "Furiosa\u2019s pitch \u00b7 benchmarks vary by workload",
+      "text": "Running AI isn't just about buying chips. It's the power bill, too. In Seoul, Furiosa says its chips can do more work per watt. SRF reports that Samsung and LG already use its hardware. For companies running AI all day, that cost matters. But the savings depend on the test, and Furiosa's production is still tiny next to Nvidia's."
+    },
+    {
+      "id": "0735624c207fb778",
+      "slug": "openai",
+      "country": [
+        "CHN"
+      ],
+      "focus": [
+        114,
+        32,
+        60
+      ],
+      "location": "SHANGHAI \u00b7 CHINA",
+      "publisher": "Reuters / The Economic Times",
+      "date": "12 DEC 2026",
+      "url": "https://economictimes.indiatimes.com/tech/artificial-intelligence/openai-sets-up-first-mainland-china-subsidiary/articleshow/136672709.cms",
+      "headline": "OpenAI sets up first mainland China subsidiary",
+      "title": "AI needs a supply chain",
+      "stat": "Shanghai",
+      "statlabel": "New unit supports hardware supply chains",
+      "text": "OpenAI's next move is about hardware. It's set up its first mainland Chinese company, in Shanghai, to help source parts for consumer electronics. That doesn't mean a new gadget is ready. It means OpenAI is building the supply chain it needs before one can reach customers."
+    },
+    {
+      "id": "fae8dafb0aae4aa6",
+      "slug": "ev",
+      "country": [
+        "CHN"
+      ],
+      "focus": [
+        105,
+        35,
+        65
+      ],
+      "location": "CHINA",
+      "publisher": "Electrek \u00b7 Ember data",
+      "date": "11 DEC 2026",
+      "url": "https://electrek.co/2026/12/11/fully-electric-cars-just-outsold-ice-cars-in-china-over-12-months/",
+      "headline": "Fully electric cars just outsold ICE cars in China over 12 months",
+      "title": "Electric takes the lead",
+      "stat": "41% vs 40%",
+      "statlabel": "battery electric / petrol, diesel & conventional hybrid",
+      "text": "Now, look at China's car market. Over a full year, fully electric cars have pulled ahead of petrol, diesel and conventional hybrids combined. Ember puts the shares at forty-one and forty percent. It's a narrow lead, but it's a lead. And there's a detail to keep straight: plug-in hybrids are counted separately."
+    },
+    {
+      "id": "12704dff7534100e",
+      "slug": "nvidia",
+      "country": [
+        "USA"
+      ],
+      "focus": [
+        -108,
+        38,
+        84
+      ],
+      "location": "UNITED STATES \u00b7 NVIDIA",
+      "publisher": "NVIDIA \u00b7 company announcement",
+      "date": "09 DEC 2026",
+      "url": "https://www.nvidia.com/en-gb/geforce/news/reflex-2-frame-warp-available-now-in-the-finals/",
+      "headline": "NVIDIA Reflex 2 with Frame Warp Available Now",
+      "title": "Less delay when you turn",
+      "stat": "Up to 74%",
+      "statlabel": "lower PC latency \u00b7 NVIDIA\u2019s tests in THE FINALS",
+      "text": "And if you've ever moved your mouse and waited for the screen to catch up, this one's for you. Nvidia has released Reflex Two in The Finals. It updates the view using your latest mouse movement, right before display. Nvidia reports up to seventy-four percent lower PC latency in its tests. The catch? Frame Warp helps camera turns. It doesn't remove click delay."
+    }
+  ],
+  "review_label": "FORMAT PREVIEW \u00b7 ARCHIVE REPORTS 9\u201312 DEC 2026"
+}

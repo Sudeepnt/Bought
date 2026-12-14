@@ -1,0 +1,2170 @@
+{
+ "title": "Business and funding",
+ "duration": 141.58,
+ "chunks": [
+  {
+   "slug": "1",
+   "uid": "ae39e5ceab3025dd",
+   "number": 1,
+   "start": 0,
+   "end": 15.57,
+   "headline": "Tencent signs a \u20ac448 million investment agreement with Ubisoft",
+   "publisher": "Ubisoft",
+   "title": "Tencent and Ubisoft",
+   "words": [
+    {
+     "word": "Tencent",
+     "start": 0.10000000000000009,
+     "end": 0.43999999999999995
+    },
+    {
+     "word": "signs",
+     "start": 0.43999999999999995,
+     "end": 0.8000000000000003
+    },
+    {
+     "word": "a",
+     "start": 0.8000000000000003,
+     "end": 1.1
+    },
+    {
+     "word": "\u20ac448",
+     "start": 1.6999999999999997,
+     "end": 2.78
+    },
+    {
+     "word": "million",
+     "start": 2.78,
+     "end": 3.1999999999999997
+    },
+    {
+     "word": "investment",
+     "start": 3.1999999999999997,
+     "end": 3.82
+    },
+    {
+     "word": "agreement",
+     "start": 3.82,
+     "end": 4.220000000000001
+    },
+    {
+     "word": "with",
+     "start": 4.220000000000001,
+     "end": 4.5600000000000005
+    },
+    {
+     "word": "Ubisoft.",
+     "start": 4.5600000000000005,
+     "end": 4.960000000000001
+    },
+    {
+     "word": "Ubisoft",
+     "start": 5.700000000000001,
+     "end": 6.24
+    },
+    {
+     "word": "says",
+     "start": 6.24,
+     "end": 6.600000000000001
+    },
+    {
+     "word": "the",
+     "start": 6.600000000000001,
+     "end": 6.82
+    },
+    {
+     "word": "proposed",
+     "start": 6.82,
+     "end": 7.200000000000001
+    },
+    {
+     "word": "funding",
+     "start": 7.200000000000001,
+     "end": 7.66
+    },
+    {
+     "word": "will",
+     "start": 7.66,
+     "end": 7.860000000000001
+    },
+    {
+     "word": "support",
+     "start": 7.860000000000001,
+     "end": 8.200000000000001
+    },
+    {
+     "word": "its",
+     "start": 8.200000000000001,
+     "end": 8.48
+    },
+    {
+     "word": "game",
+     "start": 8.48,
+     "end": 8.700000000000001
+    },
+    {
+     "word": "pipeline",
+     "start": 8.700000000000001,
+     "end": 9.22
+    },
+    {
+     "word": "and",
+     "start": 9.22,
+     "end": 9.8
+    },
+    {
+     "word": "help",
+     "start": 9.8,
+     "end": 10.020000000000001
+    },
+    {
+     "word": "address",
+     "start": 10.020000000000001,
+     "end": 10.34
+    },
+    {
+     "word": "upcoming",
+     "start": 10.34,
+     "end": 10.84
+    },
+    {
+     "word": "debt",
+     "start": 10.84,
+     "end": 11.16
+    },
+    {
+     "word": "maturities;",
+     "start": 11.16,
+     "end": 11.68
+    },
+    {
+     "word": "the",
+     "start": 12.16,
+     "end": 12.26
+    },
+    {
+     "word": "transaction",
+     "start": 12.26,
+     "end": 12.8
+    },
+    {
+     "word": "has",
+     "start": 12.8,
+     "end": 13.120000000000001
+    },
+    {
+     "word": "not",
+     "start": 13.120000000000001,
+     "end": 13.32
+    },
+    {
+     "word": "yet",
+     "start": 13.32,
+     "end": 13.54
+    },
+    {
+     "word": "closed.",
+     "start": 13.54,
+     "end": 13.920000000000002
+    },
+    {
+     "word": "From",
+     "start": 13.920000000000002,
+     "end": 14.740000000000002
+    },
+    {
+     "word": "Ubisoft.",
+     "start": 14.740000000000002,
+     "end": 15.2
+    }
+   ],
+   "headline_cues": [
+    {
+     "first": 0,
+     "last": 7,
+     "start": 0.10000000000000009,
+     "end": 0.43999999999999995
+    },
+    {
+     "first": 8,
+     "last": 13,
+     "start": 0.43999999999999995,
+     "end": 0.8000000000000003
+    },
+    {
+     "first": 14,
+     "last": 15,
+     "start": 0.8000000000000003,
+     "end": 1.1
+    },
+    {
+     "first": 16,
+     "last": 20,
+     "start": 1.6999999999999997,
+     "end": 2.78
+    },
+    {
+     "first": 21,
+     "last": 28,
+     "start": 2.78,
+     "end": 3.1999999999999997
+    },
+    {
+     "first": 29,
+     "last": 39,
+     "start": 3.1999999999999997,
+     "end": 3.82
+    },
+    {
+     "first": 40,
+     "last": 49,
+     "start": 3.82,
+     "end": 4.220000000000001
+    },
+    {
+     "first": 50,
+     "last": 54,
+     "start": 4.220000000000001,
+     "end": 4.5600000000000005
+    },
+    {
+     "first": 55,
+     "last": 62,
+     "start": 4.5600000000000005,
+     "end": 4.960000000000001
+    }
+   ],
+   "focus": [
+    2,
+    46,
+    51
+   ],
+   "country": [
+    "FRA"
+   ],
+   "photo": true,
+   "date": "10 DEC 2026",
+   "dek": "Ubisoft says the proposed funding will support its game pipeline and help address upcoming debt maturities; the transaction has not yet closed.",
+   "source": "https://www.globenewswire.com/news-release/2026/12/09/3418564/0/en/ubisoft-announces-a-c-450-million-investment-from-tencent-supporting-ubisoft-s-strategic-roadmap.html"
+  },
+  {
+   "slug": "3",
+   "uid": "fbcff0a31a573beb",
+   "number": 2,
+   "start": 15.75,
+   "end": 31.67,
+   "headline": "Odoo reaches a \u20ac10 billion valuation in a secondary share sale",
+   "publisher": "Tech.eu",
+   "title": "Odoo share sale",
+   "words": [
+    {
+     "word": "Odoo",
+     "start": 15.83,
+     "end": 16.05
+    },
+    {
+     "word": "reaches",
+     "start": 16.05,
+     "end": 16.45
+    },
+    {
+     "word": "a",
+     "start": 16.45,
+     "end": 16.69
+    },
+    {
+     "word": "\u20ac10",
+     "start": 17.21,
+     "end": 17.45
+    },
+    {
+     "word": "billion",
+     "start": 17.45,
+     "end": 17.81
+    },
+    {
+     "word": "valuation",
+     "start": 17.81,
+     "end": 18.41
+    },
+    {
+     "word": "in",
+     "start": 18.41,
+     "end": 18.63
+    },
+    {
+     "word": "a",
+     "start": 18.63,
+     "end": 18.73
+    },
+    {
+     "word": "secondary",
+     "start": 18.73,
+     "end": 19.17
+    },
+    {
+     "word": "share",
+     "start": 19.17,
+     "end": 19.45
+    },
+    {
+     "word": "sale.",
+     "start": 19.45,
+     "end": 19.869999999999997
+    },
+    {
+     "word": "Existing",
+     "start": 20.41,
+     "end": 20.990000000000002
+    },
+    {
+     "word": "investors",
+     "start": 20.990000000000002,
+     "end": 21.490000000000002
+    },
+    {
+     "word": "General",
+     "start": 21.83,
+     "end": 22.11
+    },
+    {
+     "word": "Atlantic",
+     "start": 22.11,
+     "end": 22.65
+    },
+    {
+     "word": "and",
+     "start": 22.65,
+     "end": 22.93
+    },
+    {
+     "word": "Summit",
+     "start": 22.93,
+     "end": 23.229999999999997
+    },
+    {
+     "word": "Partners",
+     "start": 23.229999999999997,
+     "end": 23.67
+    },
+    {
+     "word": "are",
+     "start": 23.67,
+     "end": 24.15
+    },
+    {
+     "word": "putting",
+     "start": 24.15,
+     "end": 24.41
+    },
+    {
+     "word": "\u20ac300",
+     "start": 24.990000000000002,
+     "end": 25.509999999999998
+    },
+    {
+     "word": "million",
+     "start": 25.509999999999998,
+     "end": 25.990000000000002
+    },
+    {
+     "word": "into",
+     "start": 25.990000000000002,
+     "end": 26.27
+    },
+    {
+     "word": "the",
+     "start": 26.27,
+     "end": 26.39
+    },
+    {
+     "word": "transaction,",
+     "start": 26.39,
+     "end": 26.93
+    },
+    {
+     "word": "which",
+     "start": 27.39,
+     "end": 27.65
+    },
+    {
+     "word": "is",
+     "start": 27.65,
+     "end": 27.77
+    },
+    {
+     "word": "expected",
+     "start": 27.77,
+     "end": 28.25
+    },
+    {
+     "word": "to",
+     "start": 28.25,
+     "end": 28.47
+    },
+    {
+     "word": "close",
+     "start": 28.47,
+     "end": 28.729999999999997
+    },
+    {
+     "word": "next",
+     "start": 28.729999999999997,
+     "end": 29.03
+    },
+    {
+     "word": "quarter.",
+     "start": 29.03,
+     "end": 29.490000000000002
+    },
+    {
+     "word": "From",
+     "start": 30.009999999999998,
+     "end": 30.369999999999997
+    },
+    {
+     "word": "Tech.eu.",
+     "start": 30.369999999999997,
+     "end": 31.35
+    }
+   ],
+   "headline_cues": [
+    {
+     "first": 0,
+     "last": 4,
+     "start": 15.83,
+     "end": 16.05
+    },
+    {
+     "first": 5,
+     "last": 12,
+     "start": 16.05,
+     "end": 16.45
+    },
+    {
+     "first": 13,
+     "last": 14,
+     "start": 16.45,
+     "end": 16.69
+    },
+    {
+     "first": 15,
+     "last": 18,
+     "start": 17.21,
+     "end": 17.45
+    },
+    {
+     "first": 19,
+     "last": 26,
+     "start": 17.45,
+     "end": 17.81
+    },
+    {
+     "first": 27,
+     "last": 36,
+     "start": 17.81,
+     "end": 18.41
+    },
+    {
+     "first": 37,
+     "last": 39,
+     "start": 18.41,
+     "end": 18.63
+    },
+    {
+     "first": 40,
+     "last": 41,
+     "start": 18.63,
+     "end": 18.73
+    },
+    {
+     "first": 42,
+     "last": 51,
+     "start": 18.73,
+     "end": 19.17
+    },
+    {
+     "first": 52,
+     "last": 57,
+     "start": 19.17,
+     "end": 19.45
+    },
+    {
+     "first": 58,
+     "last": 62,
+     "start": 19.45,
+     "end": 19.869999999999997
+    }
+   ],
+   "focus": [
+    4,
+    50,
+    36
+   ],
+   "country": [
+    "BEL"
+   ],
+   "photo": true,
+   "date": "10 DEC 2026",
+   "dek": "Existing investors General Atlantic and Summit Partners are putting \u20ac300 million into the transaction, which is expected to close next quarter.",
+   "source": "https://tech.eu/2026/12/09/belgian-software-scaleup-odoo-valued-at-eur10b-in-secondary-sale/"
+  },
+  {
+   "slug": "33",
+   "uid": "0d3b05a8972e50f3",
+   "number": 3,
+   "start": 31.85,
+   "end": 46.410000000000004,
+   "headline": "Adobe beats quarterly revenue estimates but outlook disappoints",
+   "publisher": "Bloomberg",
+   "title": "Adobe outlook",
+   "words": [
+    {
+     "word": "Adobe",
+     "start": 31.900000000000002,
+     "end": 32.14
+    },
+    {
+     "word": "beats",
+     "start": 32.14,
+     "end": 32.68
+    },
+    {
+     "word": "quarterly",
+     "start": 32.68,
+     "end": 33.08
+    },
+    {
+     "word": "revenue",
+     "start": 33.08,
+     "end": 33.56
+    },
+    {
+     "word": "estimates",
+     "start": 33.56,
+     "end": 34.14
+    },
+    {
+     "word": "but",
+     "start": 34.14,
+     "end": 34.36
+    },
+    {
+     "word": "outlook",
+     "start": 34.36,
+     "end": 34.72
+    },
+    {
+     "word": "disappoints.",
+     "start": 34.72,
+     "end": 35.660000000000004
+    },
+    {
+     "word": "Fourth-quarter",
+     "start": 36.08,
+     "end": 36.68
+    },
+    {
+     "word": "revenue",
+     "start": 36.68,
+     "end": 37.14
+    },
+    {
+     "word": "rose",
+     "start": 37.14,
+     "end": 37.400000000000006
+    },
+    {
+     "word": "11%",
+     "start": 37.400000000000006,
+     "end": 37.900000000000006
+    },
+    {
+     "word": "to",
+     "start": 38.24,
+     "end": 38.56
+    },
+    {
+     "word": "$6.87",
+     "start": 38.56,
+     "end": 40.02
+    },
+    {
+     "word": "billion,",
+     "start": 40.02,
+     "end": 40.5
+    },
+    {
+     "word": "while",
+     "start": 40.5,
+     "end": 41.1
+    },
+    {
+     "word": "its",
+     "start": 41.1,
+     "end": 41.28
+    },
+    {
+     "word": "fiscal",
+     "start": 41.28,
+     "end": 41.6
+    },
+    {
+     "word": "2027",
+     "start": 41.6,
+     "end": 42.900000000000006
+    },
+    {
+     "word": "sales",
+     "start": 42.900000000000006,
+     "end": 43.400000000000006
+    },
+    {
+     "word": "forecast",
+     "start": 43.400000000000006,
+     "end": 43.900000000000006
+    },
+    {
+     "word": "missed",
+     "start": 43.900000000000006,
+     "end": 44.42
+    },
+    {
+     "word": "estimates.",
+     "start": 44.42,
+     "end": 45.019999999999996
+    },
+    {
+     "word": "From",
+     "start": 45.28,
+     "end": 45.74
+    },
+    {
+     "word": "Bloomberg.",
+     "start": 45.74,
+     "end": 46.019999999999996
+    }
+   ],
+   "headline_cues": [
+    {
+     "first": 0,
+     "last": 5,
+     "start": 31.900000000000002,
+     "end": 32.14
+    },
+    {
+     "first": 6,
+     "last": 11,
+     "start": 32.14,
+     "end": 32.68
+    },
+    {
+     "first": 12,
+     "last": 21,
+     "start": 32.68,
+     "end": 33.08
+    },
+    {
+     "first": 22,
+     "last": 29,
+     "start": 33.08,
+     "end": 33.56
+    },
+    {
+     "first": 30,
+     "last": 39,
+     "start": 33.56,
+     "end": 34.14
+    },
+    {
+     "first": 40,
+     "last": 43,
+     "start": 34.14,
+     "end": 34.36
+    },
+    {
+     "first": 44,
+     "last": 51,
+     "start": 34.36,
+     "end": 34.72
+    },
+    {
+     "first": 52,
+     "last": 63,
+     "start": 34.72,
+     "end": 35.660000000000004
+    }
+   ],
+   "focus": [
+    8,
+    20,
+    215
+   ],
+   "country": [],
+   "photo": true,
+   "date": "10 DEC 2026",
+   "dek": "Fourth-quarter revenue rose 11% to $6.87 billion, while its fiscal 2027 sales forecast missed estimates.",
+   "source": "https://www.bloomberg.com/news/articles/2026-12-09/adobe-projects-sales-that-miss-expectations-on-ai-competition"
+  },
+  {
+   "slug": "34",
+   "uid": "e761496d2471c8e6",
+   "number": 4,
+   "start": 46.59,
+   "end": 61.02,
+   "headline": "Broadcom reports a sharp rise in AI-chip revenue",
+   "publisher": "CNBC",
+   "title": "Broadcom earnings",
+   "words": [
+    {
+     "word": "Broadcom",
+     "start": 46.71,
+     "end": 47.09
+    },
+    {
+     "word": "reports",
+     "start": 47.09,
+     "end": 47.550000000000004
+    },
+    {
+     "word": "a",
+     "start": 47.550000000000004,
+     "end": 47.75
+    },
+    {
+     "word": "sharp",
+     "start": 47.75,
+     "end": 48.050000000000004
+    },
+    {
+     "word": "rise",
+     "start": 48.050000000000004,
+     "end": 48.410000000000004
+    },
+    {
+     "word": "in",
+     "start": 48.410000000000004,
+     "end": 48.77
+    },
+    {
+     "word": "AI-chip",
+     "start": 48.77,
+     "end": 49.410000000000004
+    },
+    {
+     "word": "revenue.",
+     "start": 49.410000000000004,
+     "end": 49.81
+    },
+    {
+     "word": "The",
+     "start": 50.330000000000005,
+     "end": 50.63
+    },
+    {
+     "word": "chipmaker",
+     "start": 50.63,
+     "end": 51.09
+    },
+    {
+     "word": "says",
+     "start": 51.09,
+     "end": 51.370000000000005
+    },
+    {
+     "word": "fourth-quarter",
+     "start": 51.370000000000005,
+     "end": 52.010000000000005
+    },
+    {
+     "word": "sales",
+     "start": 52.010000000000005,
+     "end": 52.47
+    },
+    {
+     "word": "reached",
+     "start": 52.47,
+     "end": 52.93000000000001
+    },
+    {
+     "word": "$35.4",
+     "start": 52.93000000000001,
+     "end": 54.59
+    },
+    {
+     "word": "billion",
+     "start": 54.59,
+     "end": 54.93000000000001
+    },
+    {
+     "word": "and",
+     "start": 54.93000000000001,
+     "end": 55.47
+    },
+    {
+     "word": "AI-chip",
+     "start": 55.47,
+     "end": 56.13
+    },
+    {
+     "word": "revenue",
+     "start": 56.13,
+     "end": 56.63
+    },
+    {
+     "word": "rose",
+     "start": 56.63,
+     "end": 57.03
+    },
+    {
+     "word": "to",
+     "start": 57.03,
+     "end": 57.25
+    },
+    {
+     "word": "$22.3",
+     "start": 57.25,
+     "end": 58.77
+    },
+    {
+     "word": "billion.",
+     "start": 58.77,
+     "end": 59.13
+    },
+    {
+     "word": "From",
+     "start": 59.13,
+     "end": 59.910000000000004
+    },
+    {
+     "word": "CNBC.",
+     "start": 59.910000000000004,
+     "end": 60.690000000000005
+    }
+   ],
+   "headline_cues": [
+    {
+     "first": 0,
+     "last": 8,
+     "start": 46.71,
+     "end": 47.09
+    },
+    {
+     "first": 9,
+     "last": 16,
+     "start": 47.09,
+     "end": 47.550000000000004
+    },
+    {
+     "first": 17,
+     "last": 18,
+     "start": 47.550000000000004,
+     "end": 47.75
+    },
+    {
+     "first": 19,
+     "last": 24,
+     "start": 47.75,
+     "end": 48.050000000000004
+    },
+    {
+     "first": 25,
+     "last": 29,
+     "start": 48.050000000000004,
+     "end": 48.410000000000004
+    },
+    {
+     "first": 30,
+     "last": 32,
+     "start": 48.410000000000004,
+     "end": 48.77
+    },
+    {
+     "first": 33,
+     "last": 40,
+     "start": 48.77,
+     "end": 49.410000000000004
+    },
+    {
+     "first": 41,
+     "last": 48,
+     "start": 49.410000000000004,
+     "end": 49.81
+    }
+   ],
+   "focus": [
+    8,
+    20,
+    215
+   ],
+   "country": [],
+   "photo": true,
+   "date": "10 DEC 2026",
+   "dek": "The chipmaker says fourth-quarter sales reached $35.4 billion and AI-chip revenue rose to $22.3 billion.",
+   "source": "https://www.cnbc.com/2026/12/09/broadcom-avgo-q4-2026-earnings-report.html"
+  },
+  {
+   "slug": "31",
+   "uid": "be7f1effa7865455",
+   "number": 5,
+   "start": 61.2,
+   "end": 75.38,
+   "headline": "Australian data-centre group NextDC explores takeover interest",
+   "publisher": "Bloomberg",
+   "title": "NextDC talks",
+   "words": [
+    {
+     "word": "Australian",
+     "start": 61.24,
+     "end": 61.78
+    },
+    {
+     "word": "data-centre",
+     "start": 61.78,
+     "end": 62.34
+    },
+    {
+     "word": "group",
+     "start": 62.34,
+     "end": 62.68000000000001
+    },
+    {
+     "word": "NextDC",
+     "start": 62.96,
+     "end": 63.480000000000004
+    },
+    {
+     "word": "explores",
+     "start": 63.74,
+     "end": 64.2
+    },
+    {
+     "word": "takeover",
+     "start": 64.2,
+     "end": 64.78
+    },
+    {
+     "word": "interest.",
+     "start": 64.78,
+     "end": 65.14
+    },
+    {
+     "word": "NextDC",
+     "start": 65.86,
+     "end": 66.64
+    },
+    {
+     "word": "says",
+     "start": 66.64,
+     "end": 66.88
+    },
+    {
+     "word": "it",
+     "start": 66.88,
+     "end": 67.04
+    },
+    {
+     "word": "is",
+     "start": 67.04,
+     "end": 67.16
+    },
+    {
+     "word": "talking",
+     "start": 67.16,
+     "end": 67.44
+    },
+    {
+     "word": "to",
+     "start": 67.44,
+     "end": 67.62
+    },
+    {
+     "word": "possible",
+     "start": 67.62,
+     "end": 68.0
+    },
+    {
+     "word": "suitors",
+     "start": 68.0,
+     "end": 68.58
+    },
+    {
+     "word": "as",
+     "start": 68.58,
+     "end": 68.86
+    },
+    {
+     "word": "Goodman",
+     "start": 68.86,
+     "end": 69.2
+    },
+    {
+     "word": "Group",
+     "start": 69.2,
+     "end": 69.5
+    },
+    {
+     "word": "and",
+     "start": 69.5,
+     "end": 69.84
+    },
+    {
+     "word": "Digital",
+     "start": 69.84,
+     "end": 70.18
+    },
+    {
+     "word": "Realty",
+     "start": 70.18,
+     "end": 70.74000000000001
+    },
+    {
+     "word": "lift",
+     "start": 70.74000000000001,
+     "end": 71.2
+    },
+    {
+     "word": "their",
+     "start": 71.2,
+     "end": 71.38
+    },
+    {
+     "word": "combined",
+     "start": 71.38,
+     "end": 71.74000000000001
+    },
+    {
+     "word": "holding",
+     "start": 71.74000000000001,
+     "end": 72.32000000000001
+    },
+    {
+     "word": "to",
+     "start": 72.32000000000001,
+     "end": 72.52000000000001
+    },
+    {
+     "word": "19.9%.",
+     "start": 72.52000000000001,
+     "end": 74.16
+    },
+    {
+     "word": "From",
+     "start": 74.16,
+     "end": 74.76
+    },
+    {
+     "word": "Bloomberg.",
+     "start": 74.76,
+     "end": 75.02
+    }
+   ],
+   "headline_cues": [
+    {
+     "first": 0,
+     "last": 10,
+     "start": 61.24,
+     "end": 61.78
+    },
+    {
+     "first": 11,
+     "last": 22,
+     "start": 61.78,
+     "end": 62.34
+    },
+    {
+     "first": 23,
+     "last": 28,
+     "start": 62.34,
+     "end": 62.68000000000001
+    },
+    {
+     "first": 29,
+     "last": 35,
+     "start": 62.96,
+     "end": 63.480000000000004
+    },
+    {
+     "first": 36,
+     "last": 44,
+     "start": 63.74,
+     "end": 64.2
+    },
+    {
+     "first": 45,
+     "last": 53,
+     "start": 64.2,
+     "end": 64.78
+    },
+    {
+     "first": 54,
+     "last": 62,
+     "start": 64.78,
+     "end": 65.14
+    }
+   ],
+   "focus": [
+    134,
+    -25,
+    84
+   ],
+   "country": [
+    "AUS"
+   ],
+   "photo": true,
+   "date": "10 DEC 2026",
+   "dek": "NextDC says it is talking to possible suitors as Goodman Group and Digital Realty lift their combined holding to 19.9%.",
+   "source": "https://www.bloomberg.com/news/articles/2026-12-09/nextdc-in-talks-with-potential-suitors-as-goodman-raises-stake"
+  },
+  {
+   "slug": "32",
+   "uid": "1ec2f1c17218c59f",
+   "number": 6,
+   "start": 75.56,
+   "end": 88.55,
+   "headline": "Nscale and Anyscale end $1.65 billion acquisition plan",
+   "publisher": "Anyscale",
+   "title": "Anyscale deal",
+   "words": [
+    {
+     "word": "Nscale",
+     "start": 75.64,
+     "end": 76.08
+    },
+    {
+     "word": "and",
+     "start": 76.08,
+     "end": 76.38
+    },
+    {
+     "word": "Anyscale",
+     "start": 76.38,
+     "end": 76.92
+    },
+    {
+     "word": "end",
+     "start": 76.92,
+     "end": 77.22
+    },
+    {
+     "word": "$1.65",
+     "start": 77.22,
+     "end": 78.5
+    },
+    {
+     "word": "billion",
+     "start": 78.5,
+     "end": 79.22
+    },
+    {
+     "word": "acquisition",
+     "start": 79.22,
+     "end": 79.84
+    },
+    {
+     "word": "plan.",
+     "start": 79.84,
+     "end": 80.32000000000001
+    },
+    {
+     "word": "Anyscale",
+     "start": 80.94,
+     "end": 81.48
+    },
+    {
+     "word": "says",
+     "start": 81.48,
+     "end": 81.64
+    },
+    {
+     "word": "the",
+     "start": 81.64,
+     "end": 81.82000000000001
+    },
+    {
+     "word": "parties",
+     "start": 81.82000000000001,
+     "end": 82.12
+    },
+    {
+     "word": "ended",
+     "start": 82.12,
+     "end": 82.52000000000001
+    },
+    {
+     "word": "their",
+     "start": 82.52000000000001,
+     "end": 82.78
+    },
+    {
+     "word": "agreement;",
+     "start": 82.78,
+     "end": 83.18
+    },
+    {
+     "word": "it",
+     "start": 83.72,
+     "end": 83.8
+    },
+    {
+     "word": "plans",
+     "start": 83.8,
+     "end": 84.06
+    },
+    {
+     "word": "to",
+     "start": 84.06,
+     "end": 84.32000000000001
+    },
+    {
+     "word": "continue",
+     "start": 84.32000000000001,
+     "end": 84.72
+    },
+    {
+     "word": "building",
+     "start": 84.72,
+     "end": 85.08
+    },
+    {
+     "word": "a",
+     "start": 85.08,
+     "end": 85.28
+    },
+    {
+     "word": "multi-cloud",
+     "start": 85.28,
+     "end": 86.06
+    },
+    {
+     "word": "AI",
+     "start": 86.06,
+     "end": 86.46000000000001
+    },
+    {
+     "word": "platform.",
+     "start": 86.46000000000001,
+     "end": 87.16
+    },
+    {
+     "word": "From",
+     "start": 87.44,
+     "end": 87.84
+    },
+    {
+     "word": "Anyscale.",
+     "start": 87.84,
+     "end": 88.42
+    }
+   ],
+   "headline_cues": [
+    {
+     "first": 0,
+     "last": 6,
+     "start": 75.64,
+     "end": 76.08
+    },
+    {
+     "first": 7,
+     "last": 10,
+     "start": 76.08,
+     "end": 76.38
+    },
+    {
+     "first": 11,
+     "last": 19,
+     "start": 76.38,
+     "end": 76.92
+    },
+    {
+     "first": 20,
+     "last": 23,
+     "start": 76.92,
+     "end": 77.22
+    },
+    {
+     "first": 24,
+     "last": 29,
+     "start": 77.22,
+     "end": 78.5
+    },
+    {
+     "first": 30,
+     "last": 37,
+     "start": 78.5,
+     "end": 79.22
+    },
+    {
+     "first": 38,
+     "last": 49,
+     "start": 79.22,
+     "end": 79.84
+    },
+    {
+     "first": 50,
+     "last": 54,
+     "start": 79.84,
+     "end": 80.32000000000001
+    }
+   ],
+   "focus": [
+    8,
+    20,
+    215
+   ],
+   "country": [],
+   "photo": true,
+   "date": "10 DEC 2026",
+   "dek": "Anyscale says the parties ended their agreement; it plans to continue building a multi-cloud AI platform.",
+   "source": "https://anyscale.com/blog/building-a-multi-cloud-full-stack-ai-platform"
+  },
+  {
+   "slug": "21",
+   "uid": "c017136c83d25e30",
+   "number": 7,
+   "start": 88.73,
+   "end": 99.84,
+   "headline": "Exa raises $500 million for AI-agent search",
+   "publisher": "Fortune",
+   "title": "Exa funding",
+   "words": [
+    {
+     "word": "Exa",
+     "start": 88.81,
+     "end": 89.09
+    },
+    {
+     "word": "raises",
+     "start": 89.09,
+     "end": 89.45
+    },
+    {
+     "word": "$500",
+     "start": 89.45,
+     "end": 90.43
+    },
+    {
+     "word": "million",
+     "start": 90.43,
+     "end": 91.05
+    },
+    {
+     "word": "for",
+     "start": 91.05,
+     "end": 91.33
+    },
+    {
+     "word": "AI-agent",
+     "start": 91.33,
+     "end": 92.13000000000001
+    },
+    {
+     "word": "search.",
+     "start": 92.13000000000001,
+     "end": 92.45
+    },
+    {
+     "word": "Menlo",
+     "start": 93.33,
+     "end": 93.61
+    },
+    {
+     "word": "Ventures",
+     "start": 93.61,
+     "end": 94.07000000000001
+    },
+    {
+     "word": "led",
+     "start": 94.07000000000001,
+     "end": 94.27000000000001
+    },
+    {
+     "word": "the",
+     "start": 94.27000000000001,
+     "end": 94.43
+    },
+    {
+     "word": "Series",
+     "start": 94.43,
+     "end": 94.73
+    },
+    {
+     "word": "D",
+     "start": 94.73,
+     "end": 95.03
+    },
+    {
+     "word": "at",
+     "start": 95.03,
+     "end": 95.31
+    },
+    {
+     "word": "a",
+     "start": 95.31,
+     "end": 95.39
+    },
+    {
+     "word": "reported",
+     "start": 95.39,
+     "end": 95.75
+    },
+    {
+     "word": "$7",
+     "start": 95.75,
+     "end": 96.51
+    },
+    {
+     "word": "billion",
+     "start": 96.51,
+     "end": 96.89
+    },
+    {
+     "word": "valuation,",
+     "start": 96.89,
+     "end": 97.57000000000001
+    },
+    {
+     "word": "Fortune",
+     "start": 97.91,
+     "end": 98.27000000000001
+    },
+    {
+     "word": "says.",
+     "start": 98.27000000000001,
+     "end": 98.69
+    },
+    {
+     "word": "From",
+     "start": 98.97,
+     "end": 99.21000000000001
+    },
+    {
+     "word": "Fortune.",
+     "start": 99.21000000000001,
+     "end": 99.57000000000001
+    }
+   ],
+   "headline_cues": [
+    {
+     "first": 0,
+     "last": 3,
+     "start": 88.81,
+     "end": 89.09
+    },
+    {
+     "first": 4,
+     "last": 10,
+     "start": 89.09,
+     "end": 89.45
+    },
+    {
+     "first": 11,
+     "last": 15,
+     "start": 89.45,
+     "end": 90.43
+    },
+    {
+     "first": 16,
+     "last": 23,
+     "start": 90.43,
+     "end": 91.05
+    },
+    {
+     "first": 24,
+     "last": 27,
+     "start": 91.05,
+     "end": 91.33
+    },
+    {
+     "first": 28,
+     "last": 36,
+     "start": 91.33,
+     "end": 92.13000000000001
+    },
+    {
+     "first": 37,
+     "last": 43,
+     "start": 92.13000000000001,
+     "end": 92.45
+    }
+   ],
+   "focus": [
+    8,
+    20,
+    215
+   ],
+   "country": [],
+   "photo": false,
+   "date": "10 DEC 2026",
+   "dek": "Menlo Ventures led the Series D at a reported $7 billion valuation, Fortune says.",
+   "source": "https://fortune.com/2026/12/09/exclusive-exa-search-engine-built-for-ai-agents-raises-500-million-series-d"
+  },
+  {
+   "slug": "40",
+   "uid": "bfc4183489358b9b",
+   "number": 8,
+   "start": 100.02000000000001,
+   "end": 113.76,
+   "headline": "Giga Energy raises $465 million for modular data centres",
+   "publisher": "Bloomberg",
+   "title": "Giga Energy",
+   "words": [
+    {
+     "word": "Giga",
+     "start": 100.05000000000001,
+     "end": 100.29
+    },
+    {
+     "word": "Energy",
+     "start": 100.29,
+     "end": 100.65
+    },
+    {
+     "word": "raises",
+     "start": 100.65,
+     "end": 101.15
+    },
+    {
+     "word": "$465",
+     "start": 101.15,
+     "end": 102.73
+    },
+    {
+     "word": "million",
+     "start": 102.73,
+     "end": 103.17000000000002
+    },
+    {
+     "word": "for",
+     "start": 103.17000000000002,
+     "end": 103.57000000000001
+    },
+    {
+     "word": "modular",
+     "start": 103.57000000000001,
+     "end": 104.01
+    },
+    {
+     "word": "data",
+     "start": 104.01,
+     "end": 104.35000000000001
+    },
+    {
+     "word": "centres.",
+     "start": 104.35000000000001,
+     "end": 104.83000000000001
+    },
+    {
+     "word": "The",
+     "start": 105.23,
+     "end": 105.65
+    },
+    {
+     "word": "former",
+     "start": 105.65,
+     "end": 105.91000000000001
+    },
+    {
+     "word": "bitcoin",
+     "start": 105.91000000000001,
+     "end": 106.25000000000001
+    },
+    {
+     "word": "miner",
+     "start": 106.25000000000001,
+     "end": 106.79
+    },
+    {
+     "word": "secured",
+     "start": 106.79,
+     "end": 107.06000000000002
+    },
+    {
+     "word": "a",
+     "start": 107.06000000000002,
+     "end": 107.33000000000001
+    },
+    {
+     "word": "Series",
+     "start": 107.33000000000001,
+     "end": 107.63000000000001
+    },
+    {
+     "word": "B",
+     "start": 107.63000000000001,
+     "end": 107.91000000000001
+    },
+    {
+     "word": "that",
+     "start": 107.91000000000001,
+     "end": 108.23000000000002
+    },
+    {
+     "word": "includes",
+     "start": 108.23000000000002,
+     "end": 108.55000000000001
+    },
+    {
+     "word": "$155",
+     "start": 108.55000000000001,
+     "end": 109.87
+    },
+    {
+     "word": "million",
+     "start": 109.87,
+     "end": 110.59
+    },
+    {
+     "word": "in",
+     "start": 110.59,
+     "end": 110.77000000000001
+    },
+    {
+     "word": "equity,",
+     "start": 110.77000000000001,
+     "end": 111.19000000000001
+    },
+    {
+     "word": "Bloomberg",
+     "start": 111.59,
+     "end": 111.83000000000001
+    },
+    {
+     "word": "reports.",
+     "start": 111.83000000000001,
+     "end": 112.39000000000001
+    },
+    {
+     "word": "From",
+     "start": 112.93,
+     "end": 113.11000000000001
+    },
+    {
+     "word": "Bloomberg.",
+     "start": 113.11000000000001,
+     "end": 113.37
+    }
+   ],
+   "headline_cues": [
+    {
+     "first": 0,
+     "last": 4,
+     "start": 100.05000000000001,
+     "end": 100.29
+    },
+    {
+     "first": 5,
+     "last": 11,
+     "start": 100.29,
+     "end": 100.65
+    },
+    {
+     "first": 12,
+     "last": 18,
+     "start": 100.65,
+     "end": 101.15
+    },
+    {
+     "first": 19,
+     "last": 23,
+     "start": 101.15,
+     "end": 102.73
+    },
+    {
+     "first": 24,
+     "last": 31,
+     "start": 102.73,
+     "end": 103.17000000000002
+    },
+    {
+     "first": 32,
+     "last": 35,
+     "start": 103.17000000000002,
+     "end": 103.57000000000001
+    },
+    {
+     "first": 36,
+     "last": 43,
+     "start": 103.57000000000001,
+     "end": 104.01
+    },
+    {
+     "first": 44,
+     "last": 48,
+     "start": 104.01,
+     "end": 104.35000000000001
+    },
+    {
+     "first": 49,
+     "last": 56,
+     "start": 104.35000000000001,
+     "end": 104.83000000000001
+    }
+   ],
+   "focus": [
+    8,
+    20,
+    215
+   ],
+   "country": [],
+   "photo": true,
+   "date": "10 DEC 2026",
+   "dek": "The former bitcoin miner secured a Series B that includes $155 million in equity, Bloomberg reports.",
+   "source": "https://www.bloomberg.com/news/articles/2026-12-09/modular-data-center-startup-giga-energy-raises-465-million"
+  },
+  {
+   "slug": "47",
+   "uid": "0eeb31ffd3474741",
+   "number": 9,
+   "start": 113.94000000000001,
+   "end": 129.53,
+   "headline": "Valkai reports more than $250 million raised for drug-development AI",
+   "publisher": "Forbes",
+   "title": "Valkai funding",
+   "words": [
+    {
+     "word": "Valkai",
+     "start": 114.07000000000001,
+     "end": 114.35000000000001
+    },
+    {
+     "word": "reports",
+     "start": 114.35000000000001,
+     "end": 114.85000000000001
+    },
+    {
+     "word": "more",
+     "start": 114.85000000000001,
+     "end": 115.17000000000002
+    },
+    {
+     "word": "than",
+     "start": 115.17000000000002,
+     "end": 115.35000000000001
+    },
+    {
+     "word": "$250",
+     "start": 115.35000000000001,
+     "end": 116.47000000000001
+    },
+    {
+     "word": "million",
+     "start": 116.47000000000001,
+     "end": 117.01000000000002
+    },
+    {
+     "word": "raised",
+     "start": 117.01000000000002,
+     "end": 117.51000000000002
+    },
+    {
+     "word": "for",
+     "start": 117.51000000000002,
+     "end": 117.67000000000002
+    },
+    {
+     "word": "drug-development",
+     "start": 117.67000000000002,
+     "end": 118.43
+    },
+    {
+     "word": "AI.",
+     "start": 118.43,
+     "end": 118.91000000000001
+    },
+    {
+     "word": "The",
+     "start": 119.65,
+     "end": 119.79
+    },
+    {
+     "word": "startup",
+     "start": 119.79,
+     "end": 120.23000000000002
+    },
+    {
+     "word": "says",
+     "start": 120.23000000000002,
+     "end": 120.43
+    },
+    {
+     "word": "its",
+     "start": 120.43,
+     "end": 120.67000000000002
+    },
+    {
+     "word": "agents",
+     "start": 120.67000000000002,
+     "end": 120.97000000000001
+    },
+    {
+     "word": "help",
+     "start": 120.97000000000001,
+     "end": 121.33000000000001
+    },
+    {
+     "word": "analyze",
+     "start": 121.33000000000001,
+     "end": 121.87
+    },
+    {
+     "word": "trial",
+     "start": 121.87,
+     "end": 122.21000000000001
+    },
+    {
+     "word": "data",
+     "start": 122.21000000000001,
+     "end": 122.67000000000002
+    },
+    {
+     "word": "and",
+     "start": 122.67000000000002,
+     "end": 123.03000000000002
+    },
+    {
+     "word": "prepare",
+     "start": 123.03000000000002,
+     "end": 123.33000000000001
+    },
+    {
+     "word": "regulatory",
+     "start": 123.33000000000001,
+     "end": 123.93
+    },
+    {
+     "word": "filings.",
+     "start": 123.93,
+     "end": 124.67000000000002
+    },
+    {
+     "word": "The",
+     "start": 125.21000000000001,
+     "end": 125.41000000000001
+    },
+    {
+     "word": "disclosed",
+     "start": 125.41000000000001,
+     "end": 125.73000000000002
+    },
+    {
+     "word": "total",
+     "start": 125.73000000000002,
+     "end": 126.29
+    },
+    {
+     "word": "spans",
+     "start": 126.29,
+     "end": 126.71000000000001
+    },
+    {
+     "word": "multiple",
+     "start": 126.71000000000001,
+     "end": 127.33000000000001
+    },
+    {
+     "word": "fundraises.",
+     "start": 127.33000000000001,
+     "end": 128.35000000000002
+    },
+    {
+     "word": "From",
+     "start": 128.35000000000002,
+     "end": 128.83
+    },
+    {
+     "word": "Forbes.",
+     "start": 128.83,
+     "end": 129.25
+    }
+   ],
+   "headline_cues": [
+    {
+     "first": 0,
+     "last": 6,
+     "start": 114.07000000000001,
+     "end": 114.35000000000001
+    },
+    {
+     "first": 7,
+     "last": 14,
+     "start": 114.35000000000001,
+     "end": 114.85000000000001
+    },
+    {
+     "first": 15,
+     "last": 19,
+     "start": 114.85000000000001,
+     "end": 115.17000000000002
+    },
+    {
+     "first": 20,
+     "last": 24,
+     "start": 115.17000000000002,
+     "end": 115.35000000000001
+    },
+    {
+     "first": 25,
+     "last": 29,
+     "start": 115.35000000000001,
+     "end": 116.47000000000001
+    },
+    {
+     "first": 30,
+     "last": 37,
+     "start": 116.47000000000001,
+     "end": 117.01000000000002
+    },
+    {
+     "first": 38,
+     "last": 44,
+     "start": 117.01000000000002,
+     "end": 117.51000000000002
+    },
+    {
+     "first": 45,
+     "last": 48,
+     "start": 117.51000000000002,
+     "end": 117.67000000000002
+    },
+    {
+     "first": 49,
+     "last": 65,
+     "start": 117.67000000000002,
+     "end": 118.43
+    },
+    {
+     "first": 66,
+     "last": 68,
+     "start": 118.43,
+     "end": 118.91000000000001
+    }
+   ],
+   "focus": [
+    8,
+    20,
+    215
+   ],
+   "country": [],
+   "photo": true,
+   "date": "10 DEC 2026",
+   "dek": "The startup says its agents help analyze trial data and prepare regulatory filings. The disclosed total spans multiple fundraises.",
+   "source": "https://www.forbes.com/sites/innovationrx/2026/12/09/this-29-year-old-founder-is-using-ai-to-fix-the-broken-drug-development-process"
+  },
+  {
+   "slug": "48",
+   "uid": "d22663ac1cac9799",
+   "number": 10,
+   "start": 129.71,
+   "end": 141.4,
+   "headline": "Navi raises another $100 million from Elevation and Prosus",
+   "publisher": "Entrackr",
+   "title": "Navi funding",
+   "words": [
+    {
+     "word": "Navi",
+     "start": 129.81,
+     "end": 130.13
+    },
+    {
+     "word": "raises",
+     "start": 130.13,
+     "end": 130.47
+    },
+    {
+     "word": "another",
+     "start": 130.47,
+     "end": 130.83
+    },
+    {
+     "word": "$100",
+     "start": 131.27,
+     "end": 131.89000000000001
+    },
+    {
+     "word": "million",
+     "start": 131.89000000000001,
+     "end": 132.31
+    },
+    {
+     "word": "from",
+     "start": 132.31,
+     "end": 132.55
+    },
+    {
+     "word": "Elevation",
+     "start": 132.55,
+     "end": 132.93
+    },
+    {
+     "word": "and",
+     "start": 132.93,
+     "end": 133.43
+    },
+    {
+     "word": "Prosus.",
+     "start": 133.43,
+     "end": 133.85
+    },
+    {
+     "word": "The",
+     "start": 134.59,
+     "end": 134.71
+    },
+    {
+     "word": "Bengaluru",
+     "start": 134.71,
+     "end": 135.37
+    },
+    {
+     "word": "fintech",
+     "start": 135.37,
+     "end": 135.85
+    },
+    {
+     "word": "says",
+     "start": 135.85,
+     "end": 136.19
+    },
+    {
+     "word": "it",
+     "start": 136.19,
+     "end": 136.35
+    },
+    {
+     "word": "will",
+     "start": 136.35,
+     "end": 136.47
+    },
+    {
+     "word": "expand",
+     "start": 136.47,
+     "end": 136.89000000000001
+    },
+    {
+     "word": "its",
+     "start": 136.89000000000001,
+     "end": 137.19
+    },
+    {
+     "word": "financial",
+     "start": 137.19,
+     "end": 137.65
+    },
+    {
+     "word": "services",
+     "start": 137.65,
+     "end": 138.23000000000002
+    },
+    {
+     "word": "after",
+     "start": 138.23000000000002,
+     "end": 138.67000000000002
+    },
+    {
+     "word": "the",
+     "start": 138.67000000000002,
+     "end": 138.81
+    },
+    {
+     "word": "new",
+     "start": 138.81,
+     "end": 138.97
+    },
+    {
+     "word": "Series",
+     "start": 138.97,
+     "end": 139.33
+    },
+    {
+     "word": "B",
+     "start": 139.33,
+     "end": 139.57
+    },
+    {
+     "word": "round.",
+     "start": 139.57,
+     "end": 139.97
+    },
+    {
+     "word": "From",
+     "start": 140.39000000000001,
+     "end": 140.63
+    },
+    {
+     "word": "Entrackr.",
+     "start": 140.63,
+     "end": 141.15
+    }
+   ],
+   "headline_cues": [
+    {
+     "first": 0,
+     "last": 4,
+     "start": 129.81,
+     "end": 130.13
+    },
+    {
+     "first": 5,
+     "last": 11,
+     "start": 130.13,
+     "end": 130.47
+    },
+    {
+     "first": 12,
+     "last": 19,
+     "start": 130.47,
+     "end": 130.83
+    },
+    {
+     "first": 20,
+     "last": 24,
+     "start": 131.27,
+     "end": 131.89000000000001
+    },
+    {
+     "first": 25,
+     "last": 32,
+     "start": 131.89000000000001,
+     "end": 132.31
+    },
+    {
+     "first": 33,
+     "last": 37,
+     "start": 132.31,
+     "end": 132.55
+    },
+    {
+     "first": 38,
+     "last": 47,
+     "start": 132.55,
+     "end": 132.93
+    },
+    {
+     "first": 48,
+     "last": 51,
+     "start": 132.93,
+     "end": 133.43
+    },
+    {
+     "first": 52,
+     "last": 58,
+     "start": 133.43,
+     "end": 133.85
+    }
+   ],
+   "focus": [
+    80,
+    22,
+    70
+   ],
+   "country": [
+    "IND"
+   ],
+   "photo": true,
+   "date": "10 DEC 2026",
+   "dek": "The Bengaluru fintech says it will expand its financial services after the new Series B round.",
+   "source": "https://entrackr.com/news/navi-raises-additional-100-mn-from-elevation-capital-and-prosus-12876014"
+  }
+ ]
+}

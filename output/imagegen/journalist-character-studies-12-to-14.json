@@ -1,0 +1,48 @@
+{
+  "mode": "Built-in image generation",
+  "purpose": "Journalist character-sheet concepts for review",
+  "sheets": [
+    {
+      "study": 12,
+      "direction": "newsroom-animals",
+      "source": "/Users/sudeepnt/.codex/generated_images/01a222e2-7fcb-7880-b3da-b0a5e1d4b7b8/exec-46ab7403-eba9-4250-a6cb-ea0036115b4f.png",
+      "image": "journalist-character-sheet-v12-newsroom-animals.png",
+      "prompt": "journalist-character-sheet-v12-newsroom-animals.prompt.txt",
+      "characters": [
+        "Ira",
+        "Kabir",
+        "Rio",
+        "Noor"
+      ],
+      "sha256": "d7994a1d9bfb7d17c1edf197cc3268f416c7ffd4dc3a8ba0acc730e257dd9843"
+    },
+    {
+      "study": 13,
+      "direction": "press-room-puppets",
+      "source": "/Users/sudeepnt/.codex/generated_images/01a222e2-7fcb-7880-b3da-b0a5e1d4b7b8/exec-6c4f8917-2812-460f-8de7-67605168b2bf.png",
+      "image": "journalist-character-sheet-v13-press-room-puppets.png",
+      "prompt": "journalist-character-sheet-v13-press-room-puppets.prompt.txt",
+      "characters": [
+        "Ira",
+        "Kabir",
+        "Rio",
+        "Noor"
+      ],
+      "sha256": "8566723ea060c4080fa0d9f55e3acf1ee1d36ddd93f14859ba2fd700db781179"
+    },
+    {
+      "study": 14,
+      "direction": "paper-press-corps",
+      "source": "/Users/sudeepnt/.codex/generated_images/01a222e2-7fcb-7880-b3da-b0a5e1d4b7b8/exec-27a2da39-7b32-4442-8c14-f02f195ecf7b.png",
+      "image": "journalist-character-sheet-v14-paper-press-corps.png",
+      "prompt": "journalist-character-sheet-v14-paper-press-corps.prompt.txt",
+      "characters": [
+        "Ira",
+        "Kabir",
+        "Rio",
+        "Noor"
+      ],
+      "sha256": "78ae34422a31daf0093eec11a8e2f10e61b92afb966fe9db2ffc0869189e2ecf"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+.venv*/
+.cache/
+models/
+inputs/
+samples/
+third_party/
+*.log
+__pycache__/
+*.zip
+research/reference-transcript.json

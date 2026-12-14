@@ -1,0 +1,218 @@
+[
+  {
+    "story": "furiosa",
+    "headlines": [
+      {
+        "text": "S\u00fcdkorea",
+        "spoken": "In Seoul",
+        "start": 7.64175,
+        "end": 8.04175,
+        "first": 4,
+        "last": 12
+      },
+      {
+        "text": "angreifen will",
+        "spoken": "can do more work per watt",
+        "start": 10.16175,
+        "end": 11.52175,
+        "first": 33,
+        "last": 47
+      },
+      {
+        "text": "Nvidias KI-Dominanz",
+        "spoken": "next to Nvidia's",
+        "start": 22.68175,
+        "end": 23.64175,
+        "first": 13,
+        "last": 32
+      }
+    ],
+    "map_pulses": [
+      {
+        "phrase": "In Seoul",
+        "start": 7.64175
+      },
+      {
+        "phrase": "Furiosa",
+        "start": 8.86175
+      },
+      {
+        "phrase": "more work per watt",
+        "start": 10.52175
+      },
+      {
+        "phrase": "Samsung and LG",
+        "start": 13.02175
+      },
+      {
+        "phrase": "Nvidia's",
+        "start": 23.14175
+      }
+    ]
+  },
+  {
+    "story": "openai",
+    "headlines": [
+      {
+        "text": "OpenAI",
+        "spoken": "OpenAI's",
+        "start": 23.968416666666666,
+        "end": 24.768416666666667,
+        "first": 0,
+        "last": 6
+      },
+      {
+        "text": "sets up",
+        "spoken": "It's set up",
+        "start": 26.548416666666668,
+        "end": 27.248416666666667,
+        "first": 7,
+        "last": 14
+      },
+      {
+        "text": "first mainland China subsidiary",
+        "spoken": "first mainland Chinese company",
+        "start": 27.428416666666667,
+        "end": 29.048416666666668,
+        "first": 15,
+        "last": 46
+      }
+    ],
+    "map_pulses": [
+      {
+        "phrase": "OpenAI's",
+        "start": 23.968416666666666
+      },
+      {
+        "phrase": "mainland Chinese",
+        "start": 27.748416666666667
+      },
+      {
+        "phrase": "Shanghai",
+        "start": 29.388416666666664
+      },
+      {
+        "phrase": "source parts",
+        "start": 30.508416666666665
+      },
+      {
+        "phrase": "supply chain",
+        "start": 37.348416666666665
+      }
+    ]
+  },
+  {
+    "story": "ev",
+    "headlines": [
+      {
+        "text": "in China",
+        "spoken": "China's car market",
+        "start": 40.867708333333326,
+        "end": 41.76770833333333,
+        "first": 42,
+        "last": 50
+      },
+      {
+        "text": "Fully electric cars",
+        "spoken": "fully electric cars",
+        "start": 43.48770833333333,
+        "end": 44.48770833333333,
+        "first": 0,
+        "last": 19
+      },
+      {
+        "text": "just outsold ICE cars",
+        "spoken": "have pulled ahead of petrol diesel and conventional hybrids combined",
+        "start": 44.48770833333333,
+        "end": 47.727708333333325,
+        "first": 20,
+        "last": 41
+      },
+      {
+        "text": "over 12 months",
+        "spoken": "Over a full year",
+        "start": 42.34770833333333,
+        "end": 43.28770833333333,
+        "first": 51,
+        "last": 65
+      }
+    ],
+    "map_pulses": [
+      {
+        "phrase": "China's",
+        "start": 40.867708333333326
+      },
+      {
+        "phrase": "forty-one",
+        "start": 49.68770833333333
+      },
+      {
+        "phrase": "forty percent",
+        "start": 50.46770833333333
+      },
+      {
+        "phrase": "plug-in hybrids",
+        "start": 55.687708333333326
+      }
+    ]
+  },
+  {
+    "story": "nvidia",
+    "headlines": [
+      {
+        "text": "NVIDIA",
+        "spoken": "Nvidia",
+        "start": 62.85704166666666,
+        "end": 63.21704166666666,
+        "first": 0,
+        "last": 6
+      },
+      {
+        "text": "Reflex 2",
+        "spoken": "Reflex Two",
+        "start": 63.85704166666666,
+        "end": 64.73704166666666,
+        "first": 7,
+        "last": 15
+      },
+      {
+        "text": "Available Now",
+        "spoken": "has released",
+        "start": 63.21704166666666,
+        "end": 63.85704166666666,
+        "first": 32,
+        "last": 45
+      },
+      {
+        "text": "with Frame Warp",
+        "spoken": "Frame Warp",
+        "start": 74.89704166666667,
+        "end": 75.87704166666666,
+        "first": 16,
+        "last": 31
+      }
+    ],
+    "map_pulses": [
+      {
+        "phrase": "Nvidia",
+        "start": 62.85704166666666
+      },
+      {
+        "phrase": "Reflex Two",
+        "start": 63.85704166666666
+      },
+      {
+        "phrase": "latest mouse movement",
+        "start": 67.57704166666666
+      },
+      {
+        "phrase": "lower PC latency",
+        "start": 72.05704166666666
+      },
+      {
+        "phrase": "Frame Warp",
+        "start": 74.89704166666667
+      }
+    ]
+  }
+]

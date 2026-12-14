@@ -1,0 +1,77 @@
+[
+  {
+    "time": 1,
+    "kind": "map",
+    "setup": 0,
+    "labels": [],
+    "country": "CHN",
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 3,
+    "kind": "security",
+    "setup": 1,
+    "labels": [
+      {
+        "text": "National security boundary",
+        "x": 498.56852257127457,
+        "y": 499.20000000000005,
+        "anchorX": 498.56852257127457,
+        "anchorY": 391.7993630563546,
+        "width": 360,
+        "height": 43
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 5,
+    "kind": "contract",
+    "setup": 2,
+    "labels": [
+      {
+        "text": "Post report · claims attributed",
+        "x": 540.0000000000002,
+        "y": 777.0169538835411,
+        "anchorX": 540.0000000000002,
+        "anchorY": 787.0169538835411,
+        "width": 393,
+        "height": 43
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 7,
+    "kind": "research",
+    "setup": 0,
+    "labels": [
+      {
+        "text": "Reported briefings",
+        "x": 539.9999999999999,
+        "y": 805.3287401941227,
+        "anchorX": 539.9999999999999,
+        "anchorY": 815.3287401941227,
+        "width": 256,
+        "height": 43
+      }
+    ],
+    "country": null,
+    "photoScale": null,
+    "photoArea": 0
+  },
+  {
+    "time": 27,
+    "kind": "photo",
+    "setup": 1,
+    "labels": [],
+    "country": null,
+    "photoScale": "scale(1.12625)",
+    "photoArea": 0.8342730578669796
+  }
+]

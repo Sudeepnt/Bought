@@ -1,0 +1,21 @@
+{
+  "repo": "ResembleAI/chatterbox-turbo",
+  "sha": "749d1c1a46eb10492095d68fbcf55691ccf137cd",
+  "gated": false,
+  "license": "mit",
+  "files": [
+    ".gitattributes",
+    "README.md",
+    "added_tokens.json",
+    "conds.pt",
+    "merges.txt",
+    "s3gen.safetensors",
+    "s3gen_meanflow.safetensors",
+    "special_tokens_map.json",
+    "t3_turbo_v1.safetensors",
+    "t3_turbo_v1.yaml",
+    "tokenizer_config.json",
+    "ve.safetensors",
+    "vocab.json"
+  ]
+}

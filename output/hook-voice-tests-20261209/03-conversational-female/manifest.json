@@ -1,0 +1,168 @@
+{
+  "id": "03-conversational-female",
+  "label": "3 \u00b7 Conversational / female, slower",
+  "voice": "af_heart",
+  "speed": 0.87,
+  "lines": [
+    "Someone offers you a job, then asks you to pay first.",
+    "WhatsApp's new optional Scam Alert can pause a chat like this and show you a warning."
+  ],
+  "tempo_adjustment": 0.6837728395061728,
+  "duration": 13.25,
+  "narration_end": 12.773247920036978,
+  "words_per_minute": 127.6,
+  "cues": [
+    {
+      "text": "Someone offers you a job, then asks you to pay first.",
+      "start": 0.11699792003697712,
+      "end": 4.9217125028888375
+    },
+    {
+      "text": "WhatsApp's new optional Scam Alert can pause a chat like this and show you a warning.",
+      "start": 5.316580483013635,
+      "end": 12.773247920036978
+    }
+  ],
+  "words": [
+    {
+      "word": "Someone",
+      "start": 0.0,
+      "end": 0.64
+    },
+    {
+      "word": "offers",
+      "start": 0.64,
+      "end": 1.14
+    },
+    {
+      "word": "you",
+      "start": 1.14,
+      "end": 1.42
+    },
+    {
+      "word": "a",
+      "start": 1.42,
+      "end": 1.54
+    },
+    {
+      "word": "job,",
+      "start": 1.54,
+      "end": 1.98
+    },
+    {
+      "word": "then",
+      "start": 2.54,
+      "end": 2.84
+    },
+    {
+      "word": "asks",
+      "start": 2.84,
+      "end": 3.3
+    },
+    {
+      "word": "you",
+      "start": 3.3,
+      "end": 3.54
+    },
+    {
+      "word": "to",
+      "start": 3.54,
+      "end": 3.66
+    },
+    {
+      "word": "pay",
+      "start": 3.66,
+      "end": 3.92
+    },
+    {
+      "word": "first.",
+      "start": 3.92,
+      "end": 4.66
+    },
+    {
+      "word": "WhatsApp's",
+      "start": 5.38,
+      "end": 6.18
+    },
+    {
+      "word": "new",
+      "start": 6.18,
+      "end": 6.38
+    },
+    {
+      "word": "optional",
+      "start": 6.38,
+      "end": 7.1
+    },
+    {
+      "word": "Scam",
+      "start": 7.1,
+      "end": 7.5
+    },
+    {
+      "word": "Alert",
+      "start": 7.5,
+      "end": 8.08
+    },
+    {
+      "word": "can",
+      "start": 8.08,
+      "end": 8.56
+    },
+    {
+      "word": "pause",
+      "start": 8.56,
+      "end": 8.92
+    },
+    {
+      "word": "a",
+      "start": 8.92,
+      "end": 9.18
+    },
+    {
+      "word": "chat",
+      "start": 9.18,
+      "end": 9.52
+    },
+    {
+      "word": "like",
+      "start": 9.52,
+      "end": 9.84
+    },
+    {
+      "word": "this",
+      "start": 9.84,
+      "end": 10.2
+    },
+    {
+      "word": "and",
+      "start": 10.2,
+      "end": 11.12
+    },
+    {
+      "word": "show",
+      "start": 11.12,
+      "end": 11.52
+    },
+    {
+      "word": "you",
+      "start": 11.52,
+      "end": 11.78
+    },
+    {
+      "word": "a",
+      "start": 11.78,
+      "end": 11.94
+    },
+    {
+      "word": "warning.",
+      "start": 11.94,
+      "end": 12.42
+    }
+  ],
+  "asr_agreement": 1.0,
+  "no_3d": true,
+  "no_animation": true,
+  "no_music": true,
+  "no_outro": true
+}

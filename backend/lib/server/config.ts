@@ -40,13 +40,13 @@ export function missingKeys() {
   return commonKeys.filter((k) => !setting(k));
 }
 
-// Live only when every core service is connected. Until then the page keeps its local simulation.
+// Opening the ad platform requires an explicit launch and connected services.
 export function isLive() {
-  return missingKeys().length === 0;
+  return setting('BOUGHT_ADS_ENABLED') === '1' && missingKeys().length === 0;
 }
 
 export function configuredProviders() {
-  const base = commonKeys.every((k) => !!setting(k));
+  const base = isLive();
   return {
     // Stripe needs only its secret key: the server asks Stripe whether each checkout was paid.
     // STRIPE_WEBHOOK_SECRET is optional and adds refunds and disputes.

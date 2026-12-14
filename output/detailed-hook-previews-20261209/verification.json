@@ -1,0 +1,59 @@
+{
+  "exports": [
+    {
+      "id": "01-motor-cinema-30s",
+      "duration": 30.0,
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "frames": 720,
+      "video": "h264",
+      "audio": "aac",
+      "full_decode": "passed",
+      "sha256": "bce51ada6dc50a8a534beedd7013ce511aee188f2e716e4fa6094d3bedde9e2e",
+      "bytes": 14516901,
+      "source_seconds": 11.2,
+      "distinct_assets": 3,
+      "unique_3d_families": [
+        "car",
+        "motor",
+        "coupler",
+        "windings",
+        "testbench",
+        "drivetrain"
+      ],
+      "loudness": [
+        "[Parsed_volumedetect_0 @ 0x76bb060a80] mean_volume: -17.3 dB",
+        "[Parsed_volumedetect_0 @ 0x76bb060a80] max_volume: -1.9 dB"
+      ]
+    },
+    {
+      "id": "02-atom-cinema-15s",
+      "duration": 15.0,
+      "dimensions": [
+        1080,
+        1920
+      ],
+      "frames": 360,
+      "video": "h264",
+      "audio": "aac",
+      "full_decode": "passed",
+      "sha256": "b67f2d852d9509ca226b7b7ac66dbe6047d52734b71f00daa1d29e99ad96a2d9",
+      "bytes": 5915511,
+      "source_seconds": 6.6,
+      "distinct_assets": 2,
+      "unique_3d_families": [
+        "opticalbench",
+        "trap",
+        "controlrack"
+      ],
+      "loudness": [
+        "[Parsed_volumedetect_0 @ 0x7a09004fc0] mean_volume: -17.0 dB",
+        "[Parsed_volumedetect_0 @ 0x7a09004fc0] max_volume: -1.9 dB"
+      ]
+    }
+  ],
+  "story_assignments_disjoint": true,
+  "public_edition_modified": false
+}

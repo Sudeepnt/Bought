@@ -1,0 +1,131 @@
+{
+  "script": "Rivian is preparing a hands-free driving trial. Drivers still have to watch the road. This is supervised assistance, even when the car handles turns.",
+  "agreement": 0.9387755102040817,
+  "words": [
+    {
+      "word": "Rivian",
+      "start": 0.0,
+      "end": 0.4
+    },
+    {
+      "word": "is",
+      "start": 0.4,
+      "end": 0.54
+    },
+    {
+      "word": "preparing",
+      "start": 0.54,
+      "end": 0.9
+    },
+    {
+      "word": "a",
+      "start": 0.9,
+      "end": 1.12
+    },
+    {
+      "word": "hands",
+      "start": 1.12,
+      "end": 1.38
+    },
+    {
+      "word": "-free",
+      "start": 1.38,
+      "end": 1.56
+    },
+    {
+      "word": "driving",
+      "start": 1.56,
+      "end": 1.92
+    },
+    {
+      "word": "trial,",
+      "start": 1.92,
+      "end": 2.28
+    },
+    {
+      "word": "drivers",
+      "start": 2.7,
+      "end": 2.98
+    },
+    {
+      "word": "still",
+      "start": 2.98,
+      "end": 3.26
+    },
+    {
+      "word": "have",
+      "start": 3.26,
+      "end": 3.44
+    },
+    {
+      "word": "to",
+      "start": 3.44,
+      "end": 3.6
+    },
+    {
+      "word": "watch",
+      "start": 3.6,
+      "end": 3.8
+    },
+    {
+      "word": "the",
+      "start": 3.8,
+      "end": 4.02
+    },
+    {
+      "word": "road.",
+      "start": 4.02,
+      "end": 4.22
+    },
+    {
+      "word": "This",
+      "start": 4.62,
+      "end": 4.76
+    },
+    {
+      "word": "is",
+      "start": 4.76,
+      "end": 4.86
+    },
+    {
+      "word": "supervised",
+      "start": 4.86,
+      "end": 5.3
+    },
+    {
+      "word": "assistance,",
+      "start": 5.3,
+      "end": 5.84
+    },
+    {
+      "word": "even",
+      "start": 6.3,
+      "end": 6.72
+    },
+    {
+      "word": "when",
+      "start": 6.72,
+      "end": 6.92
+    },
+    {
+      "word": "the",
+      "start": 6.92,
+      "end": 7.04
+    },
+    {
+      "word": "car",
+      "start": 7.04,
+      "end": 7.24
+    },
+    {
+      "word": "handles",
+      "start": 7.24,
+      "end": 7.56
+    },
+    {
+      "word": "turns.",
+      "start": 7.56,
+      "end": 7.92
+    }
+  ]
+}

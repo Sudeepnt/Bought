@@ -1,0 +1,275 @@
+{
+  "id": "02-atom-cinema-15s",
+  "title": "A computer held by light",
+  "short": "A computer held by light",
+  "duration": 15,
+  "w": 1080,
+  "h": 1920,
+  "voice": "bf_emma",
+  "lines": [
+    "Lasers hold this computer's building blocks.",
+    "Atom Computing uses individual atoms as quantum bits.",
+    "It has raised three hundred fifty-five million dollars to expand production and deployment.",
+    "The challenge now: turning fragile quantum states into dependable computing."
+  ],
+  "source_url": "https://atom-computing.com/atom-computing-raises-355-million-series-d-at-a-6-billion-post-money-valuation-following-record-year-of-commercial-and-technical-milestones/",
+  "shots": [
+    {
+      "start": 0,
+      "end": 2.7,
+      "kind": "opticalbench",
+      "asset": null,
+      "headline": "Held by light.",
+      "sub": "Neutral-atom computing \u00b7 explanatory model"
+    },
+    {
+      "start": 2.7,
+      "end": 5.8,
+      "kind": "photo",
+      "asset": "atom-team",
+      "headline": "Individual atoms.",
+      "sub": "Atom Computing \u00b7 company laboratory archive"
+    },
+    {
+      "start": 5.8,
+      "end": 8.5,
+      "kind": "trap",
+      "asset": null,
+      "headline": "$355 million raised",
+      "sub": "Company announcement \u00b7 8 December"
+    },
+    {
+      "start": 8.5,
+      "end": 12.0,
+      "kind": "photo",
+      "asset": "atom-engineer",
+      "headline": "Build. Deploy. Prove.",
+      "sub": "Atom Computing \u00b7 optical engineering archive"
+    },
+    {
+      "start": 12.0,
+      "end": 15.0,
+      "kind": "controlrack",
+      "asset": null,
+      "headline": "Dependability is the test.",
+      "sub": "Representative control electronics \u00b7 illustration"
+    }
+  ],
+  "theme": "Light / Matter",
+  "bg": "#080c10",
+  "ink": "#f4f0e6",
+  "accent": "#88e8e0",
+  "words": [
+    {
+      "word": "Lasers",
+      "start": 0.0,
+      "end": 0.46
+    },
+    {
+      "word": "hold",
+      "start": 0.46,
+      "end": 0.68
+    },
+    {
+      "word": "this",
+      "start": 0.68,
+      "end": 0.9
+    },
+    {
+      "word": "computer's",
+      "start": 0.9,
+      "end": 1.54
+    },
+    {
+      "word": "building",
+      "start": 1.54,
+      "end": 1.82
+    },
+    {
+      "word": "blocks.",
+      "start": 1.82,
+      "end": 2.16
+    },
+    {
+      "word": "Atom",
+      "start": 2.52,
+      "end": 2.78
+    },
+    {
+      "word": "Computing",
+      "start": 2.78,
+      "end": 3.18
+    },
+    {
+      "word": "uses",
+      "start": 3.18,
+      "end": 3.54
+    },
+    {
+      "word": "individual",
+      "start": 3.54,
+      "end": 4.04
+    },
+    {
+      "word": "atoms",
+      "start": 4.04,
+      "end": 4.48
+    },
+    {
+      "word": "as",
+      "start": 4.48,
+      "end": 4.82
+    },
+    {
+      "word": "quantum",
+      "start": 4.82,
+      "end": 5.1
+    },
+    {
+      "word": "bits.",
+      "start": 5.1,
+      "end": 5.38
+    },
+    {
+      "word": "It",
+      "start": 5.68,
+      "end": 5.82
+    },
+    {
+      "word": "has",
+      "start": 5.82,
+      "end": 5.94
+    },
+    {
+      "word": "raised",
+      "start": 5.94,
+      "end": 6.16
+    },
+    {
+      "word": "three",
+      "start": 6.16,
+      "end": 6.593333333333334
+    },
+    {
+      "word": "hundred",
+      "start": 6.593333333333334,
+      "end": 7.026666666666666
+    },
+    {
+      "word": "fifty-five",
+      "start": 7.026666666666666,
+      "end": 7.46
+    },
+    {
+      "word": "million",
+      "start": 7.46,
+      "end": 7.74
+    },
+    {
+      "word": "dollars",
+      "start": 7.74,
+      "end": 7.75
+    },
+    {
+      "word": "to",
+      "start": 7.74,
+      "end": 8.52
+    },
+    {
+      "word": "expand",
+      "start": 8.52,
+      "end": 8.88
+    },
+    {
+      "word": "production",
+      "start": 8.88,
+      "end": 9.42
+    },
+    {
+      "word": "and",
+      "start": 9.42,
+      "end": 9.62
+    },
+    {
+      "word": "deployment.",
+      "start": 9.62,
+      "end": 10.0
+    },
+    {
+      "word": "The",
+      "start": 10.36,
+      "end": 10.42
+    },
+    {
+      "word": "challenge",
+      "start": 10.42,
+      "end": 10.72
+    },
+    {
+      "word": "now:",
+      "start": 10.72,
+      "end": 11.12
+    },
+    {
+      "word": "turning",
+      "start": 11.54,
+      "end": 11.78
+    },
+    {
+      "word": "fragile",
+      "start": 11.78,
+      "end": 12.18
+    },
+    {
+      "word": "quantum",
+      "start": 12.18,
+      "end": 12.5
+    },
+    {
+      "word": "states",
+      "start": 12.5,
+      "end": 12.84
+    },
+    {
+      "word": "into",
+      "start": 12.84,
+      "end": 13.14
+    },
+    {
+      "word": "dependable",
+      "start": 13.14,
+      "end": 13.74
+    },
+    {
+      "word": "computing.",
+      "start": 13.74,
+      "end": 14.22
+    }
+  ],
+  "cues": [
+    {
+      "text": "Lasers hold this computer's building blocks.",
+      "start": 0.06,
+      "end": 2.4066666666666667
+    },
+    {
+      "text": "Atom Computing uses individual atoms as quantum bits.",
+      "start": 2.461666666666667,
+      "end": 5.661666666666667
+    },
+    {
+      "text": "It has raised three hundred fifty-five million dollars to expand production and deployment.",
+      "start": 5.716666666666667,
+      "end": 10.282
+    },
+    {
+      "text": "The challenge now: turning fragile quantum states into dependable computing.",
+      "start": 10.337,
+      "end": 14.454333333333334
+    }
+  ],
+  "voice_tempo": 1,
+  "narration_end": 14.454333333333334,
+  "words_per_minute": 153.6,
+  "asr_agreement": 0.9014084507042254
+}

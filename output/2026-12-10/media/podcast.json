@@ -1,0 +1,76 @@
+{
+  "manifest": "0a9034d1e1aff96c",
+  "duration_s": 184.92,
+  "chapters": [
+    {
+      "id": "0375c3d017bc3142",
+      "title": "Rivian opens a supervised point-to-point driving trial next week",
+      "category": "AI",
+      "start": 5.97,
+      "end": 21.97
+    },
+    {
+      "id": "ae39e5ceab3025dd",
+      "title": "Tencent signs a \u20ac448 million investment agreement with Ubisoft",
+      "category": "Launches",
+      "start": 22.67,
+      "end": 41.1
+    },
+    {
+      "id": "33956c8b72114a89",
+      "title": "Attackers exploit a critical Microsoft IIS flaw after disclosure",
+      "category": "Technology",
+      "start": 41.8,
+      "end": 59.32
+    },
+    {
+      "id": "fbcff0a31a573beb",
+      "title": "Odoo reaches a \u20ac10 billion valuation in a secondary share sale",
+      "category": "Technology",
+      "start": 60.02,
+      "end": 78.0
+    },
+    {
+      "id": "daf1d7ce4eb859c6",
+      "title": "UK launches a national cyber plan built around basic defenses",
+      "category": "Launches",
+      "start": 78.7,
+      "end": 95.0
+    },
+    {
+      "id": "2f162acc9687e13f",
+      "title": "UK probes Meta's limits on rival AI assistants in WhatsApp",
+      "category": "AI",
+      "start": 95.7,
+      "end": 111.83
+    },
+    {
+      "id": "ab6d0f7efd4221eb",
+      "title": "Polymarket challenges Utah's prediction-market ban in court",
+      "category": "Launches",
+      "start": 112.53,
+      "end": 127.78
+    },
+    {
+      "id": "0eeb31ffd3474741",
+      "title": "Valkai raises $250 million for AI tools in drug development",
+      "category": "Founders",
+      "start": 128.48,
+      "end": 147.42
+    },
+    {
+      "id": "d22663ac1cac9799",
+      "title": "Navi raises another $100 million from Elevation and Prosus",
+      "category": "Founders",
+      "start": 148.12,
+      "end": 161.88
+    },
+    {
+      "id": "1a5cee8a505d04c2",
+      "title": "China objects to reported CIA briefings for US AI companies",
+      "category": "Geopolitics",
+      "start": 162.58,
+      "end": 179.76
+    }
+  ]
+}
