@@ -10,11 +10,15 @@ Video review work now lives outside the production project:
 
 The studio retains the latest Sunday-afternoon Atlas reference (13 December,
 14:22), the original voice/narration/music, source evidence, archive dates and
-foreground design. Five completed review videos change only the planet treatment.
+foreground design. Five completed review videos change only the planet treatment. The owner accepted
+the direction and requested a quality refinement; the active five now render at
+1440×2560 with full-detail coastlines and 8192×4096 geographic atlases.
 The owner chooses the final planet before production integration.
 
 Run `node render.cjs 01-ion-earth` in the studio for one version, or
-`node render-all.cjs` for all five. The studio has its own pinned renderer
+`node render-all.cjs` for all five. For updates to the served comparison, use the
+staged `quality-2k/` render/validate/install workflow documented in its QUALITY.md.
+The previous 1080p set is preserved in the studio’s versions/1080p-20261215/. The studio has its own pinned renderer
 dependency and local assets; it does not import code or models from Bought.
 See its README and validation reports for exact provenance and checks.
 

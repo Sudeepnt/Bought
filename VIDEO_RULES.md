@@ -5,6 +5,18 @@ Record subsequent owner instructions here before applying them. These directions
 supersede conflicting older video style instructions, including the editorial
 brief's preference for mostly 2D scenes and new recipes for every story.
 
+## Owner quality refinement — sharp 2K maps, 15 December 2026
+
+- The owner likes the five planet versions and requests crisper map quality,
+  around 2K. Upgrade the EXISTING FIVE versions; keep the selected Sunday
+  design, colours, geographic animation, original full audio and timing.
+- Render natively at 1440×2560 portrait, with much higher-resolution geographic
+  masks and borders, improved filtering/edge quality and a sharper encode.
+  Merely enlarging the finished 1080p files does not meet the request.
+- Preserve the accepted 1080p set outside Bought as a rollback. Stage and check
+  the new exports before replacing the comparison/downloads and matching
+  TO WHATSAPP copies. Keep development in the external video studio.
+
 ## Owner/client reset — five futuristic planet versions, 15 December 2026
 
 - Active studio: `/Users/sudeepnt/Desktop/Bought Video Studio/planet-themes-20261215`.
