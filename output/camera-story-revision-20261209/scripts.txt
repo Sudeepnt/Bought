@@ -1,6 +1,0 @@
-This indoor camera turns away when you come home. Why?
-LG says it stops monitoring when the first household member returns. The room is no longer empty.
-But how can you see that change? The lens physically tilts down, away from the room.
-And you can take control: tilt it yourself, or change the view in Apple's Home app.
-So privacy is more than a setting in an app.
-When someone comes home, the lens stops facing the room. That change is visible.

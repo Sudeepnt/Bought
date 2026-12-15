@@ -1,8 +1,0 @@
-from pathlib import Path
-import json,html
-r=Path(__file__).parent;S=json.loads((r/'delivery-manifest.json').read_text());parts=[]
-for s in S:
- parts.append(f'<article><h2>{html.escape(s["label"])}</h2><video controls playsinline preload="metadata" poster="assets/background.png" src="{s["id"]}.mp4"></video><p>{html.escape(" ".join(s["lines"]))}</p><a href="{s["id"]}.mp4" download>Download</a></article>')
-(r/'review.html').write_text('''<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bought · Hook and voice tests</title><style>body{font:18px system-ui;background:#f5f2e9;color:#1e302a;padding:4vw;margin:0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}article{padding:17px;border:1px solid #d3d7cf;border-radius:10px;background:#fff}video{width:100%;background:#111}h1{font-size:40px}h2{font-size:21px}p{line-height:1.6}a{color:#206142}@media(max-width:850px){.grid{grid-template-columns:1fr}}</style></head><body><h1>Hook and voice tests</h1><p>The same WhatsApp story and the same source image in all three. These are opening-hook auditions: voice only, with no animation, 3D, music or closing sequence. The female readings are slower and retain their natural pitch.</p><div class="grid">'''+''.join(parts)+'''</div><p><a href="https://about.fb.com/news/2026/12/introducing-scam-alert-on-whatsapp/">Official source</a> · The $200 message is WhatsApp’s illustrative example. These previews have not been published.</p></body></html>''')
-(r/'scripts.txt').write_text('\n\n'.join(s['label']+'\n'+'\n'.join(s['lines']) for s in S)+'\n')
-print([(s['id'],s['words_per_minute'],round(s['duration'],2)) for s in S])

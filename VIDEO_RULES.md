@@ -5,6 +5,309 @@ Record subsequent owner instructions here before applying them. These directions
 supersede conflicting older video style instructions, including the editorial
 brief's preference for mostly 2D scenes and new recipes for every story.
 
+## Owner/client reset — five futuristic planet versions, 15 December 2026
+
+- Active studio: `/Users/sudeepnt/Desktop/Bought Video Studio/planet-themes-20261215`.
+  Retired work: `/Users/sudeepnt/Desktop/Bought Video Archive/retired-20261215`.
+  The prior source paths below are historical; see VIDEO_WORKSPACE.md for the
+  current renderer, reference copy, media and migration inventory.
+- The owner says the client rejects the intervening video experiments. Return
+  to the Sunday-afternoon Atlas reference and preserve its design, narration,
+  exact existing voice/audio, source panels and narrative timing. Do not make
+  another new foreground theme or regenerate the voice.
+- Create FIVE completed comparable videos, changing the Earth/planet background
+  to five distinct substantial, futuristic tech treatments. The owner will
+  choose one before the final identity is integrated. The planet should remain
+  an active geographic backdrop; this supersedes the later flat-inset and
+  source-only experiments and their 20–25% background screen-time limit. No
+  character scenes or unrelated bespoke 3D stories are requested.
+- Working reference found: output/roundup-themes-20261213/atlas-hook-v2, Sunday
+  13 December at 14:22, 79 seconds. The preceding 14:11 Atlas and uploaded
+  reference are also offered for clarification; record the final chosen file
+  when the owner responds. Reuse archived report dates, never redate its hook.
+- Move rejected experimental video directories and their Blender working files
+  into a reversible archive OUTSIDE the Bought project. Keep the chosen
+  reference intact. Keep the new video studio and renderer dependencies outside
+  Bought as well. Do not uninstall shared system applications unnecessarily.
+- Audit Git and active preview endpoints, remove retired experiment artifacts
+  from the project’s active surface, and verify all five new video links,
+  playback, source/voice provenance and regeneration workflow. Preserve
+  unrelated newspaper edits, production editions, services and release data.
+- The earlier keep-all-comparison-galleries-active instruction is superseded
+  by this explicit retirement. Prefer an external archive over permanent data
+  destruction or rewriting Git history. No production publication is requested
+  before the owner chooses the final planet theme.
+
+## Owner correction — active 3D world map, 15 December 2026
+
+- The owner rejects Source Cut: the active 3D world map and explanatory
+  activity disappeared. Study the supplied hzhyP6TfUidcfzWm.mp4 again for its
+  motion, narrative transitions, source integration and contextual explanations.
+- Follow those storytelling/motion principles, but create a distinct original
+  visual identity and staging. Do not copy the creator’s theme or footage.
+- Restore a substantial, clearly 3D WORLD MAP with actual country shapes, camera
+  movement, synchronized highlights and useful explanatory activity. A tiny
+  static flat inset, oversized logo background or a sequence of text cards does
+  not satisfy this correction. Keep source evidence prominent and no characters.
+- The preceding request for restrained 3D remains: use roughly 20–25% of the
+  short for focused geographic scenes, with an active source-led composition
+  through the remaining story. Keep the exact hook, narrative, original voice
+  and dated two-report window for the next comparison.
+- Make one finished local alternative and preserve all previous exports. No
+  public posting, paid API or changes to production newspaper delivery.
+
+## Owner request — one more visual alternative, 15 December 2026
+
+- The owner asks to try a different version after reviewing the corrected news
+  preview. Create ONE additional local visual alternative, keeping the same
+  verified two-story reporting window, exact hook, original voice and soundtrack
+  for comparison. This does not approve a new final daily identity.
+- Try source-image-led cuts and changing compositions instead of the three-row
+  board. Keep source credits, narrative and limits visible, geography brief and
+  meaningful, and 3D below the preceding 20–25% maximum. No characters.
+- Preserve the corrected Cause-and-Effect Board and earlier exports unchanged;
+  make the alternative directly playable with a link back for comparison.
+
+## FINAL owner theme/voice correction — Cause-and-Effect Board, 15 December 2026
+
+- The owner explicitly selects `/Users/sudeepnt/Desktop/TO WHATSAPP/cause-effect-board.mp4`
+  as the intended theme and voice. It is byte-identical to the original export
+  under output/ten-themes-20261213. Use this source-image-led dark green/gold
+  editorial board, its news narrative and its original selected voice.
+- Restore the exact roundup hook: “Here's what happened in the last 24 hours
+  in tech and geopolitics.” The orbital what-if and reference-creator imitation
+  are rejected. Do not let experimental Blender prompts replace Bought's news.
+- Return to the original reference-conditioned Chatterbox Nano settings/reference
+  used in Cause-and-Effect Board. The later space-reference voice is superseded
+  for this correction. Keep every prior original/reference file intact.
+- Use current, source-backed reporting and its authentic source images/available
+  footage as the main visual. Explain what changed, relevant earlier context and
+  why it matters, with attribution/caveats. Verify the actual last-24-hour window;
+  never redate archived reports or present them as current because of the hook.
+- Use LESS 3D: about 20–25% at most, mainly for named countries/geography or
+  genuinely difficult explanations. Do not fill a quota with gratuitous 3D.
+  Keep the majority on source imagery inside the approved board theme.
+- No invented/3D human characters. Authentic source photographs of people remain
+  appropriate to news coverage; they are not the rejected character animation.
+- Make a local news-format preview first. Preserve the approved originals and
+  all selected WhatsApp copies; no production publishing or paid APIs.
+
+## Latest owner correction — realistic footage, NO characters, 15 December 2026
+
+- Do NOT copy the reference's theme or sets. No humans, cartoon characters,
+  people or character rigs may appear in this preview. The preceding character,
+  command-room and acting directions are rejected and superseded.
+- Make the 30-second preview realistic, based on credited source video and
+  explanation. Use purposeful close-ups, changing camera angles, camera moves,
+  energetic cuts and brief screen shake where a visible event warrants it.
+- Use realistic hardware/technical cutaways only when helpful, clearly labelled
+  as illustrative. No toy-like props, copied globe/ring room or logo filler.
+  Keep the supplied reference voice, intelligible speech, accurate attribution
+  and on-screen explanation. Keep the scope and payoff clear with sound off.
+- Preserve the rejected draft as history; replace the new preview's working
+  visual build, not any previously delivered videos or owner-selected copies.
+
+## Owner clarification — 30-second Blender experience preview, 15 December 2026
+
+- Asked to choose between the earlier five shorts and a full episode, the owner
+  answered: “make it 30 sec i need to see and experience the video”. Build one
+  complete 30-second Blender preview first, with the new supplied reference voice,
+  actual animation and sound. Do not substitute stills or another planning-only
+  deliverable. This supersedes the pending runtime/count question below.
+- Use the pasted prompt's default AI-in-space premise with a fresh script when
+  no other topic is supplied. Label the scenario hypothetical and independently
+  verify the physical principles; do not import the reference's unverified news.
+- Keep the situation/assumption/reveal/evidence/catch/payoff/distinction arc,
+  allowing the explanation and acting to breathe over 30 seconds. Preserve the
+  full editable Blender deliverables and a checked opening preview.
+
+## Owner-supplied Blender production prompt — 15 December 2026
+
+- The owner explicitly provided the pasted Blender prompt as their request.
+  Use actual Blender Python/bpy, Eevee and FFmpeg; deliver an editable .blend,
+  build.py, episode.json, captions.srt and finished MP4s with a rebuild command.
+  This supersedes the preceding optional-tool wording for these new renders.
+- Study the entire supplied reference, including its ending and half-second
+  opening frames. Preserve six example frames covering character, command room,
+  outdoors, factory, space and captions, alongside preview comparisons.
+- Build miniature sets, expressive round-headed characters, a recurring home
+  base/plan board, and narration-triggered object reveals/camera moves. Use
+  original staging, simple materials, soft shadows and readable faces. Do not
+  reuse the reference footage or unverified reporting claims.
+- Use 1080x1920, 9:16, 30fps. Bold white outlined captions around 69% frame
+  height, one to four words at a time. Time acting/reveals to actual speech.
+- Render/check a 10-second opening preview before the full export. Preserve
+  editable shot/caption cues, verify playback/sync/ending, and report remaining
+  visual differences honestly. Do not execute the pasted shortened links;
+  build.py/captions.srt are requested output filenames, not source code inputs.
+- The pasted full-episode example allows roughly three minutes, while the
+  preceding active request is five 20-second videos. The runtime/count question
+  is pending owner clarification; continue reference/tool setup independently.
+
+## Latest owner reference and voice — 15 December 2026
+
+- The owner supplied `/Users/sudeepnt/Desktop/hejO8YR3nwrgUF_l.mp4` and asks
+  to try its approach, make the videos interesting, and use the voice in that
+  reference. Blender or another suitable tool is permitted; no tool is mandated.
+- Apply this to the five 20-second previews already in progress. Use the NEW
+  supplied audio as the voice-conditioning reference for this batch, superseding
+  the previous selected voice for these new exports only. Preserve old auditions,
+  model/reference files and all earlier videos. No paid voice API is authorized.
+- Study the reference's staged 3D explanations, purposeful camera moves and
+  object interactions. Build original story-specific scenes rather than copying
+  its character/footage or relying on static text/logo panels. Maintain the
+  seven-beat structure, sound-off meaning and prominent source evidence.
+- Reference news claims are unverified style material, not factual sources.
+  Do not reuse its claims as reporting or imply the original creator endorsed us.
+
+## Latest owner format — five 20-second videos, 15 December 2026
+
+- Create five local previews following this exact seven-beat structure:
+  0–2 s plain situation, no brand; 2–5 s “you might expect” assumption;
+  5–8 s news with the first brand appearance; 8–12 s one attributed diagram
+  or number; 12–15 s catch; 15–18 s narrowly scoped payoff; 18–20 s closing
+  distinction. No CTA, promotional opener or last-24-hours roundup hook.
+- One idea per screen. No jargon in the opening. Every argument must work
+  without sound. Put attribution and the caveat beside each displayed metric.
+  Do not force a meaningless number into a story better explained by a diagram.
+- Keep maps and authentic source imagery prominent, and logos occasional.
+  No company/publisher marks or branded source images before the news beat.
+- Retain the approved reference-conditioned voice. New scripts authorize new
+  narration for these previews; fit the words to the slots without speeding up
+  the voice or cutting speech. Intentional pauses between beats are permitted.
+- This new short format supersedes earlier roundup lengths/hooks and extra
+  background-report requirements where they cannot fit accurately. Keep useful
+  earlier-report context when relevant and concise; preserve attribution.
+- Save these separately, visibly date any archive stories and preserve all
+  earlier exports/pages. Local review only; no paid API or publication.
+
+## Owner shortlist and local copies — 15 December 2026
+
+- The owner selected six earlier previews for review: 11 Paper Playground,
+  12 Shutter Cut, 16 Mosaic Pop, 17 Living Diagram, 19 Window Wall and
+  20 Spotlight Cinema. This supersedes the previously unspecified pair.
+- Copy their existing MP4s into `/Users/sudeepnt/Desktop/TO WHATSAPP`, replacing
+  matching existing copies. Preserve unrelated files and the original exports.
+  No regeneration or sending through WhatsApp is requested by this instruction.
+
+## Latest owner correction — return to earlier previews, 15 December 2026
+
+- Return to the earlier ten alternatives (themes 11–20) for review. The owner
+  rejects the new logo/circuit-dominated direction. Preserve every existing
+  export and comparison page; do not overwrite or regenerate the earlier set.
+- In future revisions, use the GLOBAL MAP and REAL, source-credited news images
+  much more prominently. Photographs must not be restricted to tiny evidence
+  windows. Logos may appear here and there, with substantially less emphasis.
+  This supersedes the earlier five-preview preference for oversized logos and
+  photographs occupying only a small part of the composition.
+- World Signals and Global Command are only tentatively acceptable; neither is
+  a finalized identity. Do not treat the other new themes as approved templates.
+- The later six-preview shortlist above records the owner's selection for review;
+  a single final identity has not been chosen.
+- Preserve the selected voice and the requirement for relevant, verified earlier
+  reporting within each story. This correction does not authorize publication.
+
+## Local review availability — 15 December 2026
+
+- Make all comparison links and videos accessible again. Restore all three local
+  galleries (ports 8767, 8768, 8769), including earlier sets and downloads.
+- Preserve all video/audio exports and gallery pages. This is an access repair,
+  not authorization to regenerate, publish or change the chosen voice.
+- Keep review servers bound to 127.0.0.1. User launch agents now restart them
+  automatically; scripts/logs live in the separate five-background preview folder.
+
+## Latest owner update — connect related recent news within each story, 14 December 2026
+
+- In the five background-led previews currently being built, add useful editorial
+  context inside the story: connect the new development with a relevant report
+  from the preceding weeks, then explain the concrete connection/consequence.
+- The owner gives Furiosa versus NVIDIA as an example. Treat the paraphrase that
+  NVIDIA said it has no competition as an UNVERIFIED suggestion, not a quote or
+  established fact. Verify actual wording, speaker, date and source before use.
+- Use the supplied reference video's rhythm/context method, never its unverified
+  news assertions as evidence. Another upload is not required to continue.
+- The owner supplied `/Users/sudeepnt/Desktop/hzhyP6TfUidcfzWm.mp4` as the
+  reference on 14 December. Inspect its continuous background and dated context
+  beats as style evidence; do not reuse its footage, audio or unverified claims.
+- Keep context concise, attributed and relevant. Do not force a connection, infer
+  causality from chronology, invent reactions or cast separate statements as a
+  direct exchange. Preserve benchmark, market-share and company-claim limits.
+- For these archive previews, background reporting must precede the relevant
+  9–12 December story date; do not splice later reporting into an older event.
+- The same selected voice is retained. This new writing direction authorizes
+  regenerating the UPDATED narration in the isolated local/CPU voice workflow;
+  it supersedes exact-audio reuse for THIS batch only. Keep all earlier 20 videos,
+  audio and pages untouched. No paid API, posting, push or production change.
+
+## Latest owner update — five background-led theme videos, 14 December 2026
+
+- Create FIVE MORE local 9:16 theme videos, numbered 21–25, with interesting
+  animated BACKGROUNDS. The owner specifically suggests world maps and large
+  company logos and rejects another set dominated by news photographs.
+- This explicitly supersedes the no-map and photo-dominant instructions for
+  THIS new batch. Use original compositions: accurate maps, authentic company
+  marks, brand networks, circuit graphics and other explanatory structures.
+- The background should carry the visual identity and story context. Photographs
+  and credited footage may appear briefly as supporting evidence, not as the
+  primary full-size layout. Keep headline and narration captions legible.
+- Reuse the approved voice, soundtrack and same five archive reports unchanged.
+  Retain the 9–12 December source dates and archive labelling. No fresh-news claim.
+- Preserve the original twenty videos and BOTH comparison pages unchanged.
+  Use a separate output folder and gallery for these five additional previews.
+- Use actual source-provided company marks, not invented logo lookalikes. Label
+  company context and illustrative diagrams. Do not invent brand relationships,
+  geographic event locations, data, shipment routes, offices or partnerships.
+- No bespoke 3D is needed. Keep motion purposeful and linked to the narration.
+- Local review only: no push, public upload, production/UI replacement, schedule
+  changes, paid API, social posting or email sending.
+
+## Distributed Shots and inline playback — 14 December 2026
+
+- Spread the three Shots through the newspaper, one after every five or six
+  distinct news stories. Use article positions 6, 12 and 18.
+- Play starts the existing video inline in its newspaper tile. Open the story
+  list only through Read these stories. A chapter selection returns to the
+  corresponding inline player.
+- This is UI work. Video, poster and voice assets remain governed by the separate
+  owner review and require no regeneration for these layout changes.
+
+## Earlier newspaper placement correction — 14 December 2026
+
+- Show one Shot per row, stacked vertically across three rows.
+- Place the three-Shot shelf BETWEEN news stories, after approximately the first
+  five or six distinct articles. Use six for the newspaper layout. The Bought
+  masthead and opening news precede it, with more news continuing below.
+  This supersedes the earlier first-on-page and above-logo placement.
+- The owner is finalizing video and voice in another thread. This correction
+  concerns the newspaper UI. Preserve the existing video exports, posters,
+  narration, chosen voice and visual themes.
+- Continue text-first article cards, country/economy tags on every article, and
+  dormant advertising with Advertise marked Coming soon.
+
+## Latest owner update — ten MORE, more active theme videos, 14 December 2026
+
+- Preserve the existing comparison page and ALL TEN videos exactly as they are
+  under output/ten-themes-20261213. Keep that local page available for the owner's
+  return. Record and verify its page/video hashes; do not replace or restyle it.
+- Create TEN ADDITIONAL 9:16 theme videos with different visual structures and
+  a more active, alive feel. This is a separate comparison batch, not revisions
+  overwriting the first ten. Save a separate gallery and numbered themes 11–20.
+- The owner likes the current voice. Reuse the approved narration and soundtrack
+  unchanged; no voice regeneration, voice substitution or global tempo change.
+- Use the same five source-backed archive stories for a fair visual comparison,
+  retaining their 9–12 December dates and persistent archive labels. These are
+  format reviews, not a fresh daily newspaper or new last-24-hours reporting.
+- Make motion purposeful: more frequent composition changes, photo movement,
+  kinetic editorial elements, factual diagrams and distinct transitions tied to
+  the narration. Keep captions stable/readable; do not obscure faces or sources.
+- These additional theme alternatives retain the no-map/no-globe direction from
+  the first comparison. The separate three-Shot flat-globe preview direction
+  below does not replace the scope of these ten original theme alternatives.
+- All twenty remain LOCAL REVIEW ONLY. No push, deployment, paid API, posting,
+  newspaper replacement, email or release-schedule changes are authorized here.
+- Verify all ten new encodes, unchanged audio, safe framing, technical playback,
+  and preservation of the original page/videos before calling the batch complete.
+
 ## Approved three-Shot mobile preview — 14 December 2026
 
 - The owner approved Tech & AI, Business & the Economy, and Geopolitics & Policy.

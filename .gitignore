@@ -21,3 +21,24 @@ backend/.env
 public/**/*.gz
 public/**/*.br
 /restore-points/
+
+# Retired video review work lives in the external Bought Video Studio.
+/output/3d-story-rebuild-20261209/
+/output/active-atlas-news-20261215/
+/output/blender-orbit-30s-20261215/
+/output/camera-story-revision-20261209/
+/output/cause-effect-news-20261215/
+/output/detailed-hook-previews-20261209/
+/output/five-20s-stories-20261215/
+/output/five-background-themes-20261214/
+/output/five-videos-review-20261210/
+/output/hook-voice-tests-20261209/
+/output/mobile-shots-20261214/
+/output/roundup-themes-20261213/
+/output/short-revamp-20261209/
+/output/ten-more-active-themes-20261214/
+/output/ten-themes-20261213/
+/output/three-roundups/
+/experiments/voice-lab/
+/output/preview-public/
+/output/preview-out/
