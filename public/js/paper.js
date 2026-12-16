@@ -55,7 +55,7 @@ function card(s,opt={}){
   ${media?`<div class="media">${media}</div>`:""}
   <div class="txt"><div class="kick">${opt.rank?`<b class="rk">${opt.rank}</b>`:""}<span>${esc(s.kick)}</span>${fmtBadge(s)}</div>
   <h${big?2:3} class="hl"><a href="#paper" data-open="${s.id}">${esc(s.t)}</a></h${big?2:3}>
-  ${sz==="s"||!s.dek?"":`<p class="dek">${esc(s.dek)}</p>`}${!media&&!big&&s.gist.length?`<ul class="cgist">${s.gist.slice(0,sz==="s"?2:3).map(g=>`<li>${esc(g)}</li>`).join("")}</ul>${sz!=="s"&&s.why?`<p class="cwhy"><b>Why it matters</b> ${esc(s.why)}</p>`:""}`:""}${byline(s)}${sz==="s"||sz==="top"?"":engageHTML(s.id)}
+  ${!s.dek?"":`<p class="dek">${esc(s.dek)}</p>`}${!media&&!big&&s.gist.length?`<ul class="cgist">${s.gist.slice(0,sz==="s"?2:3).map(g=>`<li>${esc(g)}</li>`).join("")}</ul>${sz!=="s"&&s.why?`<p class="cwhy"><b>Why it matters</b> ${esc(s.why)}</p>`:""}`:""}${byline(s)}${sz==="s"||sz==="top"?"":engageHTML(s.id)}
   ${big?`<button type="button" class="more" data-open="${s.id}">Read the full story <span aria-hidden="true">→</span></button>`:""}</div></article>`;
 }
 
@@ -122,7 +122,7 @@ const Paper={
    const head=`<header class="pagehead rv"><span class="pg">${n+1}</span><div class="ph-t"><span class="ph-k">Page ${n+1} of ${PAGES.length}</span><h2>${c.name}</h2><p class="ph-index">${kicks.map(esc).join(" · ")} · ${L.main.length+L.briefs.length} stories</p></div>${c.spon?sponsorHTML(c.spon):""}</header>`;
    const cards=L.main.map(id=>card(S[id]));
    if(c.feed)cards.splice(3,0,spotHTML(c.feed,"native"));
-   const briefs=L.briefs.length?`<div class="inbrief rv"><b>In brief</b><ul>${L.briefs.map(id=>`<li data-id="${id}"><a href="#paper" data-open="${id}">${esc(S[id].t)}</a> ${geographyHTML(S[id])}</li>`).join("")}</ul></div>`:"";
+   const briefs=L.briefs.length?`<div class="inbrief rv"><b>In brief</b><ul>${L.briefs.map(id=>`<li data-id="${id}"><a href="#paper" data-open="${id}">${esc(S[id].t)}</a> ${geographyHTML(S[id])}${S[id].dek?`<p class="brief-summary">${esc(S[id].dek)}</p>`:""}</li>`).join("")}</ul></div>`:"";
    return `<article class="page" data-page="${n}" id="sec-${c.pg}" aria-label="Page ${n+1}, ${c.name}" style="--c:var(${c.v})">${runHead(n)}<section class="sec">${head}<div class="g">${cards.join("")}</div><p class="pg-empty" hidden></p>${briefs}</section>${afterHTML(c.after)}</article>`;
   }).join("");
   $("pindex").innerHTML=PAGES.slice(1).map((p,k)=>{const n=k+1,c=CATS[k],first=c&&S[LAYOUT[c.name].main[0]],hl=c?(first?first.t:""):"Discussion and subscriptions";return `<li style="--c:${p.c}"><button type="button" data-page-go="${n}"><span class="pg">${n+1}</span><span><b>${esc(p.name)}</b><em>${esc(hl)}</em></span></button></li>`}).join("");
@@ -214,17 +214,18 @@ const Paper={
 
 /* ---------- reader: the full story in a side panel (full screen on phones) ---------- */
 const Reader={
- lastFocus:null,
- open(id){
+ lastFocus:null,returnTo:null,
+ open(id,returnTo=null){
+  Shots.stop();
   const s=S[id], pos=ORDER.indexOf(id), prev=ORDER[pos-1], next=ORDER[pos+1];
   let from=null;
   if(READER_ID!==null&&READER_ID!==id&&!reduce){const b=$("rdbody");if(b)from={node:b.cloneNode(true),top:b.offsetTop,h:b.offsetHeight,scroll:b.scrollTop,dir:pos>ORDER.indexOf(READER_ID)?1:-1}}
-  if(READER_ID===null)Reader.lastFocus=document.activeElement;
+  if(READER_ID===null){Reader.lastFocus=document.activeElement;Reader.returnTo=returnTo;}
   const rk="r"+id, rst=vs(rk);
   if(s.video){rst.t=0;rst.playing=!reduce;rst.user=true;rst.muted=false;if(!reduce)Radio.pause()}
   READER_ID=id;Vids.stop();stopAds();
   const R=$("reader");R.style.setProperty("--c",catColor(s.cat));
-  R.innerHTML=`<div class="rd-top"><span class="pos">Page ${pageOfStory(id)+1} · ${esc(s.cat)} · ${pos+1} of ${ORDER.length}</span><button type="button" class="chip-btn" data-share="${id}">Share</button><button type="button" class="chip-btn" data-listen="${id}">Listen</button><button type="button" class="chip-btn" id="rdx">Close</button></div>
+  R.innerHTML=`<div class="rd-top"><span class="pos">Page ${pageOfStory(id)+1} · ${esc(s.cat)} · ${pos+1} of ${ORDER.length}</span><button type="button" class="chip-btn" data-share="${id}">Share</button><button type="button" class="chip-btn" data-listen="${id}">Listen</button><button type="button" class="chip-btn" id="rdx">${Reader.returnTo?"Back to stories":"Close"}</button></div>
   <div class="rd-bar"><i style="width:${(pos+1)/ORDER.length*100}%"></i></div>
   <div class="rd-body" id="rdbody">
    <div class="kick"><span>${esc(s.kick)}</span>${fmtBadge(s)}</div>
@@ -244,11 +245,13 @@ const Reader={
   if(from)Fade.in($("rdbody"));
   Paper.markRead(id);
  },
- close(){
+ close(restoreOrigin=false){
   if(READER_ID===null)return;
+  const returnTo=Reader.returnTo;Reader.returnTo=null;
   $$(".vid",$("reader")).forEach(v=>vs(v.dataset.key).playing=false);
   $("reader").hidden=true;$("rdscrim").hidden=true;$("reader").innerHTML="";READER_ID=null;Lock.sync();Vids.wake();
   if(Reader.lastFocus&&document.contains(Reader.lastFocus))Reader.lastFocus.focus({preventScroll:true});
+  if(restoreOrigin&&returnTo?.issue===ISSUE_DAY)Shots.open(returnTo.index,returnTo);
  },
  key(e){
   if(READER_ID===null||/INPUT|TEXTAREA/.test(e.target.tagName))return false;

@@ -1,0 +1,171 @@
+"""Assemble an isolated 15-story review with the normal reader, Shots and Listen.
+
+    python -m pipeline.review_edition PLAN.json --output /private/review
+
+The editorial plan is the only AI-assisted input. Source evidence, existing
+rendered category timelines and the normal publisher/podcast software do the
+rest. This command never touches the desk, public tree, R2 or release staging.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import date, datetime, timedelta, timezone
+import json
+from pathlib import Path
+import re
+import shutil
+import unicodedata
+
+from .funnel.publish import build_page
+from .roundups import probe
+
+
+def english(text):
+    """Reject non-Latin headline scripts; editorial language attestation is also required."""
+    return bool(text and text.strip()) and all(
+        not c.isalpha() or "LATIN" in unicodedata.name(c, "") for c in text)
+
+
+def validate(plan):
+    day = date.fromisoformat(plan["issue"])
+    if plan.get("language") != "en" or not plan.get("english_reviewed"):
+        raise ValueError("An English editorial review is required")
+    stories, episodes = plan["stories"], plan["episodes"]
+    lookup = {s["id"]: s for s in stories}
+    if len(stories) != 15 or len(lookup) != 15:
+        raise ValueError("This private review needs 15 distinct stories")
+    for s in stories:
+        if not english(s["title"]) or not s.get("subject") or s["subject"].casefold() not in s["title"].casefold():
+            raise ValueError(f"English headline must name its subject: {s['id']}")
+        if not s.get("text") or not s.get("geography"):
+            raise ValueError("Every story needs readable text and a country/economy tag")
+        published = date.fromisoformat(s["source_date"][:10])
+        if not day - timedelta(days=1) <= published <= day:
+            raise ValueError("Stale or future original source date")
+        if not s["source_url"].startswith("https://") or re.search(r"techmeme.com/\d{6}/p\d+", s["source_url"]):
+            raise ValueError("Use the original article URL")
+    if len(episodes) != 3:
+        raise ValueError("Three category Shots are required")
+    seen = set()
+    for episode in episodes:
+        if not english(episode["title"]):
+            raise ValueError("Shot title must be English")
+        chapters = json.loads(Path(episode["timeline"]).read_text())["chunks"][1:]
+        ids = [c.get("id") or c["slug"] for c in chapters]
+        if len(ids) != 5 or len(set(ids)) != 5 or seen.intersection(ids) or not set(ids) <= lookup.keys():
+            raise ValueError("Each Shot must cover five different known stories")
+        if len({c["world_id"] for c in chapters}) < episode.get("distinct_themes", 5):
+            raise ValueError("Category theme variation is missing")
+        for c, uid in zip(chapters, ids):
+            if c["title"] != lookup[uid]["title"]:
+                raise ValueError("Video headline differs from the English article headline")
+        seen.update(ids)
+    if seen != lookup.keys():
+        raise ValueError("Shots must cover all 15 stories exactly once")
+
+
+def build(plan_path, output, *, audio=True):
+    plan = json.loads(Path(plan_path).read_text())
+    validate(plan)
+    root = Path(output).resolve()
+    public = Path(__file__).resolve().parents[1] / "public"
+    # Reject both the production tree and its descendants before writing anything.
+    if root == public or public in root.parents or root in public.parents:
+        raise ValueError("Choose an isolated private review directory")
+    issue = plan["issue"]
+    dest = root / "issues" / issue
+    dest.mkdir(parents=True, exist_ok=True)
+    items, pictures = [], {}
+    for n, s in enumerate(plan["stories"]):
+        source = json.loads(Path(s["evidence"]).read_text())
+        if not source.get("source_accessible"):
+            secondary = Path(s.get("secondary_evidence") or "")
+            if not secondary.is_file():
+                raise ValueError(f"Source evidence missing: {s['id']}")
+            supporting = json.loads(secondary.read_text())
+            if supporting.get("id") != s["id"] or not supporting.get("summary"):
+                raise ValueError("Secondary evidence does not support this story")
+        if s["source_url"].split("?")[0].rstrip("/") != source["canonical_url"].split("?")[0].rstrip("/"):
+            raise ValueError("Source URL does not match intake evidence")
+        sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z])", s["text"])
+        editor = dict(section=s["section"], front="lead" if n == 0 else "none", rank=n,
+                      t=s["title"], dek=sentences[0], body=[" ".join(sentences[1:])],
+                      geography=[{"label": s["geography"]}])
+        items.append(dict(id=s["id"], headline=s["title"], summary=s["text"],
+                          category=s["section"], source=s["publisher"], outlet=s["publisher"],
+                          image_credit=s.get("image_credit") or s["publisher"],
+                          link=s["source_url"], editor=editor, published_at=s["source_date"]))
+        if s.get("image_url") and s.get("image_width", 0) >= 480 and not re.search(r"/logos?/|favicon|placeholder", s["image_url"], re.I):
+            pictures[s["id"]] = s["image_url"]
+    feed = dict(generated_at=datetime.now(timezone.utc).isoformat(), editor_layout=True,
+                prime=items, cards=[], glance=[])
+    (dest / "feed.json").write_text(json.dumps(feed, indent=2))
+    podcast = None
+    if audio:
+        from dataclasses import replace
+        from .config import load_config
+        from .podcast import build_podcast
+        cfg = replace(load_config(), podcast_stories=15, script_max_chars=2400,
+                      podcast_enabled=True, podcast_time_budget_seconds=7200)
+        result = build_podcast(cfg, feed, dest, root / "podcast-cache")
+        if not result["complete"]:
+            raise ValueError("LISTEN AUDIO MISSING: resume this same command")
+        meta = json.loads((dest / "podcast.json").read_text())
+        if {c["id"] for c in meta["chapters"]} != {s["id"] for s in plan["stories"]}:
+            raise ValueError("Listen does not cover all 15 stories")
+        podcast = dict(audio_url=f"issues/{issue}/podcast.mp3", duration_s=meta["duration_s"], chapters=meta["chapters"])
+    else:
+        raise ValueError("Listen is required for a complete review")
+    videos = []
+    for i, episode in enumerate(plan["episodes"], 1):
+        movie = Path(episode["video"])
+        timeline = json.loads(Path(episode["timeline"]).read_text())
+        duration = probe(movie)
+        if abs(duration - timeline["duration"]) > .1:
+            raise ValueError("Movie/timeline duration mismatch")
+        name = f"shot-{i}.mp4"
+        shutil.copy2(movie, dest / name)
+        import subprocess
+        poster = f"shot-{i}.jpg"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(timeline["chunks"][1]["start"] + 3),
+                        "-i", str(movie), "-frames:v", "1", "-update", "1", str(dest / poster)], check=True)
+        videos.append(dict(title=episode["title"], video=f"issues/{issue}/{name}",
+                           poster=f"issues/{issue}/{poster}", duration_s=duration,
+                           chapters=[dict(id=c["id"], start=c["start"]) for c in timeline["chunks"][1:]]))
+    # A selected review is not a full intake run: do not fabricate funnel counts.
+    page = build_page(issue, feed, pictures, None, podcast, [], set())
+    page.update(videos=videos, clips=[], language="en", review_only=True,
+                review_label="Private preview", shots_interval=5,
+                preparation={"status": "private_review", "ready_by": issue + "T03:00:00Z",
+                             "deadline_met": False, "production_staged": False})
+    # A preview is not a newly published edition and consumes no issue number.
+    (dest / "issue.json").write_text(json.dumps(page, ensure_ascii=False, indent=2))
+    (root / "issues/index.json").write_text(json.dumps(dict(latest=issue, dates=[issue],
+        issue_numbers={issue: "Preview"}, publish_label="Private preview")))
+    for entry in public.iterdir():
+        if entry.name in {"issues", "s"} or entry.suffix in {".br", ".gz"}:
+            continue
+        target = root / entry.name
+        if entry.is_dir():
+            shutil.copytree(entry, target, dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns("*.br", "*.gz"))
+        elif entry.is_file():
+            shutil.copy2(entry, target)
+    index = root / "index.html"
+    html = index.read_text()
+    notice = '<aside style="padding:12px 20px;background:#152b2b;color:#fff;font:15px system-ui;text-align:center">16 December 2026 · Private review · 15 stories · 3 Shots · Full Listen</aside>'
+    html = re.sub(r"(<body\b[^>]*>)", r"\1" + notice, html, count=1)
+    index.write_text(html)
+    report = dict(issue=issue, stories=15, shots=3, listen_audio=True,
+                  english_reviewed=True, production_staged=False,
+                  footage_stories=[sum(bool(c.get("footage")) for c in json.loads(Path(e["timeline"]).read_text())["chunks"][1:]) for e in plan["episodes"]])
+    (root / "review-report.json").write_text(json.dumps(report, indent=2))
+    return report
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("plan", type=Path)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    print(json.dumps(build(args.plan, args.output), indent=2))

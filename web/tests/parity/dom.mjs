@@ -72,7 +72,7 @@ function diff(a, b, label) {
 const browser = await chromium.launch({ executablePath: executable() });
 let failures = 0;
 for (const scripts of [false, true]) {
-  for (const view of scripts ? ['paper', 'radio', 'advertise', 'spec'] : ['paper']) {
+  for (const view of scripts ? ['paper', 'watch', 'radio', 'advertise', 'spec'] : ['paper']) {
     const snaps = [];
     for (const base of [legacy, next]) {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block' });

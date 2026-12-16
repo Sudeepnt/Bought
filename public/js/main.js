@@ -1,6 +1,6 @@
 /* Bought. Daily — boot + global events */
 
-VIEW_HOOKS.paper={enter(){Vids.wake();Motion.scan($("v-paper"));Pager.i=-1;requestAnimationFrame(()=>Pager.spy())},leave(){Vids.stop();stopAds();Reader.close()}};
+VIEW_HOOKS.paper={enter(){Vids.wake();Motion.scan($("v-paper"));Pager.i=-1;requestAnimationFrame(()=>Pager.spy())},leave(){Shots.stop();Vids.stop();stopAds();Reader.close()}};
 
 /* one click handler for the whole app */
 document.addEventListener("click",e=>{
@@ -9,7 +9,7 @@ document.addEventListener("click",e=>{
  const g=t.closest("[data-go]");if(g){e.preventDefault();Sheet.close();Reader.close();Ov.close();go(g.dataset.go);return}
  const ed=t.closest("[data-edition]");if(ed){Theme.edition(+ed.dataset.edition);Paper.render();Spec.render();toast(`Previewing ${EDITION.name}. Only the edition name and accent change.`);return}
  if(t.closest("[data-x]")){Sheet.close();return}
- if(t.closest("#rdx")){Reader.close();return}
+ if(t.closest("#rdx")){Reader.close(true);return}
  if(t.closest("#ovx")){Ov.close();return}
  const as=t.closest("[data-adv-spot]");if(as){e.preventDefault();Ov.close();Reader.close();Adv.openSpot(as.dataset.advSpot);return}
  const pgo=t.closest("[data-page-go]");if(pgo){e.preventDefault();const n=+pgo.dataset.pageGo;if(VIEW!=="paper"){go("paper");setTimeout(()=>Pager.show(n),60)}else Pager.show(n);return}
@@ -21,11 +21,11 @@ document.addEventListener("click",e=>{
 });
 $("sheetwrap").addEventListener("click",e=>{if(e.target===$("sheetwrap"))Sheet.close()});
 $("ov").addEventListener("click",e=>{if(e.target===$("ov"))Ov.close()});
-$("rdscrim").addEventListener("click",()=>Reader.close());
+$("rdscrim").addEventListener("click",()=>Reader.close(true));
 document.addEventListener("keydown",e=>{
  /* Enter in a sign-in field moves on, like its button */
  if(e.key==="Enter"&&Bid.st&&e.target.matches&&e.target.matches("#sheet #b-email,#sheet .otp input,#sheet #b-name")){e.preventDefault();Bid.next();return}
- if(e.key==="Escape"){if(!$("sheetwrap").hidden)Sheet.close();else if(!$("ov").hidden)Ov.close();else Reader.close();return}
+ if(e.key==="Escape"){if(!$("sheetwrap").hidden)Sheet.close();else if(!$("ov").hidden)Ov.close();else Reader.close(true);return}
  const el=e.target.closest&&e.target.closest(".vid,.bv");
  if(el&&!e.target.closest("a")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();el.click();return}
  if(Reader.key(e))return;
@@ -83,7 +83,7 @@ $("lang").addEventListener("change",e=>Data.setLang(e.target.value));
  Theme.edition(wdOf(ISSUE_DAY));document.body.classList.toggle("archive",!!LATEST&&ISSUE_DAY!==LATEST);
  Paper.render();Radio.init();Spec.render();
  Motion.init();Shell.init();Pager.init();
- go(link?"paper":VIEWS.includes(h)?h:h==="listen"?"radio":store.get("bought-view","paper"));
+ go(link?"paper":VIEWS.includes(h)?h:h==="listen"?"radio":"paper");
  }finally{document.body.classList.remove("booting")}   /* the page appears once, drawn: no empty frame first */
  BOOTED=true;Stats.visit(VIEW);Me.paint();Data.watch();
  if(link){const s=S.find(x=>x.uid===link[2]);if(s)Reader.open(s.id)}

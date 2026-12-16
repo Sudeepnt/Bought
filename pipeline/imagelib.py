@@ -22,6 +22,7 @@ log = logging.getLogger(__name__)
 MAX_BYTES = 12_000_000
 EXTENSIONS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp", "GIF": "gif", "AVIF": "avif"}
 RIGHTS = "publisher's picture, kept for reference; not licensed for reuse"
+MIN_WIDTH = 480     # a story's picture frame is about 630 px wide: narrower than this, a picture is a blur (Techmeme's are 117 px)
 
 
 def folder() -> Path:
@@ -54,6 +55,21 @@ def _write(path: Path, data: bytes) -> None:
 def entries(root=None) -> list:
     """Every picture in the library with its context."""
     return [json.loads(p.read_text()) for p in sorted(Path(root or folder()).glob("*.json"))]
+
+
+def size(url: str, root=None):
+    """(width, height) of the picture the library holds for this address, or None when it holds none."""
+    for entry in entries(root):
+        if url in entry.get("image_urls", []):
+            return entry.get("width"), entry.get("height")
+    return None
+
+
+def sharp(url: str, root=None) -> bool:
+    """Wide enough to fill a story's frame without a blur. Only a picture the library measured can fail: one it never
+    read gets the benefit of the doubt (the site drops a narrow one as it loads, with the same limit)."""
+    got = size(url, root)
+    return not got or not got[0] or got[0] >= MIN_WIDTH
 
 
 def keep(url: str, context: dict, user_agent: str, root=None, fetch=download) -> bool:

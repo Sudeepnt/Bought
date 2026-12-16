@@ -26,6 +26,7 @@ import shutil
 from pathlib import Path
 
 from .. import imagelib
+from . import links as outlinks
 
 log = logging.getLogger(__name__)
 PKG = Path(__file__).resolve().parents[1]
@@ -223,7 +224,7 @@ def story_entry(index: int, item: dict, size: str, picture) -> dict:
         media = "pic"
     return {"id": index, "uid": item["id"], "cat": section, "sz": size, "media": media, "len": round(length, 2), "min": max(1, round(length / 60)),
             "kick": kicker(title, section), "t": title, "dek": parts[0] if parts else "", "gist": parts[1:4] if len(parts) > 2 else [],
-            "body": [" ".join(parts[1:])] if len(parts) == 2 else [], "why": "", "src": [item.get("source", ""), item.get("link", "")], "picture": picture,
+            "body": [" ".join(parts[1:])] if len(parts) == 2 else [], "why": "", "src": [item.get("outlet") or item.get("source", ""), item.get("link", "")], "picture": picture,
             "credit": item.get("image_credit") or item.get("source", "")}
 
 
@@ -241,7 +242,7 @@ def editor_entry(index: int, item: dict, size: str, picture) -> dict:
     credit = (ed.get("card_image") or {}).get("credit") or item.get("image_credit") or item.get("source", "")
     return {"id": index, "uid": item["id"], "cat": section, "sz": size, "media": media, "len": round(length, 2), "min": max(1, round(length / 60)),
             "kick": ed.get("kick") or kicker(ed["t"], section), "t": ed["t"], "dek": ed.get("dek", ""), "gist": list(ed.get("gist") or []),
-            "body": list(ed.get("body") or []), "why": ed.get("why", ""), "src": [item.get("source", ""), item.get("link", "")], "picture": picture, "credit": credit}
+            "body": list(ed.get("body") or []), "why": ed.get("why", ""), "src": [item.get("outlet") or item.get("source", ""), item.get("link", "")], "picture": picture, "credit": credit}
 
 
 def language_ok(items: list, translated: dict, need: float = 0.9) -> bool:
@@ -433,8 +434,58 @@ def build_page(date: str, feed: dict, pictures: dict, stats: dict, podcast, tran
             "podcast": podcast, "translations": translations, "stats": stats}
 
 
-def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None, keep=imagelib.keep, build_share=True, site=None, media=None) -> dict:
-    """Write one issue into the site. Returns what was published. media: an R2 client for the videos, posters and podcast (r2.store())."""
+class SharePicture:
+    """The article's own share picture (og:image), for a story whose feed picture is too small to show: aggregators such as
+    Techmeme hand over a 117-pixel thumbnail of the outlet's photo. robots.txt and the per-host delay are respected
+    (ingest.LiveFetcher), each page is read once, and a site that refuses us (Bloomberg) simply gives nothing."""
+
+    def __init__(self, cfg):
+        self.cfg, self.fetcher = cfg, None
+
+    def __call__(self, link) -> str:
+        if not str(link or "").startswith(("https://", "http://")):
+            return ""
+        try:
+            if self.fetcher is None:
+                from ..ingest import LiveFetcher
+                self.fetcher = LiveFetcher(self.cfg)
+            url = imagelib.hotlink(self.fetcher.page_meta(link)[1])
+            return "" if re.search(r"logo|favicon|placeholder|default[-_.]", url, re.I) else url    # the site's badge, not the story's photo
+        except Exception as e:
+            log.warning("share picture not read %s: %s", link, str(e)[:160])
+            return ""
+
+    def close(self):
+        if self.fetcher is not None:
+            self.fetcher.close()
+
+
+def mend_links(feed: dict, links) -> int:
+    """Every story's link goes to the article itself, never an aggregator's list of headlines or an address cut at '?'
+    (links.py). A story that moved from Techmeme to the outlet names the outlet. Returns how many links changed."""
+    changed = 0
+    for item in unique_items(feed):
+        link, outlet = links.resolve(item["id"], item.get("link"))
+        if item.get("source") == "Techmeme" and not outlet and link != item.get("link"):
+            outlet = outlinks.outlet_from_headline(item.get("headline"))
+        if link == item.get("link") and not outlet:
+            continue
+        changed += link != item.get("link")
+        for slot in ("prime", "cards", "glance"):          # the top stories are listed twice
+            for copy in feed.get(slot, []):
+                if copy["id"] == item["id"]:
+                    copy["link"] = link
+                    if outlet:
+                        copy["outlet"] = outlet
+    return changed
+
+
+def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None, keep=imagelib.keep, build_share=True, site=None, media=None,
+            sharp=imagelib.sharp, share_picture=None, source_links=None) -> dict:
+    """Write one issue into the site. Returns what was published. media: an R2 client for the videos, posters and podcast (r2.store()).
+    A source picture too narrow to show sharply (sharp) is swapped for the article's own share picture when that one is sharp
+    (share_picture: link -> picture address), else the story runs without a picture: never a blurry one.
+    Every link is mended first (source_links: links.SourceLinks), so "Read the original" opens the article itself."""
     base = Path(out_root or OUT) / "issues" / date
     public = Path(public_root or PUBLIC)
     target = public / "issues" / date
@@ -452,11 +503,17 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
             item["image_url"] = None if str(item.get("image_url", "")).startswith("explainers/") else item.get("image_url")
     if "clip_story_ids" in feed:
         feed["clip_story_ids"] = [uid for uid in feed["clip_story_ids"] if uid not in hold]
+    links = source_links or outlinks.SourceLinks(cfg, conn)
+    if mend_links(feed, links):
+        log.info("issue %s: links mended to point at the articles themselves", date)
+    if links is not source_links:
+        links.close()
     page_path = target / "issue.json"
     old = json.loads(page_path.read_text()) if page_path.exists() else {}
 
     pictures, card_pictures = {}, []
     source_pictures = originals(base, feed)
+    finder = share_picture or SharePicture(cfg)
     for item in unique_items(feed):
         card = (item.get("editor") or {}).get("card_image")
         if card is not None:                                  # the editor chose the card's picture
@@ -471,6 +528,14 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
                 source_pictures.pop(item["id"], None)
         url = source_pictures.get(item["id"])
         kept = bool(url) and keep(url, picture_context(date, item), cfg.user_agent)      # every source picture, with a video or not
+        if kept and not item.get("video_url") and not sharp(url):                         # a thumbnail would be a blur in the frame
+            better = finder(item.get("link"))
+            if better and better != url and keep(better, picture_context(date, item), cfg.user_agent) and sharp(better):
+                log.info("picture for %s too small; using the article's own share picture", item["id"])
+                url = better
+            else:
+                log.info("picture for %s too small and no sharper one found; the story runs as text", item["id"])
+                kept = False
         (target / "media" / f"{item['id']}.jpg").unlink(missing_ok=True)                 # a copy an earlier publish served
         if item.get("video_url"):
             folder = f"explainers/{item['id']}"
@@ -487,6 +552,8 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
             for extra in ("captions_url", "plan_url"):          # captions and the plan beside the videos, for anyone who checks
                 if item.get(extra) and (base / item[extra]).exists():
                     put(item[extra])
+    if finder is not share_picture:
+        finder.close()
 
     review_path = base / "rights_review.json"
     if review_path.exists():                          # the legal list covers every publisher picture shown, on cards too

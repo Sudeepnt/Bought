@@ -1,3 +1,85 @@
+## Owner main/VPS deployment — 16 December 2026
+
+The owner authorizes pushing the reviewed software changes to main and deploying
+the 16 December 15-story preview edition on the VPS with all three existing
+five-story videos and full Listen. This is a one-off reviewed preview publication;
+future automatic daily release gates remain unchanged. Keep the actual date,
+allocate the next public issue number from the published index, retain every
+historical issue and record the missed 03:00 UTC deadline truthfully. Do not
+claim this preview meets the normal ten-story footage quota or 50-story gate.
+Use one Watch the news carousel, retain Listen, remove Today/Advertise navigation,
+and keep advertising inactive. No subscriber or social messages are authorized.
+
+## Owner 15-story software review — 16 December 2026
+
+Prepare today's PRIVATE newspaper review with 15 current source-backed stories,
+clear English headlines, three five-story category Shots and full Listen. Use
+the project's intake, publisher data model and reusable rendering software;
+limit AI to editorial selection/review and plain-English writing. Follow the
+latest VIDEO_RULES.md refinement. Keep the production 50-story release gates
+and existing schedule unchanged. Do not stage this small review for automatic
+release, deploy unrelated changes, or repair historical live editions. Record
+actual preparation time and any missed 03:00 UTC readiness deadline honestly.
+
+## Owner preparation resumed — today's three-Shot edition, 16 December 2026
+
+The owner now requests today's actual newspaper prepared for push and review,
+using the PROJECT'S scraper/intake and three completed videos of ten stories
+each. This supersedes the local colour-review-only preparation hold. Prepare
+the fresh text issue, independently recorded ranking/top-30 selection, grouped
+Shots and full Listen episode; retain the latest video/source-footage rules.
+Inspect and resume the dated desk/server issue before creating another draft.
+Show the finished newspaper and videos before push. Do not stage through the
+legacy per-story 5+5 media validator or misstate a missed readiness deadline.
+
+## Owner format update — three rotating map themes per video, 16 December 2026
+
+Prepare the proposed daily Shots as THREE ten-story videos: 30 distinct stories
+from the independently ranked top 30 of the 50 readable articles. This replaces
+the earlier five-story AI/technology business exception and 25-story total.
+Business & economy still covers AI/technology business reporting.
+
+The owner confirmed that THREE selected map themes rotate BETWEEN STORIES
+within EACH video. Keep the foreground identity and chosen voice consistent;
+use A/B/C/A/B/C/A/B/C/A as the working ten-story sequence. The three colours
+remain to be chosen from the five existing map treatments.
+
+Each ten-story video must show genuine relevant source footage in at least FIVE
+stories. Verify this separately for every video, alongside editorial importance,
+source dates and credits. See the latest VIDEO_RULES.md entry. The comparison
+remains local; existing release automation, historical issues and timing remain
+outside this colour-review task.
+
+## Owner selection rule — source-video coverage, 15 December 2026
+
+For the proposed issue-level Shots, each ten-story roundup must show relevant,
+authentic source footage for at least FIVE distinct stories in the finished
+video. Prioritize important news with usable footage within the AI-ranked
+top-30 pool; verify the clip source, date, excerpt and credit during selection.
+Count stories that actually show footage, not videos linked in articles,
+animated photographs, logos or the planet background. Check coverage against
+the final edit and record any unresolved shortfall before calling the Shot ready.
+See the latest [VIDEO_RULES.md](VIDEO_RULES.md) entry for the complete rule.
+
+The owner highlights the current gaming/demo segment as the desired engagement.
+The final planet theme is still being chosen. This updates the proposed Shots
+selection/review contract; it does not rebuild archive comparisons, alter the
+five-story AI/technology business group or change existing production release
+automation, historical issues or the release schedule.
+
+## Distributed Shots and inline playback — 14 December 2026
+
+Place individual Shots after stories 6, 12 and 18, with news between them.
+Play works inline in the newspaper. Read these stories opens the article list.
+
+## Earlier newspaper placement correction — 14 December 2026
+
+The owner now places the Shots row between the news, after about five or six
+articles. Use six distinct articles before the shelf and continue news below it.
+Stack the three Shots vertically, with one video tile per row.
+The masthead precedes the news. Video and voice are being finalized separately.
+This supersedes the earlier shelf-before-text placement instructions.
+
 ## Three-Shot mobile preview approved — 14 December 2026
 
 The three groups are approved. Build a local newspaper preview with three

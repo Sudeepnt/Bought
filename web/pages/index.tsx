@@ -25,9 +25,8 @@ function AppBar() {
       <div className="ab-in">
         <button className="ab-brand" type="button" data-go="paper" aria-label="Bought. — today's issue">Bought<span>.</span></button>
         <nav className="ab-nav" aria-label="Main">
-          <button type="button" data-go="paper">Today</button>
+          <button type="button" data-go="watch">Watch the news</button>
           <button type="button" data-go="radio">Listen<span className="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
-          <button type="button" data-go="advertise">Advertise<span className="nb" aria-hidden="true"></span></button>
         </nav>
         <div className="ab-right">
           <span className="ab-status" id="ab-status"></span>
@@ -55,7 +54,6 @@ function Today() {
       <div className="pages" id="pages">
         {/* page 1: the front page */}
         <article className="page front" data-page="0" aria-label="Page 1, front page" style={v("var(--theme)")}>
-          <section id="shots" className="shots-shelf" aria-label="The last 24 hours in tech and geopolitics" hidden></section>
           <header className="mast">
             <div className="arch" id="arch" hidden></div>
             <div className="mast-top"><div className="mt-l"><span id="m-date"></span><span className="ed-name" id="m-edition"></span></div>
@@ -90,7 +88,7 @@ function Today() {
           <div className="subrow rv"><p>Get the last 24 hours in tech and geopolitics. The next issue goes live at <span data-next-time="">06:00 UTC</span>.</p><form id="subform" noValidate><label htmlFor="email" className="vh">Email address</label><input id="email" type="email" placeholder="you@company.com" autoComplete="email" /><label className="ctry" htmlFor="country" hidden title="Your country"><span className="vh">Country</span><span className="ctry-v" aria-hidden="true"><b id="ctry-f"></b><i id="ctry-c"></i></span><select id="country" autoComplete="country"></select></label><button className="btn" type="submit">Subscribe</button></form><p className="toast-sub" id="toast-sub" hidden></p></div>
           <div className="done" id="done" hidden><div className="seal">ALL<br />READ</div><h2>You're up to date.</h2><p>Next issue at <span data-next-time="">06:00 UTC</span>.</p></div>
           <section className="engine rv" id="engine" aria-label="How this issue was made"></section>
-          <footer className="foot"><span>© 2026 Bought. Stories link to their original sources.<span className="sampnote"> Comments, votes, advertisers and bids are sample data for now.</span></span><nav><button type="button" className="linkbtn" data-go="advertise">Advertise</button><button type="button" className="linkbtn" data-go="spec">For developers</button></nav></footer>
+          <footer className="foot"><span>© 2026 Bought. Stories link to their original sources.<span className="sampnote"> Comments, votes, advertisers and bids are sample data for now.</span></span><nav><button type="button" className="linkbtn" data-go="spec">For developers</button></nav></footer>
         </article>
       </div>
     </section>
@@ -118,9 +116,8 @@ function Listen() {
 function TabBar() {
   return (
     <nav className="tabbar" aria-label="Main">
-      <button type="button" data-go="paper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-2 2h-2M7 9h6M7 13h6" /></svg>Today</button>
+      <button type="button" data-go="watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="m10 8 6 4-6 4z" /></svg>Watch the news</button>
       <button type="button" data-go="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="14" width="4" height="6" rx="1" /><rect x="17" y="14" width="4" height="6" rx="1" /></svg>Listen</button>
-      <button type="button" data-go="advertise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7" /></svg>Advertise<span className="nb" aria-hidden="true"></span></button>
     </nav>
   );
 }
@@ -152,6 +149,7 @@ export default function Paper({ data, modules, preconnect, assets }: Props) {
       <AppBar />
       <main className="wrap">
         <Today />
+        <section className="view" id="v-watch" hidden aria-label="Watch the news"><section id="shots" aria-label="Watch the news"></section></section>
         <Listen />
         <section className="view" id="v-advertise" hidden aria-label="Advertise"><div id="adv"></div></section>
         <section className="view" id="v-spec" hidden aria-label="For developers"><div id="spec"></div></section>

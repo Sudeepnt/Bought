@@ -1,0 +1,75 @@
+"""Manual preview publication preserves history and refuses incomplete editions."""
+from datetime import datetime, timezone
+import json
+import sqlite3
+import pytest
+from pipeline import publish_review as pr
+
+NOW = datetime(2026, 12, 16, 13, tzinfo=timezone.utc)
+DAY = '2026-12-16'
+
+@pytest.fixture
+def review(tmp_path, monkeypatch):
+    root, public = tmp_path/'review', tmp_path/'public'
+    base = root/'issues'/DAY
+    base.mkdir(parents=True)
+    (public/'issues').mkdir(parents=True)
+    index = dict(latest='2026-12-10', dates=['2026-12-10'], issue_numbers={'2026-12-10':5})
+    (public/'issues/index.json').write_text(json.dumps(index))
+    stories = [dict(id=i, uid=str(i), t=f'Company {i} launches a product', dek='A current report.', geography=[{'label':'Digital economy'}], src=['Source',f'https://example.com/{i}']) for i in range(15)]
+    videos = [dict(title=f'Group {n}',video=f'issues/{DAY}/shot-{n}.mp4',poster=f'issues/{DAY}/shot-{n}.jpg',duration_s=90,chapters=[dict(id=str(i),start=(i%5)*10) for i in range(n*5,n*5+5)]) for n in range(3)]
+    podcast = dict(audio_url=f'issues/{DAY}/podcast.mp3',duration_s=420,chapters=[dict(id=str(i),start=i*20,end=i*20+15) for i in range(15)])
+    page = dict(issue=DAY,stories=stories,videos=videos,podcast=podcast,clips=[],preparation={})
+    for v in videos:
+        (root/v['video']).write_bytes(b'video')
+        (root/v['poster']).write_bytes(b'poster')
+    (root/podcast['audio_url']).write_bytes(b'audio')
+    (base/'issue.json').write_text(json.dumps(page))
+    (root/'review-evidence.json').write_text(json.dumps(dict(english_reviewed=True,source_dates={str(i):'2026-12-15' for i in range(15)})))
+    monkeypatch.setattr(pr,'probe',lambda path:90)
+    monkeypatch.setattr(pr.subprocess,'check_output',lambda args: b'{"streams":[{"width":1440,"height":2560}]}' if 'stream=width,height' in args else b'420')
+    return root,public,page
+
+def save(root,page):
+    (root/'issues'/DAY/'issue.json').write_text(json.dumps(page))
+
+def test_next_number_history_and_stale_compressed_index(review):
+    root,public,_=review
+    (public/'issues/index.json.br').write_bytes(b'old compressed index')
+    result=pr.publish(root,public,DAY,NOW)
+    index=json.loads((public/'issues/index.json').read_text())
+    assert result['issue_number']==6
+    assert index['dates']==[DAY,'2026-12-10']
+    assert index['issue_numbers']['2026-12-10']==5
+    assert not (public/'issues/index.json.br').exists()
+    assert (public/'issues'/DAY/'podcast.mp3').is_file()
+    assert not json.loads((public/'issues'/DAY/'issue.json').read_text())['preparation']['deadline_met']
+
+def test_repeated_story_refused_before_index_changes(review):
+    root,public,page=review
+    page['videos'][1]['chapters'][0]['id']='0';save(root,page)
+    with pytest.raises(ValueError,match='Repeated'):
+        pr.publish(root,public,DAY,NOW)
+    assert json.loads((public/'issues/index.json').read_text())['latest']=='2026-12-10'
+
+def test_listen_is_required(review):
+    root,public,page=review
+    page['podcast']=None;save(root,page)
+    with pytest.raises(ValueError,match='LISTEN AUDIO MISSING'):
+        pr.publish(root,public,DAY,NOW)
+
+def test_old_reporting_cannot_be_redated(review):
+    root,public,_=review
+    evidence=json.loads((root/'review-evidence.json').read_text())
+    evidence['source_dates']['0']='2026-12-10'
+    (root/'review-evidence.json').write_text(json.dumps(evidence))
+    with pytest.raises(ValueError,match='stale'):
+        pr.publish(root,public,DAY,NOW)
+
+def test_held_desk_issue_is_preserved(review,tmp_path):
+    root,public,_=review
+    path=tmp_path/'desk.db'
+    c=sqlite3.connect(path);c.execute('CREATE TABLE issues(date TEXT,held INTEGER,finalized_at TEXT,list TEXT)');c.execute('INSERT INTO issues VALUES (?,1,NULL,NULL)',(DAY,));c.commit();c.close()
+    with pytest.raises(ValueError,match='held'):
+        pr.publish(root,public,DAY,NOW,path)
+    assert not (public/'issues'/DAY).exists()

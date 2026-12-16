@@ -5,6 +5,237 @@ Record subsequent owner instructions here before applying them. These directions
 supersede conflicting older video style instructions, including the editorial
 brief's preference for mostly 2D scenes and new recipes for every story.
 
+## Owner Watch carousel and VPS deployment — 16 December 2026
+
+- Group the THREE existing issue videos in ONE Watch the news destination;
+  remove the separate video placements inside newspaper categories. Use the
+  supplied carousel reference: central portrait video, angled side previews,
+  matching ambient background, arrows, bottom dots/icons, horizontal swipes,
+  muted autoplay with a sound control and automatic advance when a video ends.
+  Match Bought's typography, colour themes and restrained newspaper identity.
+- Home remains the text newspaper. Replace the Today navigation entry with
+  Watch the news; retain Listen. Remove EVERY reader-facing Advertise label,
+  icon and navigation link. Preserve only its hidden Coming soon route for now.
+- The owner explicitly authorizes pushing the changes to MAIN and deploying
+  them to the VPS, including the reviewed 15-story, three-five-story-video
+  edition. This lifts the earlier local-only hold for this reviewed edition;
+  preserve truthful preview/date/readiness labels and all original exports.
+  No new narration, video renders, subscriber email or social posting is needed.
+
+## Owner newspaper review resumed — 15 stories, English, software first, 16 December 2026
+
+- Prepare today's newspaper as a PRIVATE 15-story review, through the project
+  intake and reusable assembly/rendering software, with a small editorial AI
+  pass. This resumes preparation after the category-theme review.
+- All reader and video headlines must be clear ENGLISH, name their subject,
+  and be checked before rendering. Retain the accepted readability refinement,
+  gentle still-image zoom, selected voice and distinct themes between stories.
+- Working review layout: three five-story Shots (Technology & Launches,
+  Business & Founders, AI & Geopolitics), all 15 readable articles and full Listen.
+  Reuse generic components with data inputs; do not manually invent a new theme
+  for every news item. Preserve source dates, attribution and footage evidence.
+- This limited review does not change the production 50-story release gates,
+  schedule or historical editions, and does not authorize deployment or posting.
+  Preserve the other agent's uncommitted comments, image and link fixes.
+
+## Owner readability refinement — foreground focus and moving stills
+
+- The owner likes the direction and requests revising BOTH five-story videos.
+  Reduce the animated background's visibility by ABOUT TEN PERCENT, keeping
+  titles, captions and source media at full strength. This means roughly 90%
+  backdrop visibility, not making the backdrop only 10% visible.
+- Make story headlines larger, fuller and understandable without the source
+  article. Name the COMPANY/SUBJECT and explain what it did in plain words.
+  Avoid anonymous first-person source headlines such as "We raised $200M to
+  solve interpretability". Use clear one-to-two-line primary titles and readable
+  attributed summary headlines; retain factual scope and caveats.
+- Highlight the subject/company in a distinct, readable colour. Attribution
+  must distinguish Bought's rewritten summary from a verbatim source headline.
+- When showing a STILL SOURCE IMAGE, apply a gentle continuous zoom-in, only
+  a few percent across its story. Preserve important content and avoid excessive
+  cropping. Actual source videos retain their framing; do not zoom them as stills.
+- Preserve five distinct themes per video, selected narration, story order,
+  timing, source assets, dates, source credits and 2K quality. This is a local
+  visual revision, not new reporting, a full newspaper restart or public release.
+
+## Owner acceptance — expand to five stories without repeating themes, 16 December 2026
+
+- The owner LIKES the mixed-theme two-story news previews and requests FIVE
+  real stories in EACH of the two videos: Technology & Launches and Business
+  & Founders. Keep the accepted foreground, selected voice, hook, captions,
+  source evidence, movement and native-2K quality.
+- Use FIVE DISTINCT existing category concepts within EACH video, one per
+  story. Do NOT repeat a theme, substitute a recolour or reuse different camera
+  angles of one world as variety. Retain generic theme designs for future news.
+- Preserve the accepted two-story exports and their review links. Make the
+  expanded five-story versions separately playable. Use project-collected
+  current reports, honest dates and credited source imagery/available footage.
+- No final theme selection, full newspaper restart, paid voice service or
+  public/social release is implied by this expanded local review request.
+
+## Owner correction — mix themes in two real-news videos, 16 December 2026
+
+- The owner REJECTS repeating Valley Commons across five sections as the
+  requested variation. Different camera angles in one world do not count as
+  different themes. MIX visibly different themes BETWEEN STORIES.
+- Resume news integration for TWO local news previews: Technology & Launches
+  and Business & Founders. Working interpretation of "two news for both" is
+  TWO real stories in EACH video, using genuine source images/available source
+  footage, credited reporting and the selected natural news voice.
+- Each story in a video must use a DIFFERENT existing category concept, with
+  meaningful motion inside it. Keep the common Bought foreground identity.
+  Do not repeat Valley Commons, the dormant chip or five angles as variation.
+- Use project-collected, source-backed current news and truthful dates. Preserve
+  previous review files and keep generic theme structures reusable as reports
+  change. This authorizes these two previews, not the paused full newspaper
+  release, public posting, paid voice services or a final theme selection.
+
+## Owner refinement — two more business theme videos, 16 December 2026
+
+- The owner says the Technology & Launches audition is okay. Preserve it; no
+  particular T theme has been selected yet. Do not rebuild it in this step.
+- Create TWO MORE Business & Founders theme-only videos for comparison, using
+  the established 90-second portrait-2K review format. Keep earlier options.
+- Improve the finish beyond the Equity Observatory's balls/orbs. Aim for a
+  restrained Silicon Valley feel, without excessive visual effects or clutter.
+- Backgrounds must remain GENERIC and reusable as news changes. Demonstrate
+  active camera travel and changing focus within each coherent world; do not
+  hard-code a funding round, company logo, financial chart or today's story.
+- No final business theme selection or news-production restart is implied.
+  Keep review local; preserve the selected news voice and existing media.
+
+## Owner rejection — moving category theme auditions, 16 December 2026
+
+- The owner REJECTS both category previews: the single chip and company network
+  feel dormant. Subtle glints, slow drifts and colour swaps are not sufficient.
+- Stop working on news for this step. Create TWO 90-SECOND THEME-ONLY audition
+  videos, one for Technology & Launches and one for Business & Founders. Show
+  distinctly different reusable visual concepts within each so the owner can
+  choose ONE default theme for each category before news integration resumes.
+- Study the older accepted map video's movement: camera travel between useful
+  locations, close-ups, active highlights and explanatory changes. Demonstrate
+  comparably visible activity within EVERY candidate theme, not just transitions
+  between candidates. Do not copy the world-map identity for these categories.
+- No news, fresh narration or fictional people are needed in this audition.
+  Keep native portrait 2K, clear theme names/numbers and directly playable
+  comparison links. Preserve earlier files as rejected review history; these
+  auditions are not approved daily identities or a public release.
+
+## Owner request — two five-story category previews, 16 December 2026
+
+- Create TWO finished news videos now: Technology & Launches with FIVE stories,
+  and Business & Founders with FIVE DIFFERENT stories. This authorizes these
+  previews while the full newspaper/three-ten-story edition remains paused.
+- Each category needs one GENERIC, reusable background system, analogous to
+  geopolitics' world map. Preserve that structure across stories and future
+  days; colour and restrained motion can vary. Do not invent five bespoke
+  backdrops per video or simply recolour the globe for the other categories.
+- Keep the Bought foreground treatment, natural selected reference-conditioned
+  voice, native portrait 2K and prominent genuine source imagery/footage. Use
+  actual news already collected by the project. New narration is authorized.
+- Make the Technology & Launches product-lab/compute structure and Business &
+  Founders company-network background concrete and playable for review first.
+  Preserve prior files; no public newspaper push is requested by this preview.
+
+## Owner stop and category-background correction — 16 December 2026
+
+- STOP the current newspaper/video build while the category identities are
+  finalized. Preserve completed sources, narration and previous outputs. This
+  supersedes the preparation authorization below until the owner resumes it.
+- The owner considers the world-map backdrop finalized for geopolitics and
+  related AI/geopolitical reporting. The other TWO ten-story videos must each
+  have their OWN meaningful category background, rather than all three using
+  the world map with different colours.
+- Finalize and clearly explain the three-video category grouping/background
+  proposal now, so the owner can tell the team. Account for AI, Technology,
+  Business, Founders, Launches and Geopolitics in the newspaper. Front/back are
+  newspaper navigation sections, not extra video categories.
+- Retain the common Bought foreground identity, selected voice, prominent
+  authentic source media and at least five footage stories in each ten-story
+  roundup. The earlier three-map-colour rotation is no longer a sufficient
+  visual identity for the other two categories.
+
+## Owner production preparation request — 16 December 2026
+
+- Prepare today's actual newspaper for review before push, with THREE completed
+  videos covering TEN distinct stories each. Use the PROJECT'S configured source
+  intake/scraping pipeline, not assistant web searches as a substitute scraper.
+- Resume the current dated edition from authoritative desk/server state; create
+  fresh scripts and narration in the selected reference-conditioned voice for
+  the current stories. This supersedes the archive-only/no-regeneration hold
+  for this new daily batch. Keep previous review videos and dated issues intact.
+- Retain native-2K maps, three themes rotating at story boundaries, prominent
+  source media and at least five footage stories per video. Use the suggested
+  blue/mint/violet set for this review unless an owner selection supersedes it.
+- Produce the full text issue and Listen audio as well. Preserve the schedule
+  and truthful freshness/readiness timestamps. Show the concrete edition and
+  three videos before the requested push; no social messages are implied.
+
+## Owner format update — three map themes within each ten-story video, 16 December 2026
+
+- Show the owner ALL FIVE existing map colour/treatment options together for
+  comparison and selection. Preserve the existing videos and source-footage
+  preview; use the current native-2K geographic assets and original identity.
+- Daily format is THREE videos with TEN distinct news stories EACH, covering
+  the editorially ranked top 30 of the 50 readable articles. This supersedes
+  the earlier five-story Business & economy exception and 25-covered total.
+  Business & economy remains focused on AI/technology business reporting.
+- The owner explicitly clarified: "Yes—rotate three map themes between stories".
+  Use THREE selected map treatments INSIDE EACH video, changing at story
+  boundaries. It is not one fixed map treatment per video. Keep the same
+  foreground identity, chosen voice, readable source evidence and accurate
+  country activity; avoid arbitrary changes in the middle of an explanation.
+- A repeated A/B/C sequence across ten stories is the working rotation:
+  A, B, C, A, B, C, A, B, C, A. The final three colours have not been selected;
+  any initial picker values must be labelled a suggestion, not owner approval.
+- At least FIVE of the ten stories in EACH video must show relevant, credited
+  source footage. The threshold is per video, not pooled across the three.
+- This update authorizes the colour/rotation comparison. It does not authorize
+  public publishing, production integration, voice regeneration or presenting
+  the existing dated archive previews as a fresh daily edition.
+
+## Owner preview request — try real source clips in the current theme, 15 December 2026
+
+- The owner likes the current work and now requests a finished local preview
+  using a few important news stories and authentic source videos, to see how
+  footage works inside this theme. This authorizes making the preview now;
+  the preceding theme-finalization condition is not a hold on this review.
+- Keep the current native-2K planet/foreground treatment and selected voice.
+  Add relevant credited source clips that demonstrate the subject, preserving
+  the narrative and geographic activity. Do not introduce another theme.
+- Preserve the five comparison exports and create a separate playable version
+  with inspectable source clips. Existing archive reports/audio may be used for
+  a fair comparison, with their original dates and clear archive labelling.
+  Do not imply an older report falls in today's last-24-hour window.
+- This request is for local review, not production integration or publishing.
+
+## Owner selection rule — at least five source-video stories per ten, 15 December 2026
+
+- For each TEN-story roundup, at least FIVE distinct stories must actually show
+  relevant, authentic source VIDEO footage in the finished edit. An article
+  merely containing an embedded video does not satisfy this requirement.
+- Select important news with useful footage: product/game demonstrations,
+  technical tests, launches or other source-backed events that help explain the
+  story. The owner cites the gaming/demo footage in the current preview as what
+  makes it engaging. Give useful clips enough space to explain the development.
+- Keep editorial importance and the recorded AI-ranked top-30 eligibility pool.
+  Check footage availability while choosing/grouping stories, rather than after
+  scripting. Do not promote weak or irrelevant news just to fill the quota.
+- Animated stills, logos, the planet/map background and unrelated stock clips
+  do not count as source-video stories. The remaining stories may use authentic
+  source photographs and useful geographic/explanatory graphics.
+- Record each counted story's footage source, date, usable excerpt and credit;
+  verify the clip is available and relevant before scripting. Save its actual
+  screen interval in the final edit and count distinct stories, not clip assets.
+  Retain source/usage provenance and label archive or illustrative material.
+- Check the five-of-ten minimum in selection review and again against the
+  finished edit. If short, consider other important eligible stories and record
+  any unresolved shortfall; do not describe the roundup as meeting this rule.
+- This is a requirement for upcoming roundups once the theme is finalized, not
+  approval of a final planet treatment or a request to rebuild the five archived
+  comparison exports. The separate five-story AI/technology business grouping
+  remains five stories; this instruction does not change its count.
+
 ## Owner quality refinement — sharp 2K maps, 15 December 2026
 
 - The owner likes the five planet versions and requests crisper map quality,

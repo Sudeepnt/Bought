@@ -54,3 +54,14 @@ def test_the_default_folder_is_private_data(tmp_path, monkeypatch):
     assert imagelib.keep("https://x.test/a.png", use("a"), "t", fetch=lambda *a: png("blue"))
     [path] = (tmp_path / "library" / "images").glob("*.json")
     assert json.loads(path.read_text())["uses"][0]["headline"] == "Story a"
+
+
+def test_a_thumbnail_is_too_narrow_to_show_and_an_unread_picture_is_not_judged(tmp_path):
+    big = io.BytesIO()
+    Image.new("RGB", (imagelib.MIN_WIDTH, 300), "blue").save(big, "PNG")
+    assert imagelib.keep("https://x.test/thumb.png", use("a"), "t", root=tmp_path, fetch=lambda *a: png())        # 40 px wide
+    assert imagelib.keep("https://x.test/full.png", use("b"), "t", root=tmp_path, fetch=lambda *a: big.getvalue())
+    assert imagelib.size("https://x.test/thumb.png", tmp_path) == (40, 20)
+    assert not imagelib.sharp("https://x.test/thumb.png", tmp_path)
+    assert imagelib.sharp("https://x.test/full.png", tmp_path)
+    assert imagelib.size("https://x.test/never.png", tmp_path) is None and imagelib.sharp("https://x.test/never.png", tmp_path)

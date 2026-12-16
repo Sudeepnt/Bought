@@ -2,7 +2,29 @@
 
 `public/` is the final front end: the newspaper (Today), the audio edition (Listen), the advertiser auction (Advertise) and an in-app build spec (For developers, `#spec`). Stories, video, audio, translations and the archive come from the funnel (`pipeline/funnel/README.md`); the rest is simulated in the browser until there are services behind it. Keep this UI.
 
+## Watch the news — 16 December 2026
+
+Home is the newspaper. Desktop and mobile navigation contain Watch the news and
+Listen; Bought's wordmark returns home. Advertising stays inactive and has no
+navigation, footer link, label or icon; the retained direct route is Coming soon.
+All three issue videos live together in Watch: central portrait player, angled
+source-poster side cards, subtle themed backdrop, arrows, icon dots, swipes and
+end-of-video advance. Autoplay starts muted, with sound, pause and seek controls.
+Leaving the page or opening a story stops playback. Story-list thumbnails and
+return-to-list behavior are preserved. Both public/index.html and the server-
+rendered web/pages/index.tsx must match; update compressed/versioned assets too.
+
 ## Run it
+
+Shot story lists include a small original source-image thumbnail immediately
+after the serial number. Keep the existing text line-height and row padding;
+the thumbnail fits inside the existing row. Omit it for text-only stories or
+failed source hotlinks. This is a reader UI change, not a video revision.
+
+Opening an article from a Shot's story list remembers that list and its scroll
+position. Back to stories, Escape and the reader backdrop return there and
+restore focus to the chosen story. Explicit navigation to another view clears
+that return context; ordinary newspaper articles keep their normal Close action.
 
 From the project root: `~/.cache/bought/funnel-venv/bin/python -m pipeline serve --port 8000` (it supports the Range requests video seeking needs, and runs `/admin`). No build step, no dependencies. Fonts are self-hosted in `fonts/` (the same files Google Fonts served), with system fallbacks; `fonts/fonts.css?v=` is the link to bump if they change.
 
@@ -20,7 +42,6 @@ Deep links: `#paper`, `#radio`, `#advertise`, `#spec`. In production add `#paper
 | `js/core.js` | Helpers, IST clock, day/night, router, app shell, scroll motion, toasts, soft fade-in (`Fade`), sheet |
 | `js/media.js` | Story video (the funnel's files), broadcast ads (person + generated thumbnail), overlay player |
 | `js/paper.js` | Renders the issue, ad slots, classifieds, polls, reactions, reader, and `Pager` (which section is on screen, the section colour, jumping to a section or ad spot) |
-| `js/data.comments.js` | Sample readers and comment text for discussions → replace with `GET /threads/:id/comments` |
 | `js/discuss.js` | Discussions: threads under every story and today's open thread on page 8. Nested replies, votes, Best/Top/New, collapse, reply, edit, delete, report, "Most discussed" on the front page |
 | `js/radio.js` | Listen view and mini player, playing the funnel's episode |
 | `js/auction.js` | Auction engine: minimums, auto-raise, soft close, holds, settlement, reports. **Every function here becomes a server operation.** |

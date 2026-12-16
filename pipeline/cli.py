@@ -378,6 +378,36 @@ def cmd_mail_morning(args) -> int:
     return 0
 
 
+def cmd_repair_links(args) -> int:
+    """Mend "Read the original" links in issues that are already out: Techmeme list pages become the outlet's article,
+    addresses cut at '?' get their whole form back from the news database (pipeline/funnel/links.py)."""
+    import json
+    from . import db, desk as dk
+    from .funnel import links as fl
+    cfg = load_config(args.config)
+    issues = dk.public_dir() / "issues"
+    dates = args.dates or sorted(p.parent.name for p in issues.glob("*/issue.json"))
+    news = db.connect(dk.data_dir() / "news.db")
+    mender = fl.SourceLinks(cfg, news)
+    total = 0
+    try:
+        for date in dates:
+            path = issues / date / "issue.json"
+            if not path.exists():
+                print(f"{date}: no published issue")
+                continue
+            changes = fl.repair_issue(path, mender, write=not args.check)
+            total += len(changes)
+            for c in changes:
+                print(f"{date} story {c['story']}: {c['was']} -> {c['now']} ({c['outlet']})")
+            if not changes:
+                print(f"{date}: every link already goes to its article")
+    finally:
+        mender.close()
+    print(f"{total} link(s) {'would change' if args.check else 'mended'}")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pipeline", description=__doc__)
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -433,6 +463,10 @@ def main(argv=None) -> int:
     pst.add_argument("--seconds", type=float, default=None, help="stop after this long (a soak test); default: run for ever")
     pst.add_argument("--count-likes", action="store_true", help="also count likes and reposts of the posts we keep (more traffic)")
     pst.add_argument("--config", help="path to config.yaml")
+    prl = sub.add_parser("repair-links", help="mend Read-the-original links in published issues (Techmeme list pages, addresses cut at '?')")
+    prl.add_argument("dates", nargs="*", help="issue dates (default: every published issue)")
+    prl.add_argument("--check", action="store_true", help="only list what would change")
+    prl.add_argument("--config", help="path to config.yaml")
     ps = sub.add_parser("serve", help="the site, /admin, subscribing and the publish clock")
     ps.add_argument("--host", default="127.0.0.1")
     ps.add_argument("--port", type=int, default=8000)
@@ -445,7 +479,7 @@ def main(argv=None) -> int:
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     try:
         return {"run": cmd_run, "show": cmd_show, "podcast": cmd_podcast, "badges": cmd_badges, "translate": cmd_translate, "funnel": cmd_funnel, "explainer": cmd_explainer, "serve": cmd_serve,
-                "stream": cmd_stream, "social": cmd_social, "mail-morning": cmd_mail_morning, "supabase-backup": cmd_supabase_backup, "supabase-restore": cmd_supabase_restore}[args.cmd](args)
+                "stream": cmd_stream, "social": cmd_social, "mail-morning": cmd_mail_morning, "supabase-backup": cmd_supabase_backup, "supabase-restore": cmd_supabase_restore, "repair-links": cmd_repair_links}[args.cmd](args)
     except ConfigError as e:
         print(f"config error: {e}", file=sys.stderr)
         return 2

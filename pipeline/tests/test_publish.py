@@ -244,3 +244,31 @@ def test_captions_follow_the_script_in_short_pieces():
     assert " ".join(parts) == " ".join(script.split())
     assert fp.captions("") == []
 
+
+
+def test_a_thumbnail_is_swapped_for_the_article_s_own_sharp_picture(tmp_path):
+    base = tmp_path / "out" / "issues" / "2026-11-05"
+    base.mkdir(parents=True)
+    (base / "feed.json").write_text(json.dumps({"prime": [item(2, picture=True)], "cards": [], "glance": []}))
+    conn = SimpleNamespace(execute=lambda q, a=(): SimpleNamespace(fetchone=lambda: [0]))
+    asked, kept = [], []
+    fp.publish(SimpleNamespace(user_agent="t"), "2026-11-05", conn, 1, out_root=tmp_path / "out", public_root=tmp_path / "pub",
+               keep=lambda url, *a: kept.append(url) or True, build_share=False,
+               sharp=lambda url: url != "https://x.test/2.jpg", share_picture=lambda link: asked.append(link) or "https://x.test/big-2.jpg")
+    story = json.loads((tmp_path / "pub/issues/2026-11-05/issue.json").read_text())["stories"][0]
+    assert asked == ["https://x.test/2"] and kept == ["https://x.test/2.jpg", "https://x.test/big-2.jpg"]
+    assert story["media"] == "pic" and story["picture"] == "https://x.test/big-2.jpg"
+
+
+def test_a_thumbnail_with_nothing_sharper_runs_as_a_text_story(tmp_path):
+    base = tmp_path / "out" / "issues" / "2026-11-05"
+    base.mkdir(parents=True)
+    (base / "feed.json").write_text(json.dumps({"prime": [item(2, picture=True), item(3, picture=True)], "cards": [], "glance": []}))
+    conn = SimpleNamespace(execute=lambda q, a=(): SimpleNamespace(fetchone=lambda: [0]))
+    small = {"https://x.test/2.jpg", "https://x.test/small-3.jpg"}           # 2: the article has no share picture; 3: only another thumbnail
+    fp.publish(SimpleNamespace(user_agent="t"), "2026-11-05", conn, 1, out_root=tmp_path / "out", public_root=tmp_path / "pub",
+               keep=lambda *a: True, build_share=False, sharp=lambda url: url not in small and url != "https://x.test/3.jpg",
+               share_picture=lambda link: "" if link.endswith("/2") else "https://x.test/small-3.jpg")
+    stories = {s["uid"]: s for s in json.loads((tmp_path / "pub/issues/2026-11-05/issue.json").read_text())["stories"]}
+    assert stories["id2"]["media"] == stories["id3"]["media"] == "none"
+    assert not stories["id2"]["picture"] and not stories["id3"]["picture"]

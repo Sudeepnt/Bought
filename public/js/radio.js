@@ -47,7 +47,7 @@ const Radio={
  miniVis(){const a=Radio.audio,show=VIEW!=="radio"&&!!PODCAST&&a&&(!a.paused||Radio.t>0)&&Radio.t<Radio.total;if($("mini").hidden===!!show){$("mini").hidden=!show;Toasts.place()}},
  seek(x){if(!Radio.total)return;Radio.t=Math.max(0,Math.min(Radio.total,x));Radio.audio.currentTime=Radio.t;Radio.tick()},
  /* the episode and a video with sound never talk over each other */
- toggle(){const a=Radio.audio;if(!PODCAST)return;if(a.paused){$$("#reader .vid.playing,#ov .vid.playing").forEach(el=>{vs(el.dataset.key).playing=false;updVid(el)});a.play().catch(()=>{})}else a.pause();Radio.tick()},
+ toggle(){const a=Radio.audio;if(!PODCAST)return;if(a.paused){Shots.stop();$$("#reader .vid.playing,#ov .vid.playing").forEach(el=>{vs(el.dataset.key).playing=false;updVid(el)});a.play().catch(()=>{})}else a.pause();Radio.tick()},
  play(){if(Radio.audio.paused)Radio.toggle()},
  pause(){if(Radio.audio&&!Radio.audio.paused){Radio.audio.pause();Radio.tick()}},
  /* the mini player's close: silence, back to the start, and the bar goes (it returns with the next play) */

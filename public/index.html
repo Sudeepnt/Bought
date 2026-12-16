@@ -18,15 +18,14 @@
 <link rel="preload" href="fonts/fraunces-normal-48282a415e.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist-normal-9b6f5ff45b.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css?v=1">
-<link rel="stylesheet" href="styles.css?v=4dcb2f7d5207">
+<link rel="stylesheet" href="styles.css?v=dd44336bba03">
 
 <header class="appbar" id="appbar">
  <div class="ab-in">
   <button class="ab-brand" type="button" data-go="paper" aria-label="Bought. — today's issue">Bought<span>.</span></button>
   <nav class="ab-nav" aria-label="Main">
-   <button type="button" data-go="paper">Today</button>
+   <button type="button" data-go="watch">Watch the news</button>
    <button type="button" data-go="radio">Listen<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
-   <button type="button" data-go="advertise">Advertise<span class="nb" aria-hidden="true"></span></button>
   </nav>
   <div class="ab-right">
    <span class="ab-status" id="ab-status"></span>
@@ -52,7 +51,6 @@
   <div class="pages" id="pages">
    <!-- page 1: the front page -->
    <article class="page front" data-page="0" aria-label="Page 1, front page" style="--c:var(--theme)">
-    <section id="shots" class="shots-shelf" aria-label="The last 24 hours in tech and geopolitics" hidden></section>
     <header class="mast">
      <div class="arch" id="arch" hidden></div>
      <div class="mast-top"><div class="mt-l"><span id="m-date"></span><span class="ed-name" id="m-edition"></span></div>
@@ -87,10 +85,12 @@
     <div class="subrow rv"><p>Get the last 24 hours in tech and geopolitics. The next issue goes live at <span data-next-time>06:00 UTC</span>.</p><form id="subform" novalidate><label for="email" class="vh">Email address</label><input id="email" type="email" placeholder="you@company.com" autocomplete="email"><label class="ctry" for="country" hidden title="Your country"><span class="vh">Country</span><span class="ctry-v" aria-hidden="true"><b id="ctry-f"></b><i id="ctry-c"></i></span><select id="country" autocomplete="country"></select></label><button class="btn" type="submit">Subscribe</button></form><p class="toast-sub" id="toast-sub" hidden></p></div>
     <div class="done" id="done" hidden><div class="seal">ALL<br>READ</div><h2>You're up to date.</h2><p>Next issue at <span data-next-time>06:00 UTC</span>.</p></div>
     <section class="engine rv" id="engine" aria-label="How this issue was made"></section>
-    <footer class="foot"><span>© 2026 Bought. Stories link to their original sources.<span class="sampnote"> Comments, votes, advertisers and bids are sample data for now.</span></span><nav><button type="button" class="linkbtn" data-go="advertise">Advertise</button><button type="button" class="linkbtn" data-go="spec">For developers</button></nav></footer>
+    <footer class="foot"><span>© 2026 Bought. Stories link to their original sources.<span class="sampnote"> Comments, votes, advertisers and bids are sample data for now.</span></span><nav><button type="button" class="linkbtn" data-go="spec">For developers</button></nav></footer>
    </article>
   </div>
  </section>
+
+ <section class="view" id="v-watch" hidden aria-label="Watch the news"><section id="shots" aria-label="Watch the news"></section></section>
 
  <!-- ============ LISTEN ============ -->
  <section class="view" id="v-radio" hidden aria-label="Listen">
@@ -115,9 +115,8 @@
 </main>
 
 <nav class="tabbar" aria-label="Main">
- <button type="button" data-go="paper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-2 2h-2M7 9h6M7 13h6"/></svg>Today</button>
+ <button type="button" data-go="watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4z"/></svg>Watch the news</button>
  <button type="button" data-go="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/></svg>Listen</button>
- <button type="button" data-go="advertise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Advertise<span class="nb" aria-hidden="true"></span></button>
 </nav>
 
 <div class="mini" id="mini" hidden><span class="mdisc"></span><div><small>Bought. Radio · now playing</small><b id="mini-t"></b></div><button class="mp" id="mini-p" type="button" aria-label="Pause">❚❚</button><button class="mo" id="mini-o" type="button">Open</button><button class="mx" id="mini-x" type="button" aria-label="Stop the radio and close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
@@ -129,20 +128,19 @@
 
 <script src="js/data.stories.js?v=adf674b04659"></script>
 <script src="js/data.template.js?v=697ad4d6b4dc"></script>
-<script src="js/data.comments.js?v=13"></script>
-<script src="js/core.js?v=45ba02a497cc"></script>
-<script src="js/media.js?v=00ef7417cb4b"></script>
-<script src="js/discuss.js?v=15"></script>
-<script src="js/shots.js?v=88e353a019e7"></script>
-<script src="js/paper.js?v=77862ef60eca"></script>
-<script src="js/radio.js?v=445b9d9f64dc52r2"></script>
-<script src="js/auction.js?v=13"></script>
-<script src="js/advertise.js?v=04cd6b1d3190"></script>
-<script src="js/spec.js?v=15"></script>
+<script src="js/core.js?v=8c6161c2ca65"></script>
+<script src="js/media.js?v=3f290d1b8147"></script>
+<script src="js/discuss.js?v=37ed2290ed96"></script>
+<script src="js/shots.js?v=ff04673b0fd0"></script>
+<script src="js/paper.js?v=9d83ff5c4fed"></script>
+<script src="js/radio.js?v=ccc829ab5fd8"></script>
+<script src="js/auction.js?v=8e551724f185"></script>
+<script src="js/advertise.js?v=56456d2d2027"></script>
+<script src="js/spec.js?v=d940b50a3706"></script>
 <script src="js/issue.js?v=ad081740ac20"></script>
 <script src="js/live.js?v=27a2e53a71d5"></script>
-<script src="js/stats.js?v=14"></script>
-<script src="js/main.js?v=ba4a695e0e58"></script>
+<script src="js/stats.js?v=2af90612b9a6"></script>
+<script src="js/main.js?v=5145a6f1e46b"></script>
 
 </body>
 </html>

@@ -440,8 +440,9 @@ class LiveFetcher:
         except httpx.HTTPError:
             return None, False
 
-    def page(self, url: str):
-        """An HTML page if robots.txt allows it and it exists, else None. Up to MAX_PAGE_BYTES."""
+    def page(self, url: str, max_bytes: int = MAX_PAGE_BYTES):
+        """Allowed HTML, bounded by a caller limit (at most 4 MiB). Default unchanged."""
+        max_bytes = max(1, min(int(max_bytes), 4 * 1024 * 1024))
         if not self._allowed(url):
             return None
         try:
@@ -452,7 +453,7 @@ class LiveFetcher:
                 buf = b""
                 for chunk in r.iter_bytes():
                     buf += chunk
-                    if len(buf) >= MAX_PAGE_BYTES:
+                    if len(buf) >= max_bytes:
                         break
             return buf
         except httpx.HTTPError:

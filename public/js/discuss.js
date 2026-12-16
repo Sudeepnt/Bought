@@ -1,67 +1,40 @@
 /* Bought. Daily — discussion threads on every story, plus today's open thread for the whole issue.
    Reddit-style: nested replies, up/down votes, Best/Top/New, collapse, reply, edit, delete, report.
-   Sample threads are generated from data.comments.js; your comments, votes and reports stay in this browser.
+   No sample comments: a thread holds only what the reader wrote. Comments, votes and reports stay in this browser.
    In production every action here is an API call (see #spec). */
 
 const CMX={
- mine:{},                               /* thread → [{id,parent,body,t,edited,deleted,u?}] */
+ mine:{},                               /* thread → [{id,parent,body,t,edited,deleted,n}] */
  votes:{},                              /* comment id → 1 | -1 */
  reports:{},                            /* comment id → true */
- name:store.get("bought-cm-name",""),
- cache:{},                              /* thread → generated tree */
+ name:store.get("bought-cm-name",""),   /* the name the reader chose; remembered in this browser */
+ cache:{},
  ui:{}                                  /* thread → {sort, shown, collapsed:Set} */
 };
+/* the name used when the reader leaves theirs blank: "Reader" and four characters, no space, the same in this browser every time.
+   The older long form ("Reader 43DD12AB") keeps its first four characters, so a returning reader stays recognisable. */
+const cmShort=n=>typeof n==="string"?n.replace(/^Reader ([A-Z0-9]{4})[A-Z0-9]{4}$/,"Reader$1"):n;
 const cmReaderName=(()=>{
- let id=store.get("bought-cm-reader-id","");
- if(typeof id!=="string"||!/^Reader [A-Z0-9]{8}$/.test(id)){
+ const saved=store.get("bought-cm-reader-id","");
+ let id=cmShort(saved);
+ if(typeof id!=="string"||!/^Reader[A-Z0-9]{4}$/.test(id)){
   let random;
-  try{random=Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>b.toString(16).padStart(2,"0")).join("").toUpperCase()}
-  catch{random=Math.random().toString(36).slice(2,10).padEnd(8,"0").toUpperCase()}
-  id="Reader "+random;store.set("bought-cm-reader-id",id);
+  try{random=Array.from(crypto.getRandomValues(new Uint8Array(2)),b=>b.toString(16).padStart(2,"0")).join("").toUpperCase()}
+  catch{random=Math.random().toString(36).slice(2,6).padEnd(4,"0").toUpperCase()}
+  id="Reader"+random;
  }
+ if(id!==saved)store.set("bought-cm-reader-id",id);
  return id;
 })();
+const cmRemember=v=>{v=String(v||"").trim().slice(0,24);if(v!==CMX.name){CMX.name=v;store.set("bought-cm-name",v)}};
 const cmSave=()=>{store.set("bought-cm-"+ISSUE_DAY,CMX.mine);store.set("bought-cmv-"+ISSUE_DAY,CMX.votes);store.set("bought-cmr-"+ISSUE_DAY,CMX.reports)};
-const cmUser=u=>u===24||u==="desk"?CM_DESK:CM_USERS[u%CM_USERS.length];
 const cmAge=m=>m<1?"now":m<60?Math.round(m)+"m":m<1440?Math.floor(m/60)+"h":Math.floor(m/1440)+"d";
 
-/* ---------- build a sample thread: same story, same comments every time ---------- */
-function cmGen(tid){
- if(CMX.cache[tid])return CMX.cache[tid];
- let out=[];
- if(tid==="issue"){
-  let n=0;const walk=(c,parent)=>{const id=`issue-${n++}`;out.push({id,parent,u:c.u,b:c.b,s:c.s,age:c.a,pin:!!c.pin,desk:c.u===24});c.kids.forEach(k=>walk(k,id))};
-  ISSUE_THREAD.forEach(c=>walk(c,null));
-  return CMX.cache[tid]=out;
- }
- const s=S[+tid], r=seeded(hashStr("cm"+s.uid)), pick=a=>a[Math.floor(r()*a.length)];
- const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
- const big=s.sz==="lead"||s.sz==="xl"||s.sz==="top";
- const tops=shuffle([...(CM_TOP[s.cat]||[]),...CM_ANY]).slice(0,(big?6:3)+Math.floor(r()*(big?5:4)));
- const fill=t=>t.replace("{why}",s.why).replace("{g}",(s.gist[0]||s.dek).replace(/\.$/,"")).replace("{src}",s.src[0]);
- let n=0, users=shuffle(CM_USERS.map((_,i)=>i));
- const nextU=()=>users[n%users.length];
- tops.forEach((b,ti)=>{
-  const id=`${tid}-${n++}`, score=Math.max(1,Math.round(Math.pow(r(),2.2)*(big?1400:520))), age=20+r()*660;
-  out.push({id,parent:null,u:nextU(),b,s:score,age});
-  const pool=shuffle(CM_REPLY);let pi=0;
-  const kids=(pid,ps,pa,depth)=>{
-   const k=depth===1?Math.floor(Math.pow(r(),1.4)*4):r()<.38?1:0;
-   for(let i=0;i<k&&pi<pool.length;i++){
-    const cid=`${tid}-${n++}`, sc=Math.max(-3,Math.round(ps*r()*.55)-(r()<.12?6:0)), ag=Math.max(2,pa*r()*.9);
-    out.push({id:cid,parent:pid,u:nextU(),b:pool[pi++],s:sc,age:ag});
-    if(depth<3)kids(cid,Math.max(1,sc),ag,depth+1);
-   }
-  };
-  kids(id,score,age,1);
- });
- return CMX.cache[tid]=out;
-}
-
-/* everything in a thread: sample comments plus yours */
+/* everything in a thread: the reader's own comments. Replies that sample readers once left in this browser are dropped,
+   and a reply to a sample comment that is gone now stands on its own. */
 function cmAll(tid){
- const mine=(CMX.mine[tid]||[]).filter(c=>!c.author).map(c=>({...c,u:c.u??"me",s:1,age:(now()-c.t)/6e4,me:c.u==null}));
- return cmGen(tid).concat(mine);
+ const mine=(CMX.mine[tid]||[]).filter(c=>!c.author&&c.u==null), ids=new Set(mine.map(c=>c.id));
+ return mine.map(c=>({...c,parent:c.parent&&ids.has(c.parent)?c.parent:null,u:"me",s:1,age:(now()-c.t)/6e4,me:true}));
 }
 function cmCount(tid){return cmAll(tid).filter(c=>!c.deleted).length}
 function cmScore(c){return c.s+(CMX.votes[c.id]||0)+(c.me?0:0)}
@@ -74,9 +47,7 @@ const cmUI=tid=>CMX.ui[tid]||(CMX.ui[tid]={sort:"best",shown:5,collapsed:new Set
 
 /* ---------- markup ---------- */
 function cmWho(c,tid){
- if(c.me)return {n:c.n||CMX.name||cmReaderName,f:"You",h:"var(--ink)"};
- if(c.desk)return {n:CM_DESK[0],f:"Bought. Desk",h:CM_DESK[2]};
- const u=cmUser(c.u);return {n:u[0],f:u[1],h:u[2]};
+ return {n:cmShort(c.n)||CMX.name||cmReaderName,f:"You",h:"var(--ink)"};
 }
 function cmHTML(c,kidsOf,tid,depth){
  const ui=cmUI(tid), w=cmWho(c,tid), kids=cmSort(kidsOf[c.id]||[],"best"), col=ui.collapsed.has(c.id), v=CMX.votes[c.id]||0, rep=CMX.reports[c.id];
@@ -115,7 +86,7 @@ function discussHTML(tid,{title}={}){
  all.forEach(c=>{if(c.parent){(kidsOf[c.parent]=kidsOf[c.parent]||[]).push(c)}});
  const tops=cmSort(all.filter(c=>!c.parent),ui.sort), shown=tops.slice(0,ui.shown), left=tops.length-shown.length, n=all.filter(c=>!c.deleted).length;
  return `<section class="thr" data-thread="${tid}" id="thr-${tid}" aria-label="Discussion">
-  <header class="thr-h"><h3>${title||"Discussion"}</h3><span class="thr-n">${n} comments</span>
+  <header class="thr-h"><h3>${title||"Discussion"}</h3><span class="thr-n">${n} ${n===1?"comment":"comments"}</span>
    <div class="thr-sort" role="group" aria-label="Sort comments">${[["best","Best"],["top","Top"],["new","New"]].map(([k,l])=>`<button type="button" data-csort="${tid}:${k}" aria-pressed="${ui.sort===k}">${l}</button>`).join("")}</div></header>
   ${composerHTML(tid,null)}
   <ol class="cm-list">${shown.map(c=>cmHTML(c,kidsOf,tid,0)).join("")}</ol>
@@ -156,30 +127,14 @@ const Discuss={
   if(/https?:\/\//i.test(body)&&!(CMX.mine[tid]||[]).length)return bad("Links are allowed after your first comment in a thread.");
   const recent=Object.values(CMX.mine).flat().filter(c=>c.u==null&&now()-c.t<20000).length;
   if(recent>=3)return bad("You're commenting fast. Wait a few seconds and try again.");
-  CMX.name=chosen;store.set("bought-cm-name",chosen);
+  cmRemember(chosen);
   const id=`${tid}-u${Date.now().toString(36)}`;
   (CMX.mine[tid]=CMX.mine[tid]||[]).push({id,parent,body,n:nm,t:now()});
   CMX.votes[id]=0;delete CMX.votes[id];cmSave();
   const ui=cmUI(tid);if(parent)ui.collapsed.delete(parent);
   form.body.value="";
   Discuss.refresh(tid);requestAnimationFrame(()=>Discuss.scrollTo(tid,id));
-  if(!parent)Discuss.simReply(tid,id);
   return true;
- },
- /* someone answers you a little later: the loop closes with a notice that takes you back to the reply */
- simReply(tid,pid){
-  setTimeout(()=>{
-   const list=CMX.mine[tid]||[], p=list.find(c=>c.id===pid);if(!p||p.deleted)return;
-   const isStory=tid!=="issue", r=seeded(hashStr(pid));
-   const u=tid==="issue"?24:Math.floor(r()*CM_USERS.length);
-   const body=tid==="issue"?"Thanks for writing in. The desk reads every comment in this thread.":CM_REPLY[Math.floor(r()*CM_REPLY.length)];
-   const id=`${tid}-u${Date.now().toString(36)}r`;
-   list.push({id,parent:pid,body,t:now(),u,desk:u===24});cmSave();
-   Discuss.refresh(tid);
-   const who=u===24?CM_DESK[0]:CM_USERS[u][0];
-   const where=isStory?`"${S[+tid].t}"`:"today's open thread";
-   if(!document.getElementById("cm-"+id)||!$("reader").contains(document.getElementById("cm-"+id)))toast(`${who} replied to your comment on ${where}.`,{label:"View",run:()=>Discuss.open(tid,id)});
-  },14000);
  },
  open(tid,cid){
   if(tid==="issue"){Reader.close();if(VIEW!=="paper")go("paper");setTimeout(()=>Discuss.scrollTo("issue",cid),60);return}
@@ -212,13 +167,21 @@ document.addEventListener("submit",e=>{
  Discuss.submit(f);
 });
 document.addEventListener("input",e=>{const f=e.target.closest&&e.target.closest(".cm-form.err");if(f){f.classList.remove("err");f.querySelector(".cm-err").textContent=""}});
+/* the name is remembered as it is typed, not only when a comment is sent, and every open comment box shows it */
+document.addEventListener("input",e=>{
+ const t=e.target;if(!t.matches||!t.matches('.cm-form input[name="displayName"]'))return;
+ cmRemember(t.value);
+ $$('.cm-form input[name="displayName"]').forEach(x=>{if(x!==t&&x.value.trim()!==CMX.name)x.value=CMX.name});
+});
 document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"){const f=e.target.closest&&e.target.closest(".cm-form");if(f){e.preventDefault();f.requestSubmit()}}});
 
 /* ---------- front page: most discussed today ---------- */
 const Talk={
  render(){
   const el=$("talk");if(!el)return;
-  const top=S.map(s=>({s,n:cmCount(s.id)})).sort((a,b)=>b.n-a.n).slice(0,3);
+  const top=S.map(s=>({s,n:cmCount(s.id)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,3);
+  el.hidden=!top.length;                 /* only stories readers really commented on; nothing to show, nothing shown */
+  if(!top.length){el.innerHTML="";return}
   el.innerHTML=`<div class="talk-h"><span>Most discussed</span><button type="button" class="linkbtn" data-page-go="7">Today's open thread · ${cmCount("issue")}</button></div>
   <ol>${top.map(({s,n},i)=>{const best=cmSort(cmAll(s.id).filter(c=>!c.parent&&!c.deleted),"top")[0],w=best?cmWho(best,s.id):null;
    return `<li style="--c:${catColor(s.cat)}"><button type="button" data-discuss="${s.id}"><span class="talk-r">${i+1}</span><span class="talk-t"><b>${esc(s.t)}</b>${best?`<q>${esc((best.b||best.body).length>110?(best.b||best.body).slice(0,108).replace(/\s+\S*$/,"")+"…":(best.b||best.body))}</q><small>${esc(w.n)} · ${num(cmScore(best))} points</small>`:""}</span><span class="talk-n">${ICON_CM}${n}</span></button></li>`}).join("")}</ol>`;

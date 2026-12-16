@@ -1,0 +1,72 @@
+"""Private edition gates must not relax the production contract."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from pipeline.review_edition import validate, english, build
+from pipeline.roundups import check_issue
+
+
+class ReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        stories = [dict(id=str(i), title=f'Company {i} launches a product',
+                        subject=f'Company {i}', text='A source-backed report.',
+                        geography='Digital economy', source_date='2026-12-15',
+                        source_url=f'https://example.com/news/{i}') for i in range(15)]
+        episodes = []
+        for n in range(3):
+            path = self.root / f'{n}.json'
+            chunks = [dict(slug='intro')] + [dict(id=str(i), title=stories[i]['title'], world_id=f'T{i}') for i in range(n*5,n*5+5)]
+            path.write_text(json.dumps(dict(chunks=chunks)))
+            episodes.append(dict(title='Technology and launches', timeline=str(path)))
+        self.plan = dict(issue='2026-12-16', language='en', english_reviewed=True,
+                         stories=stories, episodes=episodes)
+
+    def test_complete_review(self):
+        validate(self.plan)
+
+    def test_non_english_script_and_missing_editorial_review(self):
+        self.assertFalse(english('公司发布新产品'))
+        self.plan['english_reviewed'] = False
+        with self.assertRaisesRegex(ValueError, 'English editorial review'):
+            validate(self.plan)
+
+    def test_headline_names_company(self):
+        self.plan['stories'][0]['title'] = 'We raised money to solve a problem'
+        with self.assertRaisesRegex(ValueError, 'name its subject'):
+            validate(self.plan)
+
+    def test_old_publication_not_new_submission(self):
+        self.plan['stories'][0]['source_date'] = '2026-11-01'
+        with self.assertRaisesRegex(ValueError, 'Stale'):
+            validate(self.plan)
+
+    def test_three_videos_cannot_repeat_a_story(self):
+        path = Path(self.plan['episodes'][1]['timeline'])
+        data = json.loads(path.read_text())
+        data['chunks'][1] = dict(id='0', title=self.plan['stories'][0]['title'], world_id='T0')
+        path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, 'different known stories'):
+            validate(self.plan)
+
+    def test_recolours_cannot_replace_distinct_category_concepts(self):
+        path = Path(self.plan['episodes'][0]['timeline'])
+        data = json.loads(path.read_text())
+        for c in data['chunks'][1:]: c['world_id'] = 'T1'
+        path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, 'variation'):
+            validate(self.plan)
+
+    def test_normal_roundup_still_needs_50(self):
+        with self.assertRaisesRegex(ValueError, '50 distinct'):
+            check_issue(dict(stories=[dict(uid=str(i)) for i in range(15)], videos=[]))
+
+    def test_builder_refuses_production_tree_before_writing(self):
+        path = self.root / 'plan.json'
+        path.write_text(json.dumps(self.plan))
+        public = Path(__file__).resolve().parents[2] / 'public'
+        with self.assertRaisesRegex(ValueError, 'isolated private'):
+            build(path, public / 'review')
