@@ -73,3 +73,14 @@ def test_held_desk_issue_is_preserved(review,tmp_path):
     with pytest.raises(ValueError,match='held'):
         pr.publish(root,public,DAY,NOW,path)
     assert not (public/'issues'/DAY).exists()
+
+def test_published_review_does_not_trigger_the_morning_email_timer(review,monkeypatch):
+    from types import SimpleNamespace
+    from pipeline import mailer, desk
+    root,public,_=review
+    pr.publish(root,public,DAY,NOW)
+    monkeypatch.setattr(desk,'get_settings',lambda _:dict(mail_mode='morning',site_url='https://example.com'))
+    connection=SimpleNamespace(execute=lambda *args:SimpleNamespace(fetchone=lambda:{'live_at':'2026-12-16T12:00:00Z'}))
+    monkeypatch.setattr(mailer,'send_morning',lambda *args,**kw:pytest.fail('Preview must not send mail'))
+    result=mailer.run_morning(connection,public,now=NOW,box=object())
+    assert 'without subscriber email' in result['skipped']

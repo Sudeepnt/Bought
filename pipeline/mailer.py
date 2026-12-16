@@ -473,7 +473,10 @@ def run_morning(desk, public: Path, now: datetime | None = None, box=None, pause
     page_file = public / "issues" / str(date) / "issue.json"
     if not live_at or not page_file.exists():
         return {"skipped": "the latest issue is not live on the desk"}
-    res = send_morning(desk, json.loads(page_file.read_text()), settings["site_url"], now, live_at, settings["mail_morning"], settings["publish_zone"], box=box, address=settings["mail_address"], pause=pause)
+    page = json.loads(page_file.read_text())
+    if page.get("review_only"):
+        return {"skipped": "review preview is published without subscriber email"}
+    res = send_morning(desk, page, settings["site_url"], now, live_at, settings["mail_morning"], settings["publish_zone"], box=box, address=settings["mail_address"], pause=pause)
     if res["sent"]:
         desk.execute("UPDATE issues SET emailed_at=? WHERE date=?", (stamp(now), date))
     return res
