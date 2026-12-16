@@ -1,0 +1,63 @@
+// Exercise real media playback and requests against a prepared newspaper.
+// Usage: node web/tests/watch-playback.mjs http://127.0.0.1:8772/newspaper-20261216/
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+
+const url = process.argv[2];
+if (!url) throw new Error('Pass a newspaper URL with three playable videos');
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+try {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const requests = new Set(), errors = [];
+  page.on('request', request => { if (/\.mp4(?:\?|$)/.test(request.url())) requests.add(request.url()); });
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !document.body.classList.contains('booting'));
+  assert.equal(requests.size, 0, 'No MP4 fetches before the inline shelf is visible');
+  await page.locator('[data-go="watch"]:visible').click();
+  await page.waitForFunction(() => {
+    const v = document.querySelector('[data-watch-card][data-position="0"] video');
+    return v?.readyState >= 3 && !v.paused && v.currentTime > .2;
+  });
+  const active = '[data-watch-card][data-position="0"]';
+  assert.equal(requests.size, 1, 'Side cards must not fetch MP4s');
+  assert.equal(await page.locator('#shots video[src]').count(), 1);
+  assert.equal(await page.locator('.watch-progress,.watch-film').count(), 0);
+  assert.equal(await page.locator(`${active} [data-watch-sound]`).innerText(), '');
+  await page.locator(`${active} video`).evaluate(v => { v.currentTime = v.duration - .25; });
+  await page.waitForFunction(() => {
+    const v = document.querySelector('[data-watch-video="0"]');
+    return v.loop && v.currentTime < 3 && !v.paused;
+  });
+  assert.equal(requests.size, 1, 'A muted loop cannot fetch the next video');
+  await page.locator(`${active} video`).evaluate(v => { v.currentTime = 12; });
+  await page.locator(`${active} [data-watch-sound]`).click();
+  await page.waitForFunction(() => {
+    const v = document.querySelector('[data-watch-video="0"]');
+    return !v.muted && !v.loop && v.currentTime < 3 && !v.paused;
+  });
+  await page.locator(`${active} video`).evaluate(v => { v.currentTime = 8; });
+  // Click away from the speaker and paused-play overlay.
+  await page.locator(`${active} video`).click({ position: { x: 20, y: 80 } });
+  const pausedAt = await page.locator(`${active} video`).evaluate(v => {
+    return { paused: v.paused, time: v.currentTime };
+  });
+  assert.equal(pausedAt.paused, true);
+  await page.locator(`${active} video`).click({ position: { x: 20, y: 80 } });
+  await page.waitForFunction(() => !document.querySelector('[data-watch-video="0"]').paused);
+  assert.ok(await page.locator(`${active} video`).evaluate(v => v.currentTime) >= pausedAt.time);
+  await page.locator('[data-watch-step="1"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-watch-video="1"]')?.readyState >= 3);
+  assert.equal(requests.size, 2);
+  assert.equal(await page.locator('#shots video[src]').count(), 1, 'Release the previous source on switch');
+  await page.locator(`${active} video`).evaluate(v => { v.currentTime = v.duration - .25; });
+  await page.waitForFunction(() => document.querySelector('[data-watch-card="2"]').dataset.position === '0');
+  assert.equal(await page.locator('#shots video[src]').count(), 1, 'Sound-enabled completion loads only its successor');
+  await page.locator('[data-shot-text]').click();
+  assert.equal(await page.locator('#shots video[src]').evaluateAll(vs => vs.every(v => v.paused)), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  assert.deepEqual(errors, []);
+  console.log('PASS: lazy loading, muted loop, sound restart, pause/resume, manual selection, audible advance, article pause and mobile fit');
+} finally {
+  await browser.close();
+}

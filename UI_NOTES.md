@@ -11,7 +11,10 @@ Listen; Bought's wordmark returns home. Advertising stays inactive and has no
 navigation, footer link, label or icon; the retained direct route is Coming soon.
 All three issue videos live together in the inline carousel: central portrait player, angled
 source-poster side cards, subtle themed backdrop, arrows, icon dots, swipes and
-end-of-video advance. Autoplay starts muted, with sound, pause and seek controls.
+end-of-video advance only after sound is enabled. Muted autoplay loops the same
+video. A centered pulsing speaker icon restarts it from zero with sound; video
+taps then pause/resume in place. No BRIEF labels or progress/time controller.
+Only the selected visible video loads an MP4; side cards retain posters.
 Leaving the page or opening a story stops playback. Story-list thumbnails and
 return-to-list behavior are preserved. Both public/index.html and the server-
 rendered web/pages/index.tsx must match; update compressed/versioned assets too.

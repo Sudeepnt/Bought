@@ -5,6 +5,20 @@ Record subsequent owner instructions here before applying them. These directions
 supersede conflicting older video style instructions, including the editorial
 brief's preference for mostly 2D scenes and new recipes for every story.
 
+## Owner playback simplification — 16 December 2026
+
+- Remove the Watch progress/time controller and the BRIEF 01/02/03 overlays.
+  Retain carousel arrows, icon dots, swipes and article-list access.
+- Muted autoplay loops the selected video; it must not advance to another video.
+  Show a centered speaker icon with simple outward waves, without a text pill.
+- The first sound-icon tap restarts the selected video at zero with sound.
+  Subsequent video taps pause/resume at the current position. Sound-enabled
+  playback may advance on completion; muted playback never does.
+- Load only the active video when the carousel is visible. Side cards use
+  posters, without loading their MP4s. Release the previous video on selection.
+  Preserve existing exports, articles, Listen and inline placement. Continue
+  the authorized main/VPS UI deployment, without new renders or messages.
+
 ## Owner correction — inline carousel and substantive articles, 16 December 2026
 
 - The three-video carousel is ONE INLINE section BETWEEN newspaper stories,

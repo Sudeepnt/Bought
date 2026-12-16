@@ -26,51 +26,50 @@ const Shots={
   }).join("")}</ol>`;
  },
  render(){
-  Shots.stop();Shots.observer?.disconnect();Shots.intersecting=false;
+  Shots.stop();$("shots")?.querySelectorAll("video[src]").forEach(player=>{player.removeAttribute("src");player.load();});Shots.observer?.disconnect();Shots.intersecting=false;
   const host=$("shots"),videos=Shots.videos();if(!host)return;host.classList.add("shots-inline");
   const option=$("pfilter").querySelector('[value="video"]');option.hidden=option.disabled=!videos.length;
   host.hidden=false;
   if(!videos.length){host.innerHTML='<div class="watch-empty"><span class="eyebrow">Watch the news</span><h1>The next brief is on its way.</h1><p>You can read the newspaper or listen to this issue.</p><button class="btn" data-go="paper">Read the newspaper</button></div>';if(P.filter==="video")P.filter="all";return;}
   Shots.active=Math.min(Shots.active,videos.length-1);
-  host.innerHTML=`<div class="watch-shell"><header class="watch-heading"><span class="eyebrow"><i></i>WATCH THE NEWS / IN MOTION</span><span class="watch-status">Auto-playing · sound off</span></header><div class="watch-stage" aria-roledescription="carousel" aria-label="News videos">${videos.map((video,index)=>`<article class="watch-card" data-watch-card="${index}" style="--offset:0"><img class="watch-poster" src="${esc(video.poster||"")}" alt="" decoding="async"><video class="watch-video shot-inline-player" data-watch-video="${index}" data-watch-toggle playsinline muted preload="metadata" ${video.poster?`poster="${esc(video.poster)}"`:""} ${video.video?`src="${esc(video.video)}"`:""} aria-label="${esc(video.title)}"></video><button class="watch-cover" type="button" data-watch-select="${index}" tabindex="-1" aria-label="Watch ${esc(video.title)}"></button><span class="watch-film">BRIEF ${String(index+1).padStart(2,"0")}</span><button class="watch-pause" type="button" data-watch-toggle aria-label="Pause video">Ⅱ</button><button class="watch-sound" type="button" data-watch-sound><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="watch-mute-mark" d="m17 9 5 6m0-6-5 6"/></svg> <b>Tap for sound</b></button><p class="shot-error" hidden role="status">This video couldn't load. You can read its stories below.</p></article>`).join("")}</div><div class="watch-navigation"><button class="watch-arrow" type="button" data-watch-step="-1" aria-label="Previous video">←</button><div class="watch-dots" aria-label="Choose a video">${videos.map((v,i)=>`<button type="button" data-watch-select="${i}" aria-label="${esc(v.title)}" title="${esc(v.title)}">${Shots.icon(i)}<i></i></button>`).join("")}</div><button class="watch-arrow" type="button" data-watch-step="1" aria-label="Next video">→</button></div><div class="watch-caption"><div><span class="eyebrow" data-watch-count></span><h2 data-watch-title></h2><p>${esc(dayLong(ISSUE_DAY))}${ISSUE_META?.review_only?" · Preview edition":""}</p></div><button type="button" class="btn watch-read" data-shot-text="0">Read these stories ↗</button></div><div class="watch-progress"><input type="range" min="0" max="1000" value="0" aria-label="Video progress"><span data-watch-time>0:00</span></div><p class="watch-paper-link"><button class="linkbtn" data-watch-continue>Continue reading ↓</button><span>Swipe to change the brief</span></p></div>`;
+  host.innerHTML=`<div class="watch-shell"><header class="watch-heading"><span class="eyebrow"><i></i>WATCH THE NEWS / IN MOTION</span><span class="watch-status">Auto-playing · sound off</span></header><div class="watch-stage" aria-roledescription="carousel" aria-label="News videos">${videos.map((video,index)=>`<article class="watch-card" data-watch-card="${index}" style="--offset:0"><img class="watch-poster" src="${esc(video.poster||"")}" alt="" decoding="async"><video class="watch-video shot-inline-player" data-watch-video="${index}" data-watch-toggle playsinline muted preload="none" tabindex="0" role="button" ${video.poster?`poster="${esc(video.poster)}"`:""} ${video.video?`data-src="${esc(video.video)}"`:""} aria-label="${esc(video.title)}"></video><button class="watch-cover" type="button" data-watch-select="${index}" tabindex="-1" aria-label="Watch ${esc(video.title)}"></button><button class="watch-pause" type="button" data-watch-toggle aria-label="Pause video">Ⅱ</button><button class="watch-sound" type="button" data-watch-sound aria-label="Play from the beginning with sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="watch-speaker-waves" d="M17 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></button><p class="shot-error" hidden role="status">This video couldn't load. You can read its stories below.</p></article>`).join("")}</div><div class="watch-navigation"><button class="watch-arrow" type="button" data-watch-step="-1" aria-label="Previous video">←</button><div class="watch-dots" aria-label="Choose a video">${videos.map((v,i)=>`<button type="button" data-watch-select="${i}" aria-label="${esc(v.title)}" title="${esc(v.title)}">${Shots.icon(i)}<i></i></button>`).join("")}</div><button class="watch-arrow" type="button" data-watch-step="1" aria-label="Next video">→</button></div><div class="watch-caption"><div><span class="eyebrow" data-watch-count></span><h2 data-watch-title></h2><p>${esc(dayLong(ISSUE_DAY))}${ISSUE_META?.review_only?" · Preview edition":""}</p></div><button type="button" class="btn watch-read" data-shot-text="0">Read these stories ↗</button></div><p class="watch-paper-link"><button class="linkbtn" data-watch-continue>Continue reading ↓</button><span>Swipe to change the brief</span></p></div>`;
   host.querySelectorAll("video").forEach((player,index)=>{
-   player.addEventListener("ended",()=>{if(Shots.visible&&index===Shots.active){Shots.userPaused=false;Shots.select(index+1);}});
-   player.addEventListener("timeupdate",()=>{if(index!==Shots.active)return;host.querySelector('input[type="range"]').value=player.duration?Math.round(player.currentTime/player.duration*1000):0;host.querySelector('[data-watch-time]').textContent=fmt(player.currentTime)+' / '+fmt(videos[index].duration_s);});
+   player.addEventListener("ended",()=>{if(Shots.visible&&Shots.intersecting&&!Shots.muted&&index===Shots.active){Shots.userPaused=false;Shots.select(index+1,{start:0});}});
+   player.addEventListener('loadedmetadata',()=>{if(player.dataset.start!==undefined){player.currentTime=+player.dataset.start;delete player.dataset.start;}});
    for(const event of ['play','pause'])player.addEventListener(event,()=>Shots.controls());
    player.addEventListener('error',()=>{player.closest('.watch-card').querySelector('.shot-error').hidden=false;});
   });
-  host.querySelector('input[type="range"]').addEventListener('input',event=>{const player=Shots.player();if(player?.duration)player.currentTime=player.duration*event.target.value/1000;});
   let pointer=null;
   host.addEventListener('pointerdown',event=>{if(event.button!==0||event.target.closest('button,input,a'))return;pointer={x:event.clientX,y:event.clientY};});
   host.addEventListener('pointerup',event=>{if(!pointer)return;const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;pointer=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3){Shots.swipedAt=Date.now();Shots.userPaused=false;Shots.select(Shots.active+(dx<0?1:-1));}});
   host.addEventListener('pointercancel',()=>{pointer=null;});
-  host.addEventListener('keydown',event=>{if(event.target.matches('input')||!['ArrowLeft','ArrowRight'].includes(event.key))return;event.preventDefault();event.stopPropagation();Shots.userPaused=false;Shots.select(Shots.active+(event.key==='ArrowRight'?1:-1));});
+  host.addEventListener('keydown',event=>{if(event.target.matches('video')&&['Enter',' '].includes(event.key)){event.preventDefault();event.stopPropagation();Shots.toggle();return;}if(event.target.matches('input')||!['ArrowLeft','ArrowRight'].includes(event.key))return;event.preventDefault();event.stopPropagation();Shots.userPaused=false;Shots.select(Shots.active+(event.key==='ArrowRight'?1:-1));});
   if('IntersectionObserver' in window){Shots.observer=new IntersectionObserver(([entry])=>{Shots.intersecting=entry.isIntersecting;$$('[data-go="watch"]').forEach(button=>{if(entry.isIntersecting&&VIEW==='paper')button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(!entry.isIntersecting)Shots.stop();else Shots.resume();},{threshold:.25});Shots.observer.observe(host.querySelector('.watch-stage'));}
   Shots.select(Shots.active,{autoplay:false});
  },
  player(){return document.querySelector(`[data-watch-video="${Shots.active}"]`)},
  controls(){
   const host=$("shots"),player=Shots.player();if(!player)return;
-  host.querySelectorAll('[data-watch-toggle]:not(video)').forEach(button=>{button.textContent=player.paused?'▶':'Ⅱ';button.setAttribute('aria-label',player.paused?'Play video':'Pause video');});
-  host.querySelectorAll('[data-watch-sound] b').forEach(label=>label.textContent=Shots.muted?'Tap for sound':'Sound on');
-  host.querySelectorAll('[data-watch-sound]').forEach(button=>button.setAttribute('aria-pressed',String(!Shots.muted)));
+  host.querySelectorAll('[data-watch-card]').forEach(card=>{card.dataset.muted=String(Shots.muted);card.dataset.paused=String(player.paused);});
+  host.querySelectorAll('[data-watch-toggle]').forEach(button=>{if(button.tagName!=='VIDEO')button.textContent=player.paused?'▶':'Ⅱ';button.setAttribute('aria-label',(player.paused?'Play':'Pause')+' video');});
+  host.querySelectorAll('[data-watch-sound]').forEach(button=>{button.setAttribute('aria-pressed',String(!Shots.muted));button.setAttribute('aria-label',Shots.muted?'Play from the beginning with sound':'Mute video');});
   const status=host.querySelector('.watch-status');if(status)status.textContent=(player.paused?'Paused':'Auto-playing')+' · '+(Shots.muted?'sound off':'sound on');
  },
  select(index,{autoplay=true,start=null}={}){
   const videos=Shots.videos();if(!videos.length)return;Shots.active=(index+videos.length)%videos.length;
   const host=$("shots"),player=Shots.player();Shots.stop(player);
-  host.querySelectorAll('[data-watch-card]').forEach((card,i)=>{let offset=(i-Shots.active+videos.length)%videos.length;if(offset>videos.length/2)offset-=videos.length;card.style.setProperty('--offset',offset);card.dataset.position=String(offset);card.setAttribute('aria-hidden',String(offset!==0));});
+  host.querySelectorAll("video").forEach(other=>{if(other!==player&&other.hasAttribute("src")){other.dataset.start=other.currentTime;other.removeAttribute("src");other.load();}});
+  host.querySelectorAll('[data-watch-card]').forEach((card,i)=>{let offset=(i-Shots.active+videos.length)%videos.length;if(offset>videos.length/2)offset-=videos.length;card.style.setProperty('--offset',offset);card.dataset.position=String(offset);card.setAttribute('aria-hidden',String(offset!==0));card.querySelectorAll('video,button:not(.watch-cover)').forEach(control=>control.tabIndex=offset===0?0:-1);});
   host.querySelectorAll('.watch-dots button').forEach((dot,i)=>dot.setAttribute('aria-current',String(i===Shots.active)));
   host.querySelector('[data-watch-title]').textContent=videos[Shots.active].title;
   host.querySelector('[data-watch-count]').textContent=String(Shots.active+1).padStart(2,'0')+' / '+String(videos.length).padStart(2,'0')+' · '+videos[Shots.active].chapters.length+' STORIES';
   host.querySelector('[data-shot-text]').dataset.shotText=Shots.active;
-  player.muted=Shots.muted;
-  host.querySelector('input[type="range"]').value=player.duration?Math.round(player.currentTime/player.duration*1000):0;
-  host.querySelector('[data-watch-time]').textContent=fmt(player.currentTime)+' / '+fmt(videos[Shots.active].duration_s);
-  if(start!==null){if(player.readyState)player.currentTime=start;else player.addEventListener('loadedmetadata',()=>player.currentTime=start,{once:true});}
+  player.muted=Shots.muted;player.loop=Shots.muted;
+  if(start!==null){if(player.readyState)player.currentTime=start;else player.dataset.start=start;}
   if(autoplay)Shots.resume();Shots.controls();
  },
- resume(){const player=Shots.player();if(!player||!Shots.visible||!Shots.intersecting||Shots.userPaused||document.hidden||READER_ID!==null||!$("ov").hidden)return;Radio.pause();player.play().catch(()=>Shots.controls());},
+ resume(){const player=Shots.player();if(!player||!Shots.visible||!Shots.intersecting||Shots.userPaused||document.hidden||READER_ID!==null||!$("ov").hidden)return;Radio.pause();if(!player.hasAttribute("src")&&player.dataset.src){player.src=player.dataset.src;player.load();}player.play().catch(()=>Shots.controls());},
+ toggle(){const player=Shots.player();if(!player)return;Shots.userPaused=!player.paused;if(player.paused)Shots.resume();else player.pause();Shots.controls();},
  enter(){Shots.visible=true;Shots.select(Shots.active);},
  leave(){Shots.visible=false;Shots.stop();},
  play(index,start=null){Shots.userPaused=false;go("watch");Shots.select(index,{start});},
@@ -94,8 +93,8 @@ const Shots={
   if(target.closest('#shots')&&Date.now()-Shots.swipedAt<350){event.preventDefault();return true;}
   if(selected){Shots.userPaused=false;Shots.select(+selected.dataset.watchSelect);return true;}
   if(step){Shots.userPaused=false;Shots.select(Shots.active+ +step.dataset.watchStep);return true;}
-  if(sound){Shots.muted=!Shots.muted;const player=Shots.player();if(player)player.muted=Shots.muted;Shots.controls();return true;}
-  if(toggle){const player=Shots.player();if(player){Shots.userPaused=!player.paused;if(player.paused)Shots.resume();else player.pause();Shots.controls();}return true;}
+  if(sound){Shots.muted=!Shots.muted;const player=Shots.player();if(player){player.muted=Shots.muted;player.loop=Shots.muted;if(!Shots.muted){Shots.userPaused=false;if(player.readyState)player.currentTime=0;else player.dataset.start=0;Shots.resume();}}Shots.controls();return true;}
+  if(toggle){Shots.toggle();return true;}
   if(watch){Shots.play(+watch.dataset.shot);return true}
   if(read){Shots.open(+read.dataset.shotText);return true}
   if(story){
