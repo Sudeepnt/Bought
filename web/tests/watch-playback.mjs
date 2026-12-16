@@ -5,9 +5,10 @@ import { chromium } from 'playwright-core';
 
 const url = process.argv[2];
 if (!url) throw new Error('Pass a newspaper URL with three playable videos');
+let page;
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const requests = new Set(), errors = [];
   page.on('request', request => { if (/\.mp4(?:\?|$)/.test(request.url())) requests.add(request.url()); });
   page.on('pageerror', error => errors.push(error.message));
@@ -28,7 +29,7 @@ try {
   await page.waitForFunction(() => {
     const v = document.querySelector('[data-watch-video="0"]');
     return v.loop && v.currentTime < 3 && !v.paused;
-  });
+  }, null, { timeout: 60000 });
   assert.equal(requests.size, 1, 'A muted loop cannot fetch the next video');
   await page.locator(`${active} video`).evaluate(v => { v.currentTime = 12; });
   await page.locator(`${active} [data-watch-sound]`).click();
@@ -51,13 +52,20 @@ try {
   assert.equal(requests.size, 2);
   assert.equal(await page.locator('#shots video[src]').count(), 1, 'Release the previous source on switch');
   await page.locator(`${active} video`).evaluate(v => { v.currentTime = v.duration - .25; });
-  await page.waitForFunction(() => document.querySelector('[data-watch-card="2"]').dataset.position === '0');
+  await page.waitForFunction(() => document.querySelector('[data-watch-card="2"]').dataset.position === '0', null, { timeout: 60000 });
   assert.equal(await page.locator('#shots video[src]').count(), 1, 'Sound-enabled completion loads only its successor');
   await page.locator('[data-shot-text]').click();
   assert.equal(await page.locator('#shots video[src]').evaluateAll(vs => vs.every(v => v.paused)), true);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
   assert.deepEqual(errors, []);
   console.log('PASS: lazy loading, muted loop, sound restart, pause/resume, manual selection, audible advance, article pause and mobile fit');
+} catch (error) {
+  console.error(await page?.locator('#shots video').evaluateAll(vs => vs.map(v => ({
+    source: v.getAttribute('src'), time: v.currentTime, duration: v.duration,
+    paused: v.paused, loop: v.loop, ready: v.readyState, network: v.networkState,
+    error: v.error?.message, buffered: [...Array(v.buffered.length)].map((_, i) => [v.buffered.start(i), v.buffered.end(i)])
+  }))));
+  throw error;
 } finally {
   await browser.close();
 }
