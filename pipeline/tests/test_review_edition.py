@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from pipeline.review_edition import validate, english, build
+from pipeline.review_edition import validate, english, build, review_stats
 from pipeline.roundups import check_issue
 
 
@@ -31,6 +31,19 @@ class ReviewTests(unittest.TestCase):
 
     def test_complete_review(self):
         validate(self.plan)
+
+    def test_intake_snapshot_keeps_pool_counts_but_uses_actual_preview_outputs(self):
+        self.plan['intake_stats'] = dict(read=100, sources=10, duplicates=5, unique=95,
+            on_brief=25, off_brief=20, expired=50, scope='source_pool', intake_job=102,
+            snapshot_at='2026-12-16T04:02:17Z', evidence='intake.log', published=50, videos=0)
+        stats = review_stats(self.plan)
+        self.assertEqual((stats['read'], stats['published'], stats['videos']), (100, 15, 3))
+        self.plan['intake_stats']['unique'] = 100
+        with self.assertRaisesRegex(ValueError, 'reconcile'):
+            review_stats(self.plan)
+
+    def test_unrecorded_intake_remains_unknown(self):
+        self.assertIsNone(review_stats(self.plan))
 
     def test_non_english_script_and_missing_editorial_review(self):
         self.assertFalse(english('公司发布新产品'))

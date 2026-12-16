@@ -1,5 +1,15 @@
 # Bought. Daily — UI notes
 
+## Footer preservation — 16 December 2026
+
+Keep the complete How this issue was made footer: items read, duplicates,
+filtered items, on-brief items, published stories and videos. Review editions
+must carry a recorded, attributed intake snapshot when available. Distinguish
+the underlying source pool from this preview's actual published/video counts.
+Missing statistics must show an explicit unavailable state, never erase the
+whole footer. Preserve reading marks, the all-read state and existing footer
+links while changing unrelated UI. Advertising remains dormant.
+
 `public/` is the final front end: the newspaper (Today), the audio edition (Listen), the advertiser auction (Advertise) and an in-app build spec (For developers, `#spec`). Stories, video, audio, translations and the archive come from the funnel (`pipeline/funnel/README.md`); the rest is simulated in the browser until there are services behind it. Keep this UI.
 
 ## Watch the news — 16 December 2026

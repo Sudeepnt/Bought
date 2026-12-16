@@ -39,6 +39,23 @@ def validate_article(article):
             raise ValueError("Article references need an HTTPS source")
 
 
+def review_stats(plan):
+    """Keep an attributed intake snapshot distinct from this preview's output."""
+    stats = plan.get("intake_stats")
+    if stats is None:
+        return None
+    keys = ("read", "sources", "duplicates", "unique", "on_brief", "off_brief", "expired")
+    if any(type(stats.get(k)) is not int or stats[k] < 0 for k in keys):
+        raise ValueError("Intake statistics need nonnegative recorded counts")
+    if (stats["unique"] != stats["read"] - stats["duplicates"] or
+            stats["on_brief"] != stats["unique"] - stats["off_brief"] - stats["expired"]):
+        raise ValueError("Intake statistics do not reconcile")
+    if (stats.get("scope") != "source_pool" or not stats.get("intake_job") or
+            not stats.get("evidence") or stats.get("snapshot_at", "")[:10] != plan["issue"]):
+        raise ValueError("Intake statistics need dated source-pool evidence")
+    return {**stats, "published": len(plan["stories"]), "videos": len(plan["episodes"])}
+
+
 def validate(plan):
     day = date.fromisoformat(plan["issue"])
     if plan.get("language") != "en" or not plan.get("english_reviewed"):
@@ -47,6 +64,7 @@ def validate(plan):
     lookup = {s["id"]: s for s in stories}
     if len(stories) != 15 or len(lookup) != 15:
         raise ValueError("This private review needs 15 distinct stories")
+    review_stats(plan)
     for s in stories:
         if not english(s["title"]) or not s.get("subject") or s["subject"].casefold() not in s["title"].casefold():
             raise ValueError(f"English headline must name its subject: {s['id']}")
@@ -150,8 +168,9 @@ def build(plan_path, output, *, audio=True):
         videos.append(dict(title=episode["title"], video=f"issues/{issue}/{name}",
                            poster=f"issues/{issue}/{poster}", duration_s=duration,
                            chapters=[dict(id=c["id"], start=c["start"]) for c in timeline["chunks"][1:]]))
-    # A selected review is not a full intake run: do not fabricate funnel counts.
-    page = build_page(issue, feed, pictures, None, podcast, [], set())
+    # Use only the recorded source-pool snapshot; never fabricate intake counts
+    # or substitute the preview's 15 stories for the number the pipeline read.
+    page = build_page(issue, feed, pictures, review_stats(plan), podcast, [], set())
     by_uid = {s["id"]: s for s in plan["stories"]}
     for story in page["stories"]:
         article = by_uid[story["uid"]]["article"]

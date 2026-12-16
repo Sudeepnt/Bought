@@ -376,20 +376,26 @@ const Issue={
 
 /* ---------- how this issue was made: the funnel's own counts for this issue (back page) ---------- */
 function engineHTML(d){
- const e=ISSUE_STATS;if(!e)return "";
+ const e=ISSUE_STATS||{},known=k=>Number.isFinite(e[k])&&e[k]>=0;
+ const value=k=>known(k)?num(e[k]):"—",unknown="Not recorded for this edition";
+ const published=S.length,videos=Array.isArray(ISSUE_META?.videos)&&ISSUE_META.videos.length?ISSUE_META.videos.length:known("videos")?e.videos:0;
+ const snapshot=e.scope==="source_pool"&&e.snapshot_at;
+ const cut=snapshot?`Source pool at ${timeIST(Date.parse(snapshot))} IST`:ISSUE_META?.generated_at?`Cut at ${timeIST(Date.parse(ISSUE_META.generated_at))} IST`:"Final";
  const w=x=>Math.max(2,Math.log10(Math.max(1,x))/Math.log10(Math.max(10,e.read))*100).toFixed(1);
- const cut=ISSUE_META&&ISSUE_META.generated_at?`Cut at ${timeIST(Date.parse(ISSUE_META.generated_at))} IST`:"Final";
- return `<div class="eng-h"><span class="eng-dot${d===TODAY?" live":""}" aria-hidden="true"></span><b>How this issue was made</b><span>${cut}</span></div>
- <div class="eng-funnel" aria-hidden="true">${[["Read",e.read],["Unique",e.unique],["On brief",e.on_brief],["Published",e.published]].map(([l,v])=>`<i style="--w:${w(v)}%"><em>${l}</em></i>`).join("")}</div>
+ const funnel=[['Read',e.read],['Unique',e.unique],['On brief',e.on_brief],['Published',published]];
+ const bars=funnel.every(([,v])=>Number.isFinite(v)&&v>=0)?`<div class="eng-funnel" aria-hidden="true">${funnel.map(([l,v])=>`<i style="--w:${w(v)}%"><em>${l}</em></i>`).join("")}</div>`:"";
+ const sourceNote=known("read")?(known("sources")?(snapshot?`${num(e.sources)} source feeds checked in intake`:`from ${num(e.sources)} sources`):"Recorded source items"):unknown;
+ return `<div class="eng-h"><span class="eng-dot${d===TODAY?" live":""}" aria-hidden="true"></span><b>How this issue was made</b><span>${esc(cut)}</span></div>
+ ${bars}
  <dl class="eng-g">
-  <div><dt>Items read</dt><dd>${num(e.read)}</dd><span>from ${num(e.sources)} sources</span></div>
-  <div><dt>Duplicates removed</dt><dd>${num(e.duplicates)}</dd><span>the same story from more than one source</span></div>
-  <div><dt>Filtered out</dt><dd>${num(e.off_brief+e.expired)}</dd><span>promotions, off-topic or too old</span></div>
-  <div><dt>On brief</dt><dd>${num(e.on_brief)}</dd><span>passed the keyword rules and the date window</span></div>
-  <div><dt>Published</dt><dd>${num(e.published)}</dd><span>the highest ranked in each section</span></div>
-  <div><dt>Videos</dt><dd>${num(e.videos)}</dd><span>made for the top stories, each past a quality check</span></div>
+  <div><dt>Items read</dt><dd>${value("read")}</dd><span>${sourceNote}</span></div>
+  <div><dt>Duplicates removed</dt><dd>${value("duplicates")}</dd><span>${known("duplicates")?"the same story from more than one source":unknown}</span></div>
+  <div><dt>Filtered out</dt><dd>${known("off_brief")&&known("expired")?num(e.off_brief+e.expired):"—"}</dd><span>${known("off_brief")&&known("expired")?"promotions, off-topic or too old":unknown}</span></div>
+  <div><dt>On brief</dt><dd>${value("on_brief")}</dd><span>${known("on_brief")?"passed the keyword rules and the date window":unknown}</span></div>
+  <div><dt>Published</dt><dd>${num(published)}</dd><span>${ISSUE_META?.review_only?"stories in this preview edition":"the highest ranked in each section"}</span></div>
+  <div><dt>Videos</dt><dd>${num(videos)}</dd><span>${ISSUE_META?.videos?.length?"roundups covering the stories in this issue":"made for the top stories, each past a quality check"}</span></div>
  </dl>
- <p class="eng-n">Keyword rules read, de-duplicate and rank the news. Every story links to its original source.</p>`;
+ <p class="eng-n">${snapshot?"The source-pool counts include older items removed by the date filter. This preview's published and video totals are shown separately.":known("read")?"Keyword rules read, de-duplicate and rank the news.":"Intake counts were not recorded with this edition; published and video totals remain available."} Every story links to its original source.</p>`;
 }
 /* share a story: its preview page when it has one, otherwise a link that opens it in the issue */
 function shareStory(s){
