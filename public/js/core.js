@@ -64,7 +64,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>Theme
 const Lock={sync(){document.body.classList.toggle("lock",!$("reader").hidden||!$("sheetwrap").hidden||!$("ov").hidden)}};
 
 /* ---------- router: Today · Listen · Advertise · For developers ---------- */
-const VIEWS=["paper","radio","advertise","spec"];
+const VIEWS=["paper","watch","radio","advertise","spec"];
 let VIEW="paper";
 const VIEW_HOOKS={};
 let BOOTED=false;

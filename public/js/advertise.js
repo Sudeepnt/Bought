@@ -125,7 +125,7 @@ function rulesHTML(){
 /* ---------- view controller ---------- */
 const Adv={
  render(){
-  if(ADS_DORMANT){$("adv").innerHTML=`<section class="ad-coming"><span class="eyebrow">Advertise with Bought.</span><h1>Coming soon.</h1><p>We're growing our readership. Advertising will open with a dedicated launch.</p><button type="button" class="btn" data-go="paper">Read the newspaper</button></section>`;return}
+  if(ADS_DORMANT){$("adv").innerHTML=`<section class="ad-coming"><h1>Coming soon.</h1><p>We're growing our readership. Advertising will open with a dedicated launch.</p><button type="button" class="btn" data-go="paper">Read the newspaper</button></section>`;return}
   const nOut=myOpen().filter(needsRaise).length, nMy=myOpen().length;
   $("adv").innerHTML=`<div class="adv-tabs" role="tablist">${[["spots","Spots"],["mine",`My bids${nMy?` <span class="cnt${nOut?" warn":""}">${nMy}</span>`:""}`],["rules","How it works"]].map(([k,l])=>`<button type="button" role="tab" data-atab="${k}" aria-selected="${ADV.tab===k}">${l}</button>`).join("")}<button type="button" class="wallet-chip" data-wallet aria-label="Wallet: ${pts(availCredits())} free to bid"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10.5 8.5h4" stroke="currentColor" stroke-width="1.3"/><circle cx="11.5" cy="8.5" r=".9" fill="currentColor"/></svg><span>Wallet</span><b>${ptsShort(availCredits())}</b></button></div><div id="adv-body">${Adv.body()}</div>`;
  },
