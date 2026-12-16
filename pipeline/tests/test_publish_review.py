@@ -1,5 +1,5 @@
 """Manual preview publication preserves history and refuses incomplete editions."""
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import json
 import sqlite3
 import pytest
@@ -17,6 +17,9 @@ def review(tmp_path, monkeypatch):
     index = dict(latest='2026-12-10', dates=['2026-12-10'], issue_numbers={'2026-12-10':5})
     (public/'issues/index.json').write_text(json.dumps(index))
     stories = [dict(id=i, uid=str(i), t=f'Company {i} launches a product', dek='A current report.', geography=[{'label':'Digital economy'}], src=['Source',f'https://example.com/{i}']) for i in range(15)]
+    for story in stories:
+        story['body'] = [' '.join(['The company explains the product and the evidence supporting its proposed use in this workflow.']*5),
+                         ' '.join(['The report includes availability and evaluation limits so readers can distinguish a company claim from verified outcomes.']*5)]
     videos = [dict(title=f'Group {n}',video=f'issues/{DAY}/shot-{n}.mp4',poster=f'issues/{DAY}/shot-{n}.jpg',duration_s=90,chapters=[dict(id=str(i),start=(i%5)*10) for i in range(n*5,n*5+5)]) for n in range(3)]
     podcast = dict(audio_url=f'issues/{DAY}/podcast.mp3',duration_s=420,chapters=[dict(id=str(i),start=i*20,end=i*20+15) for i in range(15)])
     page = dict(issue=DAY,stories=stories,videos=videos,podcast=podcast,clips=[],preparation={})
@@ -84,3 +87,19 @@ def test_published_review_does_not_trigger_the_morning_email_timer(review,monkey
     monkeypatch.setattr(mailer,'send_morning',lambda *args,**kw:pytest.fail('Preview must not send mail'))
     result=mailer.run_morning(connection,public,now=NOW,box=object())
     assert 'without subscriber email' in result['skipped']
+
+
+def test_revision_preserves_publication_time_number_and_previous_audio(review):
+    root,public,page=review
+    pr.publish(root,public,DAY,NOW)
+    new_audio=f'issues/{DAY}/podcast-reading-v2.mp3'
+    (root/new_audio).write_bytes(b'new narration')
+    page['podcast']['audio_url']=new_audio
+    save(root,page)
+    pr.publish(root,public,DAY,NOW+timedelta(minutes=5))
+    revised=json.loads((public/'issues'/DAY/'issue.json').read_text())
+    assert revised['issue_number']==6
+    assert revised['preparation']['published_at']==NOW.isoformat()
+    assert revised['preparation']['updated_at']==(NOW+timedelta(minutes=5)).isoformat()
+    assert (public/'issues'/DAY/'podcast.mp3').exists()
+    assert (public/'issues'/DAY/'podcast-reading-v2.mp3').exists()

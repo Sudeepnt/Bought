@@ -16,6 +16,10 @@ class ReviewTests(unittest.TestCase):
                         subject=f'Company {i}', text='A source-backed report.',
                         geography='Digital economy', source_date='2026-12-15',
                         source_url=f'https://example.com/news/{i}') for i in range(15)]
+        for story in stories:
+            story['article'] = dict(dek='A company has announced a product preview.',
+                body=[' '.join(['The source explains the feature, its availability and how the product is intended to work.'] * 4),
+                      ' '.join(['The evaluation has limits and readers need evidence from their own use case before relying on the result.'] * 4)])
         episodes = []
         for n in range(3):
             path = self.root / f'{n}.json'
@@ -70,3 +74,8 @@ class ReviewTests(unittest.TestCase):
         public = Path(__file__).resolve().parents[2] / 'public'
         with self.assertRaisesRegex(ValueError, 'isolated private'):
             build(path, public / 'review')
+
+    def test_short_video_script_cannot_be_the_article(self):
+        self.plan['stories'][0]['article'] = dict(dek='A launch.', body=['A short voiceover.'])
+        with self.assertRaisesRegex(ValueError, 'short video script'):
+            validate(self.plan)

@@ -70,6 +70,7 @@ function Today() {
           <section className="lead" id="lead"></section>
           <section className="brief30 rv" aria-label="Today in 30 seconds"><span className="stamp">Today in 30 seconds</span><ol id="brief"></ol></section>
           <section className="tops" id="tops" aria-label="Top stories"></section>
+          <section id="shots" className="shots-inline" aria-label="Watch the news" hidden></section>
           <section className="pulse rv" id="pulse" aria-label="The Pulse"></section>
           <div className="nums-h rv"><span>The day in numbers</span><small>tap a number for the story</small></div>
           <div className="nums rv" id="nums"></div>
@@ -149,7 +150,6 @@ export default function Paper({ data, modules, preconnect, assets }: Props) {
       <AppBar />
       <main className="wrap">
         <Today />
-        <section className="view" id="v-watch" hidden aria-label="Watch the news"><section id="shots" aria-label="Watch the news"></section></section>
         <Listen />
         <section className="view" id="v-advertise" hidden aria-label="Advertise"><div id="adv"></div></section>
         <section className="view" id="v-spec" hidden aria-label="For developers"><div id="spec"></div></section>

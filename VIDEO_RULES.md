@@ -5,6 +5,21 @@ Record subsequent owner instructions here before applying them. These directions
 supersede conflicting older video style instructions, including the editorial
 brief's preference for mostly 2D scenes and new recipes for every story.
 
+## Owner correction — inline carousel and substantive articles, 16 December 2026
+
+- The three-video carousel is ONE INLINE section BETWEEN newspaper stories,
+  with news before and after it. It must not take the reader to a separate Watch
+  screen. Watch the news navigation scrolls to that section. Keep the mobile
+  layout compact, responsive and integrated with the newspaper.
+- Full articles need substantive source-backed reporting, including useful
+  details, figures, context and limitations. A short video narration script is
+  not the article body. Keep distinct article and video-script fields and reject
+  thin article inputs rather than silently publishing the voiceover as text.
+- Apply this to the current 15-story edition as an in-place revision, preserving
+  its date, issue number, publication record, video exports and selected voice.
+  Refresh Listen to cover the expanded readable issue. Existing main/VPS
+  deployment authorization continues; no email or social send is requested.
+
 ## Owner Watch carousel and VPS deployment — 16 December 2026
 
 - Group the THREE existing issue videos in ONE Watch the news destination;

@@ -1,3 +1,13 @@
+## Owner content/layout correction — 16 December 2026
+
+Expand the current 15 articles with verified detail and context. Reader article
+fields are separate from short video scripts, with a content-depth gate. Refresh
+the full Listen episode when readable text changes. Preserve existing video
+files, date, issue number and original publication time; record a revision time.
+Place the complete three-video carousel once between newspaper stories, with
+Watch navigation scrolling to it. Keep phone layouts usable. This continues the
+authorized main/VPS work; no subscriber or social message is authorized.
+
 ## Owner main/VPS deployment — 16 December 2026
 
 The owner authorizes pushing the reviewed software changes to main and deploying

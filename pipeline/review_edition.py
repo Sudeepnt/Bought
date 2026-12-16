@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 from datetime import date, datetime, timedelta, timezone
 import json
+import math
 from pathlib import Path
 import re
 import shutil
@@ -24,6 +25,18 @@ def english(text):
     """Reject non-Latin headline scripts; editorial language attestation is also required."""
     return bool(text and text.strip()) and all(
         not c.isalpha() or "LATIN" in unicodedata.name(c, "") for c in text)
+
+
+def article_text(article):
+    return " ".join([article.get("dek", ""), *article.get("body", []), article.get("why", "")]).strip()
+
+
+def validate_article(article):
+    if not isinstance(article, dict) or len(article.get("body", [])) < 2 or len(article_text(article).split()) < 120:
+        raise ValueError("Full article detail is required; a short video script is not an article")
+    for ref in article.get("references", []):
+        if not ref.get("title") or not ref.get("url", "").startswith("https://"):
+            raise ValueError("Article references need an HTTPS source")
 
 
 def validate(plan):
@@ -44,6 +57,7 @@ def validate(plan):
             raise ValueError("Stale or future original source date")
         if not s["source_url"].startswith("https://") or re.search(r"techmeme.com/\d{6}/p\d+", s["source_url"]):
             raise ValueError("Use the original article URL")
+        validate_article(s.get("article"))
     if len(episodes) != 3:
         raise ValueError("Three category Shots are required")
     seen = set()
@@ -87,11 +101,12 @@ def build(plan_path, output, *, audio=True):
                 raise ValueError("Secondary evidence does not support this story")
         if s["source_url"].split("?")[0].rstrip("/") != source["canonical_url"].split("?")[0].rstrip("/"):
             raise ValueError("Source URL does not match intake evidence")
-        sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z])", s["text"])
+        article = s["article"]
         editor = dict(section=s["section"], front="lead" if n == 0 else "none", rank=n,
-                      t=s["title"], dek=sentences[0], body=[" ".join(sentences[1:])],
+                      t=s["title"], dek=article["dek"], gist=article.get("gist", []),
+                      body=article["body"], why=article.get("why", ""),
                       geography=[{"label": s["geography"]}])
-        items.append(dict(id=s["id"], headline=s["title"], summary=s["text"],
+        items.append(dict(id=s["id"], headline=s["title"], summary=article_text(article),
                           category=s["section"], source=s["publisher"], outlet=s["publisher"],
                           image_credit=s.get("image_credit") or s["publisher"],
                           link=s["source_url"], editor=editor, published_at=s["source_date"]))
@@ -105,7 +120,7 @@ def build(plan_path, output, *, audio=True):
         from dataclasses import replace
         from .config import load_config
         from .podcast import build_podcast
-        cfg = replace(load_config(), podcast_stories=15, script_max_chars=2400,
+        cfg = replace(load_config(), podcast_stories=15, script_max_chars=8000,
                       podcast_enabled=True, podcast_time_budget_seconds=7200)
         result = build_podcast(cfg, feed, dest, root / "podcast-cache")
         if not result["complete"]:
@@ -113,7 +128,10 @@ def build(plan_path, output, *, audio=True):
         meta = json.loads((dest / "podcast.json").read_text())
         if {c["id"] for c in meta["chapters"]} != {s["id"] for s in plan["stories"]}:
             raise ValueError("Listen does not cover all 15 stories")
-        podcast = dict(audio_url=f"issues/{issue}/podcast.mp3", duration_s=meta["duration_s"], chapters=meta["chapters"])
+        revision = meta["manifest"][:12]
+        audio_name = f"podcast-{revision}.mp3"
+        shutil.copy2(dest / "podcast.mp3", dest / audio_name)
+        podcast = dict(audio_url=f"issues/{issue}/{audio_name}", duration_s=meta["duration_s"], chapters=meta["chapters"])
     else:
         raise ValueError("Listen is required for a complete review")
     videos = []
@@ -134,6 +152,11 @@ def build(plan_path, output, *, audio=True):
                            chapters=[dict(id=c["id"], start=c["start"]) for c in timeline["chunks"][1:]]))
     # A selected review is not a full intake run: do not fabricate funnel counts.
     page = build_page(issue, feed, pictures, None, podcast, [], set())
+    by_uid = {s["id"]: s for s in plan["stories"]}
+    for story in page["stories"]:
+        article = by_uid[story["uid"]]["article"]
+        story["min"] = max(1, math.ceil(len(article_text(article).split()) / 200))
+        story["references"] = article.get("references", [])
     page.update(videos=videos, clips=[], language="en", review_only=True,
                 review_label="Private preview", shots_interval=5,
                 preparation={"status": "private_review", "ready_by": issue + "T03:00:00Z",

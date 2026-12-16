@@ -13,7 +13,7 @@ import sqlite3
 import subprocess
 import tempfile
 
-from .review_edition import english
+from .review_edition import english, validate_article
 from .roundups import probe
 from .funnel.publish import public_issue_numbers, write_json
 
@@ -30,6 +30,8 @@ def validate(root, issue, now):
     if any(s['id'] != n or not (s.get('dek') or any(s.get('body', []))) or not s.get('geography') or not s['src'][1].startswith('https://')
            for n, s in enumerate(page['stories'])):
         raise ValueError('Each article needs stable IDs, text, geography and its source')
+    for story in stories.values():
+        validate_article(story)
     dates = evidence['source_dates']
     if set(dates) != set(stories):
         raise ValueError('Original source dates must cover the issue')
@@ -98,7 +100,11 @@ def publish(root, public, issue, now, desk=None):
         index = json.loads(index_path.read_text())
         number = public_issue_numbers(public, issue)[issue]
         page.update(issue_number=number, review_only=True, review_label='Preview edition')
-        page['preparation'].update(status='published_preview', published_at=now.isoformat(), deadline_met=False, production_staged=False)
+        previous_path = public/'issues'/issue/'issue.json'
+        previous = json.loads(previous_path.read_text()) if previous_path.exists() else {}
+        first_published = previous.get('preparation', {}).get('published_at') or now.isoformat()
+        page['preparation'].update(status='published_preview', published_at=first_published,
+                                   updated_at=now.isoformat(), deadline_met=False, production_staged=False)
         backup = public.parent/'backups'/('review-release-'+now.strftime('%Y%m%dT%H%M%SZ'))
         backup.mkdir(parents=True)
         shutil.copy2(index_path, backup/'index.json')
@@ -110,8 +116,14 @@ def publish(root, public, issue, now, desk=None):
         with tempfile.TemporaryDirectory(prefix='.review-', dir=public/'issues') as tmp:
             stage = Path(tmp)/issue
             stage.mkdir()
+            if dest.exists():
+                # Keep earlier media URLs usable for readers who opened this
+                # edition before a text/Listen revision.
+                shutil.copytree(dest, stage, dirs_exist_ok=True)
             for url, source in files:
                 shutil.copy2(source, stage/source.name)
+            for suffix in ('.br', '.gz'):
+                (stage/('issue.json'+suffix)).unlink(missing_ok=True)
             write_json(stage/'issue.json', page)
             existed = dest.exists()
             if existed:
@@ -138,7 +150,7 @@ def publish(root, public, issue, now, desk=None):
             stamp = now.strftime('%Y-%m-%dT%H:%M:%SZ')
             stats = json.dumps(dict(published=15, videos=3, podcast=True, format='reviewed-preview'))
             conn.execute("INSERT OR IGNORE INTO issues(date,state) VALUES (?, 'review')", (issue,))
-            conn.execute("UPDATE issues SET state='live',list=?,stats=?,live_at=?,publish_clicked_at=?,error=NULL WHERE date=?",
+            conn.execute("UPDATE issues SET state='live',list=?,stats=?,live_at=coalesce(live_at,?),publish_clicked_at=?,error=NULL WHERE date=?",
                          (json.dumps([s['uid'] for s in page['stories']]), stats, stamp, stamp, issue))
             conn.commit()
         return dict(issue=issue, issue_number=number, stories=15, shots=3, listen_audio=True, backup=str(backup), published_at=now.isoformat())

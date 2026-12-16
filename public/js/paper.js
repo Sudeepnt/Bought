@@ -103,6 +103,8 @@ function afterHTML(a){if(!a)return "";const inner=a==="half"?spotHTML("half","ha
 /* ---------- render the issue ---------- */
 const Paper={
  render(){
+  $("tops").after($("shots"));
+  $$("#pages .shot-list-slot").forEach(el=>el.remove());
   Shots.render();
   document.body.classList.toggle("no-issue",!S.length);
   $("m-date").innerHTML=`<span class="d-long">${dayLong(ISSUE_DAY)}</span><span class="d-short">${dayShort(ISSUE_DAY)}</span>`;
@@ -129,6 +131,7 @@ const Paper={
   $$("#pages [data-rh]").forEach(el=>{el.outerHTML=runHead(+el.dataset.rh)});
   $("cls-end").innerHTML=clsBlock(1);
   $("issue-thread").innerHTML=discussHTML("issue",{title:"Today's open thread"});Talk.render();
+  Shots.place();
   Vids.observe($("v-paper"));Paper.balance();Paper.progress();Paper.applyFilter(P.filter);Pager.nav();
  },
  /* newspaper column fill: on wide screens, if a text-only story sits beside a much taller one,
@@ -234,6 +237,7 @@ const Reader={
    ${s.gist.length?`<p class="gist-h">The gist</p><ul class="gist">${s.gist.map(g=>`<li>${esc(g)}</li>`).join("")}</ul>`:""}
    ${s.body.length?`<div class="copy">${s.body.map(p=>`<p>${esc(p)}</p>`).join("")}</div>`:""}
    ${s.why?`<div class="why"><b>Why it matters</b><p>${esc(s.why)}</p></div>`:""}
+   ${s.references?.length?`<div class="rd-sources"><b>Additional sources</b>${s.references.map(ref=>`<a href="${esc(ref.url)}" target="_blank" rel="noopener">${esc(ref.title)} ↗</a>`).join("")}</div>`:""}
    ${engageHTML(id)}
    <div class="rd-acts"><a href="${esc(s.src[1])}" target="_blank" rel="noopener">Read the original on ${esc(s.src[0])} <span aria-hidden="true">↗</span></a></div>
    ${discussHTML(id)}

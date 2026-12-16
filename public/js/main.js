@@ -1,6 +1,6 @@
 /* Bought. Daily — boot + global events */
 
-VIEW_HOOKS.paper={enter(){Vids.wake();Motion.scan($("v-paper"));Pager.i=-1;requestAnimationFrame(()=>Pager.spy())},leave(){Shots.stop();Vids.stop();stopAds();Reader.close()}};
+VIEW_HOOKS.paper={enter(){Shots.enter();Vids.wake();Motion.scan($("v-paper"));Pager.i=-1;requestAnimationFrame(()=>Pager.spy())},leave(){Shots.leave();Vids.stop();stopAds();Reader.close()}};
 
 /* one click handler for the whole app */
 document.addEventListener("click",e=>{
@@ -83,7 +83,7 @@ $("lang").addEventListener("change",e=>Data.setLang(e.target.value));
  Theme.edition(wdOf(ISSUE_DAY));document.body.classList.toggle("archive",!!LATEST&&ISSUE_DAY!==LATEST);
  Paper.render();Radio.init();Spec.render();
  Motion.init();Shell.init();Pager.init();
- go(link?"paper":VIEWS.includes(h)?h:h==="listen"?"radio":"paper");
+ go(link?"paper":(VIEWS.includes(h)||h==="watch")?h:h==="listen"?"radio":"paper");
  }finally{document.body.classList.remove("booting")}   /* the page appears once, drawn: no empty frame first */
  BOOTED=true;Stats.visit(VIEW);Me.paint();Data.watch();
  if(link){const s=S.find(x=>x.uid===link[2]);if(s)Reader.open(s.id)}

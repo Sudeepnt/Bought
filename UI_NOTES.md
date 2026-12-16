@@ -4,10 +4,12 @@
 
 ## Watch the news — 16 December 2026
 
-Home is the newspaper. Desktop and mobile navigation contain Watch the news and
+The three-video carousel is one inline section after five distinct newspaper
+stories, with more news below it. Watch the news scrolls to that section; there
+is no separate Watch screen. Home is the newspaper. Desktop and mobile navigation contain Watch the news and
 Listen; Bought's wordmark returns home. Advertising stays inactive and has no
 navigation, footer link, label or icon; the retained direct route is Coming soon.
-All three issue videos live together in Watch: central portrait player, angled
+All three issue videos live together in the inline carousel: central portrait player, angled
 source-poster side cards, subtle themed backdrop, arrows, icon dots, swipes and
 end-of-video advance. Autoplay starts muted, with sound, pause and seek controls.
 Leaving the page or opening a story stops playback. Story-list thumbnails and
@@ -110,3 +112,12 @@ Rival bidders, the clock ("Prototype controls" fast-forward and close), payments
 ## Country beside the newsletter email
 
 A small pill between the email field and Subscribe shows the reader's country (flag and code) and is a drop-down: a real `<select id="country">` sits invisibly over the pill, so phone and desktop pickers, typing to jump and the keyboard work. The guess comes from `GET api/geo` (the IP address looked up in `pipeline/geo.py`, on our own machine), else the browser's time zone (so local testing, where the address is 127.0.0.1, still shows the right country); the reader can change it. `Country` in `js/main.js`; the country is sent with the email and kept in `subscribers.country` (shown in the desk's Email page). The markup is also in `web/pages/index.tsx` (the Next.js page, which needs `npm --prefix web run build`). The list is made by `python -m pipeline.geo update`.
+
+
+## Full article detail
+
+Readable articles have their own dek, gist, paragraphs and context. Never reuse
+short video narration as the article body. The 15-story builder rejects article
+inputs without two paragraphs and substantive detail, and Listen reads the
+complete article text. Revisions preserve date, issue number and first publication
+time, with a new audio URL and update time; existing media links remain usable.
