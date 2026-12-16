@@ -87,6 +87,7 @@ function Today() {
           <div id="issue-thread"></div>
           <div id="cls-end"></div>
           <div className="subrow rv"><p>Get the last 24 hours in tech and geopolitics. The next issue goes live at <span data-next-time="">06:00 UTC</span>.</p><form id="subform" noValidate><label htmlFor="email" className="vh">Email address</label><input id="email" type="email" placeholder="you@company.com" autoComplete="email" /><label className="ctry" htmlFor="country" hidden title="Your country"><span className="vh">Country</span><span className="ctry-v" aria-hidden="true"><b id="ctry-f"></b><i id="ctry-c"></i></span><select id="country" autoComplete="country"></select></label><button className="btn" type="submit">Subscribe</button></form><p className="toast-sub" id="toast-sub" hidden></p></div>
+          <p className="pe-note" role="status" aria-live="polite"></p>
           <div className="done" id="done" hidden><div className="seal">ALL<br />READ</div><h2>You're up to date.</h2><p>Next issue at <span data-next-time="">06:00 UTC</span>.</p></div>
           <section className="engine rv" id="engine" aria-label="How this issue was made"></section>
           <footer className="foot"><span>© 2026 Bought. Stories link to their original sources.<span className="sampnote"> Comments, votes, advertisers and bids are sample data for now.</span></span><nav><button type="button" className="linkbtn" data-go="spec">For developers</button></nav></footer>

@@ -39,11 +39,32 @@ const Shots={
    for(const event of ['play','pause'])player.addEventListener(event,()=>Shots.controls());
    player.addEventListener('error',()=>{player.closest('.watch-card').querySelector('.shot-error').hidden=false;});
   });
+  // Bind to this render's nodes so changing editions cannot accumulate handlers.
+  // Capture on the original target: a tap must still reach its sound/side button.
+  const stage=host.querySelector('.watch-stage');
   let pointer=null;
-  host.addEventListener('pointerdown',event=>{if(event.button!==0||event.target.closest('button,input,a'))return;pointer={x:event.clientX,y:event.clientY};});
-  host.addEventListener('pointerup',event=>{if(!pointer)return;const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;pointer=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3){Shots.swipedAt=Date.now();Shots.userPaused=false;Shots.select(Shots.active+(dx<0?1:-1));}});
-  host.addEventListener('pointercancel',()=>{pointer=null;});
-  host.addEventListener('keydown',event=>{if(event.target.matches('video')&&['Enter',' '].includes(event.key)){event.preventDefault();event.stopPropagation();Shots.toggle();return;}if(event.target.matches('input')||!['ArrowLeft','ArrowRight'].includes(event.key))return;event.preventDefault();event.stopPropagation();Shots.userPaused=false;Shots.select(Shots.active+(event.key==='ArrowRight'?1:-1));});
+  stage.addEventListener('pointerdown',event=>{
+   if(!event.isPrimary||event.button!==0||pointer)return;
+   pointer={id:event.pointerId,x:event.clientX,y:event.clientY};
+   event.target.setPointerCapture?.(event.pointerId);
+  });
+  stage.addEventListener('pointermove',event=>{
+   if(!pointer||event.pointerId!==pointer.id)return;
+   const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
+   // Give vertical gestures to the newspaper, even if they later turn sideways.
+   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.3)pointer=null;
+  });
+  stage.addEventListener('pointerup',event=>{
+   if(!pointer||event.pointerId!==pointer.id)return;
+   const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;pointer=null;
+   if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3){
+    Shots.swipedAt=Date.now();Shots.userPaused=false;
+    Shots.select(Shots.active+(dx<0?1:-1));
+   }
+  });
+  for(const type of ['pointercancel','lostpointercapture'])stage.addEventListener(type,event=>{if(pointer?.id===event.pointerId)pointer=null;});
+  stage.addEventListener('dragstart',event=>event.preventDefault());
+  host.querySelector('.watch-shell').addEventListener('keydown',event=>{if(event.target.matches('video')&&['Enter',' '].includes(event.key)){event.preventDefault();event.stopPropagation();Shots.toggle();return;}if(event.target.matches('input')||!['ArrowLeft','ArrowRight'].includes(event.key))return;event.preventDefault();event.stopPropagation();Shots.userPaused=false;Shots.select(Shots.active+(event.key==='ArrowRight'?1:-1));});
   if('IntersectionObserver' in window){Shots.observer=new IntersectionObserver(([entry])=>{Shots.intersecting=entry.isIntersecting;$$('[data-go="watch"]').forEach(button=>{if(entry.isIntersecting&&VIEW==='paper')button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(!entry.isIntersecting)Shots.stop();else Shots.resume();},{threshold:.25});Shots.observer.observe(host.querySelector('.watch-stage'));}
   Shots.select(Shots.active,{autoplay:false});
  },

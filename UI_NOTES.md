@@ -77,7 +77,7 @@ Deep links: `#paper`, `#radio`, `#advertise`, `#spec`. In production add `#paper
 
 ## Today: one continuous paper
 
-Today is eight sections in a fixed order (`PAGES` in `js/data.template.js`): 1 Front, 2–7 one section each, 8 clips, classifieds, today's open thread and the back page. It reads as one continuous paper on a darker desk. As you scroll into a section, the paper and the desk fade (about 1.1 s) to a light wash of that section's colour (`--sec`, set by `Pager.spy`; `--tint` is 7% by day, 9% at night). Each section opens with a running head and a large section title.
+Today is eight sections in a fixed order (`PAGES` in `js/data.template.js`): 1 Front, 2–7 one section each, 8 the issue discussion, subscription, reading-completion status, newsroom statistics and footer. Clips now live in the single inline Watch carousel after five articles; classifieds and all advertising navigation remain dormant. It reads as one continuous paper on a darker desk. As you scroll into a section, the paper and the desk fade (about 1.1 s) to a light wash of that section's colour (`--sec`, set by `Pager.spy`; `--tint` is 7% by day, 9% at night). Each section opens with a running head and a large section title.
 
 There are no page-turn animations anywhere. The numbered strip under the app bar follows the section on screen and jumps with a smooth scroll (‹ › and ← → do the same). Views, Advertise tabs and the next story in the reader fade in (`Fade.in` in `js/core.js`). With reduced motion, jumps are instant and nothing fades.
 
@@ -108,7 +108,11 @@ Tested at phone (390), iPad portrait (820), iPad landscape (1180), laptop (1440)
 
 ## Discussions
 
-Every story has a Reddit-style thread under it (open the story, or tap the comment count on any card), and page 8 carries **Today's open thread** for the whole issue, with pinned notes and replies from the Bought. Desk. Writers answer in their own stories with an Author badge. Readers vote up or down, sort by Best, Top or New, collapse threads, reply at any depth, edit or delete their own comments (replies stay), and report others. Guardrails: name required once, 2–1,000 characters, no links in a first comment, the same restricted-claims check as ads, a short rate limit. No ads ever appear inside discussions. In the prototype, a reply to your comment arrives about 14 seconds later as a notice that opens straight to it. Data model, endpoints and rules: `#spec`.
+Every story has a discussion thread, and page 8 carries **Today's open thread** for the whole issue. These contain only comments the reader actually writes, saved in their browser; they are not a shared server discussion. No seeded comments, invented staff replies or delayed fake replies are used. The optional display name is remembered; the default is Reader plus four characters. Threads support replies, votes, sorting and editing/deleting one's own comments. The real composer and empty state remain visible even while the advertising backend is dormant. Most discussed stays hidden until real comments exist.
+
+## Watch touch navigation — 16 December 2026
+
+Horizontal finger swipes work across the active video, sound icon and side previews, with one selection per gesture. Vertical gestures scroll the newspaper. Normal sound, pause/resume and preview taps retain their behavior. Event handlers belong to each rendered carousel, preventing duplicate transitions after edition/theme refreshes. Only the active visible MP4 loads; statistics, articles, audio and accepted exports remain unchanged.
 
 ## The auction in one paragraph
 

@@ -88,6 +88,7 @@ function discussHTML(tid,{title}={}){
  return `<section class="thr" data-thread="${tid}" id="thr-${tid}" aria-label="Discussion">
   <header class="thr-h"><h3>${title||"Discussion"}</h3><span class="thr-n">${n} ${n===1?"comment":"comments"}</span>
    <div class="thr-sort" role="group" aria-label="Sort comments">${[["best","Best"],["top","Top"],["new","New"]].map(([k,l])=>`<button type="button" data-csort="${tid}:${k}" aria-pressed="${ui.sort===k}">${l}</button>`).join("")}</div></header>
+  ${tid==="issue"?`<p class="thr-note">Discuss this issue. ${n===0?"No comments yet. ":""}Comments are saved in this browser.</p>`:""}
   ${composerHTML(tid,null)}
   <ol class="cm-list">${shown.map(c=>cmHTML(c,kidsOf,tid,0)).join("")}</ol>
   ${left>0?`<button type="button" class="thr-more" data-cmore="${tid}">Show ${Math.min(5,left)} more of ${left} threads</button>`:""}

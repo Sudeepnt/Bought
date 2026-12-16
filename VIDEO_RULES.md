@@ -1,5 +1,14 @@
 # Mandatory Bought video rules
 
+## Owner touch navigation correction — 16 December 2026
+
+Finger swipes must change the selected carousel video in both directions,
+including gestures starting on the side previews or centered sound icon.
+Preserve vertical page scrolling, normal taps, muted looping and active-only
+video loading. Re-rendering the paper must not duplicate gesture handlers.
+Restore the back-page discussion independently of the dormant advertising
+backend; preserve the existing statistics, reading status and footer.
+
 ## Owner correction — 50-article public minimum, 16 December 2026
 
 No public newspaper may contain fewer than 50 distinct source-backed articles,
