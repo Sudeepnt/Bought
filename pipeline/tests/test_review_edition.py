@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from pipeline.review_edition import validate, english, build, review_stats
+from pipeline.review_edition import validate, english, build, review_stats, stable_ids
 from pipeline.roundups import check_issue
 
 
@@ -17,7 +17,7 @@ class ReviewTests(unittest.TestCase):
                         geography='Digital economy', source_date='2026-12-15',
                         source_url=f'https://example.com/news/{i}') for i in range(15)]
         for story in stories:
-            story['article'] = dict(dek='A company has announced a product preview.',
+            story['article'] = dict(dek='A company has announced a product preview.', why='The release gives developers a new option to evaluate in their workflows.',
                 body=[' '.join(['The source explains the feature, its availability and how the product is intended to work.'] * 4),
                       ' '.join(['The evaluation has limits and readers need evidence from their own use case before relying on the result.'] * 4)])
         episodes = []
@@ -44,6 +44,14 @@ class ReviewTests(unittest.TestCase):
 
     def test_unrecorded_intake_remains_unknown(self):
         self.assertIsNone(review_stats(self.plan))
+
+    def test_expansion_keeps_existing_read_marks_and_story_links(self):
+        page = dict(stories=[dict(id=0,uid='old'),dict(id=1,uid='new'),dict(id=2,uid='old-two')],
+                    brief=[[2,'Headline']],nums=[['3','A count',1]],clips=[])
+        stable_ids(page, ['old','old-two'])
+        self.assertEqual([(s['uid'],s['id']) for s in page['stories']], [('old',0),('old-two',1),('new',2)])
+        self.assertEqual(page['brief'][0][0], 1)
+        self.assertEqual(page['nums'][0][2], 2)
 
     def test_non_english_script_and_missing_editorial_review(self):
         self.assertFalse(english('公司发布新产品'))

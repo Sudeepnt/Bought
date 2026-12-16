@@ -126,10 +126,12 @@ def release(date,now=None,out=None,public=None,allow_early=False):
             assert rel.startswith((f'issues/{date}/','s/','share/')),'Unexpected file in prepared edition'
             assert digest(src)==want,'Prepared file changed';blobs[rel]=src.read_bytes()
         page=json.loads(blobs[f'issues/{date}/issue.json']);numbers=fp.public_issue_numbers(public,date);page['issue_number']=numbers[date];blobs[f'issues/{date}/issue.json']=(json.dumps(page,ensure_ascii=False,indent=1)+'\n').encode()
+        from .edition_contract import require_count, require_explanations
         if date>=fp.FIVE_VIDEO_ISSUE:
             assert len(page['stories'])>=MIN_STORIES and len({s['uid'] for s in page['stories']})>=MIN_STORIES,f'Prepared edition needs at least {MIN_STORIES} distinct stories'
             assert sum(bool(s.get('video')) for s in page['stories'])==fp.newspaper_video_count(date),'Prepared edition must have five newspaper videos; prepare it again'
             assert len(page['clips'])==5,'Prepared edition must have five Clips'
+        require_count(page['stories']);require_explanations(page['stories'])
         if needs_audio(date):assert audio_covers_page(page),'LISTEN AUDIO MISSING: the prepared edition has no complete Listen audio; prepare it again'
         if target.exists():
             # A restart between the file switch and manifest update may leave our own

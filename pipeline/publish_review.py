@@ -1,4 +1,4 @@
-"""Publish the owner's reviewed 15-story edition, without changing daily gates.
+"""Publish the owner's reviewed full newspaper, without bypassing public gates.
 
 Validation is the default. --publish is an explicit manual publication, with a
 backup and the public index written last. No email, social or ad action occurs.
@@ -16,6 +16,7 @@ import tempfile
 from .review_edition import english, validate_article
 from .roundups import probe
 from .funnel.publish import public_issue_numbers, write_json
+from .edition_contract import require_count, require_explanations
 
 
 def validate(root, issue, now):
@@ -23,8 +24,16 @@ def validate(root, issue, now):
     page = json.loads((root / 'issues' / issue / 'issue.json').read_text())
     evidence = json.loads((root / 'review-evidence.json').read_text())
     stories = {s['uid']: s for s in page['stories']}
-    if page['issue'] != issue or len(stories) != 15 or len(page['stories']) != 15:
-        raise ValueError('Expected the reviewed 15 distinct stories')
+    require_count(page['stories'])
+    require_explanations(page['stories'])
+    if page['issue'] != issue:
+        raise ValueError('Reviewed issue date does not match')
+    stats = page.get('stats')
+    if not isinstance(stats, dict) or any(type(stats.get(k)) is not int or stats[k] < 0
+            for k in ('read', 'sources', 'duplicates', 'unique', 'on_brief', 'off_brief', 'expired')):
+        raise ValueError('Recorded newsroom statistics are required for public editions')
+    if stats.get('published') != len(stories) or stats.get('videos') != len(page.get('videos', [])):
+        raise ValueError('Newsroom output counts must match the actual edition')
     if not evidence.get('english_reviewed') or any(not english(s['t']) for s in stories.values()):
         raise ValueError('English headline review is required')
     if any(s['id'] != n or not (s.get('dek') or any(s.get('body', []))) or not s.get('geography') or not s['src'][1].startswith('https://')
@@ -73,10 +82,10 @@ def validate(root, issue, now):
             if uid not in stories or uid in seen or not previous < start < duration:
                 raise ValueError('Repeated, missing or invalid Shot chapter')
             seen.add(uid); previous = start
-    if seen != set(stories):
-        raise ValueError('Shots must cover all 15 stories exactly once')
+    if not seen <= set(stories):
+        raise ValueError('Shot chapters must refer to readable articles')
     podcast = page.get('podcast')
-    if not podcast or len(podcast['chapters']) != 15 or {c['id'] for c in podcast['chapters']} != set(stories):
+    if not podcast or len(podcast['chapters']) != len(stories) or {c['id'] for c in podcast['chapters']} != set(stories):
         raise ValueError('LISTEN AUDIO MISSING or incomplete')
     path = local(podcast['audio_url'])
     duration = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(path)]))
@@ -99,11 +108,14 @@ def publish(root, public, issue, now, desk=None):
         index_path = public/'issues/index.json'
         index = json.loads(index_path.read_text())
         number = public_issue_numbers(public, issue)[issue]
-        page.update(issue_number=number, review_only=True, review_label='Preview edition')
+        page.update(issue_number=number, review_only=True, review_label='Reviewed edition')
         previous_path = public/'issues'/issue/'issue.json'
         previous = json.loads(previous_path.read_text()) if previous_path.exists() else {}
+        # A withdrawn incomplete review keeps its original publication identity.
+        if not previous and page.get('preparation', {}).get('published_at'):
+            previous = page
         first_published = previous.get('preparation', {}).get('published_at') or now.isoformat()
-        page['preparation'].update(status='published_preview', published_at=first_published,
+        page['preparation'].update(status='published_reviewed', published_at=first_published,
                                    updated_at=now.isoformat(), deadline_met=False, production_staged=False)
         backup = public.parent/'backups'/('review-release-'+now.strftime('%Y%m%dT%H%M%SZ'))
         backup.mkdir(parents=True)
@@ -148,12 +160,12 @@ def publish(root, public, issue, now, desk=None):
                 raise
         if conn:
             stamp = now.strftime('%Y-%m-%dT%H:%M:%SZ')
-            stats = json.dumps(dict(published=15, videos=3, podcast=True, format='reviewed-preview'))
+            stats = json.dumps(dict(published=len(page['stories']), videos=len(page['videos']), podcast=True, format='reviewed-edition'))
             conn.execute("INSERT OR IGNORE INTO issues(date,state) VALUES (?, 'review')", (issue,))
             conn.execute("UPDATE issues SET state='live',list=?,stats=?,live_at=coalesce(live_at,?),publish_clicked_at=?,error=NULL WHERE date=?",
                          (json.dumps([s['uid'] for s in page['stories']]), stats, stamp, stamp, issue))
             conn.commit()
-        return dict(issue=issue, issue_number=number, stories=15, shots=3, listen_audio=True, backup=str(backup), published_at=now.isoformat())
+        return dict(issue=issue, issue_number=number, stories=len(page['stories']), shots=len(page['videos']), listen_audio=True, backup=str(backup), published_at=first_published, updated_at=now.isoformat())
     finally:
         if conn:
             conn.close()
@@ -172,4 +184,4 @@ if __name__ == '__main__':
         print(json.dumps(publish(args.review_root, args.public, args.issue, now, args.desk), indent=2))
     else:
         validate(args.review_root, args.issue, now)
-        print('Reviewed preview validated; no publication performed')
+        print('Reviewed full newspaper validated; no publication performed')

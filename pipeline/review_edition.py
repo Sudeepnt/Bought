@@ -1,4 +1,4 @@
-"""Assemble an isolated 15-story review with the normal reader, Shots and Listen.
+"""Assemble an isolated reviewed newspaper with the normal reader, Shots and Listen.
 
     python -m pipeline.review_edition PLAN.json --output /private/review
 
@@ -34,6 +34,8 @@ def article_text(article):
 def validate_article(article):
     if not isinstance(article, dict) or len(article.get("body", [])) < 2 or len(article_text(article).split()) < 120:
         raise ValueError("Full article detail is required; a short video script is not an article")
+    if not (article.get('dek') or '').strip() or not (article.get('why') or '').strip():
+        raise ValueError("Every article requires What happened and Why it matters")
     for ref in article.get("references", []):
         if not ref.get("title") or not ref.get("url", "").startswith("https://"):
             raise ValueError("Article references need an HTTPS source")
@@ -56,14 +58,33 @@ def review_stats(plan):
     return {**stats, "published": len(plan["stories"]), "videos": len(plan["episodes"])}
 
 
+def stable_ids(page, previous_order):
+    """Adding articles must not move an existing reader's saved read marks."""
+    if not previous_order:
+        return
+    stories = {s['uid']: s for s in page['stories']}
+    order = [uid for uid in previous_order if uid in stories]
+    order += [s['uid'] for s in page['stories'] if s['uid'] not in order]
+    previous = {s['id']: s['uid'] for s in page['stories']}
+    numbers = {uid: n for n, uid in enumerate(order)}
+    for uid, n in numbers.items():
+        stories[uid]['id'] = n
+    page['stories'] = [stories[uid] for uid in order]
+    for row in page['brief']:
+        row[0] = numbers[previous[row[0]]]
+    for row in page['nums']:
+        row[2] = numbers[previous[row[2]]]
+    page['clips'] = [numbers[previous[n]] for n in page['clips']]
+
+
 def validate(plan):
     day = date.fromisoformat(plan["issue"])
     if plan.get("language") != "en" or not plan.get("english_reviewed"):
         raise ValueError("An English editorial review is required")
     stories, episodes = plan["stories"], plan["episodes"]
     lookup = {s["id"]: s for s in stories}
-    if len(stories) != 15 or len(lookup) != 15:
-        raise ValueError("This private review needs 15 distinct stories")
+    if len(stories) < 15 or len(lookup) != len(stories):
+        raise ValueError("This private review needs at least 15 distinct stories")
     review_stats(plan)
     for s in stories:
         if not english(s["title"]) or not s.get("subject") or s["subject"].casefold() not in s["title"].casefold():
@@ -92,8 +113,8 @@ def validate(plan):
             if c["title"] != lookup[uid]["title"]:
                 raise ValueError("Video headline differs from the English article headline")
         seen.update(ids)
-    if seen != lookup.keys():
-        raise ValueError("Shots must cover all 15 stories exactly once")
+    if not seen <= lookup.keys():
+        raise ValueError("Shots must refer to known readable articles")
 
 
 def build(plan_path, output, *, audio=True):
@@ -138,14 +159,14 @@ def build(plan_path, output, *, audio=True):
         from dataclasses import replace
         from .config import load_config
         from .podcast import build_podcast
-        cfg = replace(load_config(), podcast_stories=15, script_max_chars=8000,
+        cfg = replace(load_config(), podcast_stories=len(plan['stories']), script_max_chars=8000,
                       podcast_enabled=True, podcast_time_budget_seconds=7200)
         result = build_podcast(cfg, feed, dest, root / "podcast-cache")
         if not result["complete"]:
             raise ValueError("LISTEN AUDIO MISSING: resume this same command")
         meta = json.loads((dest / "podcast.json").read_text())
         if {c["id"] for c in meta["chapters"]} != {s["id"] for s in plan["stories"]}:
-            raise ValueError("Listen does not cover all 15 stories")
+            raise ValueError("Listen does not cover every story")
         revision = meta["manifest"][:12]
         audio_name = f"podcast-{revision}.mp3"
         shutil.copy2(dest / "podcast.mp3", dest / audio_name)
@@ -171,6 +192,7 @@ def build(plan_path, output, *, audio=True):
     # Use only the recorded source-pool snapshot; never fabricate intake counts
     # or substitute the preview's 15 stories for the number the pipeline read.
     page = build_page(issue, feed, pictures, review_stats(plan), podcast, [], set())
+    stable_ids(page, plan.get('stable_story_order', []))
     by_uid = {s["id"]: s for s in plan["stories"]}
     for story in page["stories"]:
         article = by_uid[story["uid"]]["article"]
@@ -180,6 +202,8 @@ def build(plan_path, output, *, audio=True):
                 review_label="Private preview", shots_interval=5,
                 preparation={"status": "private_review", "ready_by": issue + "T03:00:00Z",
                              "deadline_met": False, "production_staged": False})
+    if plan.get('publication_record'):
+        page['preparation']['published_at'] = plan['publication_record']['published_at']
     # A preview is not a newly published edition and consumes no issue number.
     (dest / "issue.json").write_text(json.dumps(page, ensure_ascii=False, indent=2))
     (root / "issues/index.json").write_text(json.dumps(dict(latest=issue, dates=[issue],
@@ -195,10 +219,10 @@ def build(plan_path, output, *, audio=True):
             shutil.copy2(entry, target)
     index = root / "index.html"
     html = index.read_text()
-    notice = '<aside style="padding:12px 20px;background:#152b2b;color:#fff;font:15px system-ui;text-align:center">16 December 2026 · Private review · 15 stories · 3 Shots · Full Listen</aside>'
+    notice = f'<aside style="padding:12px 20px;background:#152b2b;color:#fff;font:15px system-ui;text-align:center">{issue} · Private review · {len(plan["stories"])} stories · 3 Shots · Full Listen</aside>'
     html = re.sub(r"(<body\b[^>]*>)", r"\1" + notice, html, count=1)
     index.write_text(html)
-    report = dict(issue=issue, stories=15, shots=3, listen_audio=True,
+    report = dict(issue=issue, stories=len(plan['stories']), shots=3, listen_audio=True,
                   english_reviewed=True, production_staged=False,
                   footage_stories=[sum(bool(c.get("footage")) for c in json.loads(Path(e["timeline"]).read_text())["chunks"][1:]) for e in plan["episodes"]])
     (root / "review-report.json").write_text(json.dumps(report, indent=2))

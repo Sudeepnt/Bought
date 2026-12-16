@@ -1,5 +1,14 @@
 # Bought. Daily — UI notes
 
+## Mandatory article explanations and complete paper — 16 December 2026
+
+Every public issue contains at least 50 distinct articles; no preview bypass.
+Every reader shows labeled What happened and Why it matters blocks immediately
+below the source image, before gist and longer detail. Text-only stories put
+the same blocks after the byline. Both contain source-backed editorial text;
+new publication is blocked if either is missing. Preserve the default footer
+and statistics. The accepted three videos may cover a subset of the paper.
+
 ## Footer preservation — 16 December 2026
 
 Keep the complete How this issue was made footer: items read, duplicates,

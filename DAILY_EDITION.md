@@ -1,3 +1,19 @@
+## Mandatory owner correction — minimum 50, no public preview exception
+
+Every public newspaper requires AT LEAST 50 distinct, current, source-backed
+articles. This overrides every earlier 15-story publication exception and any
+instruction to publish fewer stories. A smaller review stays private; a failed
+count blocks every publishing path before public files or uploads are changed.
+The default statistics and footer must accompany every edition and remain
+unchanged during unrelated UI work. Every article requires explicit What
+happened and Why it matters sections directly below the source image.
+Complete 16 December to 50 articles, preserving the accepted three five-story
+videos and voice. The remaining articles are text/source-image stories; full
+Listen must cover all 50. Keep the last valid 50-story issue live while preparing
+the replacement. Preserve date, issue number and the original publication
+record when restoring the corrected edition. No email or social send.
+
+
 ## Owner content/layout correction — 16 December 2026
 
 Expand the current 15 articles with verified detail and context. Reader article

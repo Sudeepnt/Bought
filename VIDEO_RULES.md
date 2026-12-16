@@ -1,5 +1,15 @@
 # Mandatory Bought video rules
 
+## Owner correction — 50-article public minimum, 16 December 2026
+
+No public newspaper may contain fewer than 50 distinct source-backed articles,
+including a reviewed/preview edition. Smaller reviews remain private. Complete
+the current paper to 50 while preserving the accepted three five-story videos,
+voice and playback UI; additional articles do not require new videos. Full
+Listen covers the complete paper. Article readers show What happened and Why
+it matters directly below the source image. Statistics/footer are permanent
+defaults. This supersedes the earlier 15-story public exception.
+
 Owner directions consolidated 5 December 2026. Read this before EVERY video task.
 Record subsequent owner instructions here before applying them. These directions
 supersede conflicting older video style instructions, including the editorial

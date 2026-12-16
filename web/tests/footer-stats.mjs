@@ -23,7 +23,7 @@ try {
     const labels = await page.locator('#engine dt').allTextContents();
     assert.deepEqual(labels, ['Items read', 'Duplicates removed', 'Filtered out', 'On brief', 'Published', 'Videos']);
     const values = await page.locator('#engine dd').allTextContents();
-    assert.deepEqual(values, missing ? ['—', '—', '—', '—', '15', '3'] : ['16,574', '135', '14,128', '2,311', '15', '3']);
+    assert.deepEqual(values, missing ? ['—', '—', '—', '—', '50', '3'] : ['16,574', '135', '14,128', '2,311', '50', '3']);
     assert.ok((await page.locator('#engine').innerText()).includes(missing ? 'not recorded' : 'source-pool counts include older items'));
     assert.ok(!(await page.locator('#engine').innerText()).includes('NaN'));
     assert.equal(await page.locator('.foot [data-go="spec"]').isVisible(), true);

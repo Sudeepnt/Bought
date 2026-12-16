@@ -17,7 +17,7 @@ def ready(tmp_path,monkeypatch):
     desk=dk.connect();dk.save_settings(desk,{'publish_time':'06:00','publish_zone':'UTC','reader_hours':'0','fast_lane':'0'})
     base=daily.root_for(DAY);base.mkdir(parents=True);(base/'feed.json').write_text('{}')
     draft=base/'ready-public';page=draft/'issues'/DAY/'issue.json';page.parent.mkdir(parents=True)
-    daily.write(page,{'issue':DAY,'stories':[],'clips':[]})
+    daily.write(page,{'issue':DAY,'stories':[{'uid':str(i),'dek':'A source-backed development.','why':'It changes the available options.'} for i in range(50)],'clips':[]})
     public=dk.public_dir();daily.write(public/'issues/index.json',{'latest':'2026-12-05','dates':['2026-12-05'],'publish_label':'06:00 UTC'})
     daily.write(base/'edition-ready.json',dict(issue=DAY,state='ready',prepared_at='2026-12-06T03:00:00Z',feed_sha256=daily.digest(base/'feed.json'),files={str(page.relative_to(draft)):daily.digest(page)}))
     dk.set_issue(desk,DAY,state='ready',ready_at='2026-12-06T03:00:00Z')
@@ -42,6 +42,18 @@ def test_does_not_publish_before_release(ready):
     with pytest.raises(PermissionError):daily.release(DAY,now=at(5))
     assert json.loads((ready.public/'issues/index.json').read_text())['latest']=='2026-12-05'
 
+def test_even_an_older_staged_small_preview_cannot_be_released(ready):
+    page = json.loads(ready.page.read_text())
+    page['stories'] = page['stories'][:15]
+    page['review_only'] = True
+    daily.write(ready.page, page)
+    manifest = json.loads((ready.base/'edition-ready.json').read_text())
+    manifest['files'][f'issues/{DAY}/issue.json'] = daily.digest(ready.page)
+    daily.write(ready.base/'edition-ready.json', manifest)
+    with pytest.raises(ValueError, match='at least 50 distinct'):
+        daily.release(DAY, now=at(6))
+    assert not (ready.public/'issues'/DAY/'issue.json').exists()
+
 @pytest.mark.parametrize('changed',['feed','page'])
 def test_changes_after_validation_block_release(ready,changed):
     (ready.base/'feed.json' if changed=='feed' else ready.page).write_text('{"tampered":true}')
@@ -65,7 +77,7 @@ def test_readiness_deadline_uses_completion_time(ready,monkeypatch):
     monkeypatch.setattr(daily,'validate',lambda *a:{})
     monkeypatch.setattr(daily.r2,'store',lambda:None)
     def publish(*a,**kw):
-        stories=[{'uid':str(i),'video':'video' if i<10 else ''} for i in range(15)]
+        stories=[{'uid':str(i),'dek':'A source-backed development.','why':'It changes the options available.','video':'video' if i<10 else ''} for i in range(15)]
         daily.write(kw['public_root']/'issues'/DAY/'issue.json',{'stories':stories,'clips':list(range(10,15))})
         return {'stories':15}
     monkeypatch.setattr(daily.fp,'publish',publish)
@@ -101,7 +113,7 @@ def test_december_tenth_prepares_five_newspaper_videos_and_five_clips(ready, mon
     monkeypatch.setattr(daily, 'validate', lambda *a: {})
     monkeypatch.setattr(daily.r2, 'store', lambda: None)
     def publish(*a, **kw):
-        stories = [{'uid': str(i), 'video': 'video' if i < 5 else ''} for i in range(50)]
+        stories = [{'uid': str(i), 'dek':'A source-backed development.', 'why':'It changes the options available.', 'video': 'video' if i < 5 else ''} for i in range(50)]
         daily.write(kw['public_root'] / 'issues' / day / 'issue.json',
                     {'stories': stories, 'clips': list(range(10, 15)),
                      'podcast': {'audio_url': 'x.mp3', 'chapters': [{'id': str(i)} for i in range(50)]}})
@@ -159,7 +171,7 @@ def test_release_enforces_new_video_count_even_for_previously_staged_pages(ready
     daily.write(base / 'feed.json', {})
     draft = base / 'ready-public'
     page = draft / 'issues' / day / 'issue.json'
-    stories = [{'uid': str(i), 'video': 'video' if i < count else ''} for i in range(50)]
+    stories = [{'uid': str(i), 'dek':'A source-backed development.', 'why':'It changes the options available.', 'video': 'video' if i < count else ''} for i in range(50)]
     daily.write(page, {'issue': day, 'stories': stories, 'clips': list(range(10, 15)),
                        'podcast': {'audio_url': 'x.mp3', 'chapters': [{'id': str(i)} for i in range(50)]}})
     daily.write(base / 'edition-ready.json', {
@@ -182,7 +194,7 @@ def test_release_refuses_49_story_page(ready):
     daily.write(base / 'feed.json', {})
     draft = base / 'ready-public'
     page = draft / 'issues' / day / 'issue.json'
-    stories = [{'uid': str(i), 'video': 'video' if i < 5 else ''} for i in range(49)]
+    stories = [{'uid': str(i), 'dek':'A source-backed development.', 'why':'It changes the options available.', 'video': 'video' if i < 5 else ''} for i in range(49)]
     daily.write(page, {'issue': day, 'stories': stories, 'clips': list(range(10, 15)),
                        'podcast': {'audio_url': 'x.mp3'}})
     daily.write(base / 'edition-ready.json', {
@@ -199,7 +211,7 @@ def test_release_refuses_incomplete_listen_chapters(ready):
     daily.write(base / 'feed.json', {})
     draft = base / 'ready-public'
     page = draft / 'issues' / day / 'issue.json'
-    stories = [{'uid': str(i), 'video': 'video' if i < 5 else ''} for i in range(50)]
+    stories = [{'uid': str(i), 'dek':'A source-backed development.', 'why':'It changes the options available.', 'video': 'video' if i < 5 else ''} for i in range(50)]
     daily.write(page, {'issue': day, 'stories': stories, 'clips': list(range(10, 15)),
                        'podcast': {'audio_url': 'x.mp3', 'chapters': [{'id': str(i)} for i in range(10)]}})
     daily.write(base / 'edition-ready.json', {
@@ -219,7 +231,7 @@ def test_prepare_builds_listen_audio_before_publishing(ready, monkeypatch):
     monkeypatch.setattr(daily,"episode",REAL_EPISODE)
     def publish(cfg,*a,**kw):
         order.append('publish')
-        stories=[{'uid':str(i),'video':'video' if i<10 else ''} for i in range(15)]
+        stories=[{'uid':str(i),'dek':'A source-backed development.','why':'It changes the options available.','video':'video' if i<10 else ''} for i in range(15)]
         daily.write(kw['public_root']/'issues'/DAY/'issue.json',{'stories':stories,'clips':list(range(10,15)),'podcast':{'audio_url':'x.mp3'}})
         return {'stories':15}
     monkeypatch.setattr(daily.fp,'publish',publish)
@@ -230,7 +242,7 @@ def test_prepare_builds_listen_audio_before_publishing(ready, monkeypatch):
 def _publish(day,podcast):
     n=daily.fp.newspaper_video_count(day) if hasattr(daily.fp,'newspaper_video_count') else 10
     def publish(cfg,*a,**kw):
-        stories=[{'uid':str(i),'video':'video' if i<n else ''} for i in range(50)]
+        stories=[{'uid':str(i),'dek':'A source-backed development.','why':'It changes the options available.','video':'video' if i<n else ''} for i in range(50)]
         daily.write(kw['public_root']/'issues'/day/'issue.json',{'stories':stories,'clips':list(range(10,15)),'podcast':podcast})
         return {'stories':15}
     return publish
@@ -266,7 +278,7 @@ def test_page_without_podcast_is_not_staged(ready,monkeypatch):
 def test_release_refuses_a_staged_edition_without_audio(ready):
     day='2026-12-10';base=daily.root_for(day);(base/'feed.json').parent.mkdir(parents=True,exist_ok=True);(base/'feed.json').write_text('{}')
     draft=base/'ready-public';page=draft/'issues'/day/'issue.json'
-    stories=[{'uid':str(i),'video':'video' if i<5 else ''} for i in range(50)]
+    stories=[{'uid':str(i),'dek':'A source-backed development.','why':'It changes the options available.','video':'video' if i<5 else ''} for i in range(50)]
     daily.write(page,{'issue':day,'stories':stories,'clips':list(range(10,15)),'podcast':None})
     daily.write(base/'edition-ready.json',dict(issue=day,state='ready',feed_sha256=daily.digest(base/'feed.json'),files={str(page.relative_to(draft)):daily.digest(page)}))
     with pytest.raises(AssertionError,match='LISTEN AUDIO MISSING'):daily.release(day,now=datetime(2026,12,10,7,tzinfo=timezone.utc))

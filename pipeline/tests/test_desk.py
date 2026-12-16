@@ -155,7 +155,7 @@ def publish_flow(env, app):
     app.tick()
 
 
-def test_it_waits_for_the_time_then_goes_live_and_emails_once(env, monkeypatch):
+def test_it_waits_for_the_time_then_goes_live_and_emails_once(env, monkeypatch, small_paper_media_unit_test):
     from pipeline.funnel import publish as fp
     monkeypatch.setattr(fp, "unique_items", fp.unique_items)
     times = [NOW]

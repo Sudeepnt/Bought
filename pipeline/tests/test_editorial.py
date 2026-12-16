@@ -454,7 +454,7 @@ def test_the_editors_text_and_placement_reach_the_paper(briefed):
     assert not held["editor_layout"] and not next(i for i in held["prime"] if i["id"] == lead["id"]).get("editor")
 
 
-def test_without_a_paper_file_the_issue_is_what_it_was(tmp_path):
+def test_without_a_paper_file_the_issue_is_what_it_was(tmp_path, small_paper_media_unit_test):
     from test_publish import item, explainer_files
     base = tmp_path / "out" / "issues" / "2026-11-05"
     explainer_files(base)
@@ -556,7 +556,7 @@ def test_sixty_random_recipes(tmp_path):
 # ---------------------------------------------------------------- one full run with a paper file
 
 
-def test_one_full_run_with_a_paper_file(world, monkeypatch):
+def test_one_full_run_with_a_paper_file(world, monkeypatch, small_paper_media_unit_test):
     """finalize -> context -> Video toggle -> export -> the editor's file -> import -> cut -> voice -> render (both ratios)
     -> R2 stand-in -> publish -> the paper plays the video, with the editor's headline and placement."""
     from functools import partial

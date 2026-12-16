@@ -6,6 +6,8 @@ from types import SimpleNamespace
 from pipeline.funnel import publish as fp
 
 
+pytestmark = pytest.mark.usefixtures('small_paper_media_unit_test')
+
 def item(i, category="AI", video=False, picture=False, headline=None, summary="A summary of the story that is long enough to keep."):
     it = {"id": f"id{i}", "headline": headline or f"Story number {i}", "summary": summary, "source": "Techmeme", "category": category, "link": f"https://x.test/{i}",
           "image_url": None, "image_credit": None, "published_at": "2026-11-05T06:45:00Z"}

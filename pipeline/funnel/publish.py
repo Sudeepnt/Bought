@@ -493,6 +493,9 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
     if not feed_path.exists():
         raise FileNotFoundError(f"no feed for {date}: run the funnel build first")
     feed = newspaper_feed(date, json.loads(feed_path.read_text()), base)
+    from ..edition_contract import require_count, require_explanations
+    require_count(unique_items(feed), key='id')
+    require_explanations([item.get('editor') or {} for item in unique_items(feed)])
     if not unique_items(feed):
         raise ValueError(f"issue {date} has no stories")
     hold = held(conn, date) if conn is not None else set()
@@ -582,6 +585,8 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
         stats = {**stats, "videos": sum(bool(i.get("video_url") or i.get("reel_url")) for i in unique_items(feed))}
     share = {i["id"] for i in unique_items(feed) if i.get("video_url")} if build_share else set()
     page = build_page(date, feed, pictures, stats, podcast, translations, share)
+    require_count(page['stories'])
+    require_explanations(page['stories'])
     numbers = public_issue_numbers(public, date)
     if date in numbers:
         page["issue_number"] = numbers[date]

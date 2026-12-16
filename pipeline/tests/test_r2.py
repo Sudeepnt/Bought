@@ -80,7 +80,7 @@ def run(tmp_path, bucket):
                       keep=keep_picture, build_share=False, media=bucket)
 
 
-def test_publish_puts_videos_posters_and_podcast_on_r2_and_points_readers_there(tmp_path, monkeypatch):
+def test_publish_puts_videos_posters_and_podcast_on_r2_and_points_readers_there(tmp_path, monkeypatch, small_paper_media_unit_test):
     monkeypatch.setenv("R2_PUBLIC_URL", PUB + "/")
     issue(tmp_path)
     pub = tmp_path / "public" / "issues" / "2026-11-05"
@@ -107,7 +107,7 @@ def test_publish_puts_videos_posters_and_podcast_on_r2_and_points_readers_there(
     assert bucket.puts == [f"{ex}/16x9.mp4"]
 
 
-def test_publish_without_r2_copies_media_into_the_site_as_before(tmp_path):
+def test_publish_without_r2_copies_media_into_the_site_as_before(tmp_path, small_paper_media_unit_test):
     issue(tmp_path)
     res = run(tmp_path, None)
     pub = tmp_path / "public" / "issues" / "2026-11-05"
@@ -140,7 +140,7 @@ def test_csp_allows_the_bucket_and_nothing_that_is_not_a_plain_origin():
     assert store[0] not in quiet and PUB in quiet
 
 
-def test_a_held_explainer_goes_out_without_its_video(tmp_path, monkeypatch):
+def test_a_held_explainer_goes_out_without_its_video(tmp_path, monkeypatch, small_paper_media_unit_test):
     import sqlite3
     monkeypatch.setenv("R2_PUBLIC_URL", PUB)
     issue(tmp_path)

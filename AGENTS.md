@@ -2,6 +2,13 @@
 
 This is production software. Keep changes within the user's requested scope.
 
+Every public edition MUST contain at least 50 distinct, source-backed articles.
+There is no public preview exception. Keep smaller reviews private. Preserve
+the default newsroom statistics and footer. Every article reader must show
+"What happened" and "Why it matters" immediately after its source image (or
+after its byline when text-only), before the longer detail. Enforce these rules
+in publishing software, not only in prompts or chat memory.
+
 Before planning, generating, editing or publishing ANY news video, read and follow
 [VIDEO_RULES.md](VIDEO_RULES.md). These owner instructions take precedence over older
 video style guidance in pipeline prompts. Preserve and update this rule file when

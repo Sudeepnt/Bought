@@ -55,7 +55,7 @@ def test_an_address_cut_at_the_question_mark_gets_its_article_number_back_but_ne
     assert m.resolve("b1", "https://www.bloomberg.com/news/articles/x")[0] == "https://www.bloomberg.com/news/articles/x"
 
 
-def test_publish_sends_readers_to_the_article_and_names_the_outlet(tmp_path):
+def test_publish_sends_readers_to_the_article_and_names_the_outlet(tmp_path, small_paper_media_unit_test):
     base = tmp_path / "out" / "issues" / "2026-11-05"
     base.mkdir(parents=True)
     story = {"id": "id1", "headline": "DoorDash says hackers used AI tools (Natalie Lung/Bloomberg)", "summary": "A summary of the story that is long enough to keep.",

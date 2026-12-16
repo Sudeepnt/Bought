@@ -339,7 +339,7 @@ def build_schema(briefing: dict) -> dict:
                 "kick": _string(LIMITS["kick"]), "t": _string(LIMITS["t"], 8), "dek": _string(LIMITS["dek"], 0),
                 "gist": {"type": "array", "maxItems": LIMITS["gist"], "items": _string(LIMITS["gist_item"])},
                 "body": {"type": "array", "maxItems": LIMITS["body"], "items": _string(LIMITS["body_item"])},
-                "why": _string(LIMITS["why"], 0),
+                "why": _string(LIMITS["why"], 1),
                 "geography": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {
                     "type": "object", "additionalProperties": False, "required": ["kind", "label"],
                     "properties": {"kind": {"enum": ["country", "economy"]}, "label": _string(80)}}},

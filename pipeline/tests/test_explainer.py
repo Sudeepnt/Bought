@@ -338,7 +338,7 @@ class Bucket:
 
 @needs_browser
 @needs_ffmpeg
-def test_one_full_run_from_source_to_the_paper_playing_it(tmp_path, monkeypatch):
+def test_one_full_run_from_source_to_the_paper_playing_it(tmp_path, monkeypatch, small_paper_media_unit_test):
     """source -> plan (recorded Haiku answer) -> checks -> voice -> render (both ratios) -> R2 stand-in -> publish -> the paper plays it."""
     date = "2026-11-15"
     public = tmp_path / "public"

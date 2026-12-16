@@ -232,11 +232,11 @@ const Reader={
   <div class="rd-bar"><i style="width:${(pos+1)/ORDER.length*100}%"></i></div>
   <div class="rd-body" id="rdbody">
    <div class="kick"><span>${esc(s.kick)}</span>${fmtBadge(s)}</div>
-   <h2 class="hl">${esc(s.t)}</h2>${s.dek?`<p class="dek">${esc(s.dek)}</p>`:""}${byline(s)}
+   <h2 class="hl">${esc(s.t)}</h2>${byline(s)}
    ${s.video?vidHTML(rk,s,"full"):s.picture?picHTML(s,true,true):""}
+   <div class="rd-explanations"><section class="rd-explanation" aria-labelledby="rd-what"><h3 id="rd-what">What happened</h3><p>${esc(s.dek||s.gist[0]||s.body[0]||"The original source has not provided a readable summary.")}</p></section><section class="rd-explanation" aria-labelledby="rd-why"><h3 id="rd-why">Why it matters</h3><p>${esc(s.why||"An impact explanation was not recorded for this archived report.")}</p></section></div>
    ${s.gist.length?`<p class="gist-h">The gist</p><ul class="gist">${s.gist.map(g=>`<li>${esc(g)}</li>`).join("")}</ul>`:""}
    ${s.body.length?`<div class="copy">${s.body.map(p=>`<p>${esc(p)}</p>`).join("")}</div>`:""}
-   ${s.why?`<div class="why"><b>Why it matters</b><p>${esc(s.why)}</p></div>`:""}
    ${s.references?.length?`<div class="rd-sources"><b>Additional sources</b>${s.references.map(ref=>`<a href="${esc(ref.url)}" target="_blank" rel="noopener">${esc(ref.title)} ↗</a>`).join("")}</div>`:""}
    ${engageHTML(id)}
    <div class="rd-acts"><a href="${esc(s.src[1])}" target="_blank" rel="noopener">Read the original on ${esc(s.src[0])} <span aria-hidden="true">↗</span></a></div>
@@ -392,10 +392,10 @@ function engineHTML(d){
   <div><dt>Duplicates removed</dt><dd>${value("duplicates")}</dd><span>${known("duplicates")?"the same story from more than one source":unknown}</span></div>
   <div><dt>Filtered out</dt><dd>${known("off_brief")&&known("expired")?num(e.off_brief+e.expired):"—"}</dd><span>${known("off_brief")&&known("expired")?"promotions, off-topic or too old":unknown}</span></div>
   <div><dt>On brief</dt><dd>${value("on_brief")}</dd><span>${known("on_brief")?"passed the keyword rules and the date window":unknown}</span></div>
-  <div><dt>Published</dt><dd>${num(published)}</dd><span>${ISSUE_META?.review_only?"stories in this preview edition":"the highest ranked in each section"}</span></div>
+  <div><dt>Published</dt><dd>${num(published)}</dd><span>${ISSUE_META?.review_only?"stories in this edition":"the highest ranked in each section"}</span></div>
   <div><dt>Videos</dt><dd>${num(videos)}</dd><span>${ISSUE_META?.videos?.length?"roundups covering the stories in this issue":"made for the top stories, each past a quality check"}</span></div>
  </dl>
- <p class="eng-n">${snapshot?"The source-pool counts include older items removed by the date filter. This preview's published and video totals are shown separately.":known("read")?"Keyword rules read, de-duplicate and rank the news.":"Intake counts were not recorded with this edition; published and video totals remain available."} Every story links to its original source.</p>`;
+ <p class="eng-n">${snapshot?"The source-pool counts include older items removed by the date filter. This edition's published and video totals are shown separately.":known("read")?"Keyword rules read, de-duplicate and rank the news.":"Intake counts were not recorded with this edition; published and video totals remain available."} Every story links to its original source.</p>`;
 }
 /* share a story: its preview page when it has one, otherwise a link that opens it in the issue */
 function shareStory(s){

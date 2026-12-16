@@ -14,6 +14,8 @@ const { chromium } = require(require.resolve('playwright-core', { paths: [path.r
     const index = await (await page.request.get(new URL('issues/index.json', url).href)).json();
     const issue = await (await page.request.get(new URL(`issues/${index.latest}/issue.json`, url).href)).json();
     const article = issue.stories.find(s => s.uid === story);
+    await page.waitForFunction(() => !document.body.classList.contains("booting"));
+    if (errors.length) throw new Error(errors.join("\n"));
     await page.locator(`[data-open="${article.id}"]`).first().click();
     await page.waitForSelector('#reader:not([hidden])');
     if (await page.locator('#reader .hl').textContent() !== article.t ||
