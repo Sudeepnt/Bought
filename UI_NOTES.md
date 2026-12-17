@@ -112,7 +112,7 @@ Every story has a discussion thread, and page 8 carries **Today's open thread** 
 
 ## Watch touch navigation — 16 December 2026
 
-Horizontal finger swipes work across the active video, sound icon and side previews, with one selection per gesture. Vertical gestures scroll the newspaper. Normal sound, pause/resume and preview taps retain their behavior. Event handlers belong to each rendered carousel, preventing duplicate transitions after edition/theme refreshes. Only the active visible MP4 loads; statistics, articles, audio and accepted exports remain unchanged.
+Horizontal finger swipes work across the active video, sound icon and side previews, with one selection per gesture. Vertical gestures scroll the newspaper. Normal sound, pause/resume and preview taps retain their behavior. Event handlers belong to each rendered carousel, preventing duplicate transitions after edition/theme refreshes. Only the active visible MP4 loads; statistics, articles, audio and accepted exports remain unchanged. On 17 December, touch navigation was refined to track the finger continuously, interpolate card tilt/scale and ease into the selected position on release. Short drags return to center; quick flicks can advance. The rear preview wraps while faded at the edge. Reduced motion skips the release animation.
 
 ## The auction in one paragraph
 

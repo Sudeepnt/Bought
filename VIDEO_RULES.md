@@ -1,5 +1,13 @@
 # Mandatory Bought video rules
 
+## Owner smooth finger swipe refinement — 17 December 2026
+
+The carousel cards must follow horizontal finger movement continuously, with
+their angle and scale changing as the next card comes forward. On release,
+glide into the chosen position; short drags return smoothly. Recognize quick
+flicks, preserve vertical scrolling and taps, and honor reduced-motion settings.
+Keep existing videos, active-only loading, muted looping and newspaper data.
+
 ## Owner touch navigation correction — 16 December 2026
 
 Finger swipes must change the selected carousel video in both directions,

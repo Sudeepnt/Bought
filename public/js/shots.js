@@ -26,6 +26,7 @@ const Shots={
   }).join("")}</ol>`;
  },
  render(){
+  Shots.cancelSwipe?.();
   Shots.stop();$("shots")?.querySelectorAll("video[src]").forEach(player=>{player.removeAttribute("src");player.load();});Shots.observer?.disconnect();Shots.intersecting=false;
   const host=$("shots"),videos=Shots.videos();if(!host)return;host.classList.add("shots-inline");
   const option=$("pfilter").querySelector('[value="video"]');option.hidden=option.disabled=!videos.length;
@@ -39,34 +40,85 @@ const Shots={
    for(const event of ['play','pause'])player.addEventListener(event,()=>Shots.controls());
    player.addEventListener('error',()=>{player.closest('.watch-card').querySelector('.shot-error').hidden=false;});
   });
-  // Bind to this render's nodes so changing editions cannot accumulate handlers.
-  // Capture on the original target: a tap must still reach its sound/side button.
   const stage=host.querySelector('.watch-stage');
-  let pointer=null;
+  Shots.bindSwipe(stage);
+  host.querySelector('.watch-shell').addEventListener('keydown',event=>{if(event.target.matches('video')&&['Enter',' '].includes(event.key)){event.preventDefault();event.stopPropagation();Shots.toggle();return;}if(event.target.matches('input')||!['ArrowLeft','ArrowRight'].includes(event.key))return;event.preventDefault();event.stopPropagation();Shots.userPaused=false;Shots.select(Shots.active+(event.key==='ArrowRight'?1:-1));});
+  if('IntersectionObserver' in window){Shots.observer=new IntersectionObserver(([entry])=>{Shots.intersecting=entry.isIntersecting;$$('[data-go="watch"]').forEach(button=>{if(entry.isIntersecting&&VIEW==='paper')button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(!entry.isIntersecting)Shots.stop();else Shots.resume();},{threshold:.25});Shots.observer.observe(host.querySelector('.watch-stage'));}
+  Shots.select(Shots.active,{autoplay:false});
+ },
+ bindSwipe(stage){
+  // Fresh nodes own their listeners; re-rendering cannot duplicate gestures.
+  const cards=[...stage.querySelectorAll('.watch-card')],count=cards.length;
+  let pointer=null,frame=0,progress=0,settling=false,offsets=[];
+  const reset=()=>{
+   cancelAnimationFrame(frame);frame=0;pointer=null;progress=0;settling=false;
+   stage.classList.remove('is-dragging');
+   for(const card of cards)for(const prop of ['transform','opacity','z-index'])card.style.removeProperty(prop);
+  };
+  Shots.cancelSwipe=reset;
+  const paint=value=>{
+   progress=value;
+   cards.forEach((card,index)=>{
+    let position=offsets[index]+value;
+    // The rear card wraps at the outer edge while transparent, not across the front.
+    position=((position+count/2)%count+count)%count-count/2;
+    const distance=Math.abs(position),depth=Math.min(1,distance);
+    const fade=distance>1?Math.max(0,(count/2-distance)/(count/2-1)):1;
+    card.style.transform=`translate(-50%,-50%) translateX(${position*78}%) rotateY(${-position*16}deg) rotate(${-position*8}deg) scale(${1-depth*.14})`;
+    card.style.opacity=String((1-depth*.28)*fade);
+    card.style.zIndex=distance<.5?'3':'1';
+   });
+  };
+  const settle=step=>{
+   cancelAnimationFrame(frame);pointer=null;settling=true;Shots.swipedAt=Date.now();
+   const from=progress,to=-step,start=performance.now();
+   const duration=reduce?0:Math.min(300,160+Math.abs(to-from)*120);
+   const tick=time=>{
+    const t=duration?Math.min(1,(time-start)/duration):1;
+    paint(from+(to-from)*(1-Math.pow(1-t,3)));
+    if(t<1){frame=requestAnimationFrame(tick);return;}
+    Shots.swipedAt=Date.now();
+    if(step){Shots.userPaused=false;Shots.select(Shots.active+step);}else reset();
+   };
+   frame=requestAnimationFrame(tick);
+  };
   stage.addEventListener('pointerdown',event=>{
-   if(!event.isPrimary||event.button!==0||pointer)return;
-   pointer={id:event.pointerId,x:event.clientX,y:event.clientY};
+   if(!event.isPrimary||event.button!==0||pointer||count<2)return;
+   if(settling){Shots.swipedAt=Date.now();return;}
+   pointer={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,time:performance.now(),velocity:0,dx:0,horizontal:false,spacing:cards[Shots.active].offsetWidth*.78};
+   offsets=cards.map(card=>+card.dataset.position);
+   // Capture the actual button/video so ordinary taps retain their target.
    event.target.setPointerCapture?.(event.pointerId);
   });
   stage.addEventListener('pointermove',event=>{
    if(!pointer||event.pointerId!==pointer.id)return;
-   const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
-   // Give vertical gestures to the newspaper, even if they later turn sideways.
-   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.3)pointer=null;
+   const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y,time=performance.now();
+   if(!pointer.horizontal){
+    if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)*1.15){pointer=null;return;}
+    if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.15)return;
+    pointer.horizontal=true;stage.classList.add('is-dragging');
+   }
+   pointer.velocity=(event.clientX-pointer.lastX)/Math.max(1,time-pointer.time);
+   pointer.lastX=event.clientX;pointer.time=time;pointer.dx=dx;
+   cancelAnimationFrame(frame);
+   const value=Math.max(-1,Math.min(1,dx/pointer.spacing));
+   frame=requestAnimationFrame(()=>{frame=0;paint(value);});
   });
   stage.addEventListener('pointerup',event=>{
    if(!pointer||event.pointerId!==pointer.id)return;
-   const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;pointer=null;
-   if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3){
-    Shots.swipedAt=Date.now();Shots.userPaused=false;
-    Shots.select(Shots.active+(dx<0?1:-1));
-   }
+   if(!pointer.horizontal){pointer=null;return;}
+   const dx=event.clientX-pointer.x;
+   const velocity=performance.now()-pointer.time<90?pointer.velocity:0;
+   const far=Math.abs(dx)>Math.max(45,Math.min(90,pointer.spacing*.24));
+   const flick=Math.abs(dx)>14&&Math.abs(velocity)>.45&&dx*velocity>0;
+   paint(Math.max(-1,Math.min(1,dx/pointer.spacing)));
+   settle(far||flick?(dx<0?1:-1):0);
   });
-  for(const type of ['pointercancel','lostpointercapture'])stage.addEventListener(type,event=>{if(pointer?.id===event.pointerId)pointer=null;});
+  for(const type of ['pointercancel','lostpointercapture'])stage.addEventListener(type,event=>{
+   if(pointer?.id!==event.pointerId)return;
+   if(pointer.horizontal)settle(0);else pointer=null;
+  });
   stage.addEventListener('dragstart',event=>event.preventDefault());
-  host.querySelector('.watch-shell').addEventListener('keydown',event=>{if(event.target.matches('video')&&['Enter',' '].includes(event.key)){event.preventDefault();event.stopPropagation();Shots.toggle();return;}if(event.target.matches('input')||!['ArrowLeft','ArrowRight'].includes(event.key))return;event.preventDefault();event.stopPropagation();Shots.userPaused=false;Shots.select(Shots.active+(event.key==='ArrowRight'?1:-1));});
-  if('IntersectionObserver' in window){Shots.observer=new IntersectionObserver(([entry])=>{Shots.intersecting=entry.isIntersecting;$$('[data-go="watch"]').forEach(button=>{if(entry.isIntersecting&&VIEW==='paper')button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(!entry.isIntersecting)Shots.stop();else Shots.resume();},{threshold:.25});Shots.observer.observe(host.querySelector('.watch-stage'));}
-  Shots.select(Shots.active,{autoplay:false});
  },
  player(){return document.querySelector(`[data-watch-video="${Shots.active}"]`)},
  controls(){
@@ -77,6 +129,7 @@ const Shots={
   const status=host.querySelector('.watch-status');if(status)status.textContent=(player.paused?'Paused':'Auto-playing')+' · '+(Shots.muted?'sound off':'sound on');
  },
  select(index,{autoplay=true,start=null}={}){
+  Shots.cancelSwipe?.();
   const videos=Shots.videos();if(!videos.length)return;Shots.active=(index+videos.length)%videos.length;
   const host=$("shots"),player=Shots.player();Shots.stop(player);
   host.querySelectorAll("video").forEach(other=>{if(other!==player&&other.hasAttribute("src")){other.dataset.start=other.currentTime;other.removeAttribute("src");other.load();}});
