@@ -15,7 +15,9 @@ try {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !document.body.classList.contains('booting'));
   assert.equal(requests.size, 0, 'No MP4 fetches before the inline shelf is visible');
-  await page.locator('[data-go="watch"]:visible').click();
+  assert.equal(await page.locator('nav [data-go="watch"]').count(), 0, 'Videos have no separate navigation tab');
+  assert.ok(await page.locator('nav [data-go="radio"]').count() > 0, 'Listen navigation stays available');
+  await page.locator('#shots .watch-stage').scrollIntoViewIfNeeded();
   await page.waitForFunction(() => {
     const v = document.querySelector('[data-watch-card][data-position="0"] video');
     return v?.readyState >= 3 && !v.paused && v.currentTime > .2;

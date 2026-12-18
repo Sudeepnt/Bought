@@ -110,6 +110,10 @@ Tested at phone (390), iPad portrait (820), iPad landscape (1180), laptop (1440)
 
 Every story has a discussion thread, and page 8 carries **Today's open thread** for the whole issue. These contain only comments the reader actually writes, saved in their browser; they are not a shared server discussion. No seeded comments, invented staff replies or delayed fake replies are used. The optional display name is remembered; the default is Reader plus four characters. Threads support replies, votes, sorting and editing/deleting one's own comments. The real composer and empty state remain visible even while the advertising backend is dormant. Most discussed stays hidden until real comments exist.
 
+## Watch discovery — 18 December 2026
+
+The carousel stays inline between newspaper stories. There is no Watch the news navigation tab on desktop or phone; readers find the videos while scrolling. Listen remains available.
+
 ## Watch touch navigation — 16 December 2026
 
 Horizontal finger swipes work across the active video, sound icon and side previews, with one selection per gesture. Vertical gestures scroll the newspaper. Normal sound, pause/resume and preview taps retain their behavior. Event handlers belong to each rendered carousel, preventing duplicate transitions after edition/theme refreshes. Only the active visible MP4 loads; statistics, articles, audio and accepted exports remain unchanged. On 17 December, touch navigation was refined to track the finger continuously, interpolate card tilt/scale and ease into the selected position on release. Short drags return to center; quick flicks can advance. The rear preview wraps while faded at the edge. Reduced motion skips the release animation.

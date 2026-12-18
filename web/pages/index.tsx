@@ -25,7 +25,6 @@ function AppBar() {
       <div className="ab-in">
         <button className="ab-brand" type="button" data-go="paper" aria-label="Bought. — today's issue">Bought<span>.</span></button>
         <nav className="ab-nav" aria-label="Main">
-          <button type="button" data-go="watch">Watch the news</button>
           <button type="button" data-go="radio">Listen<span className="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
         </nav>
         <div className="ab-right">
@@ -118,7 +117,6 @@ function Listen() {
 function TabBar() {
   return (
     <nav className="tabbar" aria-label="Main">
-      <button type="button" data-go="watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="m10 8 6 4-6 4z" /></svg>Watch the news</button>
       <button type="button" data-go="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="14" width="4" height="6" rx="1" /><rect x="17" y="14" width="4" height="6" rx="1" /></svg>Listen</button>
     </nav>
   );

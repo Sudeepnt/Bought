@@ -1,5 +1,12 @@
 # Mandatory Bought video rules
 
+## Owner navigation simplification — 18 December 2026
+
+Remove the Watch the news navigation tab, including its mobile navigation
+entry. Readers discover the existing inline carousel while scrolling the
+newspaper. Keep Listen navigation, carousel placement and playback unchanged.
+This supersedes the earlier instruction to offer Watch navigation.
+
 ## Owner smooth finger swipe refinement — 17 December 2026
 
 The carousel cards must follow horizontal finger movement continuously, with

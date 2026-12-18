@@ -12,7 +12,7 @@ try {
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!document.body.classList.contains('booting'));
-  await page.locator('[data-go="watch"]:visible').click();
+  await page.locator('#shots .watch-stage').scrollIntoViewIfNeeded();
   await page.waitForFunction(()=>document.querySelector('#shots video[src]'));
   await page.waitForTimeout(800);
   const cdp=await context.newCDPSession(page);

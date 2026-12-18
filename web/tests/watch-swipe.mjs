@@ -16,7 +16,7 @@ try {
   const muted = () => page.locator('.watch-card[data-position="0"] video').evaluate(v => v.muted);
   const sourceCount = () => page.locator('#shots video[src]').count();
   async function show() {
-    await page.locator('[data-go="watch"]:visible').click();
+    await page.locator('#shots .watch-stage').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelector('#shots video[src]'));
     await page.waitForTimeout(500);
   }
