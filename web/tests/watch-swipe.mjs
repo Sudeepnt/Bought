@@ -9,12 +9,13 @@ try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  if(process.env.BOUGHT_SHOTS_PREVIEW)await page.route('**/js/shots.js?*',route=>route.fulfill({path:'public/js/shots.js',contentType:'text/javascript'}));
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !document.body.classList.contains('booting'));
   const cdp = await context.newCDPSession(page);
   const active = () => page.locator('.watch-card[data-position="0"]').getAttribute('data-watch-card').then(Number);
   const muted = () => page.locator('.watch-card[data-position="0"] video').evaluate(v => v.muted);
-  const sourceCount = () => page.locator('#shots video[src]').count();
+  const sourceCount = () => page.locator('#shots video[data-mode="full"]').count();
   async function show() {
     await page.locator('#shots .watch-stage').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelector('#shots video[src]'));
@@ -52,7 +53,7 @@ try {
   await swipe(p, -100);
   assert.equal(await active(), 1, 'Left swipe over speaker selects exactly one successor');
   assert.equal(await muted(), true, 'Swiping the speaker must not unmute');
-  assert.equal(await sourceCount(), 1);
+  assert.equal(await sourceCount(), 0);
   p = await center('.watch-card[data-position="0"] video'); p.y -= 60;
   await swipe(p, 100);
   assert.equal(await active(), 0, 'Right swipe over video selects predecessor');
@@ -62,7 +63,7 @@ try {
   p = await sidePoint(-1); assert.ok(p, 'Left side preview is reachable');
   await swipe(p, 100);
   assert.equal(await active(), 0);
-  assert.equal(await sourceCount(), 1);
+  assert.equal(await sourceCount(), 0);
   const y = await page.evaluate(() => scrollY);
   p = await center('.watch-card[data-position="0"] video');
   await swipe(p, 5, -100);
@@ -84,7 +85,7 @@ try {
   p = await center('.watch-card[data-position="0"] video'); p.y -= 60;
   await swipe(p, -100);
   assert.equal(await active(), (before+1)%3, 'Re-rendering must not duplicate transitions');
-  assert.equal(await sourceCount(), 1);
+  assert.equal(await sourceCount(), 2);
   // Desktop-style drag gets pointer capture even if released beyond the stage.
   await page.mouse.move(p.x, p.y);
   await page.mouse.down(); await page.mouse.move(-15, p.y, { steps: 8 }); await page.mouse.up();
@@ -102,5 +103,5 @@ try {
   assert.equal(await page.locator('#done').isVisible(), false);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth-innerWidth), 0);
   assert.deepEqual(errors, []);
-  console.log('PASS: real touch swipes, side/speaker targets, vertical scroll, taps, rerenders, captured drag, active-only loading and restored back page');
+  console.log('PASS: real touch swipes, side/speaker targets, vertical scroll, taps, rerenders, captured drag, preview warming, retained buffers and restored back page');
 } finally { await browser.close(); }

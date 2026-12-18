@@ -10,6 +10,7 @@ try {
   const context=await browser.newContext({viewport:{width,height:844},hasTouch:true,isMobile:width<600,reducedMotion:'no-preference'});
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
+  if(process.env.BOUGHT_SHOTS_PREVIEW)await page.route('**/js/shots.js?*',route=>route.fulfill({path:'public/js/shots.js',contentType:'text/javascript'}));
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!document.body.classList.contains('booting'));
   await page.locator('#shots .watch-stage').scrollIntoViewIfNeeded();
@@ -35,7 +36,7 @@ try {
   const first=await x();await move(-35,0,140);const second=await x();
   assert.ok(first<resting-5&&second<first-5,'Cards must follow the finger before release');
   assert.equal(await active(),0,'Dragging must not change the active media before release');
-  assert.equal(await page.locator('#shots video[src]').count(),1,'Dragging cannot load side MP4s');
+  assert.equal(await page.locator('#shots video[data-mode="full"]').count(),0,'Dragging cannot load side MP4s');
   assert.equal(await page.locator('.watch-stage.is-dragging').count(),1);
   await end();await page.waitForTimeout(50);
   const returning=await x();
@@ -51,7 +52,7 @@ try {
   assert.equal(await page.locator('.watch-stage.is-dragging').count(),1,'Release must animate, not jump');
   await page.waitForTimeout(450);
   assert.equal(await active(),1);
-  assert.equal(await page.locator('#shots video[src]').count(),1);
+  assert.equal(await page.locator('#shots video[data-mode="full"]').count(),0);
   assert.equal(await page.locator('.watch-stage.is-dragging').count(),0);
   // A quick flick shorter than the old 45px threshold should still advance.
   await begin();await move(-20,0,1);await move(-40,0,1);await end();
@@ -65,7 +66,7 @@ try {
   // Loop back from the last video without dragging the rear card across the front.
   await begin();for(let i=1;i<=5;i++)await move(-100*i/5,0,25);await end();
   await page.waitForTimeout(500);assert.equal(await active(),0);
-  assert.equal(await page.locator('#shots video[src]').count(),1);
+  assert.equal(await page.locator('#shots video[data-mode="full"]').count(),0);
   assert.deepEqual(errors,[]);
   console.log(`PASS: finger-follow movement, animated return/advance, flick, cancellation and wrap at ${width}px`);
   await context.close();

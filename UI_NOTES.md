@@ -1,5 +1,15 @@
 # Bought. Daily — UI notes
 
+## Approved compressed playback — 18 December 2026
+
+All three videos use the approved 1080p H.264 settings for web playback. Original
+2K masters remain at their existing URLs. Four-second small previews warm all
+three cards; only the center preview plays until the reader presses play/sound.
+Promote to the full compressed file on that action and keep buffers on switches.
+The newspaper stories, statistics, audio, dates, numbering and footer remain.
+`pipeline.video_delivery` prepares assets atomically and is called by the review
+publisher so new papers get the same treatment. This supersedes the review hold.
+
 ## One-video compression review — 18 December 2026
 
 The separate /labs/video-compression-20261218/ page compares the existing

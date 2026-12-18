@@ -17,6 +17,7 @@ from .review_edition import english, validate_article
 from .roundups import probe
 from .funnel.publish import public_issue_numbers, write_json
 from .edition_contract import require_count, require_explanations
+from .video_delivery import prepare as prepare_video_delivery
 
 
 def validate(root, issue, now):
@@ -67,6 +68,9 @@ def validate(root, issue, now):
     for video in page['videos']:
         path = local(video['video'])
         local(video['poster'])
+        for key in ('playback', 'preview'):
+            if video.get(key):
+                local(video[key])
         duration = probe(path)
         if abs(duration - video['duration_s']) > .1:
             raise ValueError('Video duration does not match its chapters')
@@ -136,6 +140,7 @@ def publish(root, public, issue, now, desk=None):
                 shutil.copy2(source, stage/source.name)
             for suffix in ('.br', '.gz'):
                 (stage/('issue.json'+suffix)).unlink(missing_ok=True)
+            page['videos'] = prepare_video_delivery(stage, issue, page.get('videos', []))
             write_json(stage/'issue.json', page)
             existed = dest.exists()
             if existed:

@@ -1,5 +1,15 @@
 # Mandatory Bought video rules
 
+## Owner approved compression rollout — 18 December 2026
+
+The owner approved the approximately 16 MB 1080p comparison. Compress all
+three newspaper videos with those same settings and deploy to main/VPS now.
+Keep the original 2K files, edit, voice, chapters and publication identity.
+Use fast-start 1080p H.264 (CRF 23, 1800 kbps maximum, AAC 96 kbps).
+Load small four-second previews for all three; fetch full videos on play/sound.
+Retain buffers when switching cards. This supersedes the comparison-only hold;
+adaptive streaming is not required for this approved MP4 rollout.
+
 ## Owner comparison before rollout — 18 December 2026
 
 First take this newspaper's Technology & Geopolitics video and create a

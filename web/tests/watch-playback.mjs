@@ -12,9 +12,10 @@ try {
   const requests = new Set(), errors = [];
   page.on('request', request => { if (/\.mp4(?:\?|$)/.test(request.url())) requests.add(request.url()); });
   page.on('pageerror', error => errors.push(error.message));
+  if(process.env.BOUGHT_SHOTS_PREVIEW)await page.route('**/js/shots.js?*',route=>route.fulfill({path:'public/js/shots.js',contentType:'text/javascript'}));
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !document.body.classList.contains('booting'));
-  assert.equal(requests.size, 0, 'No MP4 fetches before the inline shelf is visible');
+  assert.equal([...requests].filter(u=>!u.includes('-preview-')).length, 0, 'Full movies must not load before play');
   assert.equal(await page.locator('nav [data-go="watch"]').count(), 0, 'Videos have no separate navigation tab');
   assert.ok(await page.locator('nav [data-go="radio"]').count() > 0, 'Listen navigation stays available');
   await page.locator('#shots .watch-stage').scrollIntoViewIfNeeded();
@@ -23,8 +24,10 @@ try {
     return v?.readyState >= 3 && !v.paused && v.currentTime > .2;
   });
   const active = '[data-watch-card][data-position="0"]';
-  assert.equal(requests.size, 1, 'Side cards must not fetch MP4s');
-  assert.equal(await page.locator('#shots video[src]').count(), 1);
+  assert.equal([...requests].filter(u=>u.includes('-preview-')).length, 3, 'Warm all three small previews');
+  assert.equal([...requests].filter(u=>!u.includes('-preview-')).length, 0);
+  assert.equal(await page.locator('#shots video[data-mode="full"]').count(), 0);
+  assert.ok(await page.locator(`${active} video`).evaluate(v=>v.duration) <= 4.1);
   assert.equal(await page.locator('.watch-progress,.watch-film').count(), 0);
   assert.equal(await page.locator(`${active} [data-watch-sound]`).innerText(), '');
   await page.locator(`${active} video`).evaluate(v => { v.currentTime = v.duration - .25; });
@@ -32,12 +35,12 @@ try {
     const v = document.querySelector('[data-watch-video="0"]');
     return v.loop && v.currentTime < 3 && !v.paused;
   }, null, { timeout: 60000 });
-  assert.equal(requests.size, 1, 'A muted loop cannot fetch the next video');
-  await page.locator(`${active} video`).evaluate(v => { v.currentTime = 12; });
+  assert.equal([...requests].filter(u=>!u.includes('-preview-')).length, 0, 'Preview loops cannot fetch any full movies');
+  await page.locator(`${active} video`).evaluate(v => { v.currentTime = 2; });
   await page.locator(`${active} [data-watch-sound]`).click();
   await page.waitForFunction(() => {
     const v = document.querySelector('[data-watch-video="0"]');
-    return !v.muted && !v.loop && v.currentTime < 3 && !v.paused;
+    return v.dataset.mode === 'full' && v.duration > 80 && !v.muted && !v.loop && v.currentTime < 3 && !v.paused;
   });
   await page.locator(`${active} video`).evaluate(v => { v.currentTime = 8; });
   // Click away from the speaker and paused-play overlay.
@@ -51,16 +54,16 @@ try {
   assert.ok(await page.locator(`${active} video`).evaluate(v => v.currentTime) >= pausedAt.time);
   await page.locator('[data-watch-step="1"]').click();
   await page.waitForFunction(() => document.querySelector('[data-watch-video="1"]')?.readyState >= 3);
-  assert.equal(requests.size, 2);
-  assert.equal(await page.locator('#shots video[src]').count(), 1, 'Release the previous source on switch');
+  assert.equal([...requests].filter(u=>!u.includes('-preview-')).length, 2);
+  assert.equal(await page.locator('#shots video[data-mode="full"]').count(), 2, 'Retain the previous playback buffer on switch');
   await page.locator(`${active} video`).evaluate(v => { v.currentTime = v.duration - .25; });
   await page.waitForFunction(() => document.querySelector('[data-watch-card="2"]').dataset.position === '0', null, { timeout: 60000 });
-  assert.equal(await page.locator('#shots video[src]').count(), 1, 'Sound-enabled completion loads only its successor');
+  assert.equal(await page.locator('#shots video[data-mode="full"]').count(), 3, 'Audible completion promotes its successor and retains earlier buffers');
   await page.locator('[data-shot-text]').click();
   assert.equal(await page.locator('#shots video[src]').evaluateAll(vs => vs.every(v => v.paused)), true);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
   assert.deepEqual(errors, []);
-  console.log('PASS: lazy loading, muted loop, sound restart, pause/resume, manual selection, audible advance, article pause and mobile fit');
+  console.log('PASS: tiny previews only before play, compressed playback, preview loop, sound restart, pause/resume, retained buffers, audible advance and mobile fit');
 } catch (error) {
   console.error(await page?.locator('#shots video').evaluateAll(vs => vs.map(v => ({
     source: v.getAttribute('src'), time: v.currentTime, duration: v.duration,

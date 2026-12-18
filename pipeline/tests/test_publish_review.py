@@ -31,6 +31,9 @@ def review(tmp_path, monkeypatch):
     (base/'issue.json').write_text(json.dumps(page))
     (root/'review-evidence.json').write_text(json.dumps(dict(english_reviewed=True,source_dates={str(i):'2026-12-15' for i in range(50)})))
     monkeypatch.setattr(pr,'probe',lambda path:90)
+    # These fixtures contain dummy bytes; actual encoding is exercised with real
+    # media in the delivery integration checks, independently of publication gates.
+    monkeypatch.setattr(pr,'prepare_video_delivery',lambda folder, issue, videos: videos)
     monkeypatch.setattr(pr.subprocess,'check_output',lambda args: b'{"streams":[{"width":1440,"height":2560}]}' if 'stream=width,height' in args else b'1200')
     return root,public,page
 
