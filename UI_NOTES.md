@@ -1,5 +1,16 @@
 # Bought. Daily — UI notes
 
+## One-video compression review — 18 December 2026
+
+The separate /labs/video-compression-20261218/ page compares the existing
+Technology & Geopolitics film with optimized 2K, 1080p and 720p MP4 copies.
+Files load only on Play or an explicit matching-frame inspection. Display
+actual file sizes, first-play startup timing, buffered seconds and rebuffer
+counts. The source export, newspaper JSON, carousel and footer stay intact
+during this review; no production compression rollout has been selected yet.
+`python -m pipeline.video_comparison` builds the copies and writes the metadata
+last, after checking duration and size. All files use fast-start MP4 layout.
+
 ## Mandatory article explanations and complete paper — 16 December 2026
 
 Every public issue contains at least 50 distinct articles; no preview bypass.

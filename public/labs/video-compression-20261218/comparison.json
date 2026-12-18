@@ -1,0 +1,69 @@
+{
+  "title": "Technology & Geopolitics",
+  "issue": "2026-12-16",
+  "source_sha256": "1a9e24b8acb6840df2b7fdd9eef3b74b3faf7e27dd98274dcd1622d5dfc3e964",
+  "poster": "/issues/2026-12-16/shot-3.jpg",
+  "original": {
+    "url": "/issues/2026-12-16/shot-3.mp4",
+    "label": "Original \u00b7 2K",
+    "bytes": 61796905,
+    "width": 1440,
+    "height": 2560,
+    "duration": 102.053,
+    "bitrate": 4844298
+  },
+  "versions": {
+    "2k": {
+      "url": "geopolitics-2k-1a9e24b8acb6-v1.mp4",
+      "label": "Compressed \u00b7 2K",
+      "bytes": 22227109,
+      "width": 1440,
+      "height": 2560,
+      "duration": 102.053,
+      "bitrate": 1742397,
+      "reduction_pct": 64.0,
+      "encoding": {
+        "codec": "H.264",
+        "crf": 24,
+        "maxrate_kbps": 3200,
+        "audio_kbps": 96,
+        "faststart": true
+      }
+    },
+    "1080p": {
+      "url": "geopolitics-1080p-1a9e24b8acb6-v1.mp4",
+      "label": "Compressed \u00b7 1080p",
+      "bytes": 16112254,
+      "width": 1080,
+      "height": 1920,
+      "duration": 102.053,
+      "bitrate": 1263049,
+      "reduction_pct": 73.9,
+      "encoding": {
+        "codec": "H.264",
+        "crf": 23,
+        "maxrate_kbps": 1800,
+        "audio_kbps": 96,
+        "faststart": true
+      }
+    },
+    "720p": {
+      "url": "geopolitics-720p-1a9e24b8acb6-v1.mp4",
+      "label": "Compressed \u00b7 720p",
+      "bytes": 8762500,
+      "width": 720,
+      "height": 1280,
+      "duration": 102.053,
+      "bitrate": 686897,
+      "reduction_pct": 85.8,
+      "encoding": {
+        "codec": "H.264",
+        "crf": 24,
+        "maxrate_kbps": 850,
+        "audio_kbps": 96,
+        "faststart": true
+      }
+    }
+  },
+  "default": "1080p"
+}

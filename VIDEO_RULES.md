@@ -1,5 +1,24 @@
 # Mandatory Bought video rules
 
+## Owner comparison before rollout — 18 December 2026
+
+First take this newspaper's Technology & Geopolitics video and create a
+separate compression comparison website. Show the original against compressed
+versions, exact file sizes and visible quality/loading differences. Load each
+video only when played. Preserve the original export and newspaper. Review
+this one-video comparison before rolling compression out across the carousel.
+
+## Proposed buffering correction — 18 December 2026, pending comparison
+
+Preload small four-second previews for all three carousel cards. Only the
+center preview plays, muted and looping. On play/sound, stream the full video
+in short adaptive-quality segments, retaining buffers when switching cards.
+Stop inactive streams downloading. Preserve the original 2K exports and voice;
+provide 2K, 1080p and 720p streaming versions. This replaces the earlier rule
+to discard every inactive source and loop the full muted video before a click.
+Do not preload all three large full-length masters. Keep back-page discussion,
+subscription, reading status, newsroom statistics and footer; ads stay dormant.
+
 ## Owner navigation simplification — 18 December 2026
 
 Remove the Watch the news navigation tab, including its mobile navigation

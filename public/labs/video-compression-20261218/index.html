@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="robots" content="noindex,nofollow">
+ <title>Bought. — Video compression comparison</title>
+ <link rel="stylesheet" href="/fonts/fonts.css?v=1">
+ <link rel="stylesheet" href="comparison.css?v=9a95c390541c">
+ <script src="comparison.js?v=a0df412b9282" defer></script>
+</head>
+<body>
+ <main>
+  <header class="mast"><a href="/" class="brand">Bought<span>.</span></a><span class="eyebrow">Playback lab / 01</span><a class="back" href="/">Back to the newspaper ↗</a></header>
+  <section class="intro">
+   <p class="eyebrow"><i></i> Technology &amp; Geopolitics · 16 December</p>
+   <h1>How much lighter<br>can this video be?</h1>
+   <p class="dek">One film. The same edit, maps and narration. Compare the original with three compressed versions before choosing the newspaper’s playback quality.</p>
+  </section>
+  <section class="numbers" aria-label="File size comparison">
+   <div><span>Original</span><strong id="original-size">—</strong><small>1440 × 2560 · 2K</small></div>
+   <span class="flow" aria-hidden="true">→</span>
+   <div><span id="optimized-label">Compressed · 1080p</span><strong id="optimized-size">—</strong><small id="optimized-resolution">1080 × 1920</small></div>
+   <div class="saving"><strong id="saving">—</strong><span>smaller file</span></div>
+  </section>
+  <section class="quality" aria-label="Choose compression level">
+   <span class="eyebrow">Compare against</span>
+   <div class="choices" role="group" aria-label="Compressed version">
+    <button type="button" data-quality="2k" aria-pressed="false"><b>2K</b><span>Keep the resolution</span></button>
+    <button type="button" data-quality="1080p" aria-pressed="true"><b>1080p</b><span>Balanced starting point</span></button>
+    <button type="button" data-quality="720p" aria-pressed="false"><b>720p</b><span>Smallest file</span></button>
+   </div>
+  </section>
+  <p class="hint">Play one at a time to compare loading fairly. No video downloads until you press Play or Show same frame.</p>
+  <section class="comparison" aria-label="Video comparison">
+   <article class="panel" data-side="original">
+    <header><div><span class="eyebrow">01 / Original export</span><h2>Original · 2K</h2></div><span class="size" id="left-size">—</span></header>
+    <div class="screen"><video id="original" controls playsinline preload="none" aria-label="Original geopolitics video"></video><button class="screen-play" type="button" data-play="original" aria-label="Play original video">▶</button></div>
+    <button class="play" type="button" data-play="original">▶ Play original</button>
+    <dl class="metrics"><div><dt>Time to first frame</dt><dd data-first="original">Not played</dd></div><div><dt>Buffer ahead</dt><dd data-buffer="original">—</dd></div><div><dt>Buffering stops</dt><dd data-stalls="original">0</dd></div></dl>
+    <p class="state" id="state-original" role="status">Ready when you are.</p>
+   </article>
+   <article class="panel optimized" data-side="compressed">
+    <header><div><span class="eyebrow">02 / Compressed copy</span><h2 id="right-title">Compressed · 1080p</h2></div><span class="size" id="right-size">—</span></header>
+    <div class="screen"><video id="compressed" controls playsinline preload="none" aria-label="Compressed geopolitics video"></video><button class="screen-play" type="button" data-play="compressed" aria-label="Play compressed video">▶</button></div>
+    <button class="play" type="button" data-play="compressed">▶ Play compressed</button>
+    <dl class="metrics"><div><dt>Time to first frame</dt><dd data-first="compressed">Not played</dd></div><div><dt>Buffer ahead</dt><dd data-buffer="compressed">—</dd></div><div><dt>Buffering stops</dt><dd data-stalls="compressed">0</dd></div></dl>
+    <p class="state" id="state-compressed" role="status">Ready when you are.</p>
+   </article>
+  </section>
+  <section class="inspect" aria-labelledby="inspect-title">
+   <div><span class="eyebrow">Look closely</span><h2 id="inspect-title">Compare the same moment.</h2><p>Pause both on one frame. Check the small type, country borders and source footage; use fullscreen for a closer look.</p></div>
+   <div class="frame-controls"><label for="frame-time">Frame at <output id="frame-label" for="frame-time">0:12</output></label><input id="frame-time" type="range" min="0" max="100" value="12" step="0.1"><button class="frame-button" id="same-frame" type="button">Show same frame</button></div>
+  </section>
+  <section class="details" aria-label="Comparison details">
+   <div><h3>What changes?</h3><p>H.264 compression and a lighter audio track. The 2K option keeps the original dimensions; 1080p and 720p also reduce resolution. These are lossy copies, so inspect fine details before choosing.</p></div>
+   <div><h3>What do the numbers mean?</h3><p>File sizes come from the actual files. Start time and buffering stops are measured during your playback here, not estimates. Your connection, cache and seeking affect the results.</p></div>
+  </section>
+  <footer><span>One-video review · the original export is preserved.</span><a href="comparison.json">Exact file details ↗</a></footer>
+  <p id="page-error" role="alert" hidden></p>
+ </main>
+</body>
+</html>
