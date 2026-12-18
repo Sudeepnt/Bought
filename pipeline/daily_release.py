@@ -5,7 +5,7 @@ uses only local files and the existing R2 publisher; it never calls a model API.
 """
 from __future__ import annotations
 import argparse,fcntl,hashlib,json,os,shutil,subprocess
-from datetime import datetime,timedelta,timezone
+from datetime import date as calendar_date,datetime,timedelta,timezone
 from pathlib import Path
 from . import desk as dk,db,r2
 from .config import load_config,load_sources
@@ -16,6 +16,7 @@ from .funnel import publish as fp
 LISTEN_REQUIRED='2026-12-10'   # from this edition on: no Listen audio = not ready, not released
 FULL_PAPER_REQUIRED='2026-12-10'
 MIN_STORIES=50
+GROUPED_REQUIRED='2026-12-19'
 def needs_audio(date):return date>=LISTEN_REQUIRED
 
 def audio_covers_page(page):
@@ -88,7 +89,67 @@ def episode(cfg,date):
     if not res.get('complete'):print(f'WARNING: no Listen audio for {date}: {res}',flush=True)
     return res
 
-def prepare(date,now=None):
+def prepare_grouped(date, root, now=None):
+    """Stage a source-reviewed 50-story, three-roundup paper for the clock."""
+    from .publish_review import validate as validate_review
+    from .edition_contract import require_roundups
+    from .video_delivery import prepare as prepare_delivery
+    started = now or clock()
+    date = calendar_date.fromisoformat(date).isoformat()
+    root, base = Path(root).resolve(), root_for(date)
+    desk = dk.connect()
+    assert not (dk.public_dir()/'issues'/date/'issue.json').exists(), 'This edition is already live'
+    row = desk.execute('SELECT held,finalized_at,list FROM issues WHERE date=?', (date,)).fetchone()
+    assert not row or not row['held'], 'Respect the owner-held issue'
+    page, media = validate_review(root, date, started, chapter_count=10)
+    require_roundups(page)
+    if row and row['finalized_at']:
+        assert set(json.loads(row['list'] or '[]')) == {s['uid'] for s in page['stories']}, 'Respect the finalized editorial list'
+    base.mkdir(parents=True, exist_ok=True)
+    source_bytes = (root/'issues'/date/'issue.json').read_bytes()
+    draft = base/'ready-public'
+    # Build in a fresh private tree, then replace staging only once it is complete.
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix='.grouped-', dir=base) as tmp:
+        stage = Path(tmp)
+        for url, source in media:
+            target = stage/url;target.parent.mkdir(parents=True, exist_ok=True);shutil.copy2(source,target)
+        page['videos'] = prepare_delivery(stage/'issues'/date, date, page['videos'])
+        page.update(review_only=False, subscriber_email_authorized=True)
+        page.pop('review_label',None)
+        done = now or clock()
+        due = dk.due_at(date,dk.get_settings(desk));ready_by=due-timedelta(hours=3)
+        page.setdefault('preparation',{}).update(status='ready', production_staged=True,
+            ready_by=dk.stamp(ready_by), prepared_at=dk.stamp(done), deadline_met=done<=ready_by)
+        write(stage/'issues'/date/'issue.json',page)
+        assert (root/'issues'/date/'issue.json').read_bytes()==source_bytes, 'Editorial input changed while staging'
+        saved=None
+        if draft.exists():
+            saved=base/('previous-ready-'+done.strftime('%Y%m%dT%H%M%S%f'));draft.rename(saved)
+        try:
+            os.replace(stage,draft)
+        except BaseException:
+            if saved:saved.rename(draft)
+            raise
+    frozen=base/'roundup-input.json';frozen.write_bytes(source_bytes)
+    files={str(p.relative_to(draft)):digest(p) for p in draft.rglob('*') if p.is_file()}
+    manifest=dict(issue=date,state='ready',format='roundups',input_file='roundup-input.json',
+        started_at=dk.stamp(started),prepared_at=dk.stamp(done),release_at=dk.stamp(due),ready_by=dk.stamp(ready_by),
+        deadline_met=done<=ready_by,feed_sha256=digest(frozen),files=files,newspaper=3,clips=0,podcast=True,subscriber_email=True)
+    write(base/'edition-ready.json',manifest)
+    dk.set_issue(desk,date,state='ready',ready_at=dk.stamp(done),error=None,
+        stats=json.dumps(dict(published=len(page['stories']),videos=3,podcast=True,daily_ready=True,deadline_met=done<=ready_by)))
+    return manifest
+
+
+def prepare(date,now=None,grouped_root=None):
+    if grouped_root is not None and not (Path(grouped_root)/'issues'/date/'issue.json').is_file():
+        raise ValueError('The assembled private grouped paper is missing')
+    grouped_root=Path(grouped_root) if grouped_root else root_for(date)/'grouped-public'
+    if (grouped_root/'issues'/date/'issue.json').exists():
+        return prepare_grouped(date,grouped_root,now)
+    if date>=GROUPED_REQUIRED:
+        raise ValueError('Assemble the private grouped-public paper with three roundups before preparing this edition')
     fixed_now=now;now=now or clock();started_at=now;base=root_for(date);desk=dk.connect();settings=dk.get_settings(desk)
     assert not (dk.public_dir()/'issues'/date/'issue.json').exists(),'This edition is already live; do not rebuild it automatically'
     news=db.connect(dk.data_dir()/'news.db');feed_sha=digest(base/'feed.json');validate(date,base,news,now);draft=base/'ready-public';draft.mkdir(exist_ok=True)
@@ -119,7 +180,11 @@ def release(date,now=None,out=None,public=None,allow_early=False):
         fcntl.flock(lock,fcntl.LOCK_EX);manifest=json.loads((base/'edition-ready.json').read_text());target=public/'issues'/date/'issue.json'
         if manifest.get('state')=='released':return {'already_live':True,'issue':date}
         assert manifest.get('state')=='ready' and manifest.get('issue')==date
-        assert digest(base/'feed.json')==manifest['feed_sha256'],'Feed changed after validation'
+        if date>=GROUPED_REQUIRED:
+            assert manifest.get('format')=='roundups', 'This daily edition requires three issue-level roundups; prepare it again'
+        input_file=manifest.get('input_file','feed.json')
+        assert input_file in ('feed.json','roundup-input.json'), 'Unsafe frozen input path'
+        assert digest(base/input_file)==manifest['feed_sha256'],'Feed changed after validation'
         draft=base/'ready-public';blobs={}
         for rel,want in manifest['files'].items():
             src=(draft/rel).resolve();dest=(public/rel).resolve();assert src.is_relative_to(draft.resolve()) and dest.is_relative_to(public.resolve())
@@ -127,7 +192,11 @@ def release(date,now=None,out=None,public=None,allow_early=False):
             assert digest(src)==want,'Prepared file changed';blobs[rel]=src.read_bytes()
         page=json.loads(blobs[f'issues/{date}/issue.json']);numbers=fp.public_issue_numbers(public,date);page['issue_number']=numbers[date];blobs[f'issues/{date}/issue.json']=(json.dumps(page,ensure_ascii=False,indent=1)+'\n').encode()
         from .edition_contract import require_count, require_explanations
-        if date>=fp.FIVE_VIDEO_ISSUE:
+        if manifest.get('format')=='roundups':
+            from .edition_contract import require_roundups
+            require_roundups(page)
+            assert not page.get('review_only') and page.get('subscriber_email_authorized'), 'Daily subscriber edition is not authorized'
+        elif date>=fp.FIVE_VIDEO_ISSUE:
             assert len(page['stories'])>=MIN_STORIES and len({s['uid'] for s in page['stories']})>=MIN_STORIES,f'Prepared edition needs at least {MIN_STORIES} distinct stories'
             assert sum(bool(s.get('video')) for s in page['stories'])==fp.newspaper_video_count(date),'Prepared edition must have five newspaper videos; prepare it again'
             assert len(page['clips'])==5,'Prepared edition must have five Clips'
@@ -167,8 +236,8 @@ def status(date):
     return m
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('action',choices=['prepare','release','status']);ap.add_argument('--issue',required=True);a=ap.parse_args()
-    if a.action=='prepare':prepare(a.issue)
+    ap=argparse.ArgumentParser();ap.add_argument('action',choices=['prepare','release','status']);ap.add_argument('--issue',required=True);ap.add_argument('--grouped-root',type=Path);a=ap.parse_args()
+    if a.action=='prepare':print(json.dumps(prepare(a.issue,grouped_root=a.grouped_root),indent=2))
     elif a.action=='release':print(json.dumps(release(a.issue),indent=2))
     else:
         m=status(a.issue);print(json.dumps(m,indent=2))

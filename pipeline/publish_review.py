@@ -20,7 +20,7 @@ from .edition_contract import require_count, require_explanations
 from .video_delivery import prepare as prepare_video_delivery
 
 
-def validate(root, issue, now):
+def validate(root, issue, now, *, chapter_count=5):
     root = Path(root)
     page = json.loads((root / 'issues' / issue / 'issue.json').read_text())
     evidence = json.loads((root / 'review-evidence.json').read_text())
@@ -78,8 +78,8 @@ def validate(root, issue, now):
             '-show_entries', 'stream=width,height', '-of', 'json', str(path)]))['streams']
         if (streams[0]['width'], streams[0]['height']) != (1440, 2560):
             raise ValueError('The reviewed native portrait 2K video is required')
-        if len(video['chapters']) != 5:
-            raise ValueError('Each reviewed Shot needs five stories')
+        if len(video['chapters']) != chapter_count:
+            raise ValueError(f'Each Shot needs {chapter_count} stories')
         previous = -1
         for chapter in video['chapters']:
             uid, start = chapter['id'], chapter['start']

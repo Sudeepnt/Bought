@@ -33,7 +33,7 @@ function AppBar() {
             <svg className="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" /></svg>
             <svg className="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
           </button>
-          <button className="ab-me" id="ab-me" type="button" aria-label="Sign in" data-me=""><img src="img/avatar.webp?v=1" alt="" width="36" height="36" decoding="async" /></button>
+          <button className="ab-me" id="ab-me" type="button" aria-label="Account coming soon" title="Account coming soon" data-me=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></svg></button>
         </div>
       </div>
       <div className="ab-pages"><div className="abp-in">

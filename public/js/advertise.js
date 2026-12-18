@@ -623,13 +623,9 @@ const Reward={
 const Me={
  signedIn(){return Live.on?!!(Live.user&&AU.acct):!adsUnavailable()&&!!AU.acct},
  restore(){if(adsUnavailable())return;const a=store.get("bought-sim-acct",null);if(a&&!Live.on)AU.acct=a},
- paint(){const b=$("ab-me");if(!b)return;const on=Me.signedIn();b.classList.toggle("in",on);b.setAttribute("aria-label",on?"Your account":"Sign in")},
+ paint(){const b=$("ab-me");if(!b)return;b.classList.remove("in");b.setAttribute("aria-label","Account coming soon")},
  click(){
-  if(adsUnavailable()){unavailableMessage();return}
-  if(Me.signedIn()){Me.open();return}
-  if(Live.on){Live.gate(()=>{});return}
-  /* the prototype has no real sign-in: the same steps, kept in this browser */
-  Bid.open({k:"top",steps:["signin","verify","acct"],i:0,dates:new Set(),mode:"exact",same:true,one:null,per:{},cre:defCre("top"),acct:{name:"",email:"",role:""},gate:()=>{},err:""});
+  Sheet.open('<div class="sh-top"><div><span class="eyebrow">Account</span><h3>Coming soon</h3></div><button type="button" class="chip-btn" data-x>Close</button></div><div class="sh-body"><p>Reader accounts are coming soon.</p></div>',{label:'Account coming soon'});
  },
  open(){Me.paint();Sheet.open(Me.html(),{label:"Your account"})},
  render(){if(!$("sheetwrap").hidden&&$("sheet").querySelector(".me-sheet"))Sheet.set(Me.html())},

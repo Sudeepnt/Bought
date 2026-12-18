@@ -1,5 +1,11 @@
 # Bought. Daily — UI notes
 
+## Neutral account placeholder — 18 December 2026
+
+Use a generic outlined account icon in the header, with no avatar photograph
+and no signed-in indicator, regardless of saved or real account state. A click
+opens Account / Coming soon, without sign-in, wallet, bids or advertising text.
+
 ## Approved compressed playback — 18 December 2026
 
 All three videos use the approved 1080p H.264 settings for web playback. Original

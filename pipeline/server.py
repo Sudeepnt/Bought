@@ -397,7 +397,12 @@ class App:
 
     # ---------- going live ----------
     def put_live(self, desk, date: str) -> dict:
-        if daily_release.pending(date):
+        prepared = daily_release.pending(date)
+        manifest_path = daily_release.root_for(date) / 'edition-ready.json'
+        resumed = (not prepared and manifest_path.is_file()
+                   and json.loads(manifest_path.read_text()).get('state') == 'released'
+                   and (dk.public_dir()/'issues'/date/'issue.json').is_file())
+        if prepared or resumed:
             row = desk.execute("SELECT go_now FROM issues WHERE date=?", (date,)).fetchone()
             return daily_release.release(date, now=self.clock(), allow_early=bool(row and row["go_now"]))
         settings = dk.get_settings(desk)
@@ -415,7 +420,7 @@ class App:
         dk.set_issue(desk, date, state="live", live_at=dk.stamp(self.clock()), go_now=0)
         self.write_label(desk)
         self.backend_call("POST", "admin/live", {"issue": date})  # the ads that won this issue go public with it
-        if not prepared:
+        if not prepared or self.issue_page(date).get('subscriber_email_authorized') is True:
             self.send_emails(desk, date)
 
     def issue_page(self, date: str) -> dict:

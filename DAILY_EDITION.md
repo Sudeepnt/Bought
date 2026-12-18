@@ -1,3 +1,45 @@
+## Owner resumed automatic daily release and email — 18 December 2026
+
+Resume the existing daily preparation automation for the 19 December newspaper
+and subsequent daily editions. Do not create an edition or send mail during
+this setup session. The first preparation is 18 December at 18:00 UTC / 23:30
+India; the check/resume pass is 02:00 UTC / 07:30 India. A third pass at
+06:00 UTC / 11:30 India verifies the just-due publication and email logs; it
+does not select the following day as a new preparation target. Be fully ready by
+03:00 UTC / 08:30 India, release at 06:00 UTC / 11:30 India, and send subscriber
+email when the normal issue goes live. This replaces the old preparation hold
+and no-subscriber-mail restriction for these future daily editions. Keep the
+16 December reviewed edition excluded from email. No social posting is asked.
+
+Use at least 50 distinct fresh source-backed English articles, full Listen for
+every article, recorded statistics, country/economy tags, and three issue-level
+ten-story videos covering the ranked top 30. At least five stories per video
+show genuine source footage. Preserve the accepted themes, selected voice,
+native 2K masters, source attribution, large readable subject-first headlines,
+and approved 1080p compression with tiny previews. No per-story videos/Clips.
+
+For this grouped workflow, use `edition_type: daily` in the editorial plan;
+keep all stories in independently ranked order. Episode timelines carry actual
+footage entries. Build the private paper with `pipeline.review_edition` into
+`pipeline/out/issues/DATE/grouped-public` on the VPS (or copy that complete
+private tree there). The default `pipeline.daily_release prepare --issue DATE`
+detects that tree; `--grouped-root PATH` can select it explicitly. It validates
+the sources, article depth, all 50 explanations, three disjoint ten-story
+roundups, top-30 ranking, footage coverage and full Listen, prepares compressed
+delivery, and creates the private ready manifest. No public files change then.
+The release clock validates hashes and all public gates again at 06:00 UTC.
+Only this normal, validated issue is authorized for subscriber email. The mail
+timer retries at-publish sends every ten minutes with pre-send claims and
+per-issue/per-reader deduplication. It never mails the existing review preview.
+
+Update automation 1d88e859-a307-4414-aa5b-485eeae54308 rather than duplicating
+it. Its saved hold and obsolete 5-landscape/5-Clips prompt must be replaced.
+The old Desktop studio paths are currently absent: preparation must locate or
+recover the reusable render/voice inputs from the repository, caches or private
+server archives, rather than assuming those paths exist. An active timer is
+not proof of readiness. Report a specific blocker or missed deadline truthfully;
+never publish fewer than 50, omit Listen, reuse old reporting, or bypass gates.
+
 ## Mandatory owner correction — minimum 50, no public preview exception
 
 Every public newspaper requires AT LEAST 50 distinct, current, source-backed

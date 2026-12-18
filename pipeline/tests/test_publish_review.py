@@ -130,3 +130,76 @@ def test_revision_preserves_publication_time_number_and_previous_audio(review):
     assert revised['preparation']['updated_at']==(NOW+timedelta(minutes=5)).isoformat()
     assert (public/'issues'/DAY/'podcast.mp3').exists()
     assert (public/'issues'/DAY/'podcast-reading-v2.mp3').exists()
+
+
+def daily_page(page):
+    from copy import deepcopy
+    page=deepcopy(page)
+    for n,v in enumerate(page['videos']):
+        v['chapters']=[dict(id=str(i),start=(i%10)*8) for i in range(n*10,n*10+10)]
+        v['footage_story_ids']=[str(i) for i in range(n*10,n*10+5)]
+    page['video_selection']={'ranked_ids':[str(i) for i in range(50)]}
+    return page
+
+
+def test_grouped_paper_stages_privately_and_clock_releases_full_subscriber_edition(review,monkeypatch):
+    from pipeline import daily_release as daily,desk as dk,video_delivery
+    root,public,page=review;page=daily_page(page);save(root,page)
+    monkeypatch.setenv('BOUGHT_DATA',str(public.parent/'desk'))
+    monkeypatch.setenv('BOUGHT_OUT',str(public.parent/'out'))
+    monkeypatch.setenv('BOUGHT_PUBLIC',str(public))
+    monkeypatch.setattr(video_delivery,'prepare',lambda folder,issue,videos:videos)
+    d=dk.connect();dk.save_settings(d,{'publish_time':'06:00','publish_zone':'UTC','mail_mode':'at_publish'})
+    now=NOW.replace(hour=2)
+    result=daily.prepare(DAY,now=now,grouped_root=root)
+    assert result['format']=='roundups' and result['deadline_met'] and result['subscriber_email']
+    assert not (public/'issues'/DAY/'issue.json').exists()
+    with pytest.raises(PermissionError):daily.release(DAY,now=now.replace(hour=5))
+    daily.release(DAY,now=now.replace(hour=6))
+    live=json.loads((public/'issues'/DAY/'issue.json').read_text())
+    assert len(live['stories'])==50 and len(live['videos'])==3 and live['clips']==[]
+    assert not live['review_only'] and live['subscriber_email_authorized']
+    assert len(live['podcast']['chapters'])==50
+    assert daily.release(DAY,now=now.replace(hour=7))['already_live']
+
+
+@pytest.mark.parametrize('problem',['footage','ranking','overlap'])
+def test_grouped_paper_refuses_incomplete_video_contract(review,problem):
+    from pipeline.edition_contract import require_roundups
+    root,public,page=review;page=daily_page(page)
+    if problem=='footage':page['videos'][0]['footage_story_ids']=[]
+    elif problem=='ranking':page['video_selection']['ranked_ids'].reverse()
+    else:page['videos'][1]['chapters'][0]['id']='0'
+    with pytest.raises(ValueError):require_roundups(page)
+
+
+def test_grouped_clock_triggers_subscriber_send_once(review,monkeypatch):
+    from pipeline import daily_release as daily,desk as dk,server,video_delivery
+    from types import SimpleNamespace
+    root,public,page=review;page=daily_page(page);save(root,page)
+    for key,path in [('BOUGHT_DATA',public.parent/'desk'),('BOUGHT_OUT',public.parent/'out'),('BOUGHT_PUBLIC',public)]:monkeypatch.setenv(key,str(path))
+    monkeypatch.setattr(video_delivery,'prepare',lambda folder,issue,videos:videos)
+    d=dk.connect();dk.save_settings(d,{'publish_time':'06:00','publish_zone':'UTC','mail_mode':'at_publish','fast_lane':'0','auto_fetch_minutes':'0','reader_hours':'0'})
+    daily.prepare(DAY,now=NOW.replace(hour=2),grouped_root=root)
+    app=server.App(clock=lambda:NOW.replace(hour=6));app.cfg=lambda:SimpleNamespace(translate_languages=())
+    app.backend_call=lambda *args:None;app.busy=lambda:False
+    calls=[];app.send_emails=lambda desk,date:calls.append(date)
+    app.tick();app.tick()
+    assert calls==[DAY]
+
+
+def test_grouped_clock_recovers_after_files_released_before_desk_update(review,monkeypatch):
+    from pipeline import daily_release as daily,desk as dk,server,video_delivery
+    from types import SimpleNamespace
+    root,public,page=review;page=daily_page(page);save(root,page)
+    for key,path in [('BOUGHT_DATA',public.parent/'desk'),('BOUGHT_OUT',public.parent/'out'),('BOUGHT_PUBLIC',public)]:monkeypatch.setenv(key,str(path))
+    monkeypatch.setattr(video_delivery,'prepare',lambda folder,issue,videos:videos)
+    d=dk.connect();dk.save_settings(d,{'publish_time':'06:00','publish_zone':'UTC','mail_mode':'at_publish','fast_lane':'0','auto_fetch_minutes':'0','reader_hours':'0'})
+    daily.prepare(DAY,now=NOW.replace(hour=2),grouped_root=root)
+    daily.release(DAY,now=NOW.replace(hour=6))
+    assert dk.stage(d,DAY)=='ready'  # a crash before the server updates its desk
+    app=server.App(clock=lambda:NOW.replace(hour=6));app.cfg=lambda:SimpleNamespace(translate_languages=())
+    app.backend_call=lambda *args:None;app.busy=lambda:False
+    calls=[];app.send_emails=lambda desk,date:calls.append(date)
+    app.tick()
+    assert dk.stage(d,DAY)=='live' and calls==[DAY]

@@ -291,3 +291,10 @@ def test_status_warns_when_the_live_page_is_silent(ready):
     assert m['listen_audio'] is False and 'LISTEN AUDIO MISSING' in m['WARNING']
     daily.write(ready.public/'issues'/DAY/'issue.json',{'issue':DAY,'podcast':{'audio_url':'x.mp3'}})
     assert daily.status(DAY)['listen_audio'] is True and 'WARNING' not in daily.status(DAY)
+
+
+def test_new_daily_format_cannot_use_a_legacy_ready_manifest(ready,monkeypatch):
+    monkeypatch.setattr(daily,'GROUPED_REQUIRED',DAY)
+    with pytest.raises(AssertionError,match='three issue-level roundups'):
+        daily.release(DAY,now=at(6))
+    assert not (ready.public/'issues'/DAY/'issue.json').exists()

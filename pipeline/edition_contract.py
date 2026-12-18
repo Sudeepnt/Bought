@@ -4,6 +4,26 @@ from urllib.parse import urlsplit, urlunsplit
 MIN_PUBLIC_STORIES = 50
 
 
+def require_roundups(page):
+    """The automatic paper's ranked top 30 appear once across three roundups."""
+    videos = page.get('videos') or []
+    if len(videos) != 3 or page.get('clips') or any(s.get('video') for s in page['stories']):
+        raise ValueError('Daily paper requires three issue-level roundups, without per-story videos or Clips')
+    known = {s['uid'] for s in page['stories']}
+    covered = []
+    for video in videos:
+        ids = [c['id'] for c in video.get('chapters', [])]
+        if len(ids) != 10 or len(set(ids)) != 10 or not set(ids) <= known:
+            raise ValueError('Each daily roundup requires ten distinct known stories')
+        footage = video.get('footage_story_ids') or []
+        if len(set(footage)) < 5 or not set(footage) <= set(ids):
+            raise ValueError('Each ten-story roundup needs genuine footage for at least five stories')
+        covered += ids
+    ranking = (page.get('video_selection') or {}).get('ranked_ids') or []
+    if len(covered) != len(set(covered)) or len(ranking) != len(known) or set(ranking) != known or set(covered) != set(ranking[:30]):
+        raise ValueError('Roundups must cover the independently ranked top 30 exactly once')
+
+
 def require_count(stories, key="uid"):
     ids = [s.get(key) for s in stories]
     if len(ids) < MIN_PUBLIC_STORIES or any(not uid for uid in ids) or len(set(ids)) != len(ids):

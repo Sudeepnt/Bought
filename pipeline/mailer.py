@@ -325,7 +325,7 @@ def issue_message(page: dict, to: str, site: str, unsubscribe_url: str, address:
     return msg
 
 
-def send_issue(desk, page: dict, site: str, now: datetime, box=None, address: str = "", pause: float = 0.0) -> dict:
+def send_issue(desk, page: dict, site: str, now: datetime, box=None, address: str = "", pause: float = 0.0, retry_after: timedelta = timedelta(0)) -> dict:
     """Send to every subscribed reader not yet sent this issue. Each send is logged, so rerunning after a crash never sends twice."""
     date = page["issue"]
     rows = desk.execute("SELECT s.* FROM subscribers s WHERE s.status='confirmed' AND s.email NOT IN (SELECT email FROM email_log WHERE issue=? AND status IN ('sent','sending'))", (date,)).fetchall()
@@ -334,8 +334,10 @@ def send_issue(desk, page: dict, site: str, now: datetime, box=None, address: st
     try:
         room = budget(desk, now)
         for r in rows:
-            if sent >= room:                          # the free plan's allowance is used up: nothing more today
+            if sent + failed >= room:                 # the free plan's allowance is used up: nothing more today
                 break
+            if not claim(desk, date, r['email'], now, retry_after=retry_after):
+                continue
             try:
                 mine.send(issue_message(page, r["email"], site, f"{site}/unsubscribe?t={r['token']}", address))
                 note_sent(desk, now, "issue")
@@ -414,13 +416,13 @@ def due_subscribers(desk, date: str, live_at: datetime, now: datetime, morning: 
     return due
 
 
-def claim(desk, date: str, email: str, now: datetime) -> bool:
+def claim(desk, date: str, email: str, now: datetime, retry_after: timedelta = RETRY_AFTER) -> bool:
     """Write "sending" in the log BEFORE the mail goes out. Only one run can win it, and a run that dies mid-send leaves the row behind, so
     the next run skips that address: at worst one reader misses an issue, never gets it twice. A failed send is claimed again after a pause."""
     if desk.execute("INSERT OR IGNORE INTO email_log VALUES (?,?,?,?,?)", (date, email, "sending", None, stamp(now))).rowcount:
         return True
     return desk.execute("UPDATE email_log SET status='sending', error=NULL, at=? WHERE issue=? AND email=? AND status='failed' AND at<=?",
-                        (stamp(now), date, email, stamp(now - RETRY_AFTER))).rowcount > 0
+                        (stamp(now), date, email, stamp(now - retry_after))).rowcount > 0
 
 
 def send_morning(desk, page: dict, site: str, now: datetime, live_at: datetime, morning: str = "07:00", publish_zone: str = "UTC",
@@ -460,7 +462,7 @@ def run_morning(desk, public: Path, now: datetime | None = None, box=None, pause
     from . import desk as dk
     now = now or now_utc()
     settings = dk.get_settings(desk)
-    if settings["mail_mode"] != "morning":
+    if settings["mail_mode"] not in ("morning", "at_publish"):
         return {"skipped": "mail mode is not morning"}
     if not (box or can_send()) or not settings["site_url"]:
         return {"skipped": "mail or the site address is not set"}
@@ -476,7 +478,14 @@ def run_morning(desk, public: Path, now: datetime | None = None, box=None, pause
     page = json.loads(page_file.read_text())
     if page.get("review_only"):
         return {"skipped": "review preview is published without subscriber email"}
-    res = send_morning(desk, page, settings["site_url"], now, live_at, settings["mail_morning"], settings["publish_zone"], box=box, address=settings["mail_address"], pause=pause)
+    if settings['mail_mode']=='at_publish':
+        if not page.get('subscriber_email_authorized') or now<live_at or now-live_at>MAX_ISSUE_AGE:
+            return {'skipped':'no current automatic subscriber edition'}
+        from .edition_contract import require_count, require_explanations
+        require_count(page['stories']);require_explanations(page['stories'])
+        res=send_issue(desk,page,settings['site_url'],now,box=box,address=settings['mail_address'],pause=pause,retry_after=RETRY_AFTER)
+    else:
+        res = send_morning(desk, page, settings["site_url"], now, live_at, settings["mail_morning"], settings["publish_zone"], box=box, address=settings["mail_address"], pause=pause)
     if res["sent"]:
         desk.execute("UPDATE issues SET emailed_at=? WHERE date=?", (stamp(now), date))
     return res

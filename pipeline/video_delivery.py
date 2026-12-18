@@ -37,7 +37,7 @@ def prepare(folder, issue, videos, reuse=None):
                     shutil.copy2(Path(reuse).parent/reuse_meta['versions']['1080p']['url'], temp)
                 else:
                     print(f'Compressing {source.name} to 1080p', flush=True)
-                    subprocess.run(['ffmpeg', '-v', 'error', '-nostdin', '-y', '-i', str(source),
+                    subprocess.run(['ffmpeg', '-v', 'error', '-xerror', '-nostdin', '-y', '-i', str(source),
                         '-map', '0:v:0', '-map', '0:a:0', '-vf', 'scale=1080:1920:flags=lanczos',
                         '-c:v', 'libx264', '-threads', '2', '-preset', 'veryfast', '-crf', '23',
                         '-maxrate', '1800k', '-bufsize', '3600k', '-pix_fmt', 'yuv420p', '-g', '48',
@@ -48,7 +48,7 @@ def prepare(folder, issue, videos, reuse=None):
                 os.replace(temp, playback)
             if not preview.exists():
                 temp = Path(tmp)/preview_name
-                subprocess.run(['ffmpeg', '-v', 'error', '-nostdin', '-y', '-i', str(source),
+                subprocess.run(['ffmpeg', '-v', 'error', '-xerror', '-nostdin', '-y', '-i', str(source),
                     '-t', '4', '-vf', 'scale=720:1280:flags=lanczos', '-an', '-c:v', 'libx264',
                     '-threads', '2', '-preset', 'veryfast', '-crf', '26', '-maxrate', '650k',
                     '-bufsize', '1300k', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(temp)], check=True)

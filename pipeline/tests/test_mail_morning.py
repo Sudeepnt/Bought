@@ -189,3 +189,20 @@ def test_the_job_finds_the_live_issue_and_marks_it_emailed(tmp_path, monkeypatch
     assert mailer.run_morning(d, pub, now + timedelta(minutes=10), box=box)["sent"] == 0
     dk.save_settings(d, {"mail_mode": "at_publish"})
     assert "skipped" in mailer.run_morning(d, pub, now, box=box)
+
+
+def test_timer_sends_authorized_daily_paper_at_release_and_deduplicates(tmp_path):
+    d=desk(tmp_path);pub=tmp_path/'public';folder=pub/'issues'/'2026-12-09';folder.mkdir(parents=True)
+    (pub/'issues/index.json').write_text(json.dumps({'latest':'2026-12-09'}))
+    page={**PAGE,'subscriber_email_authorized':True,'review_only':False,
+          'stories':[{**PAGE['stories'][0],'uid':str(i),'t':f'Report {i}','dek':'What happened.','why':'Why it matters.','src':['Src',f'https://source.test/{i}']} for i in range(50)]}
+    (folder/'issue.json').write_text(json.dumps(page))
+    dk.save_settings(d,{'site_url':'https://bought.test','mail_mode':'at_publish'})
+    reader(d,'a@x.test','IN','Asia/Kolkata')
+    d.execute("INSERT INTO issues(date,state,live_at) VALUES('2026-12-09','live',?)",(dk.stamp(LIVE),))
+    box=Box()
+    assert mailer.run_morning(d,pub,LIVE,box=box)['sent']==1
+    assert mailer.run_morning(d,pub,LIVE+timedelta(minutes=10),box=box)['sent']==0
+    assert box.sent==['a@x.test']
+    page['review_only']=True;(folder/'issue.json').write_text(json.dumps(page))
+    assert 'skipped' in mailer.run_morning(d,pub,LIVE+timedelta(minutes=20),box=box)

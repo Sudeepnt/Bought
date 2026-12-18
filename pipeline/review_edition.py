@@ -82,9 +82,13 @@ def validate(plan):
     if plan.get("language") != "en" or not plan.get("english_reviewed"):
         raise ValueError("An English editorial review is required")
     stories, episodes = plan["stories"], plan["episodes"]
+    daily = plan.get('edition_type') == 'daily'
+    chapter_count = 10 if daily else 5
     lookup = {s["id"]: s for s in stories}
     if len(stories) < 15 or len(lookup) != len(stories):
         raise ValueError("This private review needs at least 15 distinct stories")
+    if daily and len(stories) < 50:
+        raise ValueError('A daily paper needs at least 50 distinct stories')
     review_stats(plan)
     for s in stories:
         if not english(s["title"]) or not s.get("subject") or s["subject"].casefold() not in s["title"].casefold():
@@ -105,8 +109,8 @@ def validate(plan):
             raise ValueError("Shot title must be English")
         chapters = json.loads(Path(episode["timeline"]).read_text())["chunks"][1:]
         ids = [c.get("id") or c["slug"] for c in chapters]
-        if len(ids) != 5 or len(set(ids)) != 5 or seen.intersection(ids) or not set(ids) <= lookup.keys():
-            raise ValueError("Each Shot must cover five different known stories")
+        if len(ids) != chapter_count or len(set(ids)) != chapter_count or seen.intersection(ids) or not set(ids) <= lookup.keys():
+            raise ValueError(f"Each Shot must cover {chapter_count} different known stories")
         if len({c["world_id"] for c in chapters}) < episode.get("distinct_themes", 5):
             raise ValueError("Category theme variation is missing")
         for c, uid in zip(chapters, ids):
@@ -189,6 +193,8 @@ def build(plan_path, output, *, audio=True):
         videos.append(dict(title=episode["title"], video=f"issues/{issue}/{name}",
                            poster=f"issues/{issue}/{poster}", duration_s=duration,
                            chapters=[dict(id=c["id"], start=c["start"]) for c in timeline["chunks"][1:]]))
+        if plan.get('edition_type') == 'daily':
+            videos[-1]['footage_story_ids'] = [c['id'] for c in timeline['chunks'][1:] if c.get('footage')]
     # Use only the recorded source-pool snapshot; never fabricate intake counts
     # or substitute the preview's 15 stories for the number the pipeline read.
     page = build_page(issue, feed, pictures, review_stats(plan), podcast, [], set())
@@ -202,6 +208,9 @@ def build(plan_path, output, *, audio=True):
                 review_label="Private preview", shots_interval=5,
                 preparation={"status": "private_review", "ready_by": issue + "T03:00:00Z",
                              "deadline_met": False, "production_staged": False})
+    if plan.get('edition_type') == 'daily':
+        page['video_selection'] = dict(ranked_ids=[s['id'] for s in plan['stories']],
+                                      method=plan.get('ranking_method', 'Editorial ranking of the scraped source pool'))
     if plan.get('publication_record'):
         page['preparation']['published_at'] = plan['publication_record']['published_at']
     # A preview is not a newly published edition and consumes no issue number.
