@@ -1,3 +1,40 @@
+## Owner correction — server-owned preparation, 19 December 2026
+
+Routine collection, filtering, ranking, freezing and context collection must
+start on the VPS without this Mac, an open chat or a Codex heartbeat. AI is a
+bounded editorial/paraphrasing and video-production dependency, not the clock
+that starts the newspaper. The previous desktop-only handoff failed to create
+the 19 December draft; both the readiness and release deadlines were missed.
+
+`bought-prepare.timer` runs `python -m pipeline.daily_prepare run` every ten
+minutes. At 18:00 UTC it begins the next day's private draft; morning/restart
+passes resume today's draft. An unfinished current draft also receives retry
+passes after the next evening window opens. It collects fresh sources, uses
+rule-based ranking, excludes reports already public or reserved elsewhere,
+requires 50 distinct reports and freezes the dated list. It saves original-page
+context, source-image metadata, a real source-pool statistics snapshot and
+`editorial-input.json` under `pipeline/out/issues/DATE/`. Existing holds and
+owner-finalized choices are respected. It never recuts an existing frozen list.
+
+`preparation.json` and the desk error identify the actual stage and blocker.
+`python -m pipeline.daily_prepare status --issue DATE` reports it. An awaiting
+editorial/video stage exits with code 2, not a success/readiness claim. Source
+feed timestamps are explicitly unverified until checked against original
+publication dates. Thin or blocked original pages are flagged, not filled with
+invented text. Do not present this software job as an autonomous AI worker:
+there is currently no server editorial/video executor configured. The existing
+Codex task can consume this bounded private handoff but remains a dependency
+until that executor is provided; enabling this timer alone cannot finish videos.
+
+The editorial/video worker supplies `editorial-plan.json` and its referenced
+source evidence and three rendered timelines, preserving the frozen ranking.
+The server then invokes the existing private newspaper/Listen assembler and
+grouped readiness validator/compressor automatically. A complete valid
+`grouped-public` tree is also accepted. The existing 06:00 UTC release clock
+and deduplicated subscriber mail continue independently. No incomplete paper,
+old reporting, skipped Listen, or missing video is allowed through. No social
+posting is authorized. The default statistics and footer remain mandatory.
+
 ## Owner resumed automatic daily release and email — 18 December 2026
 
 Resume the existing daily preparation automation for the 19 December newspaper

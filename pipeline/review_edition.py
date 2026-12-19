@@ -52,8 +52,13 @@ def review_stats(plan):
     if (stats["unique"] != stats["read"] - stats["duplicates"] or
             stats["on_brief"] != stats["unique"] - stats["off_brief"] - stats["expired"]):
         raise ValueError("Intake statistics do not reconcile")
+    try:
+        snapshot_day = date.fromisoformat(stats.get('snapshot_at', '')[:10])
+    except ValueError:
+        raise ValueError("Intake statistics need dated source-pool evidence") from None
+    issue_day = date.fromisoformat(plan['issue'])
     if (stats.get("scope") != "source_pool" or not stats.get("intake_job") or
-            not stats.get("evidence") or stats.get("snapshot_at", "")[:10] != plan["issue"]):
+            not stats.get("evidence") or not issue_day-timedelta(days=1) <= snapshot_day <= issue_day):
         raise ValueError("Intake statistics need dated source-pool evidence")
     return {**stats, "published": len(plan["stories"]), "videos": len(plan["episodes"])}
 

@@ -1,0 +1,134 @@
+import json
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from pipeline import daily_prepare as prep, daily_release, db, desk as dk
+from pipeline.config import Config
+
+DAY = '2026-12-19'
+NOW = datetime(2026, 12, 19, 8, tzinfo=timezone.utc)
+
+
+@pytest.fixture
+def newsroom(tmp_path, monkeypatch):
+    for key, folder in [('BOUGHT_DATA', 'data'), ('BOUGHT_OUT', 'out'), ('BOUGHT_PUBLIC', 'public')]:
+        monkeypatch.setenv(key, str(tmp_path/folder))
+    news = db.connect(dk.data_dir()/'news.db')
+    desk = dk.connect()
+    for n in range(65):
+        news.execute('INSERT INTO articles (id,canonical_url,source,category,source_weight,title,summary,published_at,fetched_at,score) VALUES (?,?,?,?,?,?,?,?,?,?)',
+                     (f'a{n:02}', f'https://source.test/report/{n}', 'Source', 'AI', 5,
+                      f'Company {n} announces a product', 'Source summary.', '2026-12-18T17:00:00Z',
+                      '2026-12-18T18:00:00Z', 100-n))
+    calls = []
+    def intake(*args, **kwargs):
+        calls.append('intake')
+        assert args[1].funnel_evaluator_command == ()
+        return {'ingest': {'Source': {'seen': 65, 'new': 65, 'error': None}}}
+    class Fetcher:
+        def __init__(self, cfg):
+            pass
+        def page(self, url):
+            calls.append(url)
+            return ('<article><p>' + 'the original report describes a product and its documented limits. '*20 + '</p></article>').encode()
+        def close(self):
+            pass
+    monkeypatch.setattr(prep, 'load_config', lambda: Config(funnel_evaluator_command=('do-not-call-a-model',)))
+    monkeypatch.setattr(prep.sourcelist, 'effective', lambda desk: [])
+    monkeypatch.setattr(prep.funnel, 'intake', intake)
+    monkeypatch.setattr(prep, 'LiveFetcher', Fetcher)
+    return news, desk, calls, tmp_path
+
+
+def test_start_window_uses_utc_and_morning_catchup_keeps_today():
+    assert prep.target_date(NOW) == DAY
+    assert prep.target_date(NOW.replace(hour=17, minute=59)) == DAY
+    assert prep.target_date(NOW.replace(hour=18)) == '2026-12-20'
+    assert prep.target_date(NOW.astimezone(timezone(timedelta(hours=5, minutes=30)))) == DAY
+
+
+def test_server_starts_private_fifty_article_draft_and_resumes_without_recut(newsroom):
+    news, desk, calls, root = newsroom
+    result = prep.run(DAY, now=NOW)
+    base = daily_release.root_for(DAY)
+    assert result['status'] == 'awaiting_editorial'
+    assert result['selected_count'] == 50
+    assert result['deadline_missed'] and result['release_missed']
+    assert len(dk.final_list(desk, DAY)) == 50
+    inputs = json.loads((base/'editorial-input.json').read_text())
+    assert inputs['ranked_ids'] == [f'a{n:02}' for n in range(50)]
+    assert all(s['source_words'] >= 120 for s in inputs['stories'])
+    evidence = json.loads((base/'source-evidence/a00.json').read_text())
+    assert evidence['source_accessible'] and not evidence['original_date_verified']
+    original = (base/'issue.json').read_bytes()
+    (base/'media').mkdir()
+    (base/'media/podcast.mp3').write_bytes(b'cached listen')
+    previous_calls = list(calls)
+    again = prep.run(DAY, now=NOW+timedelta(minutes=10))
+    assert again['status'] == 'awaiting_editorial'
+    assert calls == previous_calls
+    assert (base/'issue.json').read_bytes() == original
+    assert (base/'media/podcast.mp3').read_bytes() == b'cached listen'
+    assert not (root/'public').exists()
+    assert desk.execute('SELECT COUNT(*) FROM email_log').fetchone()[0] == 0
+
+
+def test_insufficient_fresh_sources_blocks_before_freezing(newsroom):
+    news, desk, calls, root = newsroom
+    news.execute("UPDATE articles SET published_at='2026-12-16T12:00:00Z' WHERE id>='a49'")
+    with pytest.raises(ValueError, match='50'):
+        prep.run(DAY, now=NOW)
+    assert not (daily_release.root_for(DAY)/'issue.json').exists()
+    assert not dk.final_list(desk, DAY)
+    assert json.loads((daily_release.root_for(DAY)/'preparation.json').read_text())['status'] == 'blocked'
+
+
+def test_owner_hold_and_finalized_choices_are_preserved(newsroom):
+    news, desk, calls, root = newsroom
+    dk.set_issue(desk, DAY, held=1)
+    assert prep.run(DAY, now=NOW)['status'] == 'held'
+    assert calls == []
+    owner_ids = [f'a{n:02}' for n in reversed(range(50))]
+    dk.set_issue(desk, DAY, held=0, state='finalized', list=json.dumps(owner_ids), finalized_at='2026-12-18T18:00:00Z')
+    result = prep.run(DAY, now=NOW)
+    assert result['status'] == 'awaiting_editorial'
+    assert dk.final_list(desk, DAY) == owner_ids
+    assert 'intake' not in calls
+
+
+def test_public_and_other_reserved_reports_are_excluded(newsroom):
+    news, desk, calls, root = newsroom
+    old = dk.public_dir()/'issues/2026-12-18/issue.json'
+    old.parent.mkdir(parents=True)
+    old.write_text(json.dumps({'stories': [{'uid': 'old-id', 'src': ['Source', 'https://source.test/report/0'], 't': 'Rewritten headline'}]}))
+    dk.set_issue(desk, '2026-12-20', state='finalized', list=json.dumps(['a01']))
+    ids = prep.select_ids(news, desk, DAY, NOW)
+    assert len(ids) == 50 and 'a00' not in ids and 'a01' not in ids
+
+
+def test_ready_manifest_is_not_recut_or_sent_early(newsroom, monkeypatch):
+    news, desk, calls, root = newsroom
+    dk.set_issue(desk, DAY, state='ready')
+    monkeypatch.setattr(prep.daily_release, 'pending', lambda date: True)
+    assert prep.run(DAY, now=NOW)['status'] == 'ready'
+    assert calls == []
+    assert dk.stage(desk, DAY) == 'ready'
+    assert not (root/'public').exists()
+
+
+def test_completed_grouped_outputs_use_existing_readiness_gate(newsroom, monkeypatch):
+    prep.run(DAY, now=NOW)
+    base = daily_release.root_for(DAY)
+    grouped_page = base/'grouped-public/issues'/DAY/'issue.json'
+    grouped_page.parent.mkdir(parents=True)
+    grouped_page.write_text('{}')
+    staged = []
+    def prepare(date, *, grouped_root):
+        staged.append((date, grouped_root))
+        raise ValueError('Roundups must cover the independently ranked top 30')
+    monkeypatch.setattr(prep.daily_release, 'prepare', prepare)
+    with pytest.raises(ValueError, match='top 30'):
+        prep.run(DAY, now=NOW)
+    assert staged == [(DAY, base/'grouped-public')]
+    assert dk.stage(dk.connect(), DAY) != 'ready'

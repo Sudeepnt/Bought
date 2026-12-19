@@ -1,0 +1,273 @@
+"""Server-owned daily intake, frozen selection and private editorial handoff.
+
+Unlike the desktop heartbeat, this runs under systemd with no open chat or Mac.
+It never invents article copy or falls back to obsolete per-story video builds.
+The bounded editorial/video worker supplies editorial-plan.json and its media;
+software then assembles Listen, validates, compresses and stages the edition.
+"""
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import fcntl
+import json
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from . import daily_release, db, desk as dk, sourcelist
+from .config import load_config
+from .edition_contract import require_count
+from .editorial import store as context
+from .funnel import issue as funnel
+from .funnel.publish import unique_items
+from .ingest import LiveFetcher
+from .output import write_feed
+
+
+def target_date(now):
+    """18 UTC starts tomorrow; a late morning retry still targets today's issue."""
+    now = now.astimezone(timezone.utc)
+    return (now + timedelta(days=int(now.hour >= 18))).date().isoformat()
+
+
+def identity(story):
+    return (story.get('uid') or story.get('id'),
+            (story.get('src') or ['', ''])[1] if story.get('src') else
+            story.get('canonical_url') or story.get('link'),
+            ' '.join((story.get('t') or story.get('title') or story.get('headline') or '').casefold().split()))
+
+
+def occupied(desk, date):
+    """Don't repeat a public report or borrow another frozen edition's choices."""
+    ids, urls, titles = set(), set(), set()
+    for path in (dk.public_dir() / 'issues').glob('*/issue.json'):
+        page = json.loads(path.read_text())
+        for story in page.get('stories', []):
+            uid, url, title = identity(story)
+            ids.add(uid); urls.add(url); titles.add(title)
+    for row in desk.execute('SELECT list FROM issues WHERE date!=? AND list IS NOT NULL', (date,)):
+        ids.update(json.loads(row['list']))
+    return ids, urls, titles
+
+
+def eligible(story, date, now):
+    published = datetime.fromisoformat(story['published_at'].replace('Z', '+00:00'))
+    start = datetime.fromisoformat(date).replace(tzinfo=timezone.utc) - timedelta(days=1)
+    end = min(now, start + timedelta(days=2))
+    url = story.get('canonical_url') or story.get('link') or ''
+    parts = urlsplit(url)
+    return (start <= published <= end and parts.scheme == 'https' and bool(parts.netloc)
+            and bool(parts.hostname) and not (parts.hostname == 'techmeme.com' or parts.hostname.endswith('.techmeme.com')))
+
+
+def select_ids(news, desk, date, now):
+    used_ids, used_urls, used_titles = occupied(desk, date)
+    board = dk.board(news, desk, date)
+    candidates = board['chosen'] + board['left']
+    candidates.sort(key=lambda s: (-(s.get('score') or 0), s['id']))
+    selected = []
+    for story in candidates:
+        uid, url, title = identity(story)
+        if uid in used_ids or url in used_urls or title in used_titles or not eligible(story, date, now):
+            continue
+        selected.append(story)
+        used_ids.add(uid); used_urls.add(url); used_titles.add(title)
+        if len(selected) == 50:
+            break
+    require_count(selected, key='id')
+    return [s['id'] for s in selected]
+
+
+def snapshot(news, desk, date, now, evidence):
+    total = news.execute('SELECT COUNT(*) FROM articles').fetchone()[0]
+    duplicates = news.execute("SELECT COUNT(*) FROM articles WHERE reject_reason LIKE 'duplicate_of:%'").fetchone()[0]
+    expired = news.execute("SELECT COUNT(*) FROM articles WHERE status='expired' AND COALESCE(reject_reason,'') NOT LIKE 'duplicate_of:%'").fetchone()[0]
+    off_brief = news.execute("SELECT COUNT(*) FROM articles WHERE status='rejected' AND COALESCE(reject_reason,'') NOT LIKE 'duplicate_of:%'").fetchone()[0]
+    run = desk.execute('SELECT id,at FROM runs ORDER BY id DESC LIMIT 1').fetchone()
+    return dict(read=total, sources=news.execute('SELECT COUNT(DISTINCT source) FROM articles').fetchone()[0],
+                duplicates=duplicates, unique=total-duplicates, expired=expired, off_brief=off_brief,
+                on_brief=total-duplicates-expired-off_brief, scope='source_pool',
+                snapshot_at=dk.stamp(now), intake_job=f"intake-run:{run['id']}" if run else 'none',
+                intake_at=run['at'] if run else None, evidence=str(evidence))
+
+
+def save_state(desk, date, status, detail, now, **fields):
+    base = daily_release.root_for(date)
+    path = base / 'preparation.json'
+    previous = json.loads(path.read_text()) if path.exists() else {}
+    due = dk.due_at(date, dk.get_settings(desk))
+    state = dict(previous, issue=date, status=status, detail=detail,
+                 started_at=previous.get('started_at', dk.stamp(now)), checked_at=dk.stamp(now),
+                 ready_by=dk.stamp(due-timedelta(hours=3)), release_at=dk.stamp(due),
+                 deadline_missed=now > due-timedelta(hours=3) and status not in ('ready', 'live'),
+                 release_missed=now > due and status != 'live', **fields)
+    write_feed(state, path)
+    row = dk.issue_row(desk, date)
+    if not row or row['state'] not in ('ready', 'live'):
+        dk.set_issue(desk, date, error=None if status == 'ready' else f'{status}: {detail}'[:300])
+    print(json.dumps(state), flush=True)
+    return state
+
+
+def freeze(news, desk, cfg, sources, date, now):
+    base = daily_release.root_for(date)
+    frozen = base / 'issue.json'
+    ids = dk.final_list(desk, date)
+    if frozen.exists():
+        feed = json.loads(frozen.read_text())
+        if feed.get('issue') != date:
+            raise ValueError('Frozen draft date does not match')
+        items = unique_items(feed)
+        require_count(items, key='id')
+        frozen_ids = [s['id'] for s in items]
+        if ids and ids != frozen_ids:
+            raise ValueError('Desk choices and frozen draft differ; refusing to replace either')
+        ids = frozen_ids
+    elif not ids:
+        # Rules only: routine intake/ranking has no model or desktop dependency.
+        save_state(desk, date, 'collecting', 'Collecting and ranking configured sources on the VPS', now)
+        result = funnel.intake(news, cfg, sources, now, settings=dk.get_settings(desk), desk=desk)
+        dk.record_run(desk, result['ingest'], datetime.now(timezone.utc))
+        ids = select_ids(news, desk, date, now)
+    rows = {r['id']: dict(r) for r in news.execute('SELECT * FROM articles')}
+    items = [rows[i] for i in ids]
+    require_count(items, key='id')
+    if any(not eligible(s, date, now) for s in items):
+        raise ValueError('Frozen list has a stale, future or unresolved source; editorial repair required')
+    reserved_ids, reserved_urls, reserved_titles = occupied(desk, date)
+    if any(i in reserved_ids or identity(rows[i])[1] in reserved_urls or identity(rows[i])[2] in reserved_titles for i in ids):
+        raise ValueError('A frozen story already belongs to another edition')
+    # A retry must never recut: that would delete cached Listen/translation assets.
+    if not frozen.exists():
+        funnel.cut_list(news, cfg, date, ids, now, sources, out_root=dk.out_dir())
+    row = dk.issue_row(desk, date)
+    dk.set_issue(desk, date, state='finalized', list=json.dumps(ids),
+                 finalized_at=row['finalized_at'] if row and row['finalized_at'] else dk.stamp(now))
+    stats_path = base / 'intake-stats.json'
+    if not stats_path.exists():
+        write_feed(snapshot(news, desk, date, now, stats_path), stats_path)
+    return ids
+
+
+def prepare_inputs(news, desk, cfg, sources, date, ids, now):
+    base = daily_release.root_for(date)
+    path = base / 'editorial-input.json'
+    if path.exists():
+        saved = json.loads(path.read_text())
+        if saved['ranked_ids'] != ids:
+            raise ValueError('Editorial input does not match the frozen list')
+        return saved
+    save_state(desk, date, 'fetching_context', f'Fetching original-page context for {len(ids)} frozen articles', now)
+    fetcher = LiveFetcher(cfg)
+    try:
+        context.ensure_context(news, fetcher, ids, sources, date, now=now)
+    finally:
+        fetcher.close()
+    stories = []
+    for uid in ids:
+        article = dict(news.execute('SELECT * FROM articles WHERE id=?', (uid,)).fetchone())
+        ctx = news.execute('SELECT * FROM story_context WHERE article_id=?', (uid,)).fetchone()
+        images = [dict(r) for r in news.execute('SELECT * FROM story_images WHERE article_id=?', (uid,))]
+        evidence = dict(id=uid, canonical_url=article['canonical_url'], source=article['source'],
+                        reported_published_at=article['published_at'], original_date_verified=False,
+                        source_accessible=bool(ctx and ctx['words'] >= 120),
+                        excerpt=ctx['excerpt'] if ctx else '', words=ctx['words'] if ctx else 0,
+                        fetched_at=ctx['fetched_at'] if ctx else None, images=images)
+        evidence_path = base / 'source-evidence' / f'{uid}.json'
+        write_feed(evidence, evidence_path)
+        stories.append(dict(id=uid, title=article['title'], source_url=article['canonical_url'],
+                            source=article['source'], reported_published_at=article['published_at'],
+                            summary=article['summary'], category=article['category'], score=article['score'],
+                            evidence=str(evidence_path), source_words=evidence['words'],
+                            requires_original_date_verification=True))
+    result = dict(issue=date, edition_type='daily', language='en', ranked_ids=ids, stories=stories,
+                  intake_stats=json.loads((base/'intake-stats.json').read_text()),
+                  output_plan=str(base/'editorial-plan.json'),
+                  instructions='Verify original publication dates and evidence. Paraphrase substantive English articles with subject-first headlines, country/economy tags, What happened and Why it matters. Follow VIDEO_RULES.md for three rendered roundups of the top 30. Do not publish or send mail from the editorial worker.')
+    write_feed(result, path)
+    return result
+
+
+def run(date=None, *, now=None):
+    now = now or datetime.now(timezone.utc)
+    date = date or target_date(now)
+    datetime.strptime(date, '%Y-%m-%d')
+    dk.data_dir().mkdir(parents=True, exist_ok=True)
+    with (dk.data_dir()/'.daily-preparation.lock').open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return dict(issue=date, status='busy', detail='Another preparation pass is running')
+        desk = dk.connect()
+        base = daily_release.root_for(date)
+        row = dk.issue_row(desk, date)
+        if dk.is_live_on_site(date) or row and row['state'] == 'live':
+            return dict(issue=date, status='live')
+        if row and row['held']:
+            return save_state(desk, date, 'held', 'Owner hold; no collection or draft changes', now)
+        try:
+            if daily_release.pending(date):
+                return save_state(desk, date, 'ready', 'Validated manifest is waiting for the release clock', now)
+            if row and row['state'] in ('ready', 'building'):
+                raise ValueError('Existing ready/building desk job has no grouped manifest; refusing to replace it')
+            cfg = dataclasses.replace(load_config(), funnel_evaluator_command=())
+            sources = sourcelist.effective(desk)
+            news = db.connect(dk.data_dir()/'news.db')
+            ids = freeze(news, desk, cfg, sources, date, now)
+            inputs = prepare_inputs(news, desk, cfg, sources, date, ids, now)
+            grouped = base/'grouped-public'
+            plan = base/'editorial-plan.json'
+            if not (grouped/'issues'/date/'issue.json').exists() and plan.exists():
+                from .review_edition import build
+                authored = json.loads(plan.read_text())
+                if authored.get('issue') != date or authored.get('edition_type') != 'daily' or [s['id'] for s in authored['stories']] != ids:
+                    raise ValueError('Editorial plan must preserve the frozen dated ranking')
+                save_state(desk, date, 'assembling', 'Building newspaper and full Listen from editorial/video outputs', now)
+                build(plan, grouped)
+            if (grouped/'issues'/date/'issue.json').exists():
+                save_state(desk, date, 'validating', 'Checking the complete paper, Listen, roundups and compressed delivery', now)
+                daily_release.prepare(date, grouped_root=grouped)
+                return save_state(desk, date, 'ready', 'Validated private manifest staged for the release clock', datetime.now(timezone.utc))
+            thin = sum(s['source_words'] < 120 for s in inputs['stories'])
+            return save_state(desk, date, 'awaiting_editorial',
+                              f'{len(ids)} articles frozen; {len(ids)-thin} have substantial original-page context. '
+                              'Editorial paraphrasing, original-date verification and rendered roundups are pending. '
+                              'No server editorial/video worker is configured.', now,
+                              selected_count=len(ids), thin_sources=thin, editorial_input=str(base/'editorial-input.json'))
+        except Exception as exc:
+            save_state(desk, date, 'blocked', f'{type(exc).__name__}: {exc}'[:500], datetime.now(timezone.utc))
+            raise
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=['run', 'status'])
+    parser.add_argument('--issue')
+    args = parser.parse_args()
+    if args.action == 'status':
+        date = args.issue or target_date(datetime.now(timezone.utc))
+        path = daily_release.root_for(date)/'preparation.json'
+        result = json.loads(path.read_text()) if path.exists() else dict(issue=date, status='not_started')
+    else:
+        now = datetime.now(timezone.utc)
+        dates = [args.issue or target_date(now)]
+        today = now.date().isoformat()
+        # An unfinished late edition still gets assembly/retry passes after
+        # tomorrow's collection window opens. One must not starve the other.
+        if not args.issue and dates[0] != today and daily_release.root_for(today).exists():
+            dates.insert(0, today)
+        results = []
+        for date in dates:
+            try:
+                results.append(run(date, now=now))
+            except Exception as exc:
+                results.append(dict(issue=date, status='blocked', detail=str(exc)))
+        print(json.dumps(results), flush=True)
+        return 0 if all(r['status'] in ('ready', 'live', 'held', 'busy') for r in results) else 2
+    print(json.dumps(result), flush=True)
+    return 0 if result['status'] in ('ready', 'live', 'held', 'busy') else 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

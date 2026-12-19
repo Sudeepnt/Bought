@@ -1,0 +1,32 @@
+[Unit]
+Description=Bought daily newspaper preparation (server-owned intake and assembly)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=bought
+Group=bought
+WorkingDirectory=/srv/bought
+EnvironmentFile=-/etc/bought/bought.env
+Environment=BOUGHT_HOME=/srv/bought/models
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/srv/bought/.venv/bin/python -m pipeline.daily_prepare run
+TimeoutStartSec=2h
+Nice=15
+IOSchedulingClass=idle
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ReadWritePaths=/srv/bought
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictRealtime=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX

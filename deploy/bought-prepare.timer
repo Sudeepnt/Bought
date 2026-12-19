@@ -1,0 +1,12 @@
+[Unit]
+Description=Start/resume Bought daily preparation independently of the desktop
+
+[Timer]
+# Before 18 UTC: today's paper, including missed morning runs. At/after 18 UTC:
+# tomorrow's paper. Retry/pick up completed editorial outputs every ten minutes.
+OnCalendar=*-*-* *:0/10:00 UTC
+AccuracySec=15s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

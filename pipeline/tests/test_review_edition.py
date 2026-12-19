@@ -45,6 +45,16 @@ class ReviewTests(unittest.TestCase):
     def test_unrecorded_intake_remains_unknown(self):
         self.assertIsNone(review_stats(self.plan))
 
+    def test_previous_evening_intake_is_valid_but_older_or_future_snapshot_is_not(self):
+        self.plan['intake_stats'] = dict(read=100, sources=10, duplicates=5, unique=95,
+            on_brief=25, off_brief=20, expired=50, scope='source_pool', intake_job='intake-run:1',
+            snapshot_at='2026-12-15T18:00:00Z', evidence='intake-stats.json')
+        self.assertEqual(review_stats(self.plan)['published'], 15)
+        for stamp in ['2026-12-14T18:00:00Z', '2026-12-17T18:00:00Z', 'invalid']:
+            self.plan['intake_stats']['snapshot_at'] = stamp
+            with self.assertRaisesRegex(ValueError, 'dated source-pool'):
+                review_stats(self.plan)
+
     def test_expansion_keeps_existing_read_marks_and_story_links(self):
         page = dict(stories=[dict(id=0,uid='old'),dict(id=1,uid='new'),dict(id=2,uid='old-two')],
                     brief=[[2,'Headline']],nums=[['3','A count',1]],clips=[])
