@@ -68,9 +68,30 @@ const VIEWS=["paper","radio","advertise","spec"];
 let VIEW="paper";
 const VIEW_HOOKS={};
 let BOOTED=false;
+const ViewHistory={
+ fromHash(){const h=location.hash.slice(1);return h==="listen"?"radio":VIEWS.includes(h)?h:"paper"},
+ state(v){return {...history.state,boughtView:v}},
+ url(v){const u=new URL(location.href);u.hash=v==="paper"?"":v==="radio"?"listen":v;return u},
+ init(v){
+  // A direct Listen link needs a feed entry underneath it too. On reload the
+  // existing entries already provide it; don't add another copy.
+  if(history.state?.boughtView===v)return;
+  if(v==="radio"){
+   history.replaceState(ViewHistory.state("paper"),"",ViewHistory.url("paper"));
+   history.pushState(ViewHistory.state("radio"),"",ViewHistory.url("radio"));
+  }else history.replaceState(ViewHistory.state(v),"",location.href);
+ },
+ push(v){history.pushState(ViewHistory.state(v),"",ViewHistory.url(v))}
+};
+addEventListener("popstate",e=>{
+ if(!BOOTED)return;
+ const v=VIEWS.includes(e.state?.boughtView)?e.state.boughtView:ViewHistory.fromHash();
+ Sheet.close();Reader.close();Ov.close();go(v,{history:false});
+});
 function go(v,opt={}){
  if(v==="watch"){go("paper",{keepScroll:true});requestAnimationFrame(()=>Shots.show());return;}
  if(!VIEWS.includes(v))v="paper";
+ if(BOOTED&&v!==VIEW&&opt.history!==false)ViewHistory.push(v);
  const changed=v!==VIEW;goNow(v,opt);if(BOOTED&&changed)Fade.in($("v-"+v));
 }
 function goNow(v,opt={}){
@@ -127,7 +148,7 @@ const Toasts={
   T.bottom=`calc(${b}px + env(safe-area-inset-bottom,0px))`;
  }
 };
-function toast(msg,action,ms=7000){
+function toast(msg,action,ms=7000,{dismissible=true}={}){
  if(!$("sheetwrap").hidden){ /* while a sheet is open, notices appear inside it so nothing covers its controls */
   const n=document.createElement("div");n.className="sheet-live";n.setAttribute("role","status");
   n.innerHTML=`<span>${esc(msg)}</span>${action?`<button type="button" class="chip-btn">${esc(action.label)}</button>`:""}`;
@@ -137,12 +158,13 @@ function toast(msg,action,ms=7000){
   setTimeout(()=>n.remove(),ms+3000);return;
  }
  const el=document.createElement("div");el.className="tst";el.setAttribute("role","status");
- el.innerHTML=`<span>${esc(msg)}</span>${action?`<button type="button" class="ta">${esc(action.label)}</button>`:""}<button type="button" class="tx" aria-label="Dismiss">×</button>`;
+ el.innerHTML=`<span>${esc(msg)}</span>${action?`<button type="button" class="ta">${esc(action.label)}</button>`:""}${dismissible?'<button type="button" class="tx" aria-label="Dismiss">×</button>':""}`;
  const kill=()=>{el.classList.add("out");setTimeout(()=>el.remove(),250)};
- el.querySelector(".tx").onclick=kill;if(action)el.querySelector(".ta").onclick=()=>{kill();action.run()};
+ const dismiss=el.querySelector(".tx");if(dismiss)dismiss.onclick=kill;if(action)el.querySelector(".ta").onclick=()=>{kill();action.run()};
  Toasts.place();$("toasts").prepend(el);
  while($("toasts").children.length>2)$("toasts").lastElementChild.remove();
  setTimeout(kill,ms);
+ return el;
 }
 
 /* ---------- soft transitions: content fades in; no page turns anywhere ---------- */

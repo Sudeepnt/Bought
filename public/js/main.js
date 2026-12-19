@@ -83,7 +83,8 @@ $("lang").addEventListener("change",e=>Data.setLang(e.target.value));
  Theme.edition(wdOf(ISSUE_DAY));document.body.classList.toggle("archive",!!LATEST&&ISSUE_DAY!==LATEST);
  Paper.render();Radio.init();Spec.render();
  Motion.init();Shell.init();Pager.init();
- go(link?"paper":(VIEWS.includes(h)||h==="watch")?h:h==="listen"?"radio":"paper");
+ const view=link?"paper":(VIEWS.includes(h)||h==="watch")?h:h==="listen"?"radio":"paper";
+ ViewHistory.init(view==="watch"?"paper":view);go(view);
  }finally{document.body.classList.remove("booting")}   /* the page appears once, drawn: no empty frame first */
  BOOTED=true;Stats.visit(VIEW);Me.paint();Data.watch();
  if(link){const s=S.find(x=>x.uid===link[2]);if(s)Reader.open(s.id)}

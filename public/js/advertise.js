@@ -625,7 +625,8 @@ const Me={
  restore(){if(adsUnavailable())return;const a=store.get("bought-sim-acct",null);if(a&&!Live.on)AU.acct=a},
  paint(){const b=$("ab-me");if(!b)return;b.classList.remove("in");b.setAttribute("aria-label","Account coming soon")},
  click(){
-  Sheet.open('<div class="sh-top"><div><span class="eyebrow">Account</span><h3>Coming soon</h3></div><button type="button" class="chip-btn" data-x>Close</button></div><div class="sh-body"><p>Reader accounts are coming soon.</p></div>',{label:'Account coming soon'});
+  $$(".account-notice").forEach(n=>n.remove());
+  toast("Reader accounts are coming soon.",null,3000,{dismissible:false})?.classList.add("account-notice");
  },
  open(){Me.paint();Sheet.open(Me.html(),{label:"Your account"})},
  render(){if(!$("sheetwrap").hidden&&$("sheet").querySelector(".me-sheet"))Sheet.set(Me.html())},

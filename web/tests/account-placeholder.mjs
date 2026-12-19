@@ -8,6 +8,7 @@ try{
   if(process.env.BOUGHT_ACCOUNT_PREVIEW){
    await page.route(url,r=>r.fulfill({path:'public/index.html',contentType:'text/html'}));
    await page.route('**/js/advertise.js?*',r=>r.fulfill({path:'public/js/advertise.js',contentType:'text/javascript'}));
+   await page.route('**/js/core.js?*',r=>r.fulfill({path:'public/js/core.js',contentType:'text/javascript'}));
    await page.route('**/styles.css?*',r=>r.fulfill({path:'public/styles.css',contentType:'text/css'}));
   }
   await page.goto(url,{waitUntil:'domcontentloaded'});
@@ -18,13 +19,20 @@ try{
    assert.equal(await page.locator('#ab-me svg').count(),1);
    assert.equal(await page.locator('#ab-me').getAttribute('aria-label'),'Account coming soon');
    await page.locator('#ab-me').click();
-   const text=await page.locator('#sheet').innerText();
-   assert.match(text,/Coming soon/);
+   const notice=page.locator('#toasts .account-notice');
+   await notice.waitFor({state:'visible'});
+   const text=await notice.innerText();
+   assert.match(text,/coming soon/i);
    assert.doesNotMatch(text,/advertis|wallet|bids|sign in|Saved account/i);
-   await page.locator('#sheet [data-x]').click();
+   assert.equal(await notice.locator('button').count(),0);
+   assert.equal(await page.locator('#sheetwrap').isHidden(),true);
+   assert.equal(await page.locator('body').evaluate(b=>b.classList.contains('lock')),false);
+   await page.locator('#ab-me').click();
+   assert.equal(await notice.count(),1,'Repeated taps replace the notice');
+   await notice.waitFor({state:'hidden',timeout:5000});
   }
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
-  console.log(`PASS ${width}px: generic account icon and coming-soon sheet, including saved sign-in state`);
+  console.log(`PASS ${width}px: generic account icon and transient message, including saved sign-in state`);
   await page.close();
  }
 }finally{await browser.close();}
