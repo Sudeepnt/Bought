@@ -11,7 +11,8 @@ minutes. At 18:00 UTC it begins the next day's private draft; morning/restart
 passes resume today's draft. An unfinished current draft also receives retry
 passes after the next evening window opens. It collects fresh sources, uses
 rule-based ranking, excludes reports already public or reserved elsewhere,
-requires 50 distinct reports and freezes the dated list. It saves original-page
+checks original-page context for up to 200 ranked candidates, requires at least
+50 with substantial source text, then freezes the dated list. It saves original-page
 context, source-image metadata, a real source-pool statistics snapshot and
 `editorial-input.json` under `pipeline/out/issues/DATE/`. Existing holds and
 owner-finalized choices are respected. It never recuts an existing frozen list.

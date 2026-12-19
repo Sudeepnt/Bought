@@ -61,7 +61,7 @@ def eligible(story, date, now):
             and bool(parts.hostname) and not (parts.hostname == 'techmeme.com' or parts.hostname.endswith('.techmeme.com')))
 
 
-def select_ids(news, desk, date, now):
+def select_ids(news, desk, date, now, limit=50):
     used_ids, used_urls, used_titles = occupied(desk, date)
     board = dk.board(news, desk, date)
     candidates = board['chosen'] + board['left']
@@ -73,10 +73,28 @@ def select_ids(news, desk, date, now):
             continue
         selected.append(story)
         used_ids.add(uid); used_urls.add(url); used_titles.add(title)
-        if len(selected) == 50:
+        if len(selected) == limit:
             break
     require_count(selected, key='id')
     return [s['id'] for s in selected]
+
+
+def source_backed_selection(news, desk, cfg, sources, date, now):
+    """Check a wider ranked pool before freezing; snippets aren't article evidence."""
+    candidates = select_ids(news, desk, date, now, limit=200)
+    save_state(desk, date, 'checking_sources', f'Checking original-page context for {len(candidates)} ranked candidates before freezing 50', now)
+    fetcher = LiveFetcher(cfg)
+    try:
+        context.ensure_context(news, fetcher, candidates, sources, date, now=now)
+    finally:
+        fetcher.close()
+    enough = {r['article_id'] for r in news.execute('SELECT article_id FROM story_context WHERE words>=120')}
+    ids = [uid for uid in candidates if uid in enough][:50]
+    write_feed(dict(issue=date, ranked_candidates=candidates, substantial_context_ids=[i for i in candidates if i in enough]),
+               daily_release.root_for(date)/'candidate-check.json')
+    if len(ids) < 50:
+        raise ValueError(f'Only {len(ids)} of {len(candidates)} fresh ranked candidates have substantial original-page text; require 50 before freezing')
+    return ids
 
 
 def snapshot(news, desk, date, now, evidence):
@@ -132,9 +150,11 @@ def freeze(news, desk, cfg, sources, date, now):
     elif not ids:
         # Rules only: routine intake/ranking has no model or desktop dependency.
         save_state(desk, date, 'collecting', 'Collecting and ranking configured sources on the VPS', now)
-        result = funnel.intake(news, cfg, sources, now, settings=dk.get_settings(desk), desk=desk)
-        dk.record_run(desk, result['ingest'], datetime.now(timezone.utc))
-        ids = select_ids(news, desk, date, now)
+        recent = desk.execute('SELECT at FROM runs ORDER BY id DESC LIMIT 1').fetchone()
+        if not recent or datetime.fromisoformat(recent['at'].replace('Z', '+00:00')) < now-timedelta(minutes=10):
+            result = funnel.intake(news, cfg, sources, now, settings=dk.get_settings(desk), desk=desk)
+            dk.record_run(desk, result['ingest'], datetime.now(timezone.utc))
+        ids = source_backed_selection(news, desk, cfg, sources, date, now)
     rows = {r['id']: dict(r) for r in news.execute('SELECT * FROM articles')}
     items = [rows[i] for i in ids]
     require_count(items, key='id')

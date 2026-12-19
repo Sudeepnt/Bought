@@ -84,6 +84,25 @@ def test_insufficient_fresh_sources_blocks_before_freezing(newsroom):
     assert json.loads((daily_release.root_for(DAY)/'preparation.json').read_text())['status'] == 'blocked'
 
 
+def test_thin_ranked_sources_are_replaced_before_freezing(newsroom, monkeypatch):
+    news, desk, calls, root = newsroom
+    original = prep.LiveFetcher.page
+    def page(self, url):
+        return b'<p>Only a snippet.</p>' if url.endswith('/0') else original(self, url)
+    monkeypatch.setattr(prep.LiveFetcher, 'page', page)
+    result = prep.run(DAY, now=NOW)
+    assert result['thin_sources'] == 0
+    assert 'a00' not in dk.final_list(desk, DAY) and 'a50' in dk.final_list(desk, DAY)
+
+
+def test_fifty_headlines_without_source_text_cannot_be_frozen(newsroom, monkeypatch):
+    monkeypatch.setattr(prep.LiveFetcher, 'page', lambda self, url: b'<p>A short source snippet.</p>')
+    with pytest.raises(ValueError, match='substantial original-page text'):
+        prep.run(DAY, now=NOW)
+    assert not dk.final_list(newsroom[1], DAY)
+    assert not (daily_release.root_for(DAY)/'issue.json').exists()
+
+
 def test_owner_hold_and_finalized_choices_are_preserved(newsroom):
     news, desk, calls, root = newsroom
     dk.set_issue(desk, DAY, held=1)
