@@ -109,12 +109,20 @@ def test_public_and_other_reserved_reports_are_excluded(newsroom):
 
 def test_ready_manifest_is_not_recut_or_sent_early(newsroom, monkeypatch):
     news, desk, calls, root = newsroom
-    dk.set_issue(desk, DAY, state='ready')
+    dk.set_issue(desk, DAY, state='ready', ready_at='2026-12-19T02:00:00Z')
     monkeypatch.setattr(prep.daily_release, 'pending', lambda date: True)
-    assert prep.run(DAY, now=NOW)['status'] == 'ready'
+    result = prep.run(DAY, now=NOW)
+    assert result['status'] == 'ready' and not result['deadline_missed']
     assert calls == []
     assert dk.stage(desk, DAY) == 'ready'
     assert not (root/'public').exists()
+
+
+def test_ready_after_deadline_is_still_reported_late(newsroom, monkeypatch):
+    news, desk, calls, root = newsroom
+    dk.set_issue(desk, DAY, state='ready', ready_at='2026-12-19T04:00:00Z')
+    monkeypatch.setattr(prep.daily_release, 'pending', lambda date: True)
+    assert prep.run(DAY, now=NOW)['deadline_missed']
 
 
 def test_completed_grouped_outputs_use_existing_readiness_gate(newsroom, monkeypatch):

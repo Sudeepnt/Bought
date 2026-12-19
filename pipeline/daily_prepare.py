@@ -88,7 +88,7 @@ def snapshot(news, desk, date, now, evidence):
     return dict(read=total, sources=news.execute('SELECT COUNT(DISTINCT source) FROM articles').fetchone()[0],
                 duplicates=duplicates, unique=total-duplicates, expired=expired, off_brief=off_brief,
                 on_brief=total-duplicates-expired-off_brief, scope='source_pool',
-                snapshot_at=dk.stamp(now), intake_job=f"intake-run:{run['id']}" if run else 'none',
+                snapshot_at=dk.stamp(now), intake_job=f"intake-run:{run['id']}" if run else None,
                 intake_at=run['at'] if run else None, evidence=str(evidence))
 
 
@@ -97,13 +97,14 @@ def save_state(desk, date, status, detail, now, **fields):
     path = base / 'preparation.json'
     previous = json.loads(path.read_text()) if path.exists() else {}
     due = dk.due_at(date, dk.get_settings(desk))
+    row = dk.issue_row(desk, date)
+    ready_at = datetime.fromisoformat(row['ready_at'].replace('Z', '+00:00')) if row and row['ready_at'] else None
     state = dict(previous, issue=date, status=status, detail=detail,
                  started_at=previous.get('started_at', dk.stamp(now)), checked_at=dk.stamp(now),
                  ready_by=dk.stamp(due-timedelta(hours=3)), release_at=dk.stamp(due),
-                 deadline_missed=now > due-timedelta(hours=3) and status not in ('ready', 'live'),
+                 deadline_missed=(ready_at or now) > due-timedelta(hours=3),
                  release_missed=now > due and status != 'live', **fields)
     write_feed(state, path)
-    row = dk.issue_row(desk, date)
     if not row or row['state'] not in ('ready', 'live'):
         dk.set_issue(desk, date, error=None if status == 'ready' else f'{status}: {detail}'[:300])
     print(json.dumps(state), flush=True)
@@ -190,6 +191,7 @@ def prepare_inputs(news, desk, cfg, sources, date, ids, now):
 
 
 def run(date=None, *, now=None):
+    fixed_clock = now is not None
     now = now or datetime.now(timezone.utc)
     date = date or target_date(now)
     datetime.strptime(date, '%Y-%m-%d')
@@ -233,7 +235,7 @@ def run(date=None, *, now=None):
             return save_state(desk, date, 'awaiting_editorial',
                               f'{len(ids)} articles frozen; {len(ids)-thin} have substantial original-page context. '
                               'Editorial paraphrasing, original-date verification and rendered roundups are pending. '
-                              'No server editorial/video worker is configured.', now,
+                              'No server editorial/video worker is configured.', now if fixed_clock else datetime.now(timezone.utc),
                               selected_count=len(ids), thin_sources=thin, editorial_input=str(base/'editorial-input.json'))
         except Exception as exc:
             save_state(desk, date, 'blocked', f'{type(exc).__name__}: {exc}'[:500], datetime.now(timezone.utc))
@@ -260,7 +262,7 @@ def main():
         results = []
         for date in dates:
             try:
-                results.append(run(date, now=now))
+                results.append(run(date))
             except Exception as exc:
                 results.append(dict(issue=date, status='blocked', detail=str(exc)))
         print(json.dumps(results), flush=True)
