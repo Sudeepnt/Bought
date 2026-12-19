@@ -85,6 +85,10 @@ def snapshot(news, desk, date, now, evidence):
     expired = news.execute("SELECT COUNT(*) FROM articles WHERE status='expired' AND COALESCE(reject_reason,'') NOT LIKE 'duplicate_of:%'").fetchone()[0]
     off_brief = news.execute("SELECT COUNT(*) FROM articles WHERE status='rejected' AND COALESCE(reject_reason,'') NOT LIKE 'duplicate_of:%'").fetchone()[0]
     run = desk.execute('SELECT id,at FROM runs ORDER BY id DESC LIMIT 1').fetchone()
+    if run:
+        # Intake may take minutes: its completed snapshot cannot predate the
+        # recorded collection pass, even though selection used its start clock.
+        now = max(now, datetime.fromisoformat(run['at'].replace('Z', '+00:00')))
     return dict(read=total, sources=news.execute('SELECT COUNT(DISTINCT source) FROM articles').fetchone()[0],
                 duplicates=duplicates, unique=total-duplicates, expired=expired, off_brief=off_brief,
                 on_brief=total-duplicates-expired-off_brief, scope='source_pool',
@@ -193,6 +197,7 @@ def prepare_inputs(news, desk, cfg, sources, date, ids, now):
 def run(date=None, *, now=None):
     fixed_clock = now is not None
     now = now or datetime.now(timezone.utc)
+    current = lambda: now if fixed_clock else datetime.now(timezone.utc)
     date = date or target_date(now)
     datetime.strptime(date, '%Y-%m-%d')
     dk.data_dir().mkdir(parents=True, exist_ok=True)
@@ -217,7 +222,7 @@ def run(date=None, *, now=None):
             sources = sourcelist.effective(desk)
             news = db.connect(dk.data_dir()/'news.db')
             ids = freeze(news, desk, cfg, sources, date, now)
-            inputs = prepare_inputs(news, desk, cfg, sources, date, ids, now)
+            inputs = prepare_inputs(news, desk, cfg, sources, date, ids, current())
             grouped = base/'grouped-public'
             plan = base/'editorial-plan.json'
             if not (grouped/'issues'/date/'issue.json').exists() and plan.exists():
@@ -225,20 +230,20 @@ def run(date=None, *, now=None):
                 authored = json.loads(plan.read_text())
                 if authored.get('issue') != date or authored.get('edition_type') != 'daily' or [s['id'] for s in authored['stories']] != ids:
                     raise ValueError('Editorial plan must preserve the frozen dated ranking')
-                save_state(desk, date, 'assembling', 'Building newspaper and full Listen from editorial/video outputs', now)
+                save_state(desk, date, 'assembling', 'Building newspaper and full Listen from editorial/video outputs', current())
                 build(plan, grouped)
             if (grouped/'issues'/date/'issue.json').exists():
-                save_state(desk, date, 'validating', 'Checking the complete paper, Listen, roundups and compressed delivery', now)
+                save_state(desk, date, 'validating', 'Checking the complete paper, Listen, roundups and compressed delivery', current())
                 daily_release.prepare(date, grouped_root=grouped)
-                return save_state(desk, date, 'ready', 'Validated private manifest staged for the release clock', datetime.now(timezone.utc))
+                return save_state(desk, date, 'ready', 'Validated private manifest staged for the release clock', current())
             thin = sum(s['source_words'] < 120 for s in inputs['stories'])
             return save_state(desk, date, 'awaiting_editorial',
                               f'{len(ids)} articles frozen; {len(ids)-thin} have substantial original-page context. '
                               'Editorial paraphrasing, original-date verification and rendered roundups are pending. '
-                              'No server editorial/video worker is configured.', now if fixed_clock else datetime.now(timezone.utc),
+                              'No server editorial/video worker is configured.', current(),
                               selected_count=len(ids), thin_sources=thin, editorial_input=str(base/'editorial-input.json'))
         except Exception as exc:
-            save_state(desk, date, 'blocked', f'{type(exc).__name__}: {exc}'[:500], datetime.now(timezone.utc))
+            save_state(desk, date, 'blocked', f'{type(exc).__name__}: {exc}'[:500], current())
             raise
 
 
