@@ -103,6 +103,14 @@ def test_fifty_headlines_without_source_text_cannot_be_frozen(newsroom, monkeypa
     assert not (daily_release.root_for(DAY)/'issue.json').exists()
 
 
+def test_resume_reuses_recent_completed_intake_instead_of_repolling_sources(newsroom):
+    news, desk, calls, root = newsroom
+    dk.save_settings(desk, {'auto_fetch_minutes': '120'})
+    dk.record_run(desk, {'Source': {'seen': 65, 'new': 65}}, NOW-timedelta(minutes=40))
+    assert prep.run(DAY, now=NOW)['status'] == 'awaiting_editorial'
+    assert 'intake' not in calls
+
+
 def test_owner_hold_and_finalized_choices_are_preserved(newsroom):
     news, desk, calls, root = newsroom
     dk.set_issue(desk, DAY, held=1)

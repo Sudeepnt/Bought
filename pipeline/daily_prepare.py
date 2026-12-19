@@ -151,7 +151,8 @@ def freeze(news, desk, cfg, sources, date, now):
         # Rules only: routine intake/ranking has no model or desktop dependency.
         save_state(desk, date, 'collecting', 'Collecting and ranking configured sources on the VPS', now)
         recent = desk.execute('SELECT at FROM runs ORDER BY id DESC LIMIT 1').fetchone()
-        if not recent or datetime.fromisoformat(recent['at'].replace('Z', '+00:00')) < now-timedelta(minutes=10):
+        interval = max(10, int(dk.get_settings(desk)['auto_fetch_minutes']) or 120)
+        if not recent or datetime.fromisoformat(recent['at'].replace('Z', '+00:00')) < now-timedelta(minutes=interval):
             result = funnel.intake(news, cfg, sources, now, settings=dk.get_settings(desk), desk=desk)
             dk.record_run(desk, result['ingest'], datetime.now(timezone.utc))
         ids = source_backed_selection(news, desk, cfg, sources, date, now)
