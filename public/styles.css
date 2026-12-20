@@ -1004,6 +1004,7 @@ html{scroll-padding-top:calc(var(--bar) + var(--pbar) + 16px)}
 /* lead: text beside the video, its poll as a band underneath with answers side by side */
 .lead{grid-template-areas:"media txt" "poll poll";row-gap:18px}
 .lead>.media{grid-area:media}.lead>.txt{grid-area:txt}.lead-poll{grid-area:poll;min-width:0}
+.lead:not(:has(>.media)){grid-template-columns:minmax(0,1fr);grid-template-areas:"txt" "poll"}
 .lead-poll .poll{margin-top:0;grid-template-columns:minmax(0,.9fr) minmax(0,2fr);align-items:center;column-gap:20px}
 .lead-poll .poll-h{grid-column:1}.lead-poll .poll-q{grid-column:1}.lead-poll .poll-n{grid-column:1}
 .lead-poll .poll-o{grid-column:2;grid-row:1/4;grid-template-columns:repeat(3,minmax(0,1fr))}

@@ -3,9 +3,10 @@
   pipeline/data/library/images/<hash>.<ext>    the picture exactly as the source served it
   pipeline/data/library/images/<hash>.json     what it shows and where it came from, one entry per story that used it
 
-Readers never get these files: the site links straight to the source's picture (publish.py). The folder is private
-(git-ignored, outside public/, never uploaded to R2) and goes into the desk's "Keep a copy" with the rest of data/.
-A copy is a publisher's picture, kept for reference: nothing here is licensed for reuse.
+This reference folder stays private (git-ignored, outside public/) and goes into
+the desk's "Keep a copy". source_images.py publishes verified newspaper delivery
+copies separately, preserving the original URLs, article links and attribution.
+Keeping a reference copy does not confer a licence to the publisher's picture.
 """
 from __future__ import annotations
 

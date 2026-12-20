@@ -209,6 +209,8 @@ def build(plan_path, output, *, audio=True):
         article = by_uid[story["uid"]]["article"]
         story["min"] = max(1, math.ceil(len(article_text(article).split()) / 200))
         story["references"] = article.get("references", [])
+    from .source_images import cache_page
+    cache_page(page, dest, cfg.user_agent)
     page.update(videos=videos, clips=[], language="en", review_only=True,
                 review_label="Private preview", shots_interval=5,
                 preparation={"status": "private_review", "ready_by": issue + "T03:00:00Z",

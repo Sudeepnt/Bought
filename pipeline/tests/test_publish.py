@@ -1,5 +1,7 @@
 import json
+import io
 import pytest
+from PIL import Image
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -7,6 +9,15 @@ from pipeline.funnel import publish as fp
 
 
 pytestmark = pytest.mark.usefixtures('small_paper_media_unit_test')
+
+
+@pytest.fixture(autouse=True)
+def verified_source_picture_bytes(tmp_path, monkeypatch):
+    from pipeline import imagelib
+    data = io.BytesIO()
+    Image.new('RGB', (600, 300), 'teal').save(data, 'PNG')
+    monkeypatch.setenv('BOUGHT_DATA', str(tmp_path/'private-data'))
+    monkeypatch.setattr(imagelib, 'download', lambda *a: data.getvalue())
 
 def item(i, category="AI", video=False, picture=False, headline=None, summary="A summary of the story that is long enough to keep."):
     it = {"id": f"id{i}", "headline": headline or f"Story number {i}", "summary": summary, "source": "Techmeme", "category": category, "link": f"https://x.test/{i}",
@@ -109,8 +120,10 @@ def test_publish_writes_the_issue_the_site_reads(tmp_path):
     assert lead["sz"] == "lead" and lead["video"].startswith(f"{ex}/16x9.mp4?v=") and lead["poster"].startswith(f"{ex}/16x9.jpg?v=")
     assert lead["reel"].startswith(f"{ex}/9x16.mp4?v=") and lead["reel_poster"].startswith(f"{ex}/9x16.jpg?v=") and page["clips"][0] == lead["id"]
     assert all((pub / ex / n).exists() for n in ("16x9.mp4", "16x9.jpg", "9x16.mp4", "9x16.jpg", "captions.vtt", "plan.json"))
-    assert page["stories"][1]["media"] == "pic" and page["stories"][1]["picture"] == "https://x.test/2.jpg"      # the source's own, hot-linked
-    assert not (pub_old / "id2.jpg").exists() and not list(pub.rglob("id2.*")), "we serve no copy"
+    story = page['stories'][1]
+    assert story['media'] == 'pic' and story['picture_source'] == 'https://x.test/2.jpg'
+    assert story['picture'].startswith('issues/2026-11-05/images/') and (pub/story['picture']).is_file()
+    assert not (pub_old / 'id2.jpg').exists(), 'the obsolete unverified filename is removed'
     assert [u for u, _ in kept] == ["https://x.test/2.jpg"]                                                      # the library's copy, with its context
     assert kept[0][1] == {"issue": "2026-11-05", "article_id": "id2", "article_url": "https://x.test/2", "source": "Techmeme", "credit": "Wired",
                           "headline": "Story number 2", "summary": "A summary of the story that is long enough to keep.", "section": "AI", "kicker": "AI",
@@ -189,7 +202,8 @@ def test_five_video_policy_keeps_source_cards_and_independent_clips(tmp_path, da
     assert {page['stories'][i]['uid'] for i in page['clips']} == {f'id{i}' for i in range(10, 15)}
     for i in range(count, 10):
         story = by_uid[f'id{i}']
-        assert story['media'] == 'pic' and story['picture'] == f'https://x.test/{i}.jpg'
+        assert story['media'] == 'pic' and story['picture_source'] == f'https://x.test/{i}.jpg'
+        assert story['picture'].startswith(f'issues/{date}/images/') and (public/story['picture']).is_file()
         assert story['src'][1] == f'https://x.test/{i}'
         assert not any(story.get(k) for k in ('video', 'poster', 'reel', 'cc'))
         assert story['len'] == 0
@@ -259,7 +273,8 @@ def test_a_thumbnail_is_swapped_for_the_article_s_own_sharp_picture(tmp_path):
                sharp=lambda url: url != "https://x.test/2.jpg", share_picture=lambda link: asked.append(link) or "https://x.test/big-2.jpg")
     story = json.loads((tmp_path / "pub/issues/2026-11-05/issue.json").read_text())["stories"][0]
     assert asked == ["https://x.test/2"] and kept == ["https://x.test/2.jpg", "https://x.test/big-2.jpg"]
-    assert story["media"] == "pic" and story["picture"] == "https://x.test/big-2.jpg"
+    assert story['media'] == 'pic' and story['picture_source'] == 'https://x.test/big-2.jpg'
+    assert story['picture'].startswith('issues/2026-11-05/images/')
 
 
 def test_a_thumbnail_with_nothing_sharper_runs_as_a_text_story(tmp_path):

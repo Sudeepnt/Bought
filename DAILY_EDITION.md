@@ -1,3 +1,14 @@
+## Source-image delivery — owner correction, 20 December 2026
+
+Serve verified source-image copies from the newspaper server, retaining the
+original image URL, attribution and link to the original article. Publication
+checks decoding and image size before keeping an image-based layout. Missing,
+failed or unusable pictures become text-only stories, without an empty image
+column. Do not substitute an unrelated picture. Both publication paths use
+`pipeline.source_images`; grouped release includes and validates these assets.
+`python -m pipeline.source_images --issue DATE` repairs existing image delivery
+without republishing articles, changing statistics/media or resending email.
+
 ## Owner correction — server-owned preparation, 19 December 2026
 
 Routine collection, filtering, ranking, freezing and context collection must

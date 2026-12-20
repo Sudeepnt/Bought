@@ -42,10 +42,10 @@ function vidHTML(key,s,m){
   <span class="big"><i></i></span>
   <div class="ctl"><span class="pp">${st.playing?"❚❚":"▶"}</span><span class="bar"><i style="width:${st.t/(s.len||1)*100}%"></i></span><span class="mut">${auto?"Muted preview":"Sound on"}</span><button class="ccb" type="button" aria-label="Captions" title="Captions" aria-pressed="${CC.on}">${IC_CC}</button><button class="max" type="button" aria-label="Full screen" title="Full screen">${IC_MAX}</button></div></div>`;
 }
-/* a story with a picture and no video: same frame, no player. The picture is the source's own (hot-linked, no copy of
-   ours); open (the reader) makes it a link to the story on the source */
+/* Verified source pictures are served by Bought. Clicking a picture opens the
+   original article; its headline still opens the newspaper reader. */
 function picHTML(s,full,open){
- return `<div class="vid still${full?"":" thumb"}" data-id="${s.id}" style="--c:${catColor(s.cat)}"><img class="vp" src="${esc(s.picture)}" alt="" loading="lazy" fetchpriority="${full?"high":"low"}" decoding="async" referrerpolicy="no-referrer">${s.credit?`<span class="pcred">Photo: ${esc(s.credit)}</span>`:""}${open&&/^https?:\/\//.test(s.src[1])?`<a class="vsrc" href="${esc(s.src[1])}" target="_blank" rel="noopener" aria-label="Open the original on ${esc(s.src[0])}"></a>`:""}</div>`;
+ return `<div class="vid still${full?"":" thumb"}" data-id="${s.id}" style="--c:${catColor(s.cat)}"><img class="vp" src="${esc(s.picture)}" alt="" loading="lazy" fetchpriority="${full?"high":"low"}" decoding="async" referrerpolicy="no-referrer">${s.credit?`<span class="pcred">Photo: ${esc(s.credit)}</span>`:""}${/^https?:\/\//.test(s.src[1])?`<a class="vsrc" href="${esc(s.src[1])}" target="_blank" rel="noopener" aria-label="Open the original on ${esc(s.src[0])}"></a>`:""}</div>`;
 }
 /* a source can move or refuse its picture, or serve only a tiny thumbnail (an aggregator's 117-pixel copy stretched across
    the page is a blur): the story then reads as a text story, never a broken or blurry frame. Same limit as publishing
@@ -53,9 +53,12 @@ function picHTML(s,full,open){
 const PIC_MIN_WIDTH=480;
 function dropPic(im){
  const frame=im.closest(".vid");if(!frame)return;
- const s=S[+frame.dataset.id], box=frame.closest(".media")||frame;
+ const s=S[+frame.dataset.id];
  if(s){s.picture="";if(s.media==="pic")s.media="none"}
- box.closest(".card")?.classList.remove("compact","pkg");box.remove();
+ document.querySelectorAll(`.vid.still[data-id="${frame.dataset.id}"]`).forEach(copy=>{
+  const box=copy.closest(".media")||copy;
+  box.closest(".card")?.classList.remove("compact","pkg");box.remove();
+ });
 }
 document.addEventListener("error",e=>{const im=e.target;if(im.matches&&im.matches(".vid.still > img.vp"))dropPic(im)},true);
 document.addEventListener("load",e=>{const im=e.target;if(im.matches&&im.matches(".vid.still > img.vp")&&im.naturalWidth&&im.naturalWidth<PIC_MIN_WIDTH)dropPic(im)},true);

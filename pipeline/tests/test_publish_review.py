@@ -203,3 +203,24 @@ def test_grouped_clock_recovers_after_files_released_before_desk_update(review,m
     calls=[];app.send_emails=lambda desk,date:calls.append(date)
     app.tick()
     assert dk.stage(d,DAY)=='live' and calls==[DAY]
+
+
+def test_verified_source_images_are_included_in_the_release_files(review):
+    from PIL import Image
+    root, _, page = review
+    name=f'issues/{DAY}/images/source.png'
+    path=root/name;path.parent.mkdir()
+    Image.new('RGB',(600,300),'teal').save(path)
+    page['stories'][0]['picture']=name;save(root,page)
+    _, files=pr.validate(root,DAY,NOW)
+    assert (name,path.resolve()) in files
+    path.unlink()
+    with pytest.raises(ValueError,match='Missing or unsafe'):
+        pr.validate(root,DAY,NOW)
+
+
+def test_raw_external_image_cannot_bypass_the_public_image_cache(review):
+    root, _, page = review
+    page['stories'][0]['picture']='https://publisher.example/photo.png';save(root,page)
+    with pytest.raises(ValueError,match='Missing or unsafe'):
+        pr.validate(root,DAY,NOW)

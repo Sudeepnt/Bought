@@ -62,6 +62,12 @@ def validate(root, issue, now, *, chapter_count=5):
         files.append((url, path))
         return path
 
+    from .source_images import validate_picture
+    for story in stories.values():
+        if story.get('picture'):
+            local(story['picture'])
+            validate_picture(story['picture'], root/'issues'/issue, issue)
+
     seen = set()
     if len(page.get('videos', [])) != 3 or len({v['video'] for v in page['videos']}) != 3:
         raise ValueError('Three distinct Shots are required')

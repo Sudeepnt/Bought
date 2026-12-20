@@ -9,8 +9,9 @@ With R2 configured (pipeline/r2.py) they go to Cloudflare R2 at issues/<date>/ex
 and the issue points readers at R2_PUBLIC_URL. Share cards and the JSON stay on the site. The paper's video spots
 play the 16:9 file, the clips rail the 9:16 one. A story the desk held is published without its video.
 
-Card pictures are never served by us: the issue links to the source's own picture. A private reference copy with its context
-goes into the picture library (pipeline/imagelib.py).
+Card pictures are verified and copied into the issue's images folder. Their
+original URLs and article links are retained; failed images become text stories.
+The private reference library keeps the source context (pipeline/imagelib.py).
 
 Safe to rerun at any time: the issue's numbers are kept from the first publish, and files that did not change are not copied again.
 """
@@ -585,6 +586,8 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
         stats = {**stats, "videos": sum(bool(i.get("video_url") or i.get("reel_url")) for i in unique_items(feed))}
     share = {i["id"] for i in unique_items(feed) if i.get("video_url")} if build_share else set()
     page = build_page(date, feed, pictures, stats, podcast, translations, share)
+    from ..source_images import cache_page
+    cache_page(page, target, cfg.user_agent)
     require_count(page['stories'])
     require_explanations(page['stories'])
     numbers = public_issue_numbers(public, date)
@@ -602,7 +605,7 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
     label = json.loads(index.read_text()).get("publish_label") if index.exists() else None
     write_json(index, {"latest": dates[0], "dates": dates, **({"publish_label": label} if label else {}),
                        **({"issue_numbers": numbers, "first_issue_date": FIRST_PUBLIC_ISSUE} if numbers else {})})
-    return {"stories": len(page["stories"]), "videos": sum(1 for s in page["stories"] if s.get("video") or s.get("reel")), "pictures": len(card_pictures), "media": "r2" if media else "site",
+    return {"stories": len(page["stories"]), "videos": sum(1 for s in page["stories"] if s.get("video") or s.get("reel")), "pictures": sum(bool(s.get('picture')) for s in page['stories']), "media": "r2" if media else "site",
             "podcast": bool(podcast), "translations": translations, "translations_refused": refused, "path": str(page_path)}
 
 
