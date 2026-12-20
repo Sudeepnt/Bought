@@ -9,8 +9,25 @@ from pathlib import Path
 import argparse
 import json
 import subprocess
+from datetime import date
 
 EU = 'AUT BEL BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN IRL ITA LVA LTU LUX MLT NLD POL PRT ROU SVK SVN ESP SWE'.split()
+
+
+def timeline_labels(root, category, count):
+    """Describe this edition without carrying dates/counts from an old preview."""
+    metadata_path = Path(root) / 'edition.json'
+    metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
+    labels = metadata.get('labels', {})
+    footer = labels.get('footer_label', '')
+    if metadata.get('issue') and not footer:
+        footer = 'PREPARED ' + date.fromisoformat(metadata['issue']).strftime('%d %b %Y').upper()
+    return dict(category_label=labels.get('category_label', category.upper()),
+                intro_top=labels.get('intro_top', 'THE LATEST'),
+                intro_main=f'{count} STORIES',
+                intro_line1=labels.get('intro_line1', 'IN'),
+                intro_line2=labels.get('intro_line2', category.upper()),
+                footer_label=footer)
 
 
 def prepare(studio, category, intro):
@@ -78,9 +95,8 @@ def prepare(studio, category, intro):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(dest/'narration.wav'), '-i', str(dest/'music.wav'),
                     '-filter_complex', '[0:a]loudnorm=I=-16:TP=-1.5:LRA=7[v];[v][1:a]amix=inputs=2:normalize=0,alimiter=limit=0.89:level=false[a]',
                     '-map', '[a]', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', str(dest/'soundtrack.m4a')], check=True)
-    timeline = dict(duration=len(voice)/rate, category=category, category_label='TECH + GEOPOLITICS',
-                    intro_top='THE LATEST', intro_main='5 STORIES', intro_line1='IN TECH AND', intro_line2='GEOPOLITICS',
-                    footer_label='REPORTS 15 DEC 2026 · PREPARED 16 DEC', chunks=chunks)
+    timeline = dict(duration=len(voice)/rate, category=category,
+                    **timeline_labels(root, category, len(rows)), chunks=chunks)
     (dest/'timeline.json').write_text(json.dumps(timeline, indent=2, ensure_ascii=False))
     return timeline['duration']
 
