@@ -239,6 +239,14 @@ def build(plan_path, output, *, audio=True):
     report = dict(issue=issue, stories=len(plan['stories']), shots=3, listen_audio=True,
                   english_reviewed=True, production_staged=False,
                   footage_stories=[sum(bool(c.get("footage")) for c in json.loads(Path(e["timeline"]).read_text())["chunks"][1:]) for e in plan["episodes"]])
+    # The release validator consumes the reviewed original dates, not the
+    # assembly date. Export this handoff only after source/media checks pass.
+    evidence = dict(issue=issue, english_reviewed=plan['english_reviewed'],
+                    source_dates={s['id']: s['source_date'] for s in plan['stories']},
+                    source_evidence={s['id']: dict(primary=s['evidence'],
+                        secondary=s.get('secondary_evidence')) for s in plan['stories']},
+                    assembled_at=datetime.now(timezone.utc).isoformat())
+    (root / "review-evidence.json").write_text(json.dumps(evidence, indent=2))
     (root / "review-report.json").write_text(json.dumps(report, indent=2))
     return report
 

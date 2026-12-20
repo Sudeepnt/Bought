@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+from pipeline import review_edition
 from pipeline.review_edition import validate, english, build, review_stats, stable_ids
 from pipeline.roundups import check_issue
 
@@ -31,6 +33,49 @@ class ReviewTests(unittest.TestCase):
 
     def test_complete_review(self):
         validate(self.plan)
+
+    def test_assembled_review_exports_original_dates_for_release_validator(self):
+        public = self.root/'repo/public'
+        public.mkdir(parents=True)
+        (public/'index.html').write_text('<html><body></body></html>')
+        for story in self.plan['stories']:
+            source = self.root/(story['id']+'-source.json')
+            source.write_text(json.dumps(dict(source_accessible=True,
+                canonical_url=story['source_url'])))
+            story.update(evidence=str(source), publisher='Source', section='Technology')
+        for n, episode in enumerate(self.plan['episodes']):
+            movie = self.root/f'{n}.mp4'
+            movie.write_bytes(b'video fixture')
+            episode['video'] = str(movie)
+            path = Path(episode['timeline'])
+            timeline = json.loads(path.read_text())
+            timeline['duration'] = 90
+            for i, chunk in enumerate(timeline['chunks']):
+                chunk['start'] = i*10
+            path.write_text(json.dumps(timeline))
+        plan = self.root/'plan.json'
+        plan.write_text(json.dumps(self.plan))
+
+        def cached_audio(cfg, feed, dest, cache):
+            (dest/'podcast.mp3').write_bytes(b'audio fixture')
+            (dest/'podcast.json').write_text(json.dumps(dict(manifest='checked-audio',
+                duration_s=300, chapters=[dict(id=s['id'], start=i*10, end=i*10+8)
+                    for i, s in enumerate(self.plan['stories'])])))
+            return dict(complete=True)
+
+        output = self.root/'private'
+        with patch.object(review_edition, '__file__', str(self.root/'repo/pipeline/review_edition.py')), \
+                patch('pipeline.podcast.build_podcast', side_effect=cached_audio), \
+                patch.object(review_edition, 'probe', return_value=90), \
+                patch('subprocess.run'):
+            build(plan, output)
+        evidence = json.loads((output/'review-evidence.json').read_text())
+        self.assertTrue(evidence['english_reviewed'])
+        self.assertEqual(evidence['issue'], self.plan['issue'])
+        self.assertEqual(evidence['source_dates'],
+                         {s['id']:s['source_date'] for s in self.plan['stories']})
+        self.assertEqual(set(evidence['source_evidence']),
+                         {s['id'] for s in self.plan['stories']})
 
     def test_intake_snapshot_keeps_pool_counts_but_uses_actual_preview_outputs(self):
         self.plan['intake_stats'] = dict(read=100, sources=10, duplicates=5, unique=95,
