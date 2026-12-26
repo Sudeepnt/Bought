@@ -49,7 +49,7 @@ class DiscordCommunity:
             if channel is None:
                 body = dict(name=name,type=0,parent_id=category['id'],topic=topic,rate_limit_per_user=0 if readonly else 30)
                 if readonly:
-                    body['permission_overwrites']=[dict(id=self.guild,type=0,allow='1024',deny='2048'),dict(id=me['id'],type=1,allow='3072',deny='0')]
+                    body['permission_overwrites']=[dict(id=self.guild,type=0,allow='1024',deny='2048'),dict(id=me['id'],type=1,allow='68608',deny='0')]
                 channel = self.call('POST','/guilds/'+self.guild+'/channels',body)
             ids[name] = channel['id']
         messages = dict(previous.get('messages', {}))

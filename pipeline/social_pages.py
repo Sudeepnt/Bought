@@ -69,7 +69,7 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
     community_name=community['name'] if community else 'Not connected'
     community_panel=f'''<div class="card" id="community-setup"><h2>Discord community · {e(community_name)}</h2>
 <p>Owned server: welcome, rules, daily-videos, ai-and-technology, business-and-founders, geopolitics and feedback. Welcome/rules/video channels are read-only for members; discussion channels have 30-second slow mode.</p>
-<p class="hint">A news webhook only posts announcements. To set up these channels, create a Discord bot, invite it to your server with Manage Channels, Manage Webhooks, View Channels and Send Messages, then enter its token and server ID here. Human moderators are still required; no automated replies, moderation or member management is claimed.</p>
+<p class="hint">A news webhook only posts announcements. To set up these channels, create a Discord bot, invite it to your server with Manage Channels, Manage Webhooks, View Channels, Read Message History and Send Messages, then enter its token and server ID here. Human moderators are still required; no automated replies, moderation or member management is claimed.</p>
 <form method="post" action="/admin/social/community"><label>Server ID <input name="guild_id" inputmode="numeric" required></label><label>Bot token <input type="password" name="bot_token" autocomplete="off" required></label><button class="b g">Set up Bought channels and daily-video webhook</button></form></div>'''
 
     def row(r):
@@ -78,8 +78,8 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
         link = f'<a href="{safe_link(p["url"])}" target="_blank" rel="noopener noreferrer">open</a>' if p["url"] else ""
         acts = ""
         if p["platform"] == "snapchat" and p["status"] == "planned":
-            m = json.loads(p["media"])
-            acts += (f'<small><a href="{safe_link(m.get("reel") or m.get("video") or "")}" target="_blank" rel="noopener noreferrer">film</a></small><br>'
+            media = json.loads(p["media"])
+            acts += (f'<small><a href="{safe_link(media.get("reel") or media.get("video") or "")}" target="_blank" rel="noopener noreferrer">film</a></small><br>'
                      f'<form class="inline" method="post" action="/admin/social/mark"><input type="hidden" name="id" value="{p["id"]}"><button>Mark as posted</button></form>')
         elif p["status"] in ("planned", "failed"):
             acts += f'<form class="inline" method="post" action="/admin/social/post"><input type="hidden" name="id" value="{p["id"]}"><button>Post now</button></form> '
