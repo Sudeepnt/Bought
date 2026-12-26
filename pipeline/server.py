@@ -478,7 +478,7 @@ class App:
                 if not last or now - datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) >= timedelta(minutes=every):
                     self.start_job("intake")
             self.fast_tick(now, settings)
-            if (now - self.social_at).total_seconds() >= 60:
+            if os.environ.get('BOUGHT_SOCIAL_EXTERNAL_WORKER')!='1' and (now - self.social_at).total_seconds() >= 60:
                 self.social_at = now
                 social_run.tick(desk, now, settings["site_url"], dk.public_dir())
             tipbox.forget_emails(desk, now)
@@ -865,7 +865,9 @@ class Handler(RangeHandler):
                 t["clicks"] += r["clicks"][0]
         conns = sstat.rows(desk, now, common["settings"]["site_url"], spf.all_platforms(desk=desk, now=now))
         analysis = slearn.analyse(desk, now)
-        return self._send(social_pages.page(rows, conns, sst.settings(desk), analysis, totals, common["message"], common["error"]))
+        from .social import accounts as social_accounts
+        community = social_accounts.get(desk,'discord_bot')
+        return self._send(social_pages.page(rows, conns, sst.settings(desk), analysis, totals, common["message"], common["error"],community=community))
 
     # ---------- sources, signals, tips (pipeline/source_pages.py) ----------
     def _source_rows(self, desk, news, now):
@@ -1709,6 +1711,33 @@ class Handler(RangeHandler):
 def _social_post_impl(self, path, form, desk, now):
     from .social import accounts as saccounts, learn as slearn, platforms as spf, run as srun, status as sstat, store as sst
     go = lambda m: self._redirect(f"/admin/social?m={pages.quote(m)}")
+    if path == '/admin/social/credentials':
+        platform=form.get('platform')
+        if platform=='discord':
+            hook=form.get('webhook','').strip()
+            if not re.fullmatch(r'https://(?:discord|discordapp)\.com/api/webhooks/\d+/[\w.-]+',hook):raise ValueError('Use a Discord incoming webhook URL')
+            net=spf.Discord();net.hook=lambda:hook
+            try:name=net.check()
+            except spf.PostError:raise ValueError('Discord webhook could not be verified; check its URL and channel access') from None
+            saccounts.save(desk,now,'discord',name=name,access_token=hook)
+        elif platform=='bluesky':
+            handle=form.get('handle','').strip().removeprefix('@');password=form.get('app_password','').strip()
+            if not handle or not password:raise ValueError('Bluesky handle and app password are required')
+            net=spf.Bluesky();net.handle=handle;net.password=password
+            try:name=net.check()
+            except spf.PostError:raise ValueError('Bluesky sign-in could not be verified; check the handle and app password') from None
+            saccounts.save(desk,now,'bluesky',name=name,access_token=password,settings={'handle':handle})
+        else:raise ValueError('Unknown credential connection')
+        return go(f'{platform} connected and checked.')
+    if path == '/admin/social/community':
+        from .community import DiscordCommunity
+        token=form.get('bot_token','').strip();guild=form.get('guild_id','').strip()
+        previous=saccounts.get(desk,'discord_bot')
+        setup=DiscordCommunity(token,guild).setup(previous['settings'] if previous and previous['external_id']==guild else None)
+        hook=setup.pop('webhook')
+        saccounts.save(desk,now,'discord_bot',name=setup['guild_name'],external_id=guild,access_token=token,settings=setup)
+        saccounts.save(desk,now,'discord',name=setup['guild_name']+' · daily-videos',access_token=hook,settings={'guild_id':guild})
+        return go('Discord channels, welcome/rules and daily-video webhook are ready. Assign human moderators in Discord.')
     if path == "/admin/social/settings":
         vals = {k: form[k] for k in ("auto_post", "slots", "explore") if k in form}
         if "slots" in vals and not all(x.strip().isdigit() for x in vals["slots"].split(",") if x.strip()):

@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 import re
 from datetime import datetime, timedelta
+from urllib.parse import urljoin, urlsplit
 
 from . import store
 
@@ -89,6 +90,8 @@ def plan(desk, issue: dict, site: str, live_at: datetime, now: datetime, lifts: 
     """Plan the issue's posts on every enabled network. Safe to run again: what is planned already stays as it was. Returns how many are new."""
     rng = rng or random.Random()
     cfg = store.settings(desk)
+    if issue.get('videos'):
+        return plan_roundups(desk, issue, site, live_at, now, cfg)
     explore = float(cfg["explore"])
     slots = sorted(int(x) for x in cfg["slots"].split(",") if x.strip().isdigit())
     date = issue["issue"]
@@ -108,4 +111,37 @@ def plan(desk, issue: dict, site: str, live_at: datetime, now: datetime, lifts: 
             feats = features(platform, kind, style, s, when.hour, when.weekday(), i)
             if store.add_post(desk, now, site, date, platform, kind, s.get("uid", ""), text, target, media, feats, when):
                 new += 1
+    return new
+
+
+def plan_roundups(desk, issue, site, live_at, now, cfg):
+    """Exactly the three published films per enabled network, never per-story films."""
+    from ..edition_contract import require_count, require_roundups
+    require_count(issue['stories']); require_roundups(issue)
+    if issue.get('review_only'):
+        raise ValueError('Private reviews cannot become social posts')
+    slots = sorted(int(x) for x in cfg['slots'].split(',') if x.strip().isdigit())
+    if len(slots) < 3:
+        raise ValueError('Three daily videos require at least three posting slots')
+    # Earlier planners queued text announcements for grouped papers with no
+    # per-story movies. Supersede those unsent drafts, preserving posted history.
+    desk.execute("UPDATE social_posts SET status='skipped',error='Replaced by three issue-level videos.' WHERE issue=? AND kind IN ('issue','story') AND status IN ('planned','failed')", (issue['issue'],))
+    new = 0
+    for platform in store.PLATFORMS:
+        if cfg[f'enabled_{platform}'] != '1':continue
+        cap = min(3, int(cfg[f'max_{platform}']))
+        for index, video in enumerate(issue['videos'][:cap]):
+            path = video.get('playback') or video['video']
+            url = urljoin(site.rstrip('/')+'/',path)
+            if urlsplit(url).netloc != urlsplit(site).netloc or not url.startswith('https://'):
+                raise ValueError('Social video must come from Bought storage')
+            headline=f"Here's what happened in the last 24 hours: {video['title']}. {len(video['chapters'])} stories."
+            text=clip(headline,LIMITS[platform]-LINK_LEN-50)+'\n\n'+tail(platform,{})
+            media=dict(video=url,reel=url,poster=urljoin(site.rstrip('/')+'/',video.get('poster') or ''),
+                       title=video['title'],duration_s=video['duration_s'],portrait=True,chapters=video['chapters'])
+            if video.get('social_video'):media['discord_video']=urljoin(site.rstrip('/')+'/',video['social_video'])
+            target=f"{site.rstrip('/')}/#brief-{issue['issue']}-{index+1}"
+            when=live_at+timedelta(minutes=slots[index])
+            if store.add_post(desk,now,site,issue['issue'],platform,'roundup',video['video'],text,target,media,
+                              dict(style='roundup',has_video='1',position=str(index+1),delivery_mode='manual' if platform=='snapchat' else 'scheduled'),when):new+=1
     return new

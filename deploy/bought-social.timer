@@ -1,0 +1,10 @@
+[Unit]
+Description=Distribute published Bought videos independently of the release clock
+
+[Timer]
+OnCalendar=*-*-* *:*:20 UTC
+AccuracySec=5s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

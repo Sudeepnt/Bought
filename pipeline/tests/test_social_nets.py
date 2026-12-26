@@ -351,3 +351,13 @@ def test_status_tells_what_is_missing_and_what_to_do_next(desk, monkeypatch):
     connect(desk, "x", expires_in=3600)
     rows = {r["platform"]: r for r in status.rows(desk, NOW, SITE, nets(Router(), desk))}
     assert rows["linkedin"]["state"] == "expiring" and rows["x"]["state"] == "connected"
+
+
+def test_youtube_long_roundup_is_not_labeled_a_short(desk):
+    connect(desk, 'youtube')
+    r = Router(('POST', 'upload/youtube/v3/videos', (200, {}, {'Location':'https://upload.example/session1'})),
+               ('PUT','upload.example/session1',(200,{'id':'LONG'})))
+    post = {**POST, 'media':{**POST['media'],'duration_s':207,'portrait':True}}
+    out=nets(r,desk)['youtube'].post(post)
+    assert out['url']=='https://youtu.be/LONG'
+    assert '#Shorts' not in r.calls[0]['body']['snippet']['title']

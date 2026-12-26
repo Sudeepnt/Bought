@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import fcntl
 from datetime import datetime, timedelta
 
 from . import compose, learn, platforms as pf, session, store
@@ -24,12 +25,14 @@ def plan_live(desk, now: datetime, site: str, public_dir) -> int:
     store.migrate(desk)
     new = 0
     for r in desk.execute("SELECT date, live_at FROM issues WHERE state='live' AND live_at IS NOT NULL AND live_at>=?", (store.stamp(now - timedelta(hours=36)),)).fetchall():
-        if desk.execute("SELECT 1 FROM social_posts WHERE issue=? LIMIT 1", (r["date"],)).fetchone():
-            continue
         try:
             issue = json.loads((public_dir / "issues" / r["date"] / "issue.json").read_text())
         except (OSError, ValueError):
             continue
+        if not issue.get('videos') and desk.execute("SELECT 1 FROM social_posts WHERE issue=? LIMIT 1", (r['date'],)).fetchone():continue
+        if issue.get('videos'):
+            from .delivery import prepare
+            issue=prepare(issue,public_dir)
         new += plan_issue(desk, issue, site, store.parse(r["live_at"]), now)
     return new
 
@@ -41,6 +44,13 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
         return "manual"
     if not net or not net.configured():
         return "waiting"
+    if store.settings(desk).get('enabled_'+post['platform'])!='1':
+        return 'waiting'
+    if post['platform']=='x' and isinstance(net,pf.X) and store.settings(desk)['allow_paid_x']!='1':
+        return 'waiting'
+    claimed = desk.execute("UPDATE social_posts SET status='sending',error=NULL WHERE id=? AND status IN ('planned','failed')", (post['id'],)).rowcount
+    if not claimed:
+        return 'waiting'
     item = {"text": post["text"], "link": post["link"], "media": json.loads(post["media"]), "now": store.stamp(now).replace("Z", ".000Z")}
     try:
         res = net.post(item)
@@ -112,3 +122,22 @@ def tick(desk, now: datetime, site: str, public_dir, nets: dict | None = None) -
         except Exception:
             log.exception("social learn failed")
     return out
+
+def main():
+    from datetime import timezone
+    from .. import desk as dk
+    now=datetime.now(timezone.utc)
+    dk.data_dir().mkdir(parents=True,exist_ok=True)
+    with (dk.data_dir()/'.social-worker.lock').open('a') as lock:
+        try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:return 0
+        desk=dk.connect();cfg=dk.get_settings(desk)
+        result=tick(desk,now,cfg['site_url'],dk.public_dir())
+        path=dk.out_dir()/'social-worker.json';path.parent.mkdir(parents=True,exist_ok=True)
+        report=dict(checked_at=store.stamp(now),result=result,posting_enabled=store.settings(desk)['auto_post']=='1')
+        temp=path.with_suffix('.tmp');temp.write_text(json.dumps(report,indent=2));temp.replace(path)
+        print(json.dumps(report),flush=True)
+        return 0 if all(k in result for k in ('planned','refreshed','posts','numbers')) else 2
+
+
+if __name__=='__main__':raise SystemExit(main())

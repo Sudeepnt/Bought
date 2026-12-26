@@ -1,3 +1,19 @@
+## Social distribution authorized — 26 December 2026
+
+The owner now authorizes daily distribution of the three published roundup
+videos on connected social accounts and an owned Discord community. This
+supersedes earlier no-social-post instructions for complete normal daily issues.
+Never post private reviews or invent connected accounts / successful sends.
+Plan exactly the three films, not per-story videos, with same-origin delivery
+files and links to each dated briefing. Default slots: 15, 120 and 270 minutes
+after publication. Use the server social scheduler and keep post history and
+deduplication. Missing account credentials, platform limits, paid X approval,
+manual Snapchat and community moderator access remain explicit blockers.
+Current 3+ minute films are ordinary YouTube vertical uploads, not Shorts.
+Discord bot setup needs an owner-supplied bot token and server ID in private
+Admin > Social; it provisions channels and authentic bot welcome/rules posts.
+Human moderators remain required. A webhook alone does not run a community.
+
 ## Reliability requirements — owner correction, 26 December 2026
 
 Collection starts on the VPS at 18:00 UTC; retries run every ten minutes.

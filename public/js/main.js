@@ -75,11 +75,11 @@ $("lang").addEventListener("change",e=>Data.setLang(e.target.value));
 
 /* boot: the newest published issue, or the one a shared link names (#s-<date>-<story id>) */
 (async()=>{
- const h=location.hash.slice(1), link=h.match(/^s-(\d{4}-\d{2}-\d{2})-(\w+)$/);
+ const h=location.hash.slice(1), link=h.match(/^s-(\d{4}-\d{2}-\d{2})-(\w+)$/),brief=h.match(/^brief-(\d{4}-\d{2}-\d{2})-([1-3])$/);
  try{
  Theme.paint();
  if(!await Live.boot()&&!ADS_DORMANT)initAuction();ADV.date=AU.dates[0];Me.restore();   /* the prototype remembers a sign-in in this browser */
- await Data.boot(link&&link[1]);
+ await Data.boot(link?.[1]||brief?.[1]);
  Theme.edition(wdOf(ISSUE_DAY));document.body.classList.toggle("archive",!!LATEST&&ISSUE_DAY!==LATEST);
  Paper.render();Radio.init();Spec.render();
  Motion.init();Shell.init();Pager.init();
@@ -88,6 +88,7 @@ $("lang").addEventListener("change",e=>Data.setLang(e.target.value));
  }finally{document.body.classList.remove("booting")}   /* the page appears once, drawn: no empty frame first */
  BOOTED=true;Stats.visit(VIEW);Me.paint();Data.watch();
  if(link){const s=S.find(x=>x.uid===link[2]);if(s)Reader.open(s.id)}
+ if(brief&&ISSUE_DAY===brief[1]){Shots.select(+brief[2]-1,{autoplay:false});requestAnimationFrame(()=>Shots.show());}
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>Paper.balance());
  tickCountdowns();
 })();

@@ -12,7 +12,7 @@ KEYS = {"discord": ("CONNECT_DISCORD_WEBHOOK_URL",), "bluesky": ("CONNECT_BLUESK
 NOTES = {
     "discord": "A webhook for the news channel. Posts the film as a file (up to about 9 MB) with the text.",
     "bluesky": "Handle plus an app password. Posts the film natively when Bluesky's video service accepts it, otherwise a link card with the picture.",
-    "x": "Text plus the link; X shows the story's video card. Paid per post (about $0.20 with a link): add credits in the X console first.",
+    "x": "Text plus the dated briefing link. Paid posting is blocked until the owner approves a budget.",
     "snapchat": "Snapchat has no public posting API for a publisher's own Story or Spotlight. Bought prepares the post; someone posts it from the app, then marks it posted here.",
 }
 PRIVACY = {"youtube": ("public", "unlisted", "private"), "tiktok": ("SELF_ONLY", "PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR")}
@@ -32,7 +32,8 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
         return out
     if not login:
         ok = nets[platform].configured()
-        out.update(state="connected" if ok else "keys_missing", needs=[] if ok else list(KEYS[platform]), can_check=ok)
+        saved=accounts.get(desk,platform)
+        out.update(state="connected" if ok else "keys_missing", needs=[] if ok else list(KEYS[platform]), can_check=ok,name=saved['name'] if saved else None)
         return out
     a = accounts.get(desk, platform)
     if a:

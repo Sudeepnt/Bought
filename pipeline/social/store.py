@@ -23,10 +23,10 @@ CREATE TABLE IF NOT EXISTS social_oauth (state TEXT PRIMARY KEY, platform TEXT N
 """
 # Telegram is deferred (the owner's call, 2026-12-05): its adapter is kept in platforms.py but it is not planned, posted or shown.
 PLATFORMS = ("discord", "bluesky", "x", "youtube", "pinterest", "linkedin", "instagram", "threads", "facebook", "reddit", "tiktok", "snapchat")
-MAX_PER_DAY = {"discord": 3, "bluesky": 5, "x": 2, "youtube": 3, "pinterest": 3, "linkedin": 1, "instagram": 3, "threads": 4, "facebook": 3, "reddit": 1, "tiktok": 3, "snapchat": 3}
-# posts a day per network (X link posts cost money, YouTube uploads use a daily quota, Reddit dislikes self-promotion: keep those small),
-# and the minutes after the issue goes live that each slot of the day falls on
-DEFAULTS = {"auto_post": "0", "slots": "15,120,270,480,720", "explore": "0.25",
+MAX_PER_DAY = {p: 3 for p in PLATFORMS}
+# Three daily films per enabled network. Paid X posting remains separately gated.
+# Slots are minutes after the complete issue goes live.
+DEFAULTS = {"auto_post": "0", "allow_paid_x": "0", "slots": "15,120,270,480,720", "explore": "0.25",
             **{f"max_{p}": str(n) for p, n in MAX_PER_DAY.items()}, **{f"enabled_{p}": "1" for p in MAX_PER_DAY}}
 
 

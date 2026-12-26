@@ -66,7 +66,7 @@ def test_plan_makes_one_issue_post_and_video_stories_and_is_repeatable(desk):
     again = compose.plan(desk, issue, SITE, NOW, NOW, rng=random.Random(2))
     assert again == 0
     x = [p for p in store.posts(desk) if p["platform"] == "x"]
-    assert len(x) == 2 and {p["kind"] for p in x} == {"issue", "story"}
+    assert len(x) == 3 and {p["kind"] for p in x} == {"issue", "story"}
     assert all(p["link"].startswith(SITE + "/go/") for p in x)
     assert not any(p["story"] == "nov" for p in store.posts(desk))
     story = [p for p in x if p["kind"] == "story"][0]
@@ -107,8 +107,8 @@ def test_a_post_that_missed_its_slot_by_half_a_day_is_dropped(desk):
 
 
 def test_numbers_are_read_on_schedule_and_the_learner_prefers_what_worked(desk):
-    compose.plan(desk, {"issue": "2026-12-05", "stories": stories(8)}, SITE, NOW, NOW, rng=random.Random(3))
     store.save_settings(desk, {"auto_post": "1", "max_bluesky": "5"})
+    compose.plan(desk, {"issue": "2026-12-05", "stories": stories(8)}, SITE, NOW, NOW, rng=random.Random(3))
     bsky = Fake("bluesky")
     for i in range(6):
         run.post_due(desk, NOW + timedelta(hours=12, minutes=i), {"bluesky": bsky})

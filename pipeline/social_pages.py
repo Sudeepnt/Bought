@@ -25,7 +25,7 @@ def _n(v) -> str:
     return "–" if v is None else f"{v:,}"
 
 
-def page(rows, conns, cfg, analysis, totals, message="", error="") -> str:
+def page(rows, conns, cfg, analysis, totals, message="", error="", community=None) -> str:
     on = cfg["auto_post"] == "1"
     switch = (f'<form method="post" action="/admin/social/settings" class="row"><input type="hidden" name="auto_post" value="{"0" if on else "1"}">'
               f'<button class="b {"r" if on else ""}">{"Stop posting" if on else "Start posting"}</button> '
@@ -43,9 +43,13 @@ def page(rows, conns, cfg, analysis, totals, message="", error="") -> str:
             btns += f'<a class="b g" href="/admin/social/connect/{e(c["login"])}">{"Connect again" if st in ("connected", "expiring", "reconnect") else "Connect"}</a> '
         if c["can_check"] and st in ("connected", "expiring"):
             btns += f'<form class="inline" method="post" action="/admin/social/check"><input type="hidden" name="platform" value="{p}"><button>Test</button></form> '
-        if c["name"] and c["login"] and st != "not_connected":
+        if c["name"] and st in ('connected','expiring','reconnect'):
             btns += f'<form class="inline" method="post" action="/admin/social/disconnect"><input type="hidden" name="platform" value="{p}"><button>Disconnect</button></form>'
         extra = ""
+        if p=='discord':
+            extra += '<form method="post" action="/admin/social/credentials"><input type="hidden" name="platform" value="discord"><label>Incoming webhook URL <input type="password" name="webhook" autocomplete="off" required></label><button class="b g">Connect and test webhook</button></form>'
+        if p=='bluesky':
+            extra += '<form method="post" action="/admin/social/credentials"><input type="hidden" name="platform" value="bluesky"><label>Handle <input type="text" name="handle" autocomplete="off" required></label><label>App password <input type="password" name="app_password" autocomplete="off" required></label><button class="b g">Connect and test Bluesky</button></form>'
         if c["choices"] and st in ("connected", "expiring"):
             what = {"pinterest": "Board", "facebook": "Page", "instagram": "Account"}.get(p, "Choice")
             opts = "".join(f'<option value="{e(x["id"])}"{" selected" if x["id"] == c["choice"] else ""}>{e(x["name"])}</option>' for x in c["choices"])
@@ -58,6 +62,15 @@ def page(rows, conns, cfg, analysis, totals, message="", error="") -> str:
             extra += f'<form method="post" action="/admin/social/account" class="row"><input type="hidden" name="platform" value="{p}"><label style="margin:0">Who can see it</label><select name="privacy">{opts}</select><button class="b g">Save</button></form>'
         return f'<div class="conn"><b>{e(c["label"])}</b> <span class="pill {st}">{STATE[st]}</span>{who}{detail}{needs}{cb}<div class="row">{btns}</div>{extra}</div>'
     nets = "".join(conn(c) for c in conns)
+    connected=sum(c['state'] in ('connected','expiring') for c in conns)
+    latest=max((r['p']['issue'] for r in rows),default='')
+    daily=[r['p'] for r in rows if r['p']['issue']==latest and r['p']['kind']=='roundup']
+    ready=f'<div class="card" id="social-readiness"><h2>{connected} connected accounts</h2><p>Three issue-level videos per enabled network each day. Latest queue: {e(latest or "no edition")} · {len(daily)} video posts · {sum(p["status"]=="posted" for p in daily)} posted.</p><p class="hint">A connection is required before a post can go out. Snapchat is manual. X and Reddit currently share video links; Pinterest shares a poster linking to the video. YouTube videos over three minutes are ordinary vertical uploads, not Shorts. Paid X posting stays disabled until a posting budget is approved.</p></div>'
+    community_name=community['name'] if community else 'Not connected'
+    community_panel=f'''<div class="card" id="community-setup"><h2>Discord community · {e(community_name)}</h2>
+<p>Owned server: welcome, rules, daily-videos, ai-and-technology, business-and-founders, geopolitics and feedback. Welcome/rules/video channels are read-only for members; discussion channels have 30-second slow mode.</p>
+<p class="hint">A news webhook only posts announcements. To set up these channels, create a Discord bot, invite it to your server with Manage Channels, Manage Webhooks, View Channels and Send Messages, then enter its token and server ID here. Human moderators are still required; no automated replies, moderation or member management is claimed.</p>
+<form method="post" action="/admin/social/community"><label>Server ID <input name="guild_id" inputmode="numeric" required></label><label>Bot token <input type="password" name="bot_token" autocomplete="off" required></label><button class="b g">Set up Bought channels and daily-video webhook</button></form></div>'''
 
     def row(r):
         p, m, (clicks, bots) = r["p"], r["m"], r["clicks"]
@@ -84,9 +97,10 @@ def page(rows, conns, cfg, analysis, totals, message="", error="") -> str:
                 '<form class="inline" method="post" action="/admin/social/metrics"><button class="b g">Read numbers now</button></form> '
                 '<form class="inline" method="post" action="/admin/social/learn"><button class="b g">Re-learn</button></form>')
     form = "".join(f'<label class="chk"><input type="checkbox" name="enabled_{p}" value="1"{" checked" if cfg[f"enabled_{p}"] == "1" else ""}> {NAMES[p]}, up to <input type="number" name="max_{p}" value="{e(cfg[f"max_{p}"])}" min="0" max="10" style="width:60px"> a day</label>' for p in store.PLATFORMS)
-    body = f"""{notes(message, error)}<h1>Social</h1><p class="sub">The day's stories go out as short posts with a link back to the issue. Each link counts who really came (robots that preview a link are counted apart). The numbers are read 1 hour, 6 hours, 1 day, 3 days and 7 days after a post, and the next days' choices of story and wording follow what worked.</p>
-<div class="card">{switch}<p class="row" style="margin-top:10px">{controls}</p></div>
-<div class="card"><h2>Connections</h2><div class="conns">{nets}</div><p class="hint">Nothing is posted by connecting. "Test" only reads who the account is.</p></div>
+    body = f"""{notes(message, error)}<h1>Social</h1><p class="sub">The three published daily video briefings go to connected networks, with links back to the dated edition. Missing sign-ins and manual publishing remain visible below. Post metrics and genuine visits are recorded separately from link-preview robots.</p>
+{ready}<div class="card">{switch}<p class="row" style="margin-top:10px">{controls}</p></div>
+<div class="card"><h2>Connections</h2><div class="conns">{nets}</div><p class="hint">With posting ON, due videos can publish as soon as a connection is verified. Test only reads the account. Secrets are never displayed.</p></div>
+{community_panel}
 <div class="card"><h2>Posts</h2><div class="wrap"><table class="sp"><tr><th>When (IST)</th><th>Network</th><th>Text</th><th>Status</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Shares</th><th class="n">Replies</th><th class="n">Clicks</th><th></th></tr>{table}</table></div>
 <p class="hint">Views come from X, YouTube, Instagram, Threads, Facebook, Pinterest and TikTok. Discord, LinkedIn and Snapchat give none back, so those posts are judged by clicks on our link where the caption has one.</p></div>
 <div class="two"><div class="card"><h2>What works <small>{analysis["posts_scored"]} posts with numbers</small></h2><p class="hint">Better than a typical post on the same network:</p><ul>{li(analysis["best"])}</ul><p class="hint">Worse:</p><ul>{li(analysis["worst"])}</ul>

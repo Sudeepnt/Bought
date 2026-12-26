@@ -1,0 +1,102 @@
+import json,sqlite3
+from datetime import datetime,timezone,timedelta
+import pytest
+from pipeline.social import compose,store,run,platforms
+from pipeline.community import DiscordCommunity
+
+NOW=datetime(2026,12,26,6,tzinfo=timezone.utc)
+
+@pytest.fixture
+def desk():
+ d=sqlite3.connect(':memory:');d.row_factory=sqlite3.Row;store.migrate(d);return d
+
+
+def paper():
+ stories=[dict(uid=str(i),t=f'Company {i} news',src=['Source',f'https://source.test/{i}']) for i in range(50)]
+ videos=[dict(title=f'Topic {j}',video=f'issues/2026-12-26/shot-{j}.mp4',playback=f'issues/2026-12-26/shot-{j}-1080p.mp4',poster=f'issues/2026-12-26/shot-{j}.jpg',duration_s=195,chapters=[dict(id=str(i),start=(i%10)*18) for i in range(j*10,j*10+10)],footage_story_ids=[str(i) for i in range(j*10,j*10+5)]) for j in range(3)]
+ return dict(issue='2026-12-26',stories=stories,videos=videos,clips=[],video_selection={'ranked_ids':[str(i) for i in range(50)]})
+
+
+def test_three_real_roundups_per_network_and_idempotent_replanning(desk):
+ p=paper();store.add_post(desk,NOW,'https://bought.media',p['issue'],'discord','issue','','old draft','https://bought.media',{}, {},NOW)
+ assert compose.plan(desk,p,'https://bought.media',NOW,NOW)==36
+ posts=desk.execute("SELECT * FROM social_posts WHERE kind='roundup'").fetchall()
+ for platform in store.PLATFORMS:
+  rows=[r for r in posts if r['platform']==platform];assert len(rows)==3
+  assert all(json.loads(r['media'])['video'].startswith('https://bought.media/issues/') for r in rows)
+  assert all('1080p' in json.loads(r['media'])['video'] for r in rows)
+  assert [r['target'] for r in rows]==[f'https://bought.media/#brief-2026-12-26-{i}' for i in range(1,4)]
+ assert compose.plan(desk,p,'https://bought.media',NOW,NOW)==0
+ assert desk.execute("SELECT status FROM social_posts WHERE kind='issue'").fetchone()[0]=='skipped'
+
+
+def test_private_and_incomplete_papers_cannot_be_social_roundups(desk):
+ p=paper();p['review_only']=True
+ with pytest.raises(ValueError,match='Private'):compose.plan(desk,p,'https://bought.media',NOW,NOW)
+ p=paper();p['stories']=p['stories'][:49]
+ with pytest.raises(ValueError,match='50 distinct'):compose.plan(desk,p,'https://bought.media',NOW,NOW)
+ assert desk.execute('SELECT COUNT(*) FROM social_posts').fetchone()[0]==0
+
+
+def test_paid_x_is_waiting_and_already_sent_rows_cannot_be_sent_twice(desk):
+ p=paper();compose.plan(desk,p,'https://bought.media',NOW,NOW)
+ row=desk.execute("SELECT * FROM social_posts WHERE platform='x'").fetchone()
+ class X(platforms.X):
+  def configured(self):return True
+  def post(self,post):raise AssertionError('Paid post must not run')
+ assert run.post_one(desk,row,NOW,{'x':X()})=='waiting'
+ row=desk.execute("SELECT * FROM social_posts WHERE platform='discord'").fetchone()
+ class Net:
+  manual=False
+  def configured(self):return True
+  def post(self,post):return {'id':'remote-1','url':'https://social.test/post/1'}
+ assert run.post_one(desk,row,NOW,{'discord':Net()})=='posted'
+ assert run.post_one(desk,row,NOW,{'discord':Net()})=='waiting'
+
+
+class DiscordAPI:
+ def __init__(self):self.channels=[];self.messages={};self.hooks=[];self.mutations=0
+ def __call__(self,method,url,headers=None,body=None):
+  path=url.split('/api/v10')[1]
+  if method=='GET' and path=='/users/@me':return 200,{'id':'999','bot':True},{}
+  if method=='GET' and path=='/guilds/123456789012345678':return 200,{'name':'Bought readers'},{}
+  if method=='GET' and path.endswith('/channels'):return 200,self.channels,{}
+  if method=='POST' and path.endswith('/channels'):
+   c={**body,'id':str(len(self.channels)+1)};self.channels.append(c);self.mutations+=1;return 200,c,{}
+  if method=='GET' and '/messages?' in path:return 200,list(self.messages.values()),{}
+  if method=='POST' and path.endswith('/messages'):
+   m={**body,'id':str(len(self.messages)+100),'author':{'id':'999'}};self.messages[m['id']]=m;self.mutations+=1;return 200,m,{}
+  if method=='GET' and path.endswith('/webhooks'):return 200,self.hooks,{}
+  if method=='POST' and path.endswith('/webhooks'):
+   h={'id':'hook','token':'private','name':body['name']};self.hooks.append(h);self.mutations+=1;return 200,h,{}
+  raise AssertionError((method,path))
+
+
+def test_discord_setup_reuses_channels_messages_and_webhook():
+ api=DiscordAPI();client=DiscordCommunity('private-token','123456789012345678',request=api)
+ result=client.setup();assert len(result['channels'])==7
+ assert result['moderation']=='human moderators required'
+ count=api.mutations;again=client.setup();assert api.mutations==count and again['channels']==result['channels']
+ news=next(c for c in api.channels if c['name']=='daily-videos');assert news['permission_overwrites'][0]['deny']=='2048'
+ discussion=next(c for c in api.channels if c['name']=='ai-and-technology');assert discussion['rate_limit_per_user']==30
+
+
+def test_standalone_worker_writes_real_snapshot(desk,tmp_path,monkeypatch):
+ from pipeline import desk as dk
+ monkeypatch.setattr(dk,'data_dir',lambda:tmp_path/'data')
+ monkeypatch.setattr(dk,'out_dir',lambda:tmp_path/'out')
+ monkeypatch.setattr(dk,'connect',lambda:desk)
+ monkeypatch.setattr(dk,'get_settings',lambda d:{'site_url':'https://bought.media'})
+ monkeypatch.setattr(run,'tick',lambda *a:{'planned':0,'refreshed':[],'posts':{'posted':0,'failed':0,'skipped':0},'numbers':0})
+ assert run.main()==0
+ report=json.loads((tmp_path/'out/social-worker.json').read_text())
+ assert report['result']['posts']['posted']==0 and report['posting_enabled'] is False
+
+
+def test_saved_discord_and_bluesky_credentials_are_used(desk):
+ from pipeline.social import accounts
+ accounts.save(desk,NOW,'discord',name='Bought',access_token='https://discord.com/api/webhooks/123/private')
+ accounts.save(desk,NOW,'bluesky',name='Bought',access_token='private-app-password',settings={'handle':'bought.bsky.social'})
+ nets=platforms.all_platforms(desk=desk,now=NOW)
+ assert nets['discord'].hook()=='https://discord.com/api/webhooks/123/private'
+ assert nets['bluesky'].handle=='bought.bsky.social' and nets['bluesky'].configured()

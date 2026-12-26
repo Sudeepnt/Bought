@@ -13,6 +13,7 @@ EnvironmentFile=-/etc/bought/bought.env
 Environment=BOUGHT_HOME=/srv/bought/models
 Environment=PLAYWRIGHT_BROWSERS_PATH=/srv/bought/models/ms-playwright
 Environment=PYTHONUNBUFFERED=1
+Environment=BOUGHT_SOCIAL_EXTERNAL_WORKER=1
 ExecStart=/srv/bought/.venv/bin/python -m pipeline serve --host 127.0.0.1 --port 8000 --desk-host 127.0.0.1 --desk-port 8100
 Restart=always
 RestartSec=3

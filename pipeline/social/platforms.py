@@ -138,7 +138,7 @@ class Net:
     def video(self, post: dict) -> tuple[str | None, bool]:
         """(url of the film this network wants, is it the vertical one)."""
         url = media.pick_video(self.name, post["media"])
-        return url, bool(url) and url == post["media"].get("reel") and url != post["media"].get("video")
+        return url, bool(url) and (post['media'].get('portrait',False) or url == post["media"].get("reel") and url != post["media"].get("video"))
 
     def title(self, post: dict, n: int) -> str:
         t = re.sub(r"\s+", " ", (post["media"].get("title") or "Bought").strip())
@@ -149,7 +149,8 @@ class Discord(Net):
     name = "discord"
 
     def hook(self) -> str:
-        return env("CONNECT_DISCORD_WEBHOOK_URL")
+        account=accounts.get(self.desk,self.name) if self.desk is not None else None
+        return (account or {}).get('access_token') or env("CONNECT_DISCORD_WEBHOOK_URL")
 
     def configured(self) -> bool:
         return bool(re.match(r"https://(discord|discordapp)\.com/api/webhooks/", self.hook()))
@@ -163,6 +164,7 @@ class Discord(Net):
         text = with_link(post["text"], post["link"])
         url = self.hook() + ("&" if "?" in self.hook() else "?") + "wait=true"
         vurl, _ = self.video(post)
+        vurl = post['media'].get('discord_video') or vurl
         data = self.fetch(vurl, 9_000_000) if vurl else None        # a server without boosts takes about 10 MB
         if data:
             body, ctype = media.multipart({"payload_json": json.dumps({"content": text})}, {"files[0]": ("story.mp4", data, "video/mp4")})
@@ -179,6 +181,9 @@ class Bluesky(Net):
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
         self.handle, self.password, self._session = env("CONNECT_BLUESKY_HANDLE"), env("CONNECT_BLUESKY_APP_PASSWORD"), None
+        saved=accounts.get(self.desk,self.name) if self.desk is not None else None
+        if saved:
+            self.handle=saved['settings'].get('handle','');self.password=saved.get('access_token') or ''
 
     def configured(self) -> bool:
         return bool(self.handle and self.password)
@@ -316,7 +321,8 @@ class YouTube(Net):
         data = self.fetch(vurl, 200_000_000) if vurl else None
         if not data:
             raise PostError("YouTube: no film file to upload")
-        title = self.title(post, 90 if vertical else 100) + (" #Shorts" if vertical else "")
+        short = vertical and float(post['media'].get('duration_s',0)) <= 180
+        title = self.title(post, 90 if short else 100) + (" #Shorts" if short else "")
         desc = with_link(post["text"], post["link"])[:4900]
         meta = {"snippet": {"title": title, "description": desc, "categoryId": "25", "tags": ["news", "tech", "AI", "business", "Bought"]},
                 "status": {"privacyStatus": (self.account()["settings"].get("privacy") or "public"), "selfDeclaredMadeForKids": False}}
@@ -327,7 +333,7 @@ class YouTube(Net):
         if not loc:
             raise PostError("YouTube: no upload address came back")
         b = self.call("PUT", loc, "YouTube upload", headers={**self.auth(), "Content-Type": "video/mp4"}, raw=data, timeout=300)
-        return {"id": b["id"], "url": (f"https://youtube.com/shorts/{b['id']}" if vertical else f"https://youtu.be/{b['id']}")}
+        return {"id": b["id"], "url": (f"https://youtube.com/shorts/{b['id']}" if short else f"https://youtu.be/{b['id']}")}
 
     def metrics(self, external_id: str):
         items = self.call("GET", f"https://www.googleapis.com/youtube/v3/videos?part=statistics&id={external_id}", "YouTube numbers", headers=self.auth()).get("items") or []
