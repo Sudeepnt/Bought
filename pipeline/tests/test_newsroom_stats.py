@@ -24,7 +24,7 @@ def test_totals_use_real_pool_and_only_public_archive_without_duplicate_exports(
     for day,page in pages.items():
         folder=root/day;folder.mkdir();(folder/'issue.json').write_text(json.dumps({'issue':day,**page}))
     result=totals(news,tmp_path,NOW)
-    assert result['pool']==dict(stored_items=6,source_names=3,duplicates=2,filtered=2,remaining=2)
+    assert result['pool']==dict(stored_items=6,source_names=3,duplicates=2,filtered=2,remaining=2,expired=1,rejected=1)
     assert result['published_articles']==3 and result['editions']==2
     assert result['video_reports']==3 and result['single_story_videos']==2 and result['roundup_videos']==1
     assert result['as_of']==NOW.isoformat()

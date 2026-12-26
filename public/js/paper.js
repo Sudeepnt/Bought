@@ -291,7 +291,7 @@ const Pager={
  },
  set(i){
   if(i===Pager.i)return;Pager.i=i;
-  document.body.dataset.page=i;document.body.style.setProperty("--sec",PAGES[i].c);
+  document.body.dataset.page=i;document.body.style.setProperty("--sec",PAGES[i].c);Theme.panels(PAGES[i].c);
   Pager.nav();Shell.update();
  },
  nav(){
@@ -383,7 +383,7 @@ function soFarHTML(){
  <dl class="eng-g" data-newsroom-totals>
  ${card("Stored news items",p.stored_items,`${num(p.source_names)} distinct source names in the stored pool`)}
  ${card("Marked duplicates",p.duplicates,"currently marked as duplicate reports")}
- ${card("Currently filtered",p.filtered,"off-topic, rejected or outside the date window")}
+ ${card("Currently filtered",p.filtered,`${num(p.expired)} expired + ${num(p.rejected)} rejected`)}
  ${card("Remaining pool",p.remaining,"stored items not currently marked duplicate or filtered")}
  ${card("Published so far",t.published_articles,`distinct articles across ${num(t.editions)} public editions`)}
  ${card("Video reports so far",t.video_reports,`${num(t.roundup_videos)} roundups + ${num(t.single_story_videos)} archive story videos`)}

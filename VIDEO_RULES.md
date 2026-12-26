@@ -1,5 +1,17 @@
 # Mandatory Bought video rules
 
+## Owner iPhone fullscreen correction — 26 December 2026
+
+Fullscreen must work on iPhone as well as Android. A missing or rejected
+element/native-video fullscreen API must fall back to a black viewport-sized
+player with working sound, pause, restart and exit controls. Preserve the same
+video element and buffers; restore it inline on exit. Test WebKit and touch
+layouts as well as Chromium/Firefox, and distinguish browser-engine testing
+from verification on a physical iPhone. Native mute changes must update icons.
+Do not switch back to the preview while an HLS attachment is pending. Keep
+page tints resolved as scalar colours to avoid WebKit nested colour-mix crashes;
+preserve the existing palette and blend percentages.
+
 ## Owner fullscreen sound and mute icons — 26 December 2026
 
 Entering fullscreen is an explicit play-with-sound action: promote the preview

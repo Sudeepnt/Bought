@@ -26,6 +26,7 @@ const Shots={
   }).join("")}</ol>`;
  },
  render(){
+  Shots.closeExpanded();
   Shots.cancelSwipe?.();
   Shots.stop();$("shots")?.querySelectorAll("video").forEach(player=>player._hls?.destroy());$("shots")?.querySelectorAll("video[src]").forEach(player=>{player.removeAttribute("src");player.load();});Shots.observer?.disconnect();Shots.intersecting=false;
   const host=$("shots"),videos=Shots.videos();if(!host)return;host.classList.add("shots-inline");
@@ -48,11 +49,13 @@ const Shots={
    for(const event of ['playing','canplay','pause'])player.addEventListener(event,()=>{player.closest('.watch-card').querySelector('.watch-loading').hidden=true;});
    for(const event of ['play','pause'])player.addEventListener(event,()=>Shots.controls());
    player.addEventListener('error',()=>{player.closest('.watch-card').querySelector('.shot-error').hidden=false;});
+   player.addEventListener('volumechange',()=>{if(index!==Shots.active)return;Shots.muted=player.muted;player.loop=player.dataset.mode==='preview'||Shots.muted;Shots.controls();});
+   for(const event of ['webkitbeginfullscreen','webkitendfullscreen'])player.addEventListener(event,()=>{if(player.webkitDisplayingFullscreen)Shots.intersecting=true;Shots.fullControls();Shots.controls();});
   });
   const stage=host.querySelector('.watch-stage');
   Shots.bindSwipe(stage);
   host.querySelector('.watch-shell').addEventListener('keydown',event=>{if(event.target.matches('video')&&['Enter',' '].includes(event.key)){event.preventDefault();event.stopPropagation();Shots.toggle();return;}if(event.target.matches('input')||!['ArrowLeft','ArrowRight'].includes(event.key))return;event.preventDefault();event.stopPropagation();Shots.userPaused=false;Shots.select(Shots.active+(event.key==='ArrowRight'?1:-1));});
-  if('IntersectionObserver' in window){Shots.observer=new IntersectionObserver(([entry])=>{Shots.intersecting=entry.isIntersecting||!!document.fullscreenElement?.matches('.watch-card');$$('[data-go="watch"]').forEach(button=>{if(entry.isIntersecting&&VIEW==='paper')button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(!Shots.intersecting)Shots.stop();else Shots.resume();},{threshold:.25});Shots.observer.observe(host.querySelector('.watch-stage'));}
+  if('IntersectionObserver' in window){Shots.observer=new IntersectionObserver(([entry])=>{Shots.intersecting=entry.isIntersecting||!!Shots.expanded||!!Shots.player()?.webkitDisplayingFullscreen||!!document.fullscreenElement?.matches('.watch-card');$$('[data-go="watch"]').forEach(button=>{if(entry.isIntersecting&&VIEW==='paper')button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(!Shots.intersecting)Shots.stop();else Shots.resume();},{threshold:.25});Shots.observer.observe(host.querySelector('.watch-stage'));}
   Shots.select(Shots.active,{autoplay:false});
  },
  bindSwipe(stage){
@@ -129,28 +132,57 @@ const Shots={
   });
   stage.addEventListener('dragstart',event=>event.preventDefault());
  },
+ expanded:null,fullAttempt:0,
+ fullControls(){
+  document.querySelectorAll('[data-watch-fullscreen]').forEach(button=>{
+   const card=button.closest('.watch-card'),active=document.fullscreenElement===card||Shots.expanded?.card===card||!!card.querySelector('video')?.webkitDisplayingFullscreen;
+   button.setAttribute('aria-label',active?'Exit fullscreen':'Enter fullscreen');button.title=active?'Exit fullscreen':'Fullscreen';button.setAttribute('aria-pressed',String(active));
+  });
+ },
+ expand(card){
+  if(Shots.expanded)return;
+  const anchor=document.createComment('inline video'),box=document.createElement('dialog');
+  card.before(anchor);box.className='watch-fullview';box.setAttribute('aria-label','News video full view');
+  document.body.append(box);box.append(card);card.classList.add('watch-expanded');
+  Shots.expanded={card,anchor,box,overflow:document.body.style.overflow};document.body.style.overflow='hidden';
+  box.addEventListener('cancel',event=>{event.preventDefault();Shots.closeExpanded()});
+  box.addEventListener('close',()=>Shots.closeExpanded());
+  if(box.showModal)box.showModal();else box.setAttribute('open','');
+  Shots.intersecting=true;Shots.fullControls();card.querySelector('[data-watch-fullscreen]').focus({preventScroll:true});
+ },
+ closeExpanded(){
+  Shots.fullAttempt++;const state=Shots.expanded;if(!state)return;Shots.expanded=null;
+  state.card.classList.remove('watch-expanded');state.anchor.replaceWith(state.card);
+  document.body.style.overflow=state.overflow;if(state.box.open&&state.box.close)state.box.close();state.box.remove();
+  Shots.fullControls();state.card.querySelector('[data-watch-fullscreen]')?.focus({preventScroll:true});
+ },
  async fullscreen(){
   const player=Shots.player(),card=player?.closest('.watch-card');if(!player||!card)return;
-  try{
-   if(document.fullscreenElement){await document.exitFullscreen();return;}
-   if(!card.requestFullscreen&&!player.webkitEnterFullscreen){toast("Fullscreen isn't available in this browser.");return;}
-   // The fullscreen tap is also an explicit request for playback with sound.
-   // Call play before awaiting fullscreen so the original user gesture applies.
-   const preview=player.dataset.mode==='preview';
-   Shots.muted=false;Shots.userPaused=false;Shots.visible=true;Shots.intersecting=true;
-   player.muted=false;player.loop=false;
-   Shots.source(player,true,preview?0:null);Shots.resume();Shots.controls();
-   if(card.requestFullscreen){await card.requestFullscreen();}
-   else{player.webkitEnterFullscreen();}
-   Shots.resume();Shots.controls();
-  }catch{toast("Couldn't open fullscreen. Tap the video and try again.");}
+  if(Shots.expanded){Shots.closeExpanded();return;}
+  if(document.fullscreenElement){await document.exitFullscreen();return;}
+  if(player.webkitDisplayingFullscreen){player.webkitExitFullscreen?.();return;}
+  const preview=player.dataset.mode==='preview';
+  Shots.muted=false;Shots.userPaused=false;Shots.visible=true;Shots.intersecting=true;
+  player.muted=false;player.loop=false;
+  Shots.source(player,true,preview?0:null);Shots.resume();Shots.controls();
+  const attempt=++Shots.fullAttempt;
+  setTimeout(()=>{if(Shots.fullAttempt===attempt&&player===Shots.player()&&Shots.visible&&!document.fullscreenElement&&!player.webkitDisplayingFullscreen&&!Shots.expanded){Shots.expand(card);Shots.resume();}},900);
+  // iPhone may expose no element API, or reject native video fullscreen while
+  // metadata is loading. Keep a usable black full-view player in either case.
+  if(card.requestFullscreen&&document.fullscreenEnabled!==false){
+   try{await card.requestFullscreen();Shots.fullControls();return;}catch{}
+  }
+  if(player.webkitEnterFullscreen&&player.readyState>0&&player.webkitSupportsFullscreen!==false){
+   try{player.webkitEnterFullscreen();Shots.fullControls();return;}catch{}
+  }
+  Shots.expand(card);Shots.resume();Shots.controls();
  },
  player(){return document.querySelector(`[data-watch-video="${Shots.active}"]`)},
  controls(){
   const host=$("shots"),player=Shots.player();if(!player)return;
-  host.querySelectorAll('[data-watch-card]').forEach(card=>{card.dataset.muted=String(Shots.muted);card.dataset.paused=String(player.paused);card.dataset.started=String(player.dataset.mode==='full');});
-  host.querySelectorAll('[data-watch-toggle]').forEach(button=>{if(button.tagName!=='VIDEO')button.textContent=player.paused?'▶':'Ⅱ';button.setAttribute('aria-label',(player.paused?'Play':'Pause')+' video');});
-  host.querySelectorAll('[data-watch-sound]').forEach(button=>{button.setAttribute('aria-pressed',String(!Shots.muted));button.setAttribute('aria-label',Shots.muted?(player.dataset.mode==='preview'?'Play from the beginning with sound':'Unmute video'):'Mute video');});
+  document.querySelectorAll('[data-watch-card]').forEach(card=>{card.dataset.muted=String(Shots.muted);card.dataset.paused=String(player.paused);card.dataset.started=String(player.dataset.mode==='full');});
+  document.querySelectorAll('[data-watch-toggle]').forEach(button=>{if(button.tagName!=='VIDEO')button.textContent=player.paused?'▶':'Ⅱ';button.setAttribute('aria-label',(player.paused?'Play':'Pause')+' video');});
+  document.querySelectorAll('[data-watch-sound]').forEach(button=>{button.setAttribute('aria-pressed',String(!Shots.muted));button.setAttribute('aria-label',Shots.muted?(player.dataset.mode==='preview'?'Play from the beginning with sound':'Unmute video'):'Mute video');});
   const status=host.querySelector('.watch-status');if(status)status.textContent=(player.paused?'Paused':'Auto-playing')+' · '+(Shots.muted?'sound off':'sound on');
  },
  select(index,{autoplay=true,start=null}={}){
@@ -158,6 +190,7 @@ const Shots={
   const videos=Shots.videos();if(!videos.length)return;
   const next=(index+videos.length)%videos.length;
   if(next!==Shots.active&&document.fullscreenElement?.matches('.watch-card'))document.exitFullscreen().catch(()=>{});
+  if(next!==Shots.active)Shots.closeExpanded();
   Shots.active=next;
   const host=$("shots"),player=Shots.player();Shots.stop(player);
   // Keep already-fetched previews and playback buffers when changing cards.
@@ -211,10 +244,10 @@ const Shots={
    player.preload='auto';player.src=url;player.load();
   }else if(start!==null){if(player.readyState)player.currentTime=start;else player.dataset.start=start;}
  },
- resume(){const player=Shots.player();if(!player||!Shots.visible||!Shots.intersecting||Shots.userPaused||document.hidden||READER_ID!==null||!$("ov").hidden)return;Radio.pause();if(player._hls&&!player._hls.loadingEnabled)player._hls.startLoad(-1);if(!player.hasAttribute("src"))Shots.source(player,false);player.play().catch(()=>Shots.controls());},
+ resume(){const player=Shots.player();if(!player||!Shots.visible||!Shots.intersecting||Shots.userPaused||document.hidden||READER_ID!==null||!$("ov").hidden)return;Radio.pause();if(player._hls&&!player._hls.loadingEnabled)player._hls.startLoad(-1);if(!player.hasAttribute("src")&&!player.dataset.fullSource)Shots.source(player,player.dataset.mode==='full'||!Shots.muted);player.play().catch(()=>Shots.controls());},
  toggle(){const player=Shots.player();if(!player)return;if(player.dataset.mode==='preview'){Shots.muted=false;player.muted=false;player.loop=false;Shots.userPaused=false;Shots.source(player,true,0);Shots.resume();}else{Shots.userPaused=!player.paused;if(player.paused)Shots.resume();else player.pause();}Shots.controls();},
  enter(){Shots.visible=true;Shots.select(Shots.active);},
- leave(){Shots.visible=false;Shots.stop();},
+ leave(){Shots.closeExpanded();Shots.visible=false;Shots.stop();},
  play(index,start=null){Shots.userPaused=false;go("watch");Shots.select(index,{start});},
  open(index,returnTo=null){
   const video=Shots.videos()[index];
@@ -276,11 +309,5 @@ document.addEventListener("keydown",event=>{
 document.addEventListener("visibilitychange",()=>{if(document.hidden)Shots.stop();else if(VIEW==="paper")Shots.resume()});
 
 // Keep the exit action accessible after either the button or Escape is used.
-document.addEventListener('fullscreenchange',()=>{
- document.querySelectorAll('[data-watch-fullscreen]').forEach(button=>{
-  const active=document.fullscreenElement===button.closest('.watch-card');
-  button.setAttribute('aria-label',active?'Exit fullscreen':'Enter fullscreen');
-  button.title=active?'Exit fullscreen':'Fullscreen';
-  button.setAttribute('aria-pressed',String(active));
- });
-});
+document.addEventListener('fullscreenchange',()=>Shots.fullControls());
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&Shots.expanded){event.preventDefault();event.stopImmediatePropagation();Shots.closeExpanded();}},true);

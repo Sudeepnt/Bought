@@ -802,7 +802,7 @@ body[data-view="paper"]{--deskt:color-mix(in srgb,var(--sec,var(--theme)) 11%,va
 body[data-view="paper"] .appbar{background:color-mix(in srgb,var(--deskt) 88%,transparent);transition:border-color .3s,background-color 1.1s var(--ease)}
 /* one continuous paper; its tint follows the section you're reading (--sec, set by Pager.spy) */
 .pages{
- --tone:color-mix(in srgb,var(--sec,var(--theme)) var(--tint),var(--page));
+ --tone:var(--panel-tone,var(--page));
  position:relative;margin-top:18px;background-color:var(--tone);border-radius:3px 3px 4px 4px;
  border-top:3px solid var(--sec,var(--theme));
  background-image:
@@ -815,7 +815,7 @@ body[data-view="paper"] .appbar{background:color-mix(in srgb,var(--deskt) 88%,tr
 :root[data-theme="dark"] .pages{box-shadow:0 1px 0 var(--edge),0 24px 50px -24px rgba(0,0,0,.7)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pages{box-shadow:0 1px 0 var(--edge),0 24px 50px -24px rgba(0,0,0,.7)}}
 .page{
- --paper:var(--tone); --sheet:color-mix(in srgb,var(--tone) 80%,var(--page-2)); --raise:color-mix(in srgb,var(--tone) 60%,#fff);
+ --paper:var(--tone); --sheet:var(--panel-sheet,var(--page-2)); --raise:var(--panel-raise,#fff);
  position:relative;display:flow-root;color:var(--ink);padding:22px clamp(18px,4vw,48px) 0;
 }
 .pages-mid>.page,.page.back{margin-top:56px}
@@ -1364,22 +1364,22 @@ body.booting main{visibility:hidden}
 .ab-me svg{width:22px;height:22px;display:block;color:var(--ink-2)}
 
 /* Fullscreen belongs to the selected video, without a separate watch page. */
-.watch-fullscreen{position:absolute;bottom:12px;right:12px;z-index:4;width:40px;height:40px;display:grid;place-items:center;border:1px solid #ffffff80;border-radius:50%;background:#071721b8;color:#fff;cursor:pointer;padding:9px;touch-action:manipulation}.watch-fullscreen svg{width:100%;height:100%}.watch-fullscreen:focus-visible{outline:2px solid #fff;outline-offset:3px}.watch-card:not([data-position="0"]) .watch-fullscreen{visibility:hidden}.watch-card:fullscreen{position:fixed;inset:0;left:0;top:0;width:100%;height:100%;max-width:none;border:0;border-radius:0;transform:none!important;opacity:1!important;background:#000;box-shadow:none;transition:none}.watch-card:fullscreen .watch-video{object-fit:contain}.watch-card:fullscreen .watch-fullscreen{bottom:max(18px,env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right))}.watch-card:fullscreen .watch-sound[aria-pressed="true"]{top:max(18px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right))}
+.watch-fullscreen{position:absolute;bottom:12px;right:12px;z-index:4;width:40px;height:40px;display:grid;place-items:center;border:1px solid #ffffff80;border-radius:50%;background:#071721b8;color:#fff;cursor:pointer;padding:9px;touch-action:manipulation}.watch-fullscreen svg{width:100%;height:100%}.watch-fullscreen:focus-visible{outline:2px solid #fff;outline-offset:3px}.watch-card:not([data-position="0"]) .watch-fullscreen{visibility:hidden}.watch-card:is(:fullscreen,.watch-expanded){position:fixed;inset:0;left:0;top:0;width:100%;height:100%;max-width:none;border:0;border-radius:0;transform:none!important;opacity:1!important;background:#000;box-shadow:none;transition:none}.watch-card:is(:fullscreen,.watch-expanded) .watch-video{object-fit:contain}.watch-card:is(:fullscreen,.watch-expanded) .watch-fullscreen{bottom:max(18px,env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right))}.watch-card:is(:fullscreen,.watch-expanded) .watch-sound[aria-pressed="true"]{top:max(18px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right))}
 
 /* Fullscreen contains only the film and controls; the poster is not a backdrop. */
-.watch-card:fullscreen::backdrop{background:#000}
-.watch-card:fullscreen .watch-poster{display:none}
-.watch-card:fullscreen .watch-video{background:#000}
+.watch-card:is(:fullscreen,.watch-expanded)::backdrop{background:#000}
+.watch-card:is(:fullscreen,.watch-expanded) .watch-poster{display:none}
+.watch-card:is(:fullscreen,.watch-expanded) .watch-video{background:#000}
 .watch-restart{position:absolute;top:12px;right:54px;z-index:4;width:34px;height:34px;display:grid;place-items:center;padding:7px;border:1px solid #ffffff80;border-radius:50%;background:#071721b8;color:#fff;cursor:pointer;touch-action:manipulation;visibility:hidden}
 .watch-restart svg{width:100%;height:100%}
 .watch-card[data-position="0"][data-started="true"] .watch-restart{visibility:visible}
 .watch-restart:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.watch-card:fullscreen .watch-restart{top:max(18px,env(safe-area-inset-top));right:calc(max(18px,env(safe-area-inset-right)) + 44px)}
+.watch-card:is(:fullscreen,.watch-expanded) .watch-restart{top:max(18px,env(safe-area-inset-top));right:calc(max(18px,env(safe-area-inset-right)) + 44px)}
 .watch-loading{position:absolute;bottom:62px;left:50%;transform:translateX(-50%);border-radius:20px;padding:8px 12px;background:#000c;color:#fff;font:12px var(--f-ui);pointer-events:none;white-space:nowrap}
 .watch-loading[hidden]{display:none}
 .watch-card[data-started="true"] .watch-sound{left:auto;top:12px;right:12px;transform:none;width:34px;height:34px;background:#071721b8}
 .watch-card[data-started="true"] .watch-sound:before,.watch-card[data-started="true"] .watch-sound:after{display:none}
-.watch-card:fullscreen[data-started="true"] .watch-sound{top:max(18px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right))}
+.watch-card:is(:fullscreen,.watch-expanded)[data-started="true"] .watch-sound{top:max(18px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right))}
 /* Form surfaces must stay legible even when a newspaper page tints --raise. */
 :root{--input-bg:#fffdf9;--input-ink:#2a2723;--input-hint:#625b51}
 :root[data-theme="dark"]{--input-bg:#303136;--input-ink:#e8e4dc;--input-hint:#c3beb5}
@@ -1388,3 +1388,6 @@ body.booting main{visibility:hidden}
 input::placeholder,textarea::placeholder{color:var(--input-hint);opacity:1}
 
 .eng-edition{margin-top:16px;border-top:1px solid var(--rule);padding-top:12px}.eng-edition summary{cursor:pointer;font:500 12px var(--f-ui);color:var(--ink-2);padding:4px 0}.eng-edition[open] summary{margin-bottom:12px}
+
+/* Full view stays usable on iPhone when native fullscreen is unavailable. */
+.watch-fullview{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;border:0;background:#000;color:#fff;overflow:hidden;z-index:2147483000}.watch-fullview::backdrop{background:#000}.watch-fullview .watch-card.watch-expanded{position:absolute;inset:0;width:100%;height:100%;transform:none!important}.watch-fullview .watch-video{background:#000;object-fit:contain}

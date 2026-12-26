@@ -52,9 +52,21 @@ const Theme={
  paint(){
   const t=Theme.cur(), b=$("themebtn"), lab=t==="dark"?"Switch to day":"Switch to night";
   if(b){b.dataset.t=t;b.setAttribute("aria-label",lab);b.title=lab}
+  Theme.panels();
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="dark"?"#232427":"#f3eee4";
  },
- edition(i){EDITION=THEMES[i];document.documentElement.style.setProperty("--theme",EDITION.hue)}
+ panels(section=null){
+  // Resolve the same sRGB tints once. Nested color-mix custom properties can
+  // crash WebKit during style resolution; all page components receive colors.
+  const root=getComputedStyle(document.documentElement),read=name=>root.getPropertyValue(name).trim();
+  const rgb=value=>{let v=value.trim();if(v.startsWith('var('))v=read(v.slice(4,-1));v=v.replace('#','');if(v.length===3)v=[...v].map(c=>c+c).join('');return [0,2,4].map(i=>parseInt(v.slice(i,i+2),16));};
+  const blend=(a,b,t)=>a.map((v,i)=>v*t+b[i]*(1-t));
+  const sectionColor=rgb(section||document.body.style.getPropertyValue('--sec')||read('--theme'));
+  const tone=blend(sectionColor,rgb(read('--page')),parseFloat(read('--tint'))/100);
+  const colors={'--panel-tone':tone,'--panel-sheet':blend(tone,rgb(read('--page-2')),.8),'--panel-raise':blend(tone,[255,255,255],.6)};
+  for(const [key,value] of Object.entries(colors))document.body.style.setProperty(key,`rgb(${value.map(v=>v.toFixed(3)).join(',')})`);
+ },
+ edition(i){EDITION=THEMES[i];document.documentElement.style.setProperty("--theme",EDITION.hue);Theme.panels()}
 };
 (()=>{const s=store.get("bought-theme",null);if(s==="light"||s==="dark")document.documentElement.dataset.theme=s})();
 Theme.edition(wdOf(TODAY));

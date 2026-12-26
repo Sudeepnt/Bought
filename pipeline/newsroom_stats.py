@@ -11,8 +11,10 @@ def totals(news, public, now):
     row = news.execute("""SELECT COUNT(*) stored_items, COUNT(DISTINCT source) source_names,
       SUM(CASE WHEN reject_reason LIKE 'duplicate_of:%' THEN 1 ELSE 0 END) duplicates,
       SUM(CASE WHEN status IN ('rejected','expired') AND COALESCE(reject_reason,'') NOT LIKE 'duplicate_of:%' THEN 1 ELSE 0 END) filtered
+      ,SUM(CASE WHEN status='expired' AND COALESCE(reject_reason,'') NOT LIKE 'duplicate_of:%' THEN 1 ELSE 0 END) expired,
+      SUM(CASE WHEN status='rejected' AND COALESCE(reject_reason,'') NOT LIKE 'duplicate_of:%' THEN 1 ELSE 0 END) rejected
       FROM articles""").fetchone()
-    pool = {key: int(row[key] or 0) for key in ('stored_items','source_names','duplicates','filtered')}
+    pool = {key: int(row[key] or 0) for key in ('stored_items','source_names','duplicates','filtered','expired','rejected')}
     pool['remaining'] = pool['stored_items']-pool['duplicates']-pool['filtered']
     public = Path(public)
     index = json.loads((public/'issues/index.json').read_text())
