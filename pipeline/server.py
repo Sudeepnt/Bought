@@ -164,6 +164,8 @@ class App:
         self.signups = Throttle(5, 3600)
         self.hits = Throttle(300, 60)                                 # reader counts: generous for a person, a wall for a script
         self._stats = None
+        self._newsroom_totals = (0.0, None)
+        self._newsroom_lock = threading.Lock()
         self.job_lock = threading.Lock()
         self.process = None
         self.web = None                           # web/ (Next.js), started by serve()
@@ -278,6 +280,17 @@ class App:
 
     def news(self):
         return db.connect(dk.data_dir() / "news.db")
+
+    def newsroom_totals(self):
+        from .newsroom_stats import totals
+        with self._newsroom_lock:
+            stamp, result = self._newsroom_totals
+            if result is None or time.monotonic()-stamp >= 60:
+                news = self.news()
+                try:result = totals(news, dk.public_dir(), self.clock())
+                finally:news.close()
+                self._newsroom_totals = (time.monotonic(), result)
+            return result
 
     def desk(self):
         return dk.connect()
@@ -716,6 +729,11 @@ class Handler(RangeHandler):
         m = re.fullmatch(r"/oauth/([a-z]{1,12})/callback", url.path)
         if m:
             return self._oauth_callback(m.group(1), q)
+        if url.path == "/api/newsroom/stats":
+            try:return self._json(self.app.newsroom_totals())
+            except (OSError, ValueError, KeyError, sqlite3.Error):
+                log.exception('Public newsroom totals unavailable')
+                return self._json({'error':'Newsroom totals temporarily unavailable'},503)
         if url.path == "/api/geo":
             # a guess for the sign-up form: the address first, the browser's time zone when the address says nothing; the address itself is not kept
             return self._json({"country": geo.country(self._ip()) or geo.zone_country(q.get("tz", ""))})

@@ -1386,3 +1386,5 @@ body.booting main{visibility:hidden}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--input-bg:#303136;--input-ink:#e8e4dc;--input-hint:#c3beb5}}
 .cm-name input,.cm-form textarea{background:var(--input-bg);color:var(--input-ink);caret-color:var(--input-ink)}
 input::placeholder,textarea::placeholder{color:var(--input-hint);opacity:1}
+
+.eng-edition{margin-top:16px;border-top:1px solid var(--rule);padding-top:12px}.eng-edition summary{cursor:pointer;font:500 12px var(--f-ui);color:var(--ink-2);padding:4px 0}.eng-edition[open] summary{margin-bottom:12px}

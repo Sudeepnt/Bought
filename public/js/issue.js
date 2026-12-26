@@ -3,7 +3,12 @@
 let PUBLISH_LABEL="06:00 UTC", ISSUES=[], LATEST=null, PODCAST=null, ISSUE_STATS=null, ISSUE_META=null, LANG="en";
 const getJSON=async u=>{const b=booted(u);if(b!==undefined)return b;const r=await fetch(u,{cache:"no-cache"});if(!r.ok)throw new Error(u+" "+r.status);return r.json()};
 const clearObj=o=>Object.keys(o).forEach(k=>delete o[k]);
+let NEWSROOM_TOTALS=null, NEWSROOM_TOTALS_FAILED=false;
 const Data={
+ async refreshTotals(){
+  try{const r=await fetch("/api/newsroom/stats",{cache:"no-store"});if(!r.ok)throw Error("Totals unavailable");NEWSROOM_TOTALS=await r.json();NEWSROOM_TOTALS_FAILED=false;}catch{NEWSROOM_TOTALS_FAILED=true;}
+  if($("engine"))$("engine").innerHTML=engineHTML(ISSUE_DAY);
+ },
  followLatest:true,checking:false,
  async refreshIndex(){
   const idx=await getJSON("issues/index.json");ISSUES=idx.dates||[];LATEST=idx.latest||ISSUES[0]||null;
@@ -12,6 +17,7 @@ const Data={
  },
  /* the list of issues, then the newest (or the one a shared link asks for) */
  async boot(want){
+  Data.refreshTotals();
   try{await Data.refreshIndex()}catch{ISSUES=[];LATEST=null}
   Data.followLatest=!want||want===LATEST||!ISSUES.includes(want);
   $$("[data-next-time]").forEach(el=>{el.textContent=PUBLISH_LABEL});
@@ -70,6 +76,7 @@ const Data={
  async checkLatest(){
   if(Data.checking||document.hidden)return;Data.checking=true;
   try{
+   Data.refreshTotals();
    await Data.refreshIndex();
    const occupied=["reader","sheetwrap","ov"].some(id=>$(id)&&!$(id).hidden)||$$('video').some(v=>!v.paused&&!(v.muted&&v.loop));
    if(Data.followLatest&&LATEST&&ISSUE_DAY!==LATEST&&!occupied)await Issue.go("today");

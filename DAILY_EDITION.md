@@ -1,3 +1,16 @@
+## Footer totals — owner correction, 26 December 2026
+
+The main footer shows Bought's totals so far, read from the current stored
+news database and indexed public archive, with an update timestamp. Count
+published articles once by stable article ID; count one video report per
+legacy article, plus distinct issue roundups. Do not count aspect ratios,
+playback renditions, previews or private studies as extra video reports.
+Retain the original edition's saved intake snapshot and its own article/video
+counts separately. Current pool status buckets are not lifetime filtering
+events, and remaining stored items are not a count of articles ever approved.
+Never sum cumulative intake snapshots or substitute one edition's 50/3 as
+the all-time published/video totals. Missing data stays unavailable.
+
 ## Social distribution authorized — 26 December 2026
 
 The owner now authorizes daily distribution of the three published roundup

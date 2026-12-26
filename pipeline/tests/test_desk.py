@@ -702,3 +702,18 @@ def test_email_admin_lists_actual_per_address_delivery_for_selected_issue(web):
     assert 'when the newspaper is published' in r.text
     assert 'accepted by the mail service' in r.text
     assert len(web.box.sent) == 0
+
+
+def test_public_newsroom_totals_are_read_only_and_fail_without_partial_counts(web):
+    root=web.env.tmp/'public/issues';root.mkdir()
+    (root/'index.json').write_text(json.dumps({'dates':['2026-11-05']}))
+    folder=root/'2026-11-05';folder.mkdir()
+    (folder/'issue.json').write_text(json.dumps({'issue':'2026-11-05','stories':[{'uid':'a1','video':'wide.mp4','reel':'tall.mp4'},{'uid':'a2'}],'videos':[]}))
+    result=web.call('GET','/api/newsroom/stats');assert result.status==200
+    data=json.loads(result.text)
+    assert data['pool']['stored_items']==6 and data['published_articles']==2
+    assert data['video_reports']==1 and data['editions']==1
+    assert 'canonical_url' not in result.text and 'access_token' not in result.text
+    (folder/'issue.json').unlink();web.app._newsroom_totals=(0,None)
+    result=web.call('GET','/api/newsroom/stats');assert result.status==503
+    assert 'published_articles' not in result.text and str(web.env.tmp) not in result.text
