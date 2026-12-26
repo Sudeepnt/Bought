@@ -1,5 +1,16 @@
 # Mandatory Bought video rules
 
+## Owner fullscreen sound and mute icons — 26 December 2026
+
+Entering fullscreen is an explicit play-with-sound action: promote the preview
+to the full video, clear user pause and unmute. Start a preview at zero; resume
+an already-started full video at its current position. Issue play during the
+original click, before awaiting fullscreen. Exiting fullscreen preserves state.
+Muted uses a crossed speaker; sound-on uses speaker waves. Both glyphs have
+the same size, and toggling sound during playback must not resize or move the
+control. Keep the initial centered pulsing preview affordance, compact playback
+controls, black fullscreen surround, restart button and adaptive delivery.
+
 ## Owner player corrections — 26 December 2026
 
 Fullscreen has a black surround without an enlarged poster behind the video.
