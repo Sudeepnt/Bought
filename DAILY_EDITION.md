@@ -1,3 +1,28 @@
+## Reliability requirements — owner correction, 26 December 2026
+
+Collection starts on the VPS at 18:00 UTC; retries run every ten minutes.
+The existing Codex editorial/video automation retries hourly at :45 local time,
+consuming the frozen handoff and resuming live jobs rather than restarting them.
+It requires the Mac awake with Codex running; this is still a dependency for
+video production, not a server-owned AI executor. Complete by 03:00 UTC and
+release at 06:00 UTC. Never call an unfinished edition ready or hide lateness.
+
+Require 50 distinct current source-backed articles before daily video preparation
+or newspaper assembly, as well as at publication. Small explicitly private media
+studies may set `private_review: true`; they remain ineligible for daily release.
+Daily assembly and release compare newsroom counts with the software's saved
+intake snapshot, rather than trusting counts authored in an editorial plan.
+The footer distinguishes cumulative stored items/source names from the latest
+recorded scrape run (feed attempts/failures, seen, new and skipped items).
+Unknown counts remain unknown. Never fabricate or relabel cumulative counts
+as today's scraping totals. Preserve reading status, statistics and footer.
+
+Newsletter delivery at publication covers every subscribed address, with
+per-issue/per-address deduplication and automatic retry. Respect unsubscribes,
+blocks, bounces and spam complaints. Admin > Email lists every address's status
+for a selected issue, with search and pagination, attempt time and failure reason.
+"Sent" means accepted by the mail service, not proof of inbox delivery.
+
 ## Source-image delivery — owner correction, 20 December 2026
 
 Serve verified source-image copies from the newspaper server, retaining the

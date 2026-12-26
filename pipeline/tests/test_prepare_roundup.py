@@ -22,3 +22,13 @@ class RoundupLabelsTests(unittest.TestCase):
             labels = timeline_labels(folder, 'technology', 7)
             self.assertEqual(labels['intro_main'], '7 STORIES')
             self.assertEqual(labels['footer_label'], '')
+
+    def test_daily_video_refuses_fewer_than_fifty_before_creating_media(self):
+        from pipeline.prepare_roundup import prepare
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root/'editorial.json').write_text('[]')
+            (root/'plan.json').write_text(json.dumps({'stories': [{'id': str(i)} for i in range(49)]}))
+            with self.assertRaisesRegex(ValueError, 'at least 50 distinct'):
+                prepare(root, 'technology', 'intro')
+            self.assertFalse((root/'episodes').exists())

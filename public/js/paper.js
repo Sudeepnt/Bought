@@ -382,20 +382,23 @@ function engineHTML(d){
  const snapshot=e.scope==="source_pool"&&e.snapshot_at;
  const cut=snapshot?`Source pool at ${timeIST(Date.parse(snapshot))} IST`:ISSUE_META?.generated_at?`Cut at ${timeIST(Date.parse(ISSUE_META.generated_at))} IST`:"Final";
  const w=x=>Math.max(2,Math.log10(Math.max(1,x))/Math.log10(Math.max(10,e.read))*100).toFixed(1);
- const funnel=[['Read',e.read],['Unique',e.unique],['On brief',e.on_brief],['Published',published]];
+ const funnel=[[snapshot?'Stored':'Read',e.read],['Unique',e.unique],['On brief',e.on_brief],['Published',published]];
  const bars=funnel.every(([,v])=>Number.isFinite(v)&&v>=0)?`<div class="eng-funnel" aria-hidden="true">${funnel.map(([l,v])=>`<i style="--w:${w(v)}%"><em>${l}</em></i>`).join("")}</div>`:"";
- const sourceNote=known("read")?(known("sources")?(snapshot?`${num(e.sources)} source feeds checked in intake`:`from ${num(e.sources)} sources`):"Recorded source items"):unknown;
+ const sourceNote=known("read")?(known("sources")?(snapshot?`${num(e.sources)} distinct source names in the stored pool`:`from ${num(e.sources)} sources`):"Recorded source items"):unknown;
+ const scrape=e.scrape,runKnown=scrape&&["feeds_attempted","feeds_failed","items_seen","new_items","skipped_items"].every(k=>Number.isInteger(scrape[k])&&scrape[k]>=0)&&scrape.feeds_failed<=scrape.feeds_attempted;
+ const scrapeInfo=runKnown?`<p class="eng-n"><b>Latest recorded scrape · ${esc(scrape.completed_at||"Time not recorded")}</b><br>${num(scrape.feeds_attempted)} feeds attempted · ${num(scrape.feeds_failed)} failed · ${num(scrape.items_seen)} items seen · ${num(scrape.new_items)} newly stored · ${num(scrape.skipped_items)} skipped. These are scrape-run counters, separate from the cumulative pool below.</p>`:`<p class="eng-n">Per-run scrape counts were not recorded with this edition.</p>`;
  return `<div class="eng-h"><span class="eng-dot${d===TODAY?" live":""}" aria-hidden="true"></span><b>How this issue was made</b><span>${esc(cut)}</span></div>
+ ${scrapeInfo}
  ${bars}
  <dl class="eng-g">
-  <div><dt>Items read</dt><dd>${value("read")}</dd><span>${sourceNote}</span></div>
+  <div><dt>${snapshot?"Stored news items":"Items read"}</dt><dd>${value("read")}</dd><span>${sourceNote}</span></div>
   <div><dt>Duplicates removed</dt><dd>${value("duplicates")}</dd><span>${known("duplicates")?"the same story from more than one source":unknown}</span></div>
   <div><dt>Filtered out</dt><dd>${known("off_brief")&&known("expired")?num(e.off_brief+e.expired):"—"}</dd><span>${known("off_brief")&&known("expired")?"promotions, off-topic or too old":unknown}</span></div>
   <div><dt>On brief</dt><dd>${value("on_brief")}</dd><span>${known("on_brief")?"passed the keyword rules and the date window":unknown}</span></div>
-  <div><dt>Published</dt><dd>${num(published)}</dd><span>${ISSUE_META?.review_only?"stories in this edition":"the highest ranked in each section"}</span></div>
+  <div><dt>Published</dt><dd>${num(published)}</dd><span>stories in this edition</span></div>
   <div><dt>Videos</dt><dd>${num(videos)}</dd><span>${ISSUE_META?.videos?.length?"roundups covering the stories in this issue":"made for the top stories, each past a quality check"}</span></div>
  </dl>
- <p class="eng-n">${snapshot?"The source-pool counts include older items removed by the date filter. This edition's published and video totals are shown separately.":known("read")?"Keyword rules read, de-duplicate and rank the news.":"Intake counts were not recorded with this edition; published and video totals remain available."} Every story links to its original source.</p>`;
+ <p class="eng-n">${snapshot?"The source-pool counts are cumulative, not today's scraping total, and include older items removed by the date filter. This edition's published and video totals are shown separately.":known("read")?"Keyword rules read, de-duplicate and rank the news.":"Intake counts were not recorded with this edition; published and video totals remain available."} Every story links to its original source.</p>`;
 }
 /* share a story: its preview page when it has one, otherwise a link that opens it in the issue */
 function shareStory(s){

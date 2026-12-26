@@ -98,11 +98,12 @@ def source_backed_selection(news, desk, cfg, sources, date, now):
 
 
 def snapshot(news, desk, date, now, evidence):
+    from .intake_stats import scrape_run
     total = news.execute('SELECT COUNT(*) FROM articles').fetchone()[0]
     duplicates = news.execute("SELECT COUNT(*) FROM articles WHERE reject_reason LIKE 'duplicate_of:%'").fetchone()[0]
     expired = news.execute("SELECT COUNT(*) FROM articles WHERE status='expired' AND COALESCE(reject_reason,'') NOT LIKE 'duplicate_of:%'").fetchone()[0]
     off_brief = news.execute("SELECT COUNT(*) FROM articles WHERE status='rejected' AND COALESCE(reject_reason,'') NOT LIKE 'duplicate_of:%'").fetchone()[0]
-    run = desk.execute('SELECT id,at FROM runs ORDER BY id DESC LIMIT 1').fetchone()
+    run = desk.execute('SELECT id,at,stats FROM runs ORDER BY id DESC LIMIT 1').fetchone()
     if run:
         # Intake may take minutes: its completed snapshot cannot predate the
         # recorded collection pass, even though selection used its start clock.
@@ -111,7 +112,7 @@ def snapshot(news, desk, date, now, evidence):
                 duplicates=duplicates, unique=total-duplicates, expired=expired, off_brief=off_brief,
                 on_brief=total-duplicates-expired-off_brief, scope='source_pool',
                 snapshot_at=dk.stamp(now), intake_job=f"intake-run:{run['id']}" if run else None,
-                intake_at=run['at'] if run else None, evidence=str(evidence))
+                intake_at=run['at'] if run else None, evidence=str(evidence), scrape=scrape_run(run))
 
 
 def save_state(desk, date, status, detail, now, **fields):

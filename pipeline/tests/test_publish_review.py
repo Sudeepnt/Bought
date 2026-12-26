@@ -24,6 +24,8 @@ def review(tmp_path, monkeypatch):
     videos = [dict(title=f'Group {n}',video=f'issues/{DAY}/shot-{n}.mp4',poster=f'issues/{DAY}/shot-{n}.jpg',duration_s=90,chapters=[dict(id=str(i),start=(i%5)*10) for i in range(n*5,n*5+5)]) for n in range(3)]
     podcast = dict(audio_url=f'issues/{DAY}/podcast.mp3',duration_s=1200,chapters=[dict(id=str(i),start=i*20,end=i*20+15) for i in range(50)])
     page = dict(issue=DAY,stories=stories,videos=videos,podcast=podcast,clips=[],preparation={},stats=dict(read=100,sources=10,duplicates=5,unique=95,on_brief=25,off_brief=20,expired=50,published=50,videos=3))
+    page['stats']['evidence'] = str(root/'intake-stats.json')
+    (root/'intake-stats.json').write_text(json.dumps(page['stats']))
     for v in videos:
         (root/v['video']).write_bytes(b'video')
         (root/v['poster']).write_bytes(b'poster')

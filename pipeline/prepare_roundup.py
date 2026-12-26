@@ -31,11 +31,14 @@ def timeline_labels(root, category, count):
 
 
 def prepare(studio, category, intro):
-    import numpy as np
-    import soundfile as sf
     root = Path(studio).resolve()
     rows = json.loads((root / 'editorial.json').read_text())
     plan = json.loads((root / 'plan.json').read_text())
+    if not plan.get('private_review'):
+        from .edition_contract import require_count
+        require_count(plan['stories'], key='id')
+    import numpy as np
+    import soundfile as sf
     jobs = {j['slug']: j['text'] for j in json.loads((root / 'jobs.json').read_text())}
     articles = {s['id']: s for s in plan['stories']}
     themes = {t['id']: t['name'] for t in json.loads((root / 'engine/themes.json').read_text())}

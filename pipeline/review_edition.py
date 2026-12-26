@@ -88,6 +88,13 @@ def validate(plan):
         raise ValueError("An English editorial review is required")
     stories, episodes = plan["stories"], plan["episodes"]
     daily = plan.get('edition_type') == 'daily'
+    if daily:
+        from .edition_contract import require_count
+        require_count(stories, key='id')
+        if plan.get('intake_stats') is None:
+            raise ValueError('Recorded newsroom statistics are required before daily newspaper creation')
+        from .intake_stats import require_recorded_snapshot
+        require_recorded_snapshot(plan['intake_stats'])
     chapter_count = 10 if daily else 5
     lookup = {s["id"]: s for s in stories}
     if len(stories) < 15 or len(lookup) != len(stories):

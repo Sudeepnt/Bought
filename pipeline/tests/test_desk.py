@@ -686,3 +686,19 @@ def test_mail_events_from_ses(web, monkeypatch):
     assert desk.execute("SELECT status FROM subscribers").fetchone()[0] == "confirmed"
     assert web.call("POST", "/api/mail-events/s3cret", body, ctype="text/plain").status == 200
     assert desk.execute("SELECT status FROM subscribers").fetchone()[0] == "bounced"
+
+
+def test_email_admin_lists_actual_per_address_delivery_for_selected_issue(web):
+    d = web.env.desk
+    dk.save_settings(d, {'mail_mode': 'at_publish'})
+    mailer.subscribe(d, 'delivered@x.test', NOW)
+    mailer.subscribe(d, 'waiting@x.test', NOW)
+    d.execute('INSERT INTO email_log VALUES (?,?,?,?,?)', (D, 'delivered@x.test', 'sent', None, dk.stamp(NOW)))
+    r = web.call('GET', '/admin/email?date='+D, cookie=web.login())
+    assert r.status == 200
+    assert 'id="issue-recipients"' in r.text
+    assert 'delivered@x.test' in r.text and 'waiting@x.test' in r.text
+    assert 'Sent: 1' in r.text and 'Waiting: 1' in r.text
+    assert 'when the newspaper is published' in r.text
+    assert 'accepted by the mail service' in r.text
+    assert len(web.box.sent) == 0

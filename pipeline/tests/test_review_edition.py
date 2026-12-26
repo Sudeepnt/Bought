@@ -155,3 +155,11 @@ class ReviewTests(unittest.TestCase):
         self.plan['stories'][0]['article'] = dict(dek='A launch.', body=['A short voiceover.'])
         with self.assertRaisesRegex(ValueError, 'short video script'):
             validate(self.plan)
+
+    def test_daily_assembly_refuses_small_plan_before_writing_output(self):
+        self.plan['edition_type'] = 'daily'
+        plan = self.root/'daily-plan.json'
+        plan.write_text(json.dumps(self.plan))
+        with self.assertRaisesRegex(ValueError, 'at least 50 distinct'):
+            build(plan, self.root/'never-created')
+        self.assertFalse((self.root/'never-created').exists())

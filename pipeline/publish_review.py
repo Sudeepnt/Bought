@@ -35,6 +35,9 @@ def validate(root, issue, now, *, chapter_count=5):
         raise ValueError('Recorded newsroom statistics are required for public editions')
     if stats.get('published') != len(stories) or stats.get('videos') != len(page.get('videos', [])):
         raise ValueError('Newsroom output counts must match the actual edition')
+    if chapter_count == 10:
+        from .intake_stats import require_recorded_snapshot
+        require_recorded_snapshot(stats)
     if not evidence.get('english_reviewed') or any(not english(s['t']) for s in stories.values()):
         raise ValueError('English headline review is required')
     if any(s['id'] != n or not (s.get('dek') or any(s.get('body', []))) or not s.get('geography') or not s['src'][1].startswith('https://')

@@ -787,7 +787,10 @@ class Handler(RangeHandler):
             names = [x.name for x in app.sources()]
             jobs = desk.execute("SELECT * FROM jobs ORDER BY id DESC LIMIT 12").fetchall()
             issues = desk.execute("SELECT * FROM issues ORDER BY date DESC LIMIT 10").fetchall()
-            return self._send(pages.dashboard(data=dk.overview(news, desk, date, now, names), jobs=jobs, issues=issues, mail_ready=mailer.can_send(), **common))
+            data = dk.overview(news, desk, date, now, names)
+            state_file = daily_release.root_for(date)/'preparation.json'
+            data['preparation'] = json.loads(state_file.read_text()) if state_file.exists() else None
+            return self._send(pages.dashboard(data=data, jobs=jobs, issues=issues, mail_ready=mailer.can_send(), **common))
         if path == "/admin/review":
             if common["stage"] != "review":
                 return self._redirect(f"/admin/final?date={date}")
@@ -798,11 +801,12 @@ class Handler(RangeHandler):
         if path in ("/admin/import", "/admin/library-requests", "/admin/entities", "/admin/context", "/admin/editorial/file", "/admin/editorial/thumb", "/admin/picker/zip"):
             return self._editorial_get(path, q, desk, news, date, common)
         if path == "/admin/email":
-            subs = desk.execute("SELECT * FROM subscribers ORDER BY created_at DESC LIMIT 500").fetchall()
+            delivery = readers.delivery_listing(desk, date, q.get('q', ''), q.get('page', 1))
+            subs = delivery['rows']
             sends = desk.execute("SELECT issue, SUM(status='sent') sent, SUM(status='failed') failed FROM email_log GROUP BY issue ORDER BY issue DESC LIMIT 14").fetchall()
             failures = desk.execute("SELECT * FROM email_log WHERE status='failed' ORDER BY at DESC LIMIT 20").fetchall()
             latest = (dk.public_dir() / "issues" / "index.json")
-            return self._send(pages.email(subs=subs, sends=sends, failures=failures, mail_ready=mailer.can_send(), has_issue=latest.exists(), **common))
+            return self._send(pages.email(subs=subs, sends=sends, failures=failures, delivery=delivery, mail_ready=mailer.can_send(), has_issue=latest.exists(), **common))
         if path == "/admin/readers":
             lst = readers.listing(desk, q.get("status", ""), q.get("country", ""), q.get("q", ""), q.get("page") or 1)
             return self._send(pages.readers_page(over=readers.overview(desk), lst=lst, mail_ready=mailer.can_send(), **common))

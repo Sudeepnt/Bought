@@ -127,3 +127,30 @@ def test_the_list_is_paged(tmp_path):
     assert (len(a["rows"]), len(b["rows"]), len(c["rows"]), a["pages"], a["total"]) == (100, 100, 50, 3, 250)
     assert a["rows"][0]["email"] == "p249@x.test"                                               # newest first
     assert readers.listing(d, page=99)["page"] == 3 and readers.listing(d, page=0)["page"] == 1
+
+
+def test_per_issue_delivery_list_covers_every_address_without_resending(tmp_path):
+    d = new_desk(tmp_path)
+    for email in ('sent@x.test', 'failed@x.test', 'waiting@x.test'):
+        person(d, email)
+    person(d, 'left@x.test', 'unsubscribed')
+    for email, state in [('sent@x.test', 'sent'), ('failed@x.test', 'failed')]:
+        d.execute('INSERT INTO email_log VALUES (?,?,?,?,?)', ('2026-12-26', email, state, 'temporary failure' if state=='failed' else None, dk.stamp(NOW)))
+    result = readers.delivery_listing(d, '2026-12-26')
+    assert result['counts'] == dict(sent=1, failed=1, waiting=1, excluded=1)
+    assert len(result['rows']) == result['total'] == 4
+    assert readers.delivery_listing(d, '2026-12-25')['counts'] == dict(waiting=3, excluded=1)
+    assert readers.delivery_listing(d, '2026-12-26', q='SENT')['rows'][0]['email'] == 'sent@x.test'
+    assert readers.delivery_listing(d, '2026-12-26', q='%')['total'] == 0
+    assert d.execute('SELECT COUNT(*) FROM email_log').fetchone()[0] == 2
+
+
+def test_recipient_pagination_has_no_hidden_five_hundred_address_limit(tmp_path):
+    d = new_desk(tmp_path)
+    for i in range(505):
+        d.execute('INSERT INTO subscribers (email,status,token,created_at) VALUES (?,?,?,?)',
+                  (f'reader{i:03}@x.test', 'confirmed', f'token{i}', dk.stamp(NOW)))
+    result = readers.delivery_listing(d, '2026-12-26', page=6)
+    assert result['total'] == 505 and result['pages'] == 6 and len(result['rows']) == 5
+    assert result['rows'][-1]['email'] == 'reader504@x.test'
+    assert result['counts']['waiting'] == 505

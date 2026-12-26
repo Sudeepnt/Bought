@@ -3,11 +3,34 @@ The legacy internal status "confirmed" means subscribed and eligible for the dai
 from __future__ import annotations
 
 import re
+from datetime import date
 
 PER_PAGE = 100
 STATUS_ORDER = ("confirmed", "unsubscribed", "blocked", "bounced", "complained")
 LABEL = {"confirmed": "Subscribed", "unsubscribed": "Unsubscribed", "blocked": "Blocked",
          "bounced": "Bounced (address does not work)", "complained": "Marked us as spam"}
+
+
+def delivery_listing(desk, issue, q='', page=1):
+    """All saved addresses and their actual delivery state for one issue."""
+    issue = date.fromisoformat(issue).isoformat()
+    q = (q or '').strip()[:100]
+    search = " WHERE s.email LIKE ? ESCAPE '\\' " if q else ""
+    args = [_like(q.lower())] if q else []
+    total = desk.execute('SELECT COUNT(*) FROM subscribers s' + search, args).fetchone()[0]
+    pages = max(1, -(-total // PER_PAGE))
+    try:
+        page = int(page)
+    except (TypeError, ValueError):
+        page = 1
+    page = min(max(1, page), pages)
+    rows = desk.execute('SELECT s.email,s.status,s.country,s.timezone,s.created_at,s.confirmed_at,'
+                        'l.status AS delivery_status,l.at AS delivery_at,l.error AS delivery_error '
+                        'FROM subscribers s LEFT JOIN email_log l ON l.email=s.email AND l.issue=?' + search +
+                        ' ORDER BY s.email LIMIT ? OFFSET ?', [issue, *args, PER_PAGE, (page-1)*PER_PAGE]).fetchall()
+    counts = dict(desk.execute("SELECT COALESCE(l.status,CASE WHEN s.status='confirmed' THEN 'waiting' ELSE 'excluded' END), COUNT(*) "
+                              'FROM subscribers s LEFT JOIN email_log l ON l.email=s.email AND l.issue=? GROUP BY 1', (issue,)).fetchall())
+    return dict(issue=issue, rows=rows, total=total, page=page, pages=pages, q=q, counts=counts)
 
 
 def overview(desk) -> dict:

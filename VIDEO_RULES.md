@@ -1,5 +1,13 @@
 # Mandatory Bought video rules
 
+## Daily production gate — 26 December 2026
+
+Daily video preparation requires at least 50 distinct articles in the dated
+plan before any timeline, voice assembly or render output is created. Only an
+explicit private media study may use `private_review: true`; it cannot bypass
+normal daily release checks. Reuse approved software and continue existing
+voice/render processes on retries. Complete the daily edition by 03:00 UTC.
+
 ## Owner fullscreen playback — 26 December 2026
 
 Add a small fullscreen icon at the bottom of each of the three inline news

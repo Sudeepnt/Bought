@@ -100,6 +100,17 @@ def dashboard(data, jobs, issues, mail_ready, date, stage, settings, row, job, n
     job_rows = "".join(f'<tr><td>{e(j["kind"])}{" · " + e(j["issue"]) if j["issue"] else ""}</td><td>{e(j["status"])}</td><td>{ist(j["started_at"])}</td><td>{ist(j["ended_at"])}</td><td><a href="/admin/log?job={j["id"]}">Log</a></td></tr>' for j in jobs) or '<tr><td colspan="6" class="empty">Nothing has run from here yet.</td></tr>'
     issue_rows = "".join(f'<tr><td><a href="/admin/final?date={e(i["date"])}">{day(i["date"])}</a></td><td>{e(i["state"])}</td><td class="n">{len(json.loads(i["list"])) if i["list"] else 0}</td><td>{ist(i["live_at"])}</td><td>{ist(i["emailed_at"])}</td></tr>' for i in issues) or '<tr><td colspan="5" class="empty">No issue has gone through the desk yet.</td></tr>'
     subs = data["subscribers"]
+    preparation = data.get('preparation') or {}
+    actual_stage = 'live' if stage == 'live' else preparation.get('status', 'Not started')
+    production_detail = ('This issue is published. See Email for each address\'s delivery status.' if stage == 'live'
+                         else preparation.get('detail', 'No preparation pass recorded for this issue.'))
+    production = f'''<div class="card" id="daily-production"><h2>Daily production</h2>
+<p><b>{e(actual_stage)}</b> · Minimum 50 source-backed articles before daily video or newspaper creation.</p>
+<p>Collection starts 23:30 IST on the VPS. Complete by 08:30 IST; release and newsletter at 11:30 IST.</p>
+<p>{e(production_detail)}</p>
+<p class="hint">Last checked: {ist(preparation.get('checked_at'))}. Ready: {ist(row['ready_at'] if row else None)}. Published: {ist(row['live_at'] if row else None)}.</p>
+{'<p class="note warn">The readiness deadline was missed.</p>' if preparation.get('deadline_missed') else ''}
+<p class="hint">Scraping and release run on the VPS. The scheduled editorial/video worker runs hourly in Codex on the Mac; the Mac must be awake and Codex running.</p></div>'''
     warn = ""
     if not mail_ready:
         warn += '<div class="note warn">Mail is not set up, so no email can go out yet. See <a href="/admin/email">Email</a>.</div>'
@@ -110,6 +121,7 @@ def dashboard(data, jobs, issues, mail_ready, date, stage, settings, row, job, n
     body = f"""{notes(message, error)}{warn}{busy}
 <div class="row" style="justify-content:space-between"><div><h1>Issue of {day(date)}</h1><p class="sub">Goes live at {e(dk.publish_label(settings))}. Last fetch: {ist(data["last_run_at"])}.</p></div>{date_links(date, "")}</div>
 {steps(stage)}
+{production}
 <div class="row" style="margin-bottom:16px"><a class="b" href="/admin{action[0]}?date={date}">{action[1]}</a><form method="post" action="/admin/fetch"><input type="hidden" name="date" value="{date}"><button class="b g"{" disabled" if job else ""}>Fetch news now</button></form></div>
 <h2>Where the news went</h2><div class="grid" style="margin-bottom:14px">
 {stat(data["scraped_today"], "scraped today")}{stat(data["scraped_total"], "scraped, all stored")}{stat(data["duplicates"], "duplicates removed")}{stat(data["off_brief"], "off brief or promotions")}{stat(data["too_old"], "too old")}{stat(data["on_brief"], "important: on brief now")}{stat(data["chosen"], "chosen for this issue")}{stat(data["left"], "left over")}{stat(data["tomorrow"], "held for later")}{stat(data["ignored"], "ignored in this issue")}{stat(data["finalized"], "finalized")}{stat(data["used"], "already used in issues")}
@@ -289,13 +301,32 @@ def readers_page(over: dict, lst: dict, mail_ready: bool, date: str, message: st
     return shell("Readers", "readers", css + body, date)
 
 
-def email(subs, sends, failures, mail_ready, has_issue, date, stage, settings, row, job, now, message, error) -> str:
+def email(subs, sends, failures, mail_ready, has_issue, date, stage, settings, row, job, now, message, error, delivery=None) -> str:
     status = '<div class="note ok">Mail is set up.</div>' if mail_ready else """<div class="note warn"><b>Mail is not set up, so nothing can be sent.</b> On the server set BOUGHT_SMTP_HOST and BOUGHT_SMTP_FROM, plus BOUGHT_SMTP_USER, BOUGHT_SMTP_PASS and BOUGHT_SMTP_PORT if your service needs them, then restart. People can still subscribe immediately.</div>"""
     site = "" if settings["site_url"] else '<div class="note warn">Set the site address in <a href="/admin/settings">Settings</a> too: email links need it.</div>'
-    send_rows = "".join(f'<tr><td>{e(s["issue"])}</td><td class="n">{s["sent"] or 0}</td><td class="n">{s["failed"] or 0}</td></tr>' for s in sends) or '<tr><td colspan="3" class="empty">No issue emailed yet.</td></tr>'
+    send_rows = "".join(f'<tr><td><a href="/admin/email?date={quote(s["issue"])}">{e(s["issue"])}</a></td><td class="n">{s["sent"] or 0}</td><td class="n">{s["failed"] or 0}</td></tr>' for s in sends) or '<tr><td colspan="3" class="empty">No issue emailed yet.</td></tr>'
     fail_rows = "".join(f'<tr><td>{e(f["issue"])}</td><td>{e(f["email"])}</td><td>{e(f["error"] or "")}</td></tr>' for f in failures)
     from .readers import LABEL
     sub_rows = "".join(f'<tr><td>{e(s["email"])}</td><td>{e(s["country"] or "")}</td><td>{e(s["timezone"] or "")}</td><td>{e(LABEL.get(s["status"], s["status"]))}</td><td>{ist(s["created_at"])}</td><td>{ist(s["confirmed_at"])}</td></tr>' for s in subs) or '<tr><td colspan="6" class="empty">No subscribers yet.</td></tr>'
+    recipient_panel = ''
+    if delivery is not None:
+        states = {'sent': 'Sent', 'sending': 'Sending', 'failed': 'Failed', 'waiting': 'Waiting', 'excluded': 'Not subscribed'}
+        recipient_rows = []
+        for s in delivery['rows']:
+            state = s['delivery_status'] or ('waiting' if s['status'] == 'confirmed' else 'excluded')
+            recipient_rows.append(f'<tr><td>{e(s["email"])}</td><td>{e(LABEL.get(s["status"], s["status"]))}</td><td>{e(states.get(state, state))}</td><td>{ist(s["delivery_at"])}</td><td>{e(s["delivery_error"] or "")}</td></tr>')
+        summary = ' · '.join(f'{label}: {delivery["counts"].get(state, 0):,}' for state, label in states.items())
+        link = lambda n: f'/admin/email?date={quote(date)}&amp;q={quote(delivery["q"])}&amp;page={n}'
+        pager = (f'<a href="{link(delivery["page"]-1)}">Previous</a> ' if delivery['page'] > 1 else '')
+        pager += f'Page {delivery["page"]} of {delivery["pages"]} · {delivery["total"]:,} matching addresses'
+        if delivery['page'] < delivery['pages']:
+            pager += f' <a href="{link(delivery["page"]+1)}">Next</a>'
+        recipient_panel = f'''<div class="card" id="issue-recipients"><h2>Newsletter delivery · {e(date)}</h2><p>{summary}</p>
+<p class="hint">Sent means accepted by the mail service, not a confirmed inbox delivery. Every subscribed address is eligible; unsubscribed, blocked, bounced and spam-reporting addresses are excluded. Failed sends retry automatically without resending successful mail.</p>
+<form method="get" action="/admin/email" class="row"><label>Issue <input type="date" name="date" value="{e(date)}" required></label><label>Find email <input type="search" name="q" value="{e(delivery['q'])}"></label><button class="b g">Show recipients</button></form>
+<div class="wrap"><table><tr><th>Address</th><th>Subscription</th><th>This issue</th><th>Last attempt</th><th>Error</th></tr>{''.join(recipient_rows) or '<tr><td colspan="5">No matching addresses.</td></tr>'}</table></div><p>{pager}</p></div>'''
+    schedule = ('Every subscribed address gets the newsletter when the newspaper is published.' if settings['mail_mode'] == 'at_publish'
+                else "Each subscriber gets the issue in their own morning (their time zone, else their country's).")
     tools = f"""<div class="card"><h2>The email</h2><div class="row"><a class="b g" href="/admin/email/preview" target="_blank" rel="noopener">Preview the latest issue's email</a></div>
 <form method="post" action="/admin/email/test" style="margin-top:12px"><input type="hidden" name="date" value="{date}"><label for="to">Send a test to</label><div class="row"><input id="to" type="email" name="to" required placeholder="you@company.com"><button class="b g"{"" if mail_ready else " disabled"}>Send test</button></div></form>
 <form method="post" action="/admin/email/retry" style="margin-top:12px"><input type="hidden" name="date" value="{date}"><button class="b g"{"" if mail_ready and stage == "live" else " disabled"}>Send {day(date)} to anyone not sent yet</button><p class="hint">Never sends the same issue to the same person twice.</p></form></div>""" if has_issue else ""
@@ -305,7 +336,7 @@ def email(subs, sends, failures, mail_ready, has_issue, date, stage, settings, r
 <h3 class="h3" style="margin-top:18px">Import a file</h3>
 <div class="row"><input type="file" id="list-in" accept=".csv,text/csv"></div><p class="hint" id="list-out" style="margin-top:8px" hidden></p>
 <script>{LIST_JS}</script></div>"""
-    body = f"""{notes(message, error)}<h1>Email</h1><p class="sub">Each subscriber gets the issue in their own morning (their time zone, else their country's).</p>{status}{site}{tools}{backup}
+    body = f"""{notes(message, error)}<h1>Email</h1><p class="sub">{schedule}</p>{status}{site}{recipient_panel}{tools}{backup}
 <div class="card"><h2>Sent</h2><div class="wrap"><table><tr><th>Issue</th><th class="n">Sent</th><th class="n">Failed</th></tr>{send_rows}</table></div>{f'<h2 style="margin-top:16px">Failures</h2><div class="wrap"><table><tr><th>Issue</th><th>Address</th><th>Why</th></tr>{fail_rows}</table></div>' if fail_rows else ""}</div>
 <div class="card"><h2>Subscribers <small><a href="/admin/readers">open the Readers page for everyone, by country, with block</a></small></h2><div class="wrap"><table><tr><th>Address</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Active since</th></tr>{sub_rows}</table></div></div>"""
     return shell("Email", "email", body, date)
