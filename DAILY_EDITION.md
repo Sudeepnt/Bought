@@ -1,3 +1,13 @@
+## Remote Admin — owner authorization, 26 December 2026
+
+Expose authenticated Admin at https://bought.media/admin/ through the VPS HTTPS
+proxy, with the existing password and authenticator code, secure cookies,
+same-origin request checks, login throttling and host allowlist. The Admin
+backend stays bound to loopback. Email/subscriber lists remain behind login;
+never expose them as public files or put credentials in links. This replaces
+the earlier tunnel-only access requirement. Owner requests /admin/email for
+the subscriber and per-edition delivery lists from any device.
+
 ## Footer totals — owner correction, 26 December 2026
 
 The main footer shows Bought's totals so far, read from the current stored

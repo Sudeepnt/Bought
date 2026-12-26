@@ -1,8 +1,8 @@
 """The rules that keep the site and the desk safe: the browser's Content Security Policy, the desk's one-time codes, and
 the check that a request for the desk really is for the desk.
 
-The desk (admin) is never on the public address. It listens on its own port inside the server; people reach it through
-an SSH tunnel or a private network (Tailscale), then sign in with the password and a code from an authenticator app.
+The desk backend listens on loopback. The owner-authorized HTTPS proxy can expose /admin with an explicit hostname
+allowlist; remote and tunneled access both require the password and authenticator code.
 """
 from __future__ import annotations
 

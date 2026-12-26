@@ -151,6 +151,10 @@ if ! grep -q '^BOUGHT_ADMIN_TOTP=.' /etc/bought/bought.env; then
   echo "BOUGHT_ADMIN_TOTP=$(.venv/bin/python -c 'from pipeline.security import new_totp_secret; print(new_totp_secret())')" >> /etc/bought/bought.env
   NEW_TOTP=1
 fi
+# Explicitly allow the canonical HTTPS Admin host; password/TOTP remain required.
+if ! grep -q '^BOUGHT_DESK_HOSTNAMES=' /etc/bought/bought.env; then
+  echo "BOUGHT_DESK_HOSTNAMES=$DOMAIN" >> /etc/bought/bought.env
+fi
 # systemd reads this file as root before the service starts, so nobody else needs to
 chown root:root /etc/bought/bought.env
 chmod 600 /etc/bought/bought.env
@@ -171,10 +175,10 @@ curl -fsS http://127.0.0.1:8000/healthz && echo
 echo "Site: https://$DOMAIN/   Logs: journalctl -u bought -f"
 cat <<DESK
 
-The desk (admin) is not on the internet. It listens on 127.0.0.1:8100 inside this server. From your laptop:
-  ssh -N -L 8100:127.0.0.1:8100 root@$DOMAIN
-then open http://localhost:8100/admin and sign in with BOUGHT_ADMIN_PASSWORD (in /etc/bought/bought.env) and the code
-from your authenticator app. For a phone, use Tailscale instead (README, "The desk").
+The authenticated desk is at https://$DOMAIN/admin/ and the email lists at
+https://$DOMAIN/admin/email . Sign in with BOUGHT_ADMIN_PASSWORD (in
+/etc/bought/bought.env) and your authenticator code. The backend stays bound
+to 127.0.0.1:8100. SSH tunnels and Tailscale remain available as private routes.
 DESK
 if [ "${NEW_TOTP:-0}" = 1 ]; then
   SECRET=$(grep '^BOUGHT_ADMIN_TOTP=' /etc/bought/bought.env | cut -d= -f2)

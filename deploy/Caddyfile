@@ -28,11 +28,22 @@
 		defer
 	}
 
-	# There is no admin on this address. The desk listens on 127.0.0.1:8100 only; reach it through an SSH tunnel or Tailscale.
+	# Owner-enabled HTTPS Admin keeps the backend bound to loopback and its password/TOTP login.
 	# Subscribing, mail links, the ads API and webhooks, the health check, and the HTML pages (so each gets its
 	# Content-Security-Policy, which Python builds from the live Supabase address) go to the Python server.
 	@app {
 		path /api/* /confirm /unsubscribe /healthz /go/* /oauth/*
+	}
+	@desk path /admin /admin/*
+	handle @desk {
+		header Cache-Control "no-store"
+		header X-Robots-Tag "noindex, nofollow"
+		request_body {
+			max_size 20MB
+		}
+		reverse_proxy 127.0.0.1:8100 {
+			header_up X-Real-IP {remote_host}
+		}
 	}
 	@page path_regexp page ^(/|.*/|.*\.html)$
 	handle @page {
