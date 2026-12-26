@@ -18,7 +18,7 @@ def test_totals_use_real_pool_and_only_public_archive_without_duplicate_exports(
     pages={
       '2026-12-25':{'stories':[{'uid':'a','video':'a-wide.mp4','reel':'a-tall.mp4'},{'uid':'b','video':'b.mp4'}],
                     'videos':[{'video':'shared-roundup.mp4?v=1','playback':'copy.mp4','preview':'preview.mp4'}]},
-      '2026-12-26':{'stories':[{'uid':'a','video':'a-wide.mp4'},{'uid':'c'}],
+      '2026-12-26':{'review_only':True,'stories':[{'uid':'a','video':'a-wide.mp4'},{'uid':'c'}],
                     'videos':[{'video':'shared-roundup.mp4?v=2'}]},
       '2026-12-24':{'stories':[{'uid':'private','video':'private.mp4'}],'review_only':True}}
     for day,page in pages.items():

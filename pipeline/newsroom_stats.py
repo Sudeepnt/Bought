@@ -20,7 +20,9 @@ def totals(news, public, now):
     for day in index['dates']:
         if date.fromisoformat(day).isoformat()!=day:raise ValueError('Invalid public archive date')
         page = json.loads((public/'issues'/day/'issue.json').read_text())
-        if page.get('review_only') or page.get('private_review'):continue
+        # Index membership is the publication record. An older owner-published
+        # review edition may retain review_only to suppress newsletter sends.
+        # Private studies are excluded by never appearing in this public index.
         if page.get('issue')!=day:raise ValueError('Mismatched public archive date')
         editions.add(day)
         for story in page['stories']:
