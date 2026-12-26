@@ -16,25 +16,6 @@ const SPEC_MODEL=[
  ["Receipt","id, bidId, points, free points used, issuedAt"],
  ["Report","auctionId, readers, plays, averageWatchSeconds, clicks"]
 ];
-const SPEC_API=[
- ["GET","/threads/:id/comments?sort=best|top|new&cursor=","Top-level comments with replies three deep; cursor pages 5 threads at a time"],
- ["POST","/threads/:id/comments","New comment or reply {parentId?, body}; rate-limited, link rule, restricted-claims check"],
- ["PATCH · DELETE","/comments/:id","Edit or delete your own comment; a deleted comment keeps its replies"],
- ["PUT","/comments/:id/vote","{value: 1 | -1 | 0}; score updates by websocket"],
- ["POST","/comments/:id/report","Hides it for the reporter; 3 reports send it to the desk queue"],
- ["GET","/issues/:date","The issue: stories, polls, and the winning ad in every spot"],
- ["GET","/auctions?date=YYYY-MM-DD","Every spot for an issue: high bid, bid count, minimum, closesAt"],
- ["GET","/auctions/:id","One auction with anonymised history (handles, amounts, times)"],
- ["POST","/auctions/:id/bids","{mode, amount | max, creativeId} → 201 bid · 409 below minimum · 423 closed · 402 not enough free points (body: shortfall)"],
- ["POST","/creatives","Multipart upload or in-browser recording → creative + automatic checks. Video over 60 s is accepted and cut to 60 s from trimStart (server-side transcode); images JPG/PNG/WebP up to 10 MB"],
- ["PATCH","/creatives/:id","Edit until bidding closes (11:15 IST on issue day); locked once it has won"],
- ["GET","/me/bids","My open bids and results"],
- ["GET · POST","/me/wallet · /me/wallet/topups","Balance, free points, set-aside and ledger · buy points by UPI or card; points land on the provider's success webhook"],
- ["POST","/me/wallet/withdrawals","Withdraw unused bought points ($1 each) to the verified bank account (3–5 working days); free points never"],
- ["GET","/me/invoices/:id · /me/reports/:auctionId","Invoice and delivery report"],
- ["WS","/live?date=…","Events: bid, auto_raise, outbid, extended, closed, settled, live"],
- ["POST","/polls/:id/votes · /stories/:id/reactions","Reader engagement (rate-limited, one per reader)"]
-];
 const SPEC_JOBS=[
  ["11:30 IST daily","Open auctions for the issue 7 days out (D−7)"],
  ["11:10 IST, D","Start close watch. Each spot closes at 11:15 unless a bid arrived in its last 5 minutes; then it closes 5 minutes after the latest bid, hard stop 11:20"],
@@ -93,7 +74,6 @@ function specHTML(){
 
  <section class="rv"><h2>Data model</h2><div class="tblw"><table><thead><tr><th>Entity</th><th>Fields</th></tr></thead><tbody>${SPEC_MODEL.map(([a,b])=>`<tr><td><b>${a}</b></td><td>${esc(b)}</td></tr>`).join("")}</tbody></table></div></section>
 
- <section class="rv"><h2>API</h2><div class="tblw"><table><thead><tr><th></th><th>Endpoint</th><th>Purpose</th></tr></thead><tbody>${SPEC_API.map(([m,p,d])=>`<tr><td><code>${m}</code></td><td><code>${esc(p)}</code></td><td>${esc(d)}</td></tr>`).join("")}</tbody></table></div></section>
 
  <section class="rv"><h2>Design system</h2>
   <h3 class="spec-h3">Colour · day and night</h3><div class="swatches">${tokens.map(([v,l,d,n])=>`<div><span class="sw2"><i style="background:${d}"></i><i style="background:${n}"></i></span><b>${l}</b><code>${v}</code><small>${d} · ${n}</small></div>`).join("")}</div>

@@ -58,6 +58,8 @@ def prepare(folder, issue, videos, reuse=None):
         video.update(playback=prefix+name, preview=prefix+preview_name,
                      playback_bytes=playback.stat().st_size, preview_bytes=preview.stat().st_size,
                      delivery_profile='1080p-crf23-v1')
+        from .hls_delivery import prepare as prepare_hls
+        video.update(prepare_hls(playback,folder,prefix))
         result.append(video)
         print(f'{source.name}: {video["playback_bytes"]/1e6:.1f} MB; preview {video["preview_bytes"]} bytes', flush=True)
     return result

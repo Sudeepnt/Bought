@@ -80,6 +80,12 @@ def validate(root, issue, now, *, chapter_count=5):
         for key in ('playback', 'preview'):
             if video.get(key):
                 local(video[key])
+        if video.get('hls'):
+            assets = video.get('hls_assets') or []
+            if video['hls'] not in assets:
+                raise ValueError('Adaptive stream master is missing')
+            for asset in assets:
+                local(asset)
         duration = probe(path)
         if abs(duration - video['duration_s']) > .1:
             raise ValueError('Video duration does not match its chapters')
@@ -146,7 +152,9 @@ def publish(root, public, issue, now, desk=None):
                 # edition before a text/Listen revision.
                 shutil.copytree(dest, stage, dirs_exist_ok=True)
             for url, source in files:
-                shutil.copy2(source, stage/source.name)
+                target = stage/Path(url).relative_to(f'issues/{issue}')
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, target)
             for suffix in ('.br', '.gz'):
                 (stage/('issue.json'+suffix)).unlink(missing_ok=True)
             page['videos'] = prepare_video_delivery(stage, issue, page.get('videos', []))

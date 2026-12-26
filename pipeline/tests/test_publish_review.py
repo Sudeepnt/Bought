@@ -226,3 +226,24 @@ def test_raw_external_image_cannot_bypass_the_public_image_cache(review):
     page['stories'][0]['picture']='https://publisher.example/photo.png';save(root,page)
     with pytest.raises(ValueError,match='Missing or unsafe'):
         pr.validate(root,DAY,NOW)
+
+
+def test_publication_preserves_adaptive_segment_directories(review):
+    root, public, page = review
+    prefix=f'issues/{DAY}/shot-hls-v2-123456789abc/'
+    assets=[prefix+'master.m3u8',prefix+'360/index.m3u8',prefix+'360/segment-0000.ts',prefix+'delivery.json']
+    for asset in assets:
+        path=root/asset;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b'recorded stream fixture')
+    page['videos'][0].update(hls=assets[0],hls_assets=assets)
+    save(root,page)
+    pr.publish(root,public,DAY,NOW)
+    assert all((public/asset).read_bytes()==b'recorded stream fixture' for asset in assets)
+
+
+def test_missing_adaptive_segment_blocks_publication(review):
+    root,public,page=review
+    master=f'issues/{DAY}/shot-hls-v2-123456789abc/master.m3u8';path=root/master;path.parent.mkdir();path.write_text('#EXTM3U')
+    page['videos'][0].update(hls=master,hls_assets=[master,master.replace('master.m3u8','360/missing.ts')])
+    save(root,page)
+    with pytest.raises(ValueError,match='Missing or unsafe'):pr.publish(root,public,DAY,NOW)
+    assert json.loads((public/'issues/index.json').read_text())['latest']=='2026-12-10'

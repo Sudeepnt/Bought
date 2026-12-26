@@ -1365,3 +1365,24 @@ body.booting main{visibility:hidden}
 
 /* Fullscreen belongs to the selected video, without a separate watch page. */
 .watch-fullscreen{position:absolute;bottom:12px;right:12px;z-index:4;width:40px;height:40px;display:grid;place-items:center;border:1px solid #ffffff80;border-radius:50%;background:#071721b8;color:#fff;cursor:pointer;padding:9px;touch-action:manipulation}.watch-fullscreen svg{width:100%;height:100%}.watch-fullscreen:focus-visible{outline:2px solid #fff;outline-offset:3px}.watch-card:not([data-position="0"]) .watch-fullscreen{visibility:hidden}.watch-card:fullscreen{position:fixed;inset:0;left:0;top:0;width:100%;height:100%;max-width:none;border:0;border-radius:0;transform:none!important;opacity:1!important;background:#000;box-shadow:none;transition:none}.watch-card:fullscreen .watch-video{object-fit:contain}.watch-card:fullscreen .watch-fullscreen{bottom:max(18px,env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right))}.watch-card:fullscreen .watch-sound[aria-pressed="true"]{top:max(18px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right))}
+
+/* Fullscreen contains only the film and controls; the poster is not a backdrop. */
+.watch-card:fullscreen::backdrop{background:#000}
+.watch-card:fullscreen .watch-poster{display:none}
+.watch-card:fullscreen .watch-video{background:#000}
+.watch-restart{position:absolute;top:12px;right:54px;z-index:4;width:34px;height:34px;display:grid;place-items:center;padding:7px;border:1px solid #ffffff80;border-radius:50%;background:#071721b8;color:#fff;cursor:pointer;touch-action:manipulation;visibility:hidden}
+.watch-restart svg{width:100%;height:100%}
+.watch-card[data-position="0"][data-started="true"] .watch-restart{visibility:visible}
+.watch-restart:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.watch-card:fullscreen .watch-restart{top:max(18px,env(safe-area-inset-top));right:calc(max(18px,env(safe-area-inset-right)) + 44px)}
+.watch-loading{position:absolute;bottom:62px;left:50%;transform:translateX(-50%);border-radius:20px;padding:8px 12px;background:#000c;color:#fff;font:12px var(--f-ui);pointer-events:none;white-space:nowrap}
+.watch-loading[hidden]{display:none}
+.watch-card[data-started="true"] .watch-sound{left:auto;top:12px;right:12px;transform:none;width:34px;height:34px;background:#071721b8}
+.watch-card[data-started="true"] .watch-sound:before,.watch-card[data-started="true"] .watch-sound:after{display:none}
+.watch-card:fullscreen[data-started="true"] .watch-sound{top:max(18px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right))}
+/* Form surfaces must stay legible even when a newspaper page tints --raise. */
+:root{--input-bg:#fffdf9;--input-ink:#2a2723;--input-hint:#625b51}
+:root[data-theme="dark"]{--input-bg:#303136;--input-ink:#e8e4dc;--input-hint:#c3beb5}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--input-bg:#303136;--input-ink:#e8e4dc;--input-hint:#c3beb5}}
+.cm-name input,.cm-form textarea{background:var(--input-bg);color:var(--input-ink);caret-color:var(--input-ink)}
+input::placeholder,textarea::placeholder{color:var(--input-hint);opacity:1}

@@ -77,6 +77,8 @@ def cache_policy(path: str, query: str) -> str:
     issue shows at once; CSS and JS carry ?v= and the bundle's chunks a content hash, so they never need checking."""
     if re.search(r"(^|&)v=", query) or re.match(r"/(js/live/c-[\w-]+\.js|fonts/)", path):
         return "public, max-age=31536000, immutable"
+    if path.startswith('/issues/') and re.search(r'-hls-v\d+-', path):
+        return "public, max-age=31536000, immutable"
     if path.startswith("/issues/") and not path.endswith(".json"):
         return "public, max-age=3600"          # an issue's pictures, videos and audio; a recut keeps the name, so not forever
     return "no-cache"

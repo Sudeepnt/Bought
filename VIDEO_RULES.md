@@ -1,5 +1,14 @@
 # Mandatory Bought video rules
 
+## Owner player corrections — 26 December 2026
+
+Fullscreen has a black surround without an enlarged poster behind the video.
+Add a restart-from-zero icon before mute; ordinary mute/unmute preserves time.
+Keep previews small. Use server-generated adaptive HLS segments with lower
+bandwidth renditions to reduce buffering, preserving native exports and MP4
+fallback. Stop inactive segment downloads and retain playback buffers. This
+supersedes the earlier statement that adaptive streaming is not required.
+
 ## Daily production gate — 26 December 2026
 
 Daily video preparation requires at least 50 distinct articles in the dated
