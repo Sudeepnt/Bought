@@ -33,7 +33,7 @@ const Shots={
   host.hidden=false;
   if(!videos.length){host.innerHTML='<div class="watch-empty"><span class="eyebrow">Watch the news</span><h1>The next brief is on its way.</h1><p>You can read the newspaper or listen to this issue.</p><button class="btn" data-go="paper">Read the newspaper</button></div>';if(P.filter==="video")P.filter="all";return;}
   Shots.active=Math.min(Shots.active,videos.length-1);
-  host.innerHTML=`<div class="watch-shell"><header class="watch-heading"><span class="eyebrow"><i></i>WATCH THE NEWS / IN MOTION</span><span class="watch-status">Auto-playing · sound off</span></header><div class="watch-stage" aria-roledescription="carousel" aria-label="News videos">${videos.map((video,index)=>`<article class="watch-card" data-watch-card="${index}" style="--offset:0"><img class="watch-poster" src="${esc(video.poster||"")}" alt="" decoding="async"><video class="watch-video shot-inline-player" data-watch-video="${index}" data-watch-toggle playsinline muted preload="none" tabindex="0" role="button" ${video.poster?`poster="${esc(video.poster)}"`:""} ${video.video?`data-src="${esc(video.video)}"`:""} aria-label="${esc(video.title)}"></video><button class="watch-cover" type="button" data-watch-select="${index}" tabindex="-1" aria-label="Watch ${esc(video.title)}"></button><button class="watch-pause" type="button" data-watch-toggle aria-label="Pause video">Ⅱ</button><button class="watch-sound" type="button" data-watch-sound aria-label="Play from the beginning with sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="watch-speaker-waves" d="M17 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></button><p class="shot-error" hidden role="status">This video couldn't load. You can read its stories below.</p></article>`).join("")}</div><div class="watch-navigation"><button class="watch-arrow" type="button" data-watch-step="-1" aria-label="Previous video">←</button><div class="watch-dots" aria-label="Choose a video">${videos.map((v,i)=>`<button type="button" data-watch-select="${i}" aria-label="${esc(v.title)}" title="${esc(v.title)}">${Shots.icon(i)}<i></i></button>`).join("")}</div><button class="watch-arrow" type="button" data-watch-step="1" aria-label="Next video">→</button></div><div class="watch-caption"><div><span class="eyebrow" data-watch-count></span><h2 data-watch-title></h2><p>${esc(dayLong(ISSUE_DAY))}${ISSUE_META?.review_only?" · "+esc(ISSUE_META.review_label||"Reviewed edition"):""}</p></div><button type="button" class="btn watch-read" data-shot-text="0">Read these stories ↗</button></div><p class="watch-paper-link"><button class="linkbtn" data-watch-continue>Continue reading ↓</button><span>Swipe to change the brief</span></p></div>`;
+  host.innerHTML=`<div class="watch-shell"><header class="watch-heading"><span class="eyebrow"><i></i>WATCH THE NEWS / IN MOTION</span><span class="watch-status">Auto-playing · sound off</span></header><div class="watch-stage" aria-roledescription="carousel" aria-label="News videos">${videos.map((video,index)=>`<article class="watch-card" data-watch-card="${index}" style="--offset:0"><img class="watch-poster" src="${esc(video.poster||"")}" alt="" decoding="async"><video class="watch-video shot-inline-player" data-watch-video="${index}" data-watch-toggle playsinline muted preload="none" tabindex="0" role="button" ${video.poster?`poster="${esc(video.poster)}"`:""} ${video.video?`data-src="${esc(video.video)}"`:""} aria-label="${esc(video.title)}"></video><button class="watch-cover" type="button" data-watch-select="${index}" tabindex="-1" aria-label="Watch ${esc(video.title)}"></button><button class="watch-pause" type="button" data-watch-toggle aria-label="Pause video">Ⅱ</button><button class="watch-sound" type="button" data-watch-sound aria-label="Play from the beginning with sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="watch-speaker-waves" d="M17 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></button><button class="watch-fullscreen" type="button" data-watch-fullscreen aria-label="Enter fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button><p class="shot-error" hidden role="status">This video couldn't load. You can read its stories below.</p></article>`).join("")}</div><div class="watch-navigation"><button class="watch-arrow" type="button" data-watch-step="-1" aria-label="Previous video">←</button><div class="watch-dots" aria-label="Choose a video">${videos.map((v,i)=>`<button type="button" data-watch-select="${i}" aria-label="${esc(v.title)}" title="${esc(v.title)}">${Shots.icon(i)}<i></i></button>`).join("")}</div><button class="watch-arrow" type="button" data-watch-step="1" aria-label="Next video">→</button></div><div class="watch-caption"><div><span class="eyebrow" data-watch-count></span><h2 data-watch-title></h2><p>${esc(dayLong(ISSUE_DAY))}${ISSUE_META?.review_only?" · "+esc(ISSUE_META.review_label||"Reviewed edition"):""}</p></div><button type="button" class="btn watch-read" data-shot-text="0">Read these stories ↗</button></div><p class="watch-paper-link"><button class="linkbtn" data-watch-continue>Continue reading ↓</button><span>Swipe to change the brief</span></p></div>`;
   host.querySelectorAll("video").forEach((player,index)=>{
    const video=videos[index];
    player.dataset.src=video.playback||video.video;
@@ -89,7 +89,7 @@ const Shots={
    frame=requestAnimationFrame(tick);
   };
   stage.addEventListener('pointerdown',event=>{
-   if(!event.isPrimary||event.button!==0||pointer||count<2)return;
+   if(!event.isPrimary||event.button!==0||pointer||count<2||event.target.closest('[data-watch-fullscreen]'))return;
    if(settling){Shots.swipedAt=Date.now();return;}
    pointer={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,time:performance.now(),velocity:0,dx:0,horizontal:false,spacing:cards[Shots.active].offsetWidth*.78};
    offsets=cards.map(card=>+card.dataset.position);
@@ -125,6 +125,18 @@ const Shots={
    if(pointer.horizontal)settle(0);else pointer=null;
   });
   stage.addEventListener('dragstart',event=>event.preventDefault());
+ },
+ async fullscreen(){
+  const player=Shots.player(),card=player?.closest('.watch-card');if(!player||!card)return;
+  try{
+   if(document.fullscreenElement){await document.exitFullscreen();return;}
+   // Ask while the tap still has user activation; keep our sound/pause controls.
+   if(card.requestFullscreen){await card.requestFullscreen();}
+   else if(player.webkitEnterFullscreen){player.webkitEnterFullscreen();}
+   else{toast("Fullscreen isn't available in this browser.");return;}
+   if(player.dataset.mode==='preview'){Shots.userPaused=false;Shots.source(player,true,0);}
+   Shots.resume();
+  }catch{toast("Couldn't open fullscreen. Tap the video and try again.");}
  },
  player(){return document.querySelector(`[data-watch-video="${Shots.active}"]`)},
  controls(){
@@ -182,6 +194,7 @@ const Shots={
    story=target.closest("[data-shot-read]"),seek=target.closest("[data-shot-seek]");
   if(target.closest('[data-watch-continue]')){const host=$("shots"),next=$$('#pages #lead,#pages .card,#pages .inbrief li[data-id]').find(el=>!el.contains(host)&&(host.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING));Shots.stop();if(next)scrollTo({top:scrollY+next.getBoundingClientRect().top-$("appbar").offsetHeight-12,behavior:reduce?'instant':'smooth'});return true;}
   if(target.closest('#shots')&&Date.now()-Shots.swipedAt<350){event.preventDefault();return true;}
+  if(target.closest('[data-watch-fullscreen]')){Shots.fullscreen();return true;}
   if(selected){Shots.userPaused=false;Shots.select(+selected.dataset.watchSelect);return true;}
   if(step){Shots.userPaused=false;Shots.select(Shots.active+ +step.dataset.watchStep);return true;}
   if(sound){Shots.muted=!Shots.muted;const player=Shots.player();if(player){player.muted=Shots.muted;player.loop=Shots.muted;if(!Shots.muted){Shots.userPaused=false;Shots.source(player,true,0);Shots.resume();}}Shots.controls();return true;}
@@ -220,3 +233,13 @@ document.addEventListener("keydown",event=>{
 });
 
 document.addEventListener("visibilitychange",()=>{if(document.hidden)Shots.stop();else if(VIEW==="paper")Shots.resume()});
+
+// Keep the exit action accessible after either the button or Escape is used.
+document.addEventListener('fullscreenchange',()=>{
+ document.querySelectorAll('[data-watch-fullscreen]').forEach(button=>{
+  const active=document.fullscreenElement===button.closest('.watch-card');
+  button.setAttribute('aria-label',active?'Exit fullscreen':'Enter fullscreen');
+  button.title=active?'Exit fullscreen':'Fullscreen';
+  button.setAttribute('aria-pressed',String(active));
+ });
+});

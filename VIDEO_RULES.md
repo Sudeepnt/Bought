@@ -1,5 +1,13 @@
 # Mandatory Bought video rules
 
+## Owner fullscreen playback — 26 December 2026
+
+Add a small fullscreen icon at the bottom of each of the three inline news
+videos. Open the selected video fullscreen, with an exit control and native
+iPhone playback fallback. Preserve swiping, sound controls, preview loading,
+buffer retention and the original media. Today's newspaper still requires
+50 fresh source-backed articles and the complete normal daily edition gates.
+
 ## Owner approved compression rollout — 18 December 2026
 
 The owner approved the approximately 16 MB 1080p comparison. Compress all
