@@ -148,7 +148,10 @@ const Shots={
  },
  select(index,{autoplay=true,start=null}={}){
   Shots.cancelSwipe?.();
-  const videos=Shots.videos();if(!videos.length)return;Shots.active=(index+videos.length)%videos.length;
+  const videos=Shots.videos();if(!videos.length)return;
+  const next=(index+videos.length)%videos.length;
+  if(next!==Shots.active&&document.fullscreenElement?.matches('.watch-card'))document.exitFullscreen().catch(()=>{});
+  Shots.active=next;
   const host=$("shots"),player=Shots.player();Shots.stop(player);
   // Keep already-fetched previews and playback buffers when changing cards.
   // Only an explicit play/sound action promotes a preview to a full movie.
