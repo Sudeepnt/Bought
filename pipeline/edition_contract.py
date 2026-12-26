@@ -30,7 +30,7 @@ def require_count(stories, key="uid"):
         raise ValueError("Public newspaper requires at least 50 distinct news stories; smaller reviews must remain private")
     urls, titles = [], []
     for story in stories:
-        url = (story.get('src') or ['', ''])[1] if story.get('src') else story.get('link') or story.get('canonical_url')
+        url = (story.get('src') or ['', ''])[1] if story.get('src') else story.get('link') or story.get('canonical_url') or story.get('source_url')
         if url:
             parts = urlsplit(url)
             urls.append(urlunsplit(('https', parts.netloc.lower(), parts.path.rstrip('/'), parts.query, '')))

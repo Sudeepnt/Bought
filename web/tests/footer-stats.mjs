@@ -12,6 +12,22 @@ try {
     const page = await context.newPage();
     let recorded;
     await page.route('**/api/hit', route => route.fulfill({status:204}));
+    // Production embeds the first issue in HTML; static previews fetch JSON.
+    // Exercise both routes so the missing-stat scenario actually changes data.
+    await page.route(url, async route => {
+      const response=await route.fetch();
+      const html=await response.text();
+      const updated=html.replace(/(<script[^>]*id=["']boot-data["'][^>]*>)([\s\S]*?)(<\/script>)/, (all,open,json,close)=>{
+        const boot=JSON.parse(json);
+        for(const [key,issue] of Object.entries(boot)) {
+          if(!key.endsWith('/issue.json')) continue;
+          recorded=structuredClone(issue);
+          if(missing) issue.stats=null;
+        }
+        return open+JSON.stringify(boot).replaceAll('<','\\u003c')+close;
+      });
+      await route.fulfill({response,body:updated});
+    });
     await page.route('**/issues/*/issue.json', async route => {
       const response = await route.fetch();
       const issue = await response.json();

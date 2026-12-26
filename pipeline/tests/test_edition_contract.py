@@ -33,3 +33,10 @@ def test_funnel_refuses_small_paper_before_creating_public_files(tmp_path):
     with pytest.raises(ValueError, match='at least 50 distinct'):
         fp.publish(SimpleNamespace(), '2026-12-16', None, 0, out_root=tmp_path/'out', public_root=public)
     assert not public.exists()
+
+
+def test_editorial_plan_cannot_count_duplicate_sources_as_distinct_news():
+    stories=[dict(id=str(i),source_url=f'https://source.test/news/{i}') for i in range(50)]
+    stories[49]['source_url']='https://source.test/news/0/'
+    with pytest.raises(ValueError,match='duplicate article URLs'):
+        require_count(stories,key='id')
