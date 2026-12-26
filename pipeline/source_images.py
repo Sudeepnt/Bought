@@ -83,6 +83,10 @@ def cache_page(page, folder, user_agent='Bought newspaper source-image cache', *
             continue
         original = story.get('picture_source') or imagelib.hotlink(picture)
         try:
+            # This publisher-wide fallback is a logo card, not article evidence.
+            # Check original URLs too, so a previously cached copy cannot revive it.
+            if re.search(r'/logos?/|favicon|placeholder|/badges/|technode-news-feed', original, re.I):
+                raise ValueError('Publisher placeholder is not a story picture')
             data = None
             if picture.startswith(f'issues/{issue}/'):
                 try:

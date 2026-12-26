@@ -102,3 +102,21 @@ def test_repair_preserves_publication_media_articles_and_statistics(tmp_path, mo
     assert [s['uid'] for s in repaired['stories']] == [s['uid'] for s in data['stories']]
     before=path.read_bytes(); assert 'backup' not in source_images.repair(public,DAY)
     assert path.read_bytes() == before
+
+@pytest.mark.parametrize('cached', [False, True])
+def test_publisher_fallback_is_not_a_story_photo_even_when_cached(tmp_path, cached):
+    data = page()
+    original = 'https://i0.wp.com/technode.com/wp-content/uploads/2021/08/technode-news-feed-1-1.png?fit=540%2C540'
+    folder = tmp_path/'issue'
+    if cached:
+        folder.mkdir()
+        (folder/'old.png').write_bytes(photo())
+        data['stories'][0].update(picture=f'issues/{DAY}/old.png', picture_source=original)
+    else:
+        data['stories'][0]['picture'] = original
+    def never_fetch(*args):
+        raise AssertionError('A known outlet fallback must not be downloaded')
+    result = source_images.cache_page(data, folder, library_root=tmp_path/'library', fetch=never_fetch)
+    assert result['text_only'] == 1 and result['already_cached'] == 0
+    assert data['stories'][0]['picture'] is None
+    assert data['stories'][0]['src'] == ['Publisher', 'https://example.com/article']
