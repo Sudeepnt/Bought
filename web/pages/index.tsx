@@ -76,7 +76,6 @@ function Today() {
           <section className="talk rv" id="talk" aria-label="Most discussed"></section>
           <div id="front-spot"></div>
           <section className="pindex rv" aria-label="In this issue"><h2>In this issue</h2><ol id="pindex"></ol></section>
-          <span className="fold" aria-hidden="true"></span>
         </article>
         {/* pages 2–7: one section per page */}
         <div id="sections" className="pages-mid"></div>
