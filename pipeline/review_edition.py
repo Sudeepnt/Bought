@@ -129,6 +129,9 @@ def validate(plan):
             if c["title"] != lookup[uid]["title"]:
                 raise ValueError("Video headline differs from the English article headline")
         seen.update(ids)
+    if daily:
+        from .roundup_selection import require_selection
+        require_selection(plan['issue'], [dict(e, chapters=json.loads(Path(e['timeline']).read_text())['chunks'][1:]) for e in episodes], stories)
     if not seen <= lookup.keys():
         raise ValueError("Shots must refer to known readable articles")
 
@@ -206,6 +209,8 @@ def build(plan_path, output, *, audio=True):
                            poster=f"issues/{issue}/{poster}", duration_s=duration,
                            chapters=[dict(id=c["id"], start=c["start"]) for c in timeline["chunks"][1:]]))
         if plan.get('edition_type') == 'daily':
+            for key in ('bucket', 'selection_review'):
+                if key in episode: videos[-1][key] = episode[key]
             videos[-1]['footage_story_ids'] = [c['id'] for c in timeline['chunks'][1:] if c.get('footage')]
     # Use only the recorded source-pool snapshot; never fabricate intake counts
     # or substitute the preview's 15 stories for the number the pipeline read.

@@ -1,3 +1,34 @@
+## Three roundup categories — owner clarification, effective 28 December 2026
+
+Leave the December 27 newspaper and all its videos unchanged. The owner meant
+three VIDEO categories, not eight new newspaper categories. Retain the existing
+newspaper sections. This supersedes the abandoned eight-category proposal.
+
+1. Technology & Geopolitics: a majority of the ten stories must concern evidenced
+   technology-related state actions, international relations, export controls,
+   sanctions, cross-border policy or state-linked security activity. Lead with
+   these stories. General war news without a technology connection, routine AI
+   failures, sandbox incidents, memory experiments and ethics essays do not fit.
+2. Technology & Launches: a majority must be actual recent product/model/tool/
+   device releases or substantial new product capabilities. Name who launched
+   what, what changed and availability; prefer genuine product-demo footage.
+   Tutorials, opinion pieces and old-product explainers are not launches.
+3. Business & Founders: company/founder developments such as funding, deals,
+   acquisitions, revenue, pricing, business models, startup growth and decisions.
+   Explain the business consequence. Generic coding/productivity tutorials do
+   not qualify merely because they name a company.
+
+Classify before choosing/ranking the video stories. Keep genuine geopolitical
+and launch developments first in their respective films. Select the 30 video
+stories with category relevance as an eligibility condition, not by forcing
+arbitrary globally high-ranked stories into unsuitable buckets. Preserve the
+frozen IDs/order once finalized; flag inadequate category coverage before
+rendering and obtain a proper corrected handoff rather than padding a film.
+The newly reported development must be within the last 24 hours; earlier news
+is clearly identified context. Three films still have ten stories each and at
+least five genuine source-footage stories. Record source-backed selection
+reasons for all 30 stories; the publisher checks this review from December 28.
+
 # Mandatory Bought video rules
 
 ## Owner social video distribution — 27 December 2026

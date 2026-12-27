@@ -6,6 +6,8 @@ MIN_PUBLIC_STORIES = 50
 
 def require_roundups(page):
     """The automatic paper's ranked top 30 appear once across three roundups."""
+    from .roundup_selection import require_selection
+    require_selection(page['issue'], page.get('videos') or [], page['stories'])
     from .front_page import require_complete_sections
     require_complete_sections(page)
     videos = page.get('videos') or []
