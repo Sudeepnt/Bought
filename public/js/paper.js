@@ -218,12 +218,18 @@ const Paper={
 /* ---------- reader: the full story in a side panel (full screen on phones) ---------- */
 const Reader={
  lastFocus:null,returnTo:null,
- open(id,returnTo=null){
+ open(id,returnTo=null,opt={}){
   Shots.stop();
   const s=S[id], pos=ORDER.indexOf(id), prev=ORDER[pos-1], next=ORDER[pos+1];
   let from=null;
   if(READER_ID!==null&&READER_ID!==id&&!reduce){const b=$("rdbody");if(b)from={node:b.cloneNode(true),top:b.offsetTop,h:b.offsetHeight,scroll:b.scrollTop,dir:pos>ORDER.indexOf(READER_ID)?1:-1}}
   if(READER_ID===null){Reader.lastFocus=document.activeElement;Reader.returnTo=returnTo;}
+  if(opt.history!==false){
+   const u=new URL(location.href);u.hash=`s-${ISSUE_DAY}-${s.uid}`;
+   const state={...ViewHistory.state(VIEW),boughtReader:{uid:s.uid,returnTo:Reader.returnTo}};
+   if(history.state?.boughtReader)history.replaceState(state,"",u);
+   else{history.replaceState(ViewHistory.state(VIEW),"",ViewHistory.url(VIEW));history.pushState(state,"",u);}
+  }
   const rk="r"+id, rst=vs(rk);
   if(s.video){rst.t=0;rst.playing=!reduce;rst.user=true;rst.muted=false;if(!reduce)Radio.pause()}
   READER_ID=id;Vids.stop();stopAds();
@@ -249,8 +255,9 @@ const Reader={
   if(from)Fade.in($("rdbody"));
   Paper.markRead(id);
  },
- close(restoreOrigin=false){
+ close(restoreOrigin=false,fromHistory=false){
   if(READER_ID===null)return;
+  if(restoreOrigin&&!fromHistory&&history.state?.boughtReader){history.back();return;}
   const returnTo=Reader.returnTo;Reader.returnTo=null;
   $$(".vid",$("reader")).forEach(v=>vs(v.dataset.key).playing=false);
   $("reader").hidden=true;$("rdscrim").hidden=true;$("reader").innerHTML="";READER_ID=null;Lock.sync();Vids.wake();

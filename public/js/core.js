@@ -82,7 +82,7 @@ const VIEW_HOOKS={};
 let BOOTED=false;
 const ViewHistory={
  fromHash(){const h=location.hash.slice(1);return h==="listen"?"radio":VIEWS.includes(h)?h:"paper"},
- state(v){return {...history.state,boughtView:v}},
+ state(v){const s={...history.state,boughtView:v};delete s.boughtReader;return s},
  url(v){const u=new URL(location.href);u.hash=v==="paper"?"":v==="radio"?"listen":v;return u},
  init(v){
   // A direct Listen link needs a feed entry underneath it too. On reload the
@@ -93,12 +93,15 @@ const ViewHistory={
    history.pushState(ViewHistory.state("radio"),"",ViewHistory.url("radio"));
   }else history.replaceState(ViewHistory.state(v),"",location.href);
  },
- push(v){history.pushState(ViewHistory.state(v),"",ViewHistory.url(v))}
+ push(v){history[history.state?.boughtReader?"replaceState":"pushState"](ViewHistory.state(v),"",ViewHistory.url(v))}
 };
 addEventListener("popstate",e=>{
  if(!BOOTED)return;
  const v=VIEWS.includes(e.state?.boughtView)?e.state.boughtView:ViewHistory.fromHash();
- Sheet.close();Reader.close();Ov.close();go(v,{history:false});
+ const origin=READER_ID!==null?Reader.returnTo:null;
+ Sheet.close();Reader.close(false,true);Ov.close();go(v,{history:false,keepScroll:true});
+ if(e.state?.boughtReader){const r=e.state.boughtReader,s=S.find(s=>s.uid===r.uid);if(s)Reader.open(s.id,r.returnTo,{history:false});}
+ else if(origin?.issue===ISSUE_DAY)Shots.open(origin.index,origin);
 });
 function go(v,opt={}){
  if(v==="watch"){go("paper",{keepScroll:true});requestAnimationFrame(()=>Shots.show());return;}
