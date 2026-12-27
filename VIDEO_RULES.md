@@ -1,3 +1,14 @@
+## Fullscreen seek gestures — owner correction, 27 December 2026
+
+In fullscreen on phones and computers, double-tap/click the left half to seek
+back ten seconds and the right half to seek forward ten seconds. A single tap
+still pauses/resumes; distinguish the gestures before toggling playback. Show
+brief directional feedback, clamp seeking to the video duration and preserve
+paused/playing and mute state. Buttons remain immediate; inline carousel swipes
+remain unchanged. Use the shared black full-view fallback on iPhone when element
+fullscreen is unavailable, so custom gestures remain accessible. Test Chromium
+and WebKit, native element fullscreen and fallback, touch and mouse input.
+
 ## Three roundup categories — owner clarification, effective 28 December 2026
 
 Leave the December 27 newspaper and all its videos unchanged. The owner meant

@@ -1391,3 +1391,7 @@ input::placeholder,textarea::placeholder{color:var(--input-hint);opacity:1}
 
 /* Full view stays usable on iPhone when native fullscreen is unavailable. */
 .watch-fullview{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;border:0;background:#000;color:#fff;overflow:hidden;z-index:2147483000}.watch-fullview::backdrop{background:#000}.watch-fullview .watch-card.watch-expanded{position:absolute;inset:0;width:100%;height:100%;transform:none!important}.watch-fullview .watch-video{background:#000;object-fit:contain}
+
+.watch-card:is(:fullscreen,.watch-expanded) .watch-video{touch-action:manipulation}
+.watch-seek-feedback{position:absolute;top:50%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;background:#000a;border-radius:999px;padding:16px;color:#fff;font:600 16px var(--f-ui)}
+.watch-seek-feedback[data-side="left"]{left:25%}.watch-seek-feedback[data-side="right"]{left:75%}.watch-seek-feedback[hidden]{display:none}

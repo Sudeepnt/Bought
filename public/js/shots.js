@@ -95,6 +95,7 @@ const Shots={
    frame=requestAnimationFrame(tick);
   };
   stage.addEventListener('pointerdown',event=>{
+   if(Shots.isFull())return;
    if(!event.isPrimary||event.button!==0||pointer||count<2||event.target.closest('[data-watch-fullscreen],[data-watch-restart]'))return;
    if(settling){Shots.swipedAt=Date.now();return;}
    pointer={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,time:performance.now(),velocity:0,dx:0,horizontal:false,spacing:cards[Shots.active].offsetWidth*.78};
@@ -132,8 +133,30 @@ const Shots={
   });
   stage.addEventListener('dragstart',event=>event.preventDefault());
  },
+ tap:null,
+ isFull(player=Shots.player()){const card=player?.closest('.watch-card');return !!card&&(document.fullscreenElement===card||Shots.expanded?.card===card)},
+ clearTap(){if(Shots.tap)clearTimeout(Shots.tap.timer);Shots.tap=null},
+ tapVideo(event,player){
+  if(!Shots.isFull(player)||event.detail===0){Shots.clearTap();Shots.toggle();return;}
+  const rect=player.getBoundingClientRect(),side=event.clientX<rect.left+rect.width/2?-1:1,previous=Shots.tap;
+  Shots.clearTap();
+  if(previous&&previous.player===player&&previous.side===side&&performance.now()-previous.at<=300){Shots.seekBy(side*10);return;}
+  Shots.tap={player,side,at:performance.now(),timer:setTimeout(()=>{Shots.tap=null;if(player===Shots.player()&&Shots.isFull(player))Shots.toggle()},300)};
+ },
+ seekBy(seconds){
+  const player=Shots.player();if(!player||!Number.isFinite(player.duration)||player.duration<=0)return;
+  const target=Math.max(0,Math.min(Math.max(0,player.duration-.05),player.currentTime+seconds));
+  delete player.dataset.start;
+  if(player._hls&&player.readyState<2)player._hls.startLoad(target);
+  player.currentTime=target;
+  const card=player.closest('.watch-card');let feedback=card.querySelector('.watch-seek-feedback');
+  if(!feedback){feedback=document.createElement('span');feedback.className='watch-seek-feedback';feedback.setAttribute('role','status');card.append(feedback)}
+  clearTimeout(feedback._hide);feedback.dataset.side=seconds<0?'left':'right';feedback.textContent=seconds<0?'↶ 10 seconds':'10 seconds ↷';feedback.hidden=false;
+  feedback._hide=setTimeout(()=>{feedback.hidden=true},650);
+ },
  expanded:null,fullAttempt:0,
  fullControls(){
+  if(!Shots.isFull())Shots.clearTap();
   document.querySelectorAll('[data-watch-fullscreen]').forEach(button=>{
    const card=button.closest('.watch-card'),active=document.fullscreenElement===card||Shots.expanded?.card===card||!!card.querySelector('video')?.webkitDisplayingFullscreen;
    button.setAttribute('aria-label',active?'Exit fullscreen':'Enter fullscreen');button.title=active?'Exit fullscreen':'Fullscreen';button.setAttribute('aria-pressed',String(active));
@@ -151,7 +174,7 @@ const Shots={
   Shots.intersecting=true;Shots.fullControls();card.querySelector('[data-watch-fullscreen]').focus({preventScroll:true});
  },
  closeExpanded(){
-  Shots.fullAttempt++;const state=Shots.expanded;if(!state)return;Shots.expanded=null;
+  Shots.clearTap();Shots.fullAttempt++;const state=Shots.expanded;if(!state)return;Shots.expanded=null;
   state.card.classList.remove('watch-expanded');state.anchor.replaceWith(state.card);
   document.body.style.overflow=state.overflow;if(state.box.open&&state.box.close)state.box.close();state.box.remove();
   Shots.fullControls();state.card.querySelector('[data-watch-fullscreen]')?.focus({preventScroll:true});
@@ -172,9 +195,7 @@ const Shots={
   if(card.requestFullscreen&&document.fullscreenEnabled!==false){
    try{await card.requestFullscreen();Shots.fullControls();return;}catch{}
   }
-  if(player.webkitEnterFullscreen&&player.readyState>0&&player.webkitSupportsFullscreen!==false){
-   try{player.webkitEnterFullscreen();Shots.fullControls();return;}catch{}
-  }
+  // The shared full-view fallback retains custom tap controls on iPhone.
   Shots.expand(card);Shots.resume();Shots.controls();
  },
  player(){return document.querySelector(`[data-watch-video="${Shots.active}"]`)},
@@ -188,6 +209,7 @@ const Shots={
  select(index,{autoplay=true,start=null}={}){
   Shots.cancelSwipe?.();
   const videos=Shots.videos();if(!videos.length)return;
+  Shots.clearTap();
   const next=(index+videos.length)%videos.length;
   if(next!==Shots.active&&document.fullscreenElement?.matches('.watch-card'))document.exitFullscreen().catch(()=>{});
   if(next!==Shots.active)Shots.closeExpanded();
@@ -265,6 +287,7 @@ const Shots={
  click(event){
   const target=event.target,selected=target.closest('[data-watch-select]'),step=target.closest('[data-watch-step]'),sound=target.closest('[data-watch-sound]'),toggle=target.closest('[data-watch-toggle]'),watch=target.closest("[data-shot]"),read=target.closest("[data-shot-text]"),
    story=target.closest("[data-shot-read]"),seek=target.closest("[data-shot-seek]");
+  if(!target.matches('video[data-watch-toggle]'))Shots.clearTap();
   if(target.closest('[data-watch-continue]')){const host=$("shots"),next=$$('#pages #lead,#pages .card,#pages .inbrief li[data-id]').find(el=>!el.contains(host)&&(host.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING));Shots.stop();if(next)scrollTo({top:scrollY+next.getBoundingClientRect().top-$("appbar").offsetHeight-12,behavior:reduce?'instant':'smooth'});return true;}
   if(target.closest('#shots')&&Date.now()-Shots.swipedAt<350){event.preventDefault();return true;}
   if(target.closest('[data-watch-restart]')){Shots.restart();return true;}
@@ -272,7 +295,7 @@ const Shots={
   if(selected){Shots.userPaused=false;Shots.select(+selected.dataset.watchSelect);return true;}
   if(step){Shots.userPaused=false;Shots.select(Shots.active+ +step.dataset.watchStep);return true;}
   if(sound){Shots.muted=!Shots.muted;const player=Shots.player();if(player){player.muted=Shots.muted;player.loop=Shots.muted;if(!Shots.muted){Shots.userPaused=false;Shots.source(player,true,player.dataset.mode==='preview'?0:null);Shots.resume();}}Shots.controls();return true;}
-  if(toggle){Shots.toggle();return true;}
+  if(toggle){if(toggle.tagName==='VIDEO')Shots.tapVideo(event,toggle);else{Shots.clearTap();Shots.toggle();}return true;}
   if(watch){Shots.play(+watch.dataset.shot);return true}
   if(read){Shots.open(+read.dataset.shotText);return true}
   if(story){
@@ -311,3 +334,6 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)Shots.stop(
 // Keep the exit action accessible after either the button or Escape is used.
 document.addEventListener('fullscreenchange',()=>Shots.fullControls());
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&Shots.expanded){event.preventDefault();event.stopImmediatePropagation();Shots.closeExpanded();}},true);
+
+// Suppress native double-click actions only on our full-view tap surface.
+document.addEventListener("dblclick",event=>{if(event.target.matches?.("video[data-watch-toggle]")&&Shots.isFull(event.target))event.preventDefault()});
