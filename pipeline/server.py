@@ -1751,7 +1751,11 @@ def _social_post_impl(self, path, form, desk, now):
         from .community import DiscordCommunity
         token=form.get('bot_token','').strip();guild=form.get('guild_id','').strip()
         previous=saccounts.get(desk,'discord_bot')
-        setup=DiscordCommunity(token,guild).setup(previous['settings'] if previous and previous['external_id']==guild else None)
+        prior=dict(previous['settings']) if previous and previous['external_id']==guild else {}
+        delivery=saccounts.get(desk,'discord')
+        if delivery and delivery['settings'].get('guild_id')==guild:
+            prior['webhook']=delivery['access_token']
+        setup=DiscordCommunity(token,guild).setup(prior)
         hook=setup.pop('webhook')
         saccounts.save(desk,now,'discord_bot',name=setup['guild_name'],external_id=guild,access_token=token,settings=setup)
         saccounts.save(desk,now,'discord',name=setup['guild_name']+' · '+setup['delivery_channel_name'],access_token=hook,settings={'guild_id':guild})
