@@ -29,7 +29,7 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
     on = cfg["auto_post"] == "1"
     switch = (f'<form method="post" action="/admin/social/settings" class="row"><input type="hidden" name="auto_post" value="{"0" if on else "1"}">'
               f'<button class="b {"r" if on else ""}">{"Stop posting" if on else "Start posting"}</button> '
-              f'<span class="hint">{"Posting is ON: due posts go out on every network that has keys." if on else "Posting is OFF: posts are planned and shown here, nothing is sent."}</span></form>')
+              f'<span class="hint">{"Posting is ON for enabled networks with working publishing access." if on else "Posting is OFF: posts are planned and shown here, nothing is sent."}</span></form>')
     STATE = {"connected": "connected", "expiring": "ends soon", "reconnect": "connect again", "app_missing": "needs app keys", "keys_missing": "needs keys", "not_connected": "not connected", "manual": "by hand"}
 
     def conn(c):
@@ -65,7 +65,11 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
     connected=sum(c['state'] in ('connected','expiring') for c in conns)
     latest=max((r['p']['issue'] for r in rows),default='')
     daily=[r['p'] for r in rows if r['p']['issue']==latest and r['p']['kind']=='roundup']
-    ready=f'<div class="card" id="social-readiness"><h2>{connected} connected accounts</h2><p>Three issue-level videos per enabled network each day. Latest queue: {e(latest or "no edition")} · {len(daily)} video posts · {sum(p["status"]=="posted" for p in daily)} posted.</p><p class="hint">A connection is required before a post can go out. X, LinkedIn and Pinterest upload the film natively; Reddit shares a link and Snapchat is manual. YouTube videos over three minutes are ordinary vertical uploads, not Shorts. Paid X posting stays disabled until a posting budget is approved.</p></div>'
+    paused = [NAMES[p] for p in store.PLATFORMS if cfg.get(f"enabled_{p}") != "1"]
+    if cfg.get("allow_paid_x") != "1" and "X" not in paused:
+        paused.append("X (paid API off)")
+    paused_note = f' Paused: {e(", ".join(paused))}.' if paused else ""
+    ready=f'<div class="card" id="social-readiness"><h2>{connected} connected accounts</h2><p>Connections do not guarantee publishing access. Latest queue: {e(latest or "no edition")} · {len(daily)} video posts · {sum(p["status"]=="posted" for p in daily)} posted.{paused_note}</p><p class="hint">Bought tries three native film uploads per enabled network when its permissions and provider access allow them. A provider can still reject an upload after connection. Reddit shares a link and Snapchat is manual. YouTube videos over three minutes are ordinary vertical uploads, not Shorts. Paid X posting stays disabled until a posting budget is approved.</p></div>'
     community_name=community['name'] if community else 'Not connected'
     community_panel=f'''<div class="card" id="community-setup"><h2>Discord community · {e(community_name)}</h2>
 <p>Owned server: welcome, rules, news or daily-videos, ai-and-technology, business-and-founders, geopolitics and feedback. New welcome/video channels are read-only for members; existing channels keep their permissions. New discussion channels have 30-second slow mode.</p>
