@@ -2,7 +2,7 @@ import json,sqlite3
 from datetime import datetime,timezone,timedelta
 import pytest
 from pipeline.social import compose,store,run,platforms
-from pipeline.community import DiscordCommunity
+from pipeline.community import CHANNELS, DiscordCommunity
 
 NOW=datetime(2026,12,26,6,tzinfo=timezone.utc)
 
@@ -93,6 +93,29 @@ def test_discord_setup_reuses_existing_rules_news_and_news_webhook():
  assert result['webhook']=='https://discord.com/api/webhooks/existing/private'
  assert len([c for c in api.channels if c['name']=='rules'])==1
  assert not any(c['name']=='daily-videos' for c in api.channels)
+
+
+def test_discord_setup_uses_verified_existing_webhook_without_manage_permissions():
+ guild='123456789012345678'; channel='201'
+ webhook='https://discord.com/api/webhooks/123456789012345678/private'
+ class RestrictedAPI(DiscordAPI):
+  def __call__(self,method,url,headers=None,body=None):
+   if method=='GET' and url==webhook:
+    return 200,{'id':'123456789012345678','token':'private','guild_id':guild,'channel_id':channel},{}
+   if url.endswith('/webhooks') or (method=='POST' and url.endswith('/channels')):
+    raise AssertionError('Bot must not need Manage Channels or Manage Webhooks')
+   return super().__call__(method,url,headers,body)
+ api=RestrictedAPI()
+ api.channels=[{'id':'300','name':'Bought','type':4}]
+ for name,_,_ in CHANNELS:
+  if name in ('rules','daily-videos'):continue
+  api.channels.append({'id':str(len(api.channels)+300),'name':name,'type':0,'parent_id':'300'})
+ api.channels.extend([{'id':'200','name':'rules','type':0,'parent_id':None},
+                      {'id':channel,'name':'news','type':0,'parent_id':None}])
+ result=DiscordCommunity('private-token',guild,request=api).setup({'webhook':webhook})
+ assert result['webhook']==webhook
+ assert result['channels']['daily-videos']==channel
+ assert len(result['messages'])==2
 
 
 def test_standalone_worker_writes_real_snapshot(desk,tmp_path,monkeypatch):

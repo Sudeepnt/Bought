@@ -66,9 +66,24 @@ class DiscordCommunity:
                 message=next((m for m in existing if m.get('content')==text and m.get('author',{}).get('id')==me['id']),None)
                 if message is None:message=self.call('POST','/channels/'+ids[name]+'/messages',{'content':text,'allowed_mentions':{'parse':[]}})
                 messages[name]=message['id']
-        hooks=self.call('GET','/channels/'+ids['daily-videos']+'/webhooks')
-        hook=next((h for h in hooks if h.get('name') in ('Bought daily videos','Bought Media') and h.get('token')),None)
-        if hook is None:hook=self.call('POST','/channels/'+ids['daily-videos']+'/webhooks',{'name':'Bought daily videos'})
+        # The owner may have created the channels in Discord and supplied an
+        # existing #news webhook. Verify that hook against Discord directly so
+        # routine setup does not require Manage Webhooks on the publisher bot.
+        hook = None
+        verified_hook = None
+        existing_hook = previous.get('webhook', '')
+        if re.fullmatch(r'https://discord\.com/api/webhooks/\d{16,22}/[^/?#]+', existing_hook):
+            try:
+                status, data, _ = self.request('GET', existing_hook)
+            except PostError:
+                status, data = 0, {}
+            if status == 200 and data.get('guild_id') == self.guild and data.get('channel_id') == ids['daily-videos']:
+                hook = data
+                verified_hook = existing_hook
+        if hook is None:
+            hooks=self.call('GET','/channels/'+ids['daily-videos']+'/webhooks')
+            hook=next((h for h in hooks if h.get('name') in ('Bought daily videos','Bought Media') and h.get('token')),None)
+            if hook is None:hook=self.call('POST','/channels/'+ids['daily-videos']+'/webhooks',{'name':'Bought daily videos'})
         return dict(guild_id=self.guild,guild_name=guild['name'],channels=ids,messages=messages,
                     delivery_channel_name=next((c['name'] for c in channels if c['id']==ids['daily-videos']), 'daily-videos'),
-                    webhook='https://discord.com/api/webhooks/'+hook['id']+'/'+hook['token'],moderation='human moderators required')
+                    webhook=verified_hook or 'https://discord.com/api/webhooks/'+hook['id']+'/'+hook['token'],moderation='human moderators required')
