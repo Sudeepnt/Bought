@@ -195,7 +195,7 @@ def test_discord_sends_the_film_as_a_file_and_falls_back_to_the_link(desk, monke
 def test_bluesky_uploads_the_film_through_its_video_service(monkeypatch, desk):
     monkeypatch.setenv("CONNECT_BLUESKY_HANDLE", "b.bsky.social")
     monkeypatch.setenv("CONNECT_BLUESKY_APP_PASSWORD", "pw")
-    jobs = [{"jobId": "J", "state": "JOB_STATE_RUNNING"}, {"jobId": "J", "state": "JOB_STATE_COMPLETED", "blob": {"ref": "B"}}]
+    jobs = [{"jobId": "J", "state": "JOB_STATE_RUNNING"}] * 31 + [{"jobId": "J", "state": "JOB_STATE_COMPLETED", "blob": {"ref": "B"}}]
     r = Router(("POST", "createSession", (200, {"accessJwt": "j", "did": "did:plc:1", "handle": "b.bsky.social",
                                               "didDoc": {"service": [{"id": "#atproto_pds", "serviceEndpoint": "https://pds.example.host"}]}})),
                ("GET", "getServiceAuth", (200, {"token": "SVC"})), ("POST", "uploadVideo", (200, {"jobStatus": {"jobId": "J", "state": "JOB_STATE_CREATED"}})),
@@ -205,18 +205,19 @@ def test_bluesky_uploads_the_film_through_its_video_service(monkeypatch, desk):
     assert q(r.find("getServiceAuth")[0]["url"])["aud"] == "did:web:pds.example.host"
     rec = r.find("createRecord")[0]["body"]["record"]
     assert rec["embed"]["$type"] == "app.bsky.embed.video" and rec["embed"]["video"] == {"ref": "B"}
+    assert len(r.find("getJobStatus")) == 32
     f = rec["facets"][0]
     assert rec["text"].encode()[f["index"]["byteStart"]:f["index"]["byteEnd"]] == POST["link"].encode()
 
 
-def test_bluesky_falls_back_to_a_link_card_when_the_video_service_refuses(monkeypatch, desk):
+def test_bluesky_does_not_post_a_link_card_when_video_upload_fails(monkeypatch, desk):
     monkeypatch.setenv("CONNECT_BLUESKY_HANDLE", "b.bsky.social")
     monkeypatch.setenv("CONNECT_BLUESKY_APP_PASSWORD", "pw")
-    r = Router(("POST", "createSession", (200, {"accessJwt": "j", "did": "did:plc:1", "handle": "b.bsky.social"})), ("GET", "getServiceAuth", (400, {"error": "no"})),
-               ("POST", "uploadBlob", (200, {"blob": {"ref": "T"}})), ("POST", "createRecord", (200, {"uri": "at://did:plc:1/app.bsky.feed.post/z"})))
-    nets(r, desk)["bluesky"].post(POST)
-    emb = r.find("createRecord")[0]["body"]["record"]["embed"]
-    assert emb["$type"] == "app.bsky.embed.external" and emb["external"]["thumb"] == {"ref": "T"}
+    r = Router(("POST", "createSession", (200, {"accessJwt": "j", "did": "did:plc:1", "handle": "b.bsky.social"})),
+               ("GET", "getServiceAuth", (400, {"error": "no"})))
+    with pytest.raises(pf.PostError, match="Bluesky video authorization"):
+        nets(r, desk)["bluesky"].post(POST)
+    assert not r.find("createRecord")
 
 
 def test_x_and_linkedin_upload_the_film_before_posting(desk):

@@ -99,19 +99,21 @@ def test_a_network_without_keys_waits_and_a_failure_is_recorded_then_retried(des
     assert run.post_one(desk, failed[0], NOW + timedelta(hours=1), nets) == "posted"
 
 
-def test_only_processing_pinterest_failures_retry_automatically(desk):
+def test_video_processing_failures_retry_without_reposting_other_failures(desk):
     compose.plan(desk, {"issue": "2026-12-05", "stories": stories()}, SITE, NOW, NOW, rng=random.Random(1))
     store.save_settings(desk, {"auto_post": "1"})
     pinterest = desk.execute("SELECT id FROM social_posts WHERE platform='pinterest' ORDER BY scheduled_at LIMIT 1").fetchone()[0]
-    other = desk.execute("SELECT id FROM social_posts WHERE platform='bluesky' ORDER BY scheduled_at LIMIT 1").fetchone()[0]
+    other, unrelated = [row[0] for row in desk.execute("SELECT id FROM social_posts WHERE platform='bluesky' ORDER BY scheduled_at LIMIT 2")]
     desk.execute("UPDATE social_posts SET status='failed',error='Pinterest is still processing the video' WHERE id=?", (pinterest,))
-    desk.execute("UPDATE social_posts SET status='failed',error='nope' WHERE id=?", (other,))
+    desk.execute("UPDATE social_posts SET status='failed',error='Bluesky video still processing after five minutes' WHERE id=?", (other,))
+    desk.execute("UPDATE social_posts SET status='failed',error='nope' WHERE id=?", (unrelated,))
     nets = {"pinterest": Fake("pinterest"), "bluesky": Fake("bluesky")}
     out = run.post_due(desk, NOW + timedelta(hours=11), nets, limit=40)
     assert out["posted"] >= 1
     assert desk.execute("SELECT status FROM social_posts WHERE id=?", (pinterest,)).fetchone()[0] == "posted"
-    assert desk.execute("SELECT status FROM social_posts WHERE id=?", (other,)).fetchone()[0] == "failed"
-    assert not [p for p in nets["bluesky"].sent if p["id"] == other]
+    assert desk.execute("SELECT status FROM social_posts WHERE id=?", (other,)).fetchone()[0] == "posted"
+    assert desk.execute("SELECT status FROM social_posts WHERE id=?", (unrelated,)).fetchone()[0] == "failed"
+    assert not [p for p in nets["bluesky"].sent if p["id"] == unrelated]
 
 
 def test_a_post_that_missed_its_slot_by_half_a_day_is_dropped(desk):

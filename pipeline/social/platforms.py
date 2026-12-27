@@ -199,30 +199,35 @@ class Bluesky(Net):
         return "@" + self._login()["handle"]
 
     def _video_blob(self, ses, auth, data: bytes):
-        """Upload a film through Bluesky's video service. Returns the blob, or None (the post then falls back to a link card)."""
+        """Wait for the native video blob; never publish a film as a link card."""
         pds = next((s["serviceEndpoint"] for s in (ses.get("didDoc") or {}).get("service", []) if s.get("id", "").endswith("atproto_pds")), "https://bsky.social")
         host = urllib.parse.urlsplit(pds).hostname
         exp = int(time.time()) + 1800
         s, b, _ = self.http("GET", "https://bsky.social/xrpc/com.atproto.server.getServiceAuth?" + urllib.parse.urlencode(
             {"aud": f"did:web:{host}", "lxm": "com.atproto.repo.uploadBlob", "exp": exp}), headers=auth)
         if s >= 300:
-            return None
+            raise PostError(f"Bluesky video authorization: {s} {msg(b)}")
         token = b["token"]
         s, b, _ = self.http("POST", "https://video.bsky.app/xrpc/app.bsky.video.uploadVideo?" + urllib.parse.urlencode({"did": ses["did"], "name": "story.mp4"}),
                             headers={"Authorization": "Bearer " + token, "Content-Type": "video/mp4"}, raw=data, timeout=120)
         job = b.get("jobStatus") or b
         if s >= 300 and job.get("error") != "already_exists":
-            return None
+            raise PostError(f"Bluesky video upload: {s} {msg(job)}")
         job_id = job.get("jobId")
-        for _ in range(30):
+        for _ in range(150):
             if job.get("blob"):
                 return job["blob"]
-            if job.get("state") == "JOB_STATE_FAILED" or not job_id:
-                return None
+            if job.get("state") == "JOB_STATE_FAILED":
+                raise PostError(f"Bluesky video processing failed: {msg(job)}")
+            if not job_id:
+                raise PostError("Bluesky video upload returned no job ID")
             self.sleep(2)
             s, b, _ = self.http("GET", "https://video.bsky.app/xrpc/app.bsky.video.getJobStatus?jobId=" + urllib.parse.quote(job_id))
-            job = b.get("jobStatus") or b
-        return None
+            if s < 300:
+                job = b.get("jobStatus") or b
+        if job.get("blob"):
+            return job["blob"]
+        raise PostError("Bluesky video still processing after five minutes")
 
     def post(self, post: dict) -> dict:
         ses = self._login()
@@ -233,6 +238,8 @@ class Bluesky(Net):
                   "facets": [{"index": {"byteStart": start, "byteEnd": start + len(post["link"].encode())}, "features": [{"$type": "app.bsky.richtext.facet#link", "uri": post["link"]}]}]}
         vurl, vertical = self.video(post)
         data = self.fetch(vurl, 50_000_000) if vurl else None
+        if vurl and not data:
+            raise PostError("Bluesky video file unavailable")
         blob = self._video_blob(ses, auth, data) if data else None
         if blob:
             record["embed"] = {"$type": "app.bsky.embed.video", "video": blob, "aspectRatio": {"width": 720, "height": 1280} if vertical else {"width": 1280, "height": 720}}
