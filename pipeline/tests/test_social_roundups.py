@@ -81,6 +81,20 @@ def test_discord_setup_reuses_channels_messages_and_webhook():
  discussion=next(c for c in api.channels if c['name']=='ai-and-technology');assert discussion['rate_limit_per_user']==30
 
 
+def test_discord_setup_reuses_existing_rules_news_and_news_webhook():
+ api=DiscordAPI()
+ api.channels=[{'id':'200','name':'rules','type':0,'parent_id':None},
+               {'id':'201','name':'news','type':0,'parent_id':'300'}]
+ api.hooks=[{'id':'existing','token':'private','name':'Bought Media'}]
+ result=DiscordCommunity('private-token','123456789012345678',request=api).setup()
+ assert result['channels']['rules']=='200'
+ assert result['channels']['daily-videos']=='201'
+ assert result['delivery_channel_name']=='news'
+ assert result['webhook']=='https://discord.com/api/webhooks/existing/private'
+ assert len([c for c in api.channels if c['name']=='rules'])==1
+ assert not any(c['name']=='daily-videos' for c in api.channels)
+
+
 def test_standalone_worker_writes_real_snapshot(desk,tmp_path,monkeypatch):
  from pipeline import desk as dk
  monkeypatch.setattr(dk,'data_dir',lambda:tmp_path/'data')

@@ -1754,7 +1754,7 @@ def _social_post_impl(self, path, form, desk, now):
         setup=DiscordCommunity(token,guild).setup(previous['settings'] if previous and previous['external_id']==guild else None)
         hook=setup.pop('webhook')
         saccounts.save(desk,now,'discord_bot',name=setup['guild_name'],external_id=guild,access_token=token,settings=setup)
-        saccounts.save(desk,now,'discord',name=setup['guild_name']+' · daily-videos',access_token=hook,settings={'guild_id':guild})
+        saccounts.save(desk,now,'discord',name=setup['guild_name']+' · '+setup['delivery_channel_name'],access_token=hook,settings={'guild_id':guild})
         return go('Discord channels, welcome/rules and daily-video webhook are ready. Assign human moderators in Discord.')
     if path == "/admin/social/settings":
         vals = {k: form[k] for k in ("auto_post", "slots", "explore") if k in form}

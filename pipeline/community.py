@@ -46,6 +46,11 @@ class DiscordCommunity:
         ids = {}
         for name, topic, readonly in CHANNELS:
             channel = next((c for c in channels if c.get('name')==name and c.get('parent_id')==category['id'] and c['type']==0),None)
+            # The live server already has its Community rules channel and a
+            # #news webhook. Reuse them instead of making confusing duplicates.
+            if channel is None and name in ('rules', 'daily-videos'):
+                existing_name = 'rules' if name == 'rules' else 'news'
+                channel = next((c for c in channels if c.get('name')==existing_name and c['type']==0),None)
             if channel is None:
                 body = dict(name=name,type=0,parent_id=category['id'],topic=topic,rate_limit_per_user=0 if readonly else 30)
                 if readonly:
@@ -62,7 +67,8 @@ class DiscordCommunity:
                 if message is None:message=self.call('POST','/channels/'+ids[name]+'/messages',{'content':text,'allowed_mentions':{'parse':[]}})
                 messages[name]=message['id']
         hooks=self.call('GET','/channels/'+ids['daily-videos']+'/webhooks')
-        hook=next((h for h in hooks if h.get('name')=='Bought daily videos' and h.get('token')),None)
+        hook=next((h for h in hooks if h.get('name') in ('Bought daily videos','Bought Media') and h.get('token')),None)
         if hook is None:hook=self.call('POST','/channels/'+ids['daily-videos']+'/webhooks',{'name':'Bought daily videos'})
         return dict(guild_id=self.guild,guild_name=guild['name'],channels=ids,messages=messages,
+                    delivery_channel_name=next((c['name'] for c in channels if c['id']==ids['daily-videos']), 'daily-videos'),
                     webhook='https://discord.com/api/webhooks/'+hook['id']+'/'+hook['token'],moderation='human moderators required')
