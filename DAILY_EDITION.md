@@ -1,3 +1,12 @@
+## Fixed-section completeness — owner correction, 27 December 2026
+
+Never release an empty or underfilled fixed section. The Day in numbers shelf
+requires five real figures linked to five distinct articles, extracted from
+headlines or full article text with their factual context. Three front-page
+briefs and content in every standard news category are mandatory. The public
+publisher and daily release validators enforce these checks from December 27.
+Verify rendered sections before release, alongside reader/media/footer checks.
+
 ## VPS voice memory — operational finding, 27 December 2026
 
 The current VPS has two vCPUs and 8 GB RAM. Run at most one cached Nano

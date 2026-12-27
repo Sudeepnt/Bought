@@ -6,6 +6,8 @@ MIN_PUBLIC_STORIES = 50
 
 def require_roundups(page):
     """The automatic paper's ranked top 30 appear once across three roundups."""
+    from .front_page import require_complete_sections
+    require_complete_sections(page)
     videos = page.get('videos') or []
     if len(videos) != 3 or page.get('clips') or any(s.get('video') for s in page['stories']):
         raise ValueError('Daily paper requires three issue-level roundups, without per-story videos or Clips')

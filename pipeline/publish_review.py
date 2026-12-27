@@ -27,6 +27,8 @@ def validate(root, issue, now, *, chapter_count=5):
     stories = {s['uid']: s for s in page['stories']}
     require_count(page['stories'])
     require_explanations(page['stories'])
+    from .front_page import require_complete_sections
+    require_complete_sections(page)
     if page['issue'] != issue:
         raise ValueError('Reviewed issue date does not match')
     stats = page.get('stats')

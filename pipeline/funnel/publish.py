@@ -417,13 +417,8 @@ def build_page(date: str, feed: dict, pictures: dict, stats: dict, podcast, tran
         stories.append(entry)
     by_size = lambda *sizes: [s for s in stories if s["sz"] in sizes]
     pool = [s for s in stories if s["sz"] != "b"]
-    nums, used = [], set()
-    for s in stories:
-        m = NUMBER.search(s["t"])
-        if m and m[0].lower() not in used and len(nums) < 5:
-            used.add(m[0].lower())
-            value = re.sub(r"\s+", "", m[0]).replace("billion", "B").replace("million", "M").replace("trillion", "T")
-            nums.append([re.sub(r"(\d)([bmkt])\b", lambda x: x[1] + x[2].upper(), value), short_label(s["t"], 44), s["id"]])
+    from ..front_page import numbers
+    nums = numbers(stories)
     polls, rx = {}, {}      # no made-up vote or reaction counts: polls and reactions return when a server counts real ones
     if "clip_story_ids" in feed:
         selected_clip_ids = {s["uid"]: s["id"] for s in stories if s.get("reel")}
@@ -590,6 +585,8 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
     cache_page(page, target, cfg.user_agent)
     require_count(page['stories'])
     require_explanations(page['stories'])
+    from ..front_page import require_complete_sections
+    require_complete_sections(page)
     numbers = public_issue_numbers(public, date)
     if date in numbers:
         page["issue_number"] = numbers[date]
