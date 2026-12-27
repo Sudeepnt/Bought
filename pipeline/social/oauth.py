@@ -48,7 +48,7 @@ LOGINS = {l.key: l for l in (
           ("https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"),
           "BOUGHT_GOOGLE_CLIENT_ID", "BOUGHT_GOOGLE_CLIENT_SECRET", extra=(("access_type", "offline"), ("prompt", "consent")), networks=("youtube",),
           note="In testing mode Google ends the sign-in after 7 days; uploads from an unverified project may be forced private."),
-    Login("pinterest", "Pinterest", "https://www.pinterest.com/oauth/", "https://api.pinterest.com/v5/oauth/token", ("boards:read", "pins:read", "pins:write", "user_accounts:read"),
+    Login("pinterest", "Pinterest", "https://www.pinterest.com/oauth/", "https://api.pinterest.com/v5/oauth/token", ("boards:read", "boards:write", "pins:read", "pins:write", "user_accounts:read"),
           "BOUGHT_PINTEREST_APP_ID", "BOUGHT_PINTEREST_APP_SECRET", sep=",", basic=True, networks=("pinterest",),
           note="Trial access only shows pins to the owner until Pinterest upgrades the app."),
     Login("meta", "Facebook and Instagram", f"https://www.facebook.com/{GRAPH}/dialog/oauth", f"https://graph.facebook.com/{GRAPH}/oauth/access_token",

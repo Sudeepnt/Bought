@@ -264,6 +264,7 @@ def test_youtube_uploads_the_vertical_film_as_a_short(desk):
 
 
 def test_pinterest_uploads_a_video_pin_to_the_chosen_board(desk):
+    assert "boards:write" in oauth.LOGINS["pinterest"].scopes
     connect(desk, "pinterest", settings={"choices": [{"id": "B1", "name": "News"}, {"id": "B2", "name": "AI"}], "choice": "B2"})
     r = Router(("POST", "/v5/media", (200, {"media_id": "M1", "upload_url": "https://pinterest-media-upload.s3.amazonaws.com/", "upload_parameters": {"key": "k"}})),
                ("POST", "pinterest-media-upload.s3.amazonaws.com", (204, {})), ("GET", "/v5/media/M1", (200, {"status": "succeeded"})),
