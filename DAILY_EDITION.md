@@ -1,3 +1,13 @@
+## Original-source review blockers
+
+The editorial worker records unresolved source-date or source-quality failures
+in the dated private `editorial-source-review.json`, bound to the exact frozen
+IDs/order. When `publication_blocked` is true, preparation reports
+`blocked_source_review` in Admin and does not assemble or stage the newspaper.
+Preserve the frozen list, intake snapshot, public edition and send history.
+A replacement proposal is private and does not authorize a new frozen ranking.
+After an approved correction, save a new completed review before resuming.
+
 ## Remote Admin — owner authorization, 26 December 2026
 
 Expose authenticated Admin at https://bought.media/admin/ through the VPS HTTPS

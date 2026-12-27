@@ -167,3 +167,27 @@ def test_completed_grouped_outputs_use_existing_readiness_gate(newsroom, monkeyp
         prep.run(DAY, now=NOW)
     assert staged == [(DAY, base/'grouped-public')]
     assert dk.stage(dk.connect(), DAY) != 'ready'
+
+
+def test_editorial_source_blocker_is_persistent_and_preserves_the_frozen_list(newsroom, monkeypatch):
+    prep.run(DAY, now=NOW)
+    news, desk, calls, root = newsroom
+    base=daily_release.root_for(DAY);ids=dk.final_list(desk,DAY)
+    original=(base/'issue.json').read_bytes();before=list(calls)
+    report=dict(issue=DAY,ranked_ids=ids,publication_blocked=True,detail='14 original reports are outside the current date window')
+    (base/'editorial-source-review.json').write_text(json.dumps(report))
+    grouped=base/'grouped-public/issues'/DAY/'issue.json';grouped.parent.mkdir(parents=True);grouped.write_text('{}')
+    monkeypatch.setattr(prep.daily_release,'prepare',lambda *a,**kw:pytest.fail('Blocked source review cannot stage a paper'))
+    result=prep.run(DAY,now=NOW+timedelta(minutes=10))
+    assert result['status']=='blocked_source_review' and '14 original' in result['detail']
+    assert result['deadline_missed'] and dk.final_list(desk,DAY)==ids
+    assert (base/'issue.json').read_bytes()==original and calls==before
+    assert desk.execute('SELECT COUNT(*) FROM email_log').fetchone()[0]==0
+    assert '14 original' in dk.issue_row(desk,DAY)['error']
+
+
+def test_source_blocker_cannot_be_applied_to_a_different_frozen_list(newsroom):
+    prep.run(DAY,now=NOW)
+    base=daily_release.root_for(DAY)
+    (base/'editorial-source-review.json').write_text(json.dumps(dict(issue=DAY,ranked_ids=['other-list'],publication_blocked=True,detail='Old review')))
+    assert prep.run(DAY,now=NOW+timedelta(minutes=10))['status']=='awaiting_editorial'

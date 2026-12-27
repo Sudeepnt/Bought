@@ -245,6 +245,14 @@ def run(date=None, *, now=None):
             news = db.connect(dk.data_dir()/'news.db')
             ids = freeze(news, desk, cfg, sources, date, now)
             inputs = prepare_inputs(news, desk, cfg, sources, date, ids, current())
+            review_path = base/'editorial-source-review.json'
+            if review_path.exists():
+                review = json.loads(review_path.read_text())
+                if (review.get('issue') == date and review.get('ranked_ids') == ids
+                        and review.get('publication_blocked') is True):
+                    return save_state(desk, date, 'blocked_source_review',
+                        str(review.get('detail') or 'Original-source review has unresolved publication blockers')[:500],
+                        current(), source_review=str(review_path), selected_count=len(ids))
             grouped = base/'grouped-public'
             plan = base/'editorial-plan.json'
             if not (grouped/'issues'/date/'issue.json').exists() and plan.exists():
