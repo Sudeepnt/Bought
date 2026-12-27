@@ -151,7 +151,7 @@ if ! grep -q '^BOUGHT_ADMIN_AUTH_MODE=password$' /etc/bought/bought.env && ! gre
   echo "BOUGHT_ADMIN_TOTP=$(.venv/bin/python -c 'from pipeline.security import new_totp_secret; print(new_totp_secret())')" >> /etc/bought/bought.env
   NEW_TOTP=1
 fi
-# Explicitly allow the canonical HTTPS Admin host; password/TOTP remain required.
+# Explicitly allow the canonical HTTPS Admin host; configured password/authenticator protections remain in place.
 if ! grep -q '^BOUGHT_DESK_HOSTNAMES=' /etc/bought/bought.env; then
   echo "BOUGHT_DESK_HOSTNAMES=$DOMAIN" >> /etc/bought/bought.env
 fi
@@ -177,7 +177,7 @@ cat <<DESK
 
 The authenticated desk is at https://$DOMAIN/admin/ and the email lists at
 https://$DOMAIN/admin/email . Sign in with BOUGHT_ADMIN_PASSWORD (in
-/etc/bought/bought.env) and your authenticator code. The backend stays bound
+/etc/bought/bought.env), plus an authenticator code only when configured. The backend stays bound
 to 127.0.0.1:8100. SSH tunnels and Tailscale remain available as private routes.
 DESK
 if [ "${NEW_TOTP:-0}" = 1 ]; then

@@ -731,3 +731,12 @@ def test_public_newsroom_totals_are_read_only_and_fail_without_partial_counts(we
     (folder/'issue.json').unlink();web.app._newsroom_totals=(0,None)
     result=web.call('GET','/api/newsroom/stats');assert result.status==503
     assert 'published_articles' not in result.text and str(web.env.tmp) not in result.text
+
+
+def test_explicit_password_only_mode_preserves_password_check(env, monkeypatch):
+    monkeypatch.setenv("BOUGHT_ADMIN_TOTP", "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
+    monkeypatch.setenv("BOUGHT_ADMIN_AUTH_MODE", "password")
+    app = server.App()
+    assert app.codes is None
+    assert app.password_ok("correct horse")
+    assert not app.password_ok("wrong")

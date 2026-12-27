@@ -159,6 +159,8 @@ class App:
         self.key = read_secret("admin_session_key", lambda: secrets.token_hex(32)).encode()
         self.logins = Throttle(5, 900)
         totp = os.environ.get("BOUGHT_ADMIN_TOTP", "").strip()
+        if os.environ.get("BOUGHT_ADMIN_AUTH_MODE") == "password":
+            totp = ""
         self.codes = sec.CodeCheck(totp) if totp else None          # set on the server by deploy/setup.sh
         self._supabase = (0.0, None)
         self.signups = Throttle(5, 3600)
