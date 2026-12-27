@@ -58,8 +58,35 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
         desk.execute("UPDATE social_posts SET status='failed', error=? WHERE id=?", (str(e)[:300], post["id"]))
         log.warning("social post %s failed: %s", post["id"], str(e)[:200])
         return "failed"
+    if res.get("pending"):
+        desk.execute("UPDATE social_posts SET status='submitted', external_id=?, url=?, error=NULL WHERE id=?",
+                     (res.get("id"), res.get("url"), post["id"]))
+        return "waiting"
     desk.execute("UPDATE social_posts SET status='posted', posted_at=?, external_id=?, url=?, error=NULL WHERE id=?", (store.stamp(now), res.get("id"), res.get("url"), post["id"]))
     return "posted"
+
+
+def reconcile_submitted(desk, now: datetime, nets: dict, limit: int = 12) -> dict:
+    """Confirm Buffer actually delivered a queued video before calling it posted."""
+    result = {"posted": 0, "failed": 0}
+    for p in desk.execute("SELECT * FROM social_posts WHERE status='submitted' AND external_id IS NOT NULL ORDER BY scheduled_at LIMIT ?", (limit,)).fetchall():
+        net = nets.get(p["platform"])
+        if not net or not getattr(net, "via_buffer", False) or not net.configured():
+            continue
+        try:
+            remote = net.poll(p["external_id"])
+        except (pf.PostError, KeyError, ValueError) as e:
+            log.warning("Buffer delivery check %s failed: %s", p["id"], str(e)[:160])
+            continue
+        if remote.get("status") == "sent":
+            desk.execute("UPDATE social_posts SET status='posted', posted_at=?, url=?, error=NULL WHERE id=?",
+                         (store.stamp(now), remote.get("externalLink"), p["id"]))
+            result["posted"] += 1
+        elif remote.get("status") == "error":
+            desk.execute("UPDATE social_posts SET status='failed', error=? WHERE id=?",
+                         ("Buffer could not publish the video; check the channel in Buffer.", p["id"]))
+            result["failed"] += 1
+    return result
 
 
 def post_due(desk, now: datetime, nets: dict | None = None, limit: int = PER_TICK) -> dict:
@@ -69,6 +96,9 @@ def post_due(desk, now: datetime, nets: dict | None = None, limit: int = PER_TIC
     if store.settings(desk)["auto_post"] != "1":
         return out
     nets = nets or pf.all_platforms(desk=desk, now=now)
+    confirmed = reconcile_submitted(desk, now, nets)
+    out["posted"] += confirmed["posted"]
+    out["failed"] += confirmed["failed"]
     stale = store.stamp(now - timedelta(hours=STALE_HOURS))
     retryable = "(status='failed' AND platform='pinterest' AND error='Pinterest is still processing the video')"
     out["skipped"] = desk.execute(f"UPDATE social_posts SET status='skipped', error='Missed its time by more than 12 hours.' WHERE (status='planned' OR {retryable}) AND scheduled_at<? AND platform!='snapchat'", (stale,)).rowcount

@@ -13,7 +13,7 @@ form.inline{display:inline}form.inline button{border:1px solid #bdb5a4;backgroun
 .nets{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.net{background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:9px 11px}.net b{display:block}
 .conns{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}.conn{background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:10px 12px}.conn b{font-size:15px}
 .conn small{display:block;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.conn .row{margin-top:8px}.conn select,.conn input[type=text]{max-width:100%;width:100%;margin-top:6px}code{font-size:11.5px;background:#eee7d9;padding:0 4px;border-radius:4px;overflow-wrap:anywhere}
-.pill.connected{background:#d7e8dc;color:#215a39}.pill.expiring,.pill.reconnect,.pill.app_missing,.pill.keys_missing{background:#f6dcd6;color:#7c2b1b}.pill.not_connected{background:#efe3c4;color:#6a4d05}.pill.manual{background:#dfe6ef;color:#2c4160}
+.pill.connected{background:#d7e8dc;color:#215a39}.pill.expiring,.pill.reconnect,.pill.app_missing,.pill.keys_missing{background:#f6dcd6;color:#7c2b1b}.pill.not_connected,.pill.submitted{background:#efe3c4;color:#6a4d05}.pill.manual{background:#dfe6ef;color:#2c4160}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}textarea.dg{width:100%;min-height:130px;font:12.5px/1.45 ui-monospace,Menlo,monospace;border:1px solid #bdb5a4;border-radius:7px;padding:8px;background:#fff}
 </style>"""
 NAMES = sstat.LABELS
@@ -66,7 +66,7 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
     latest=max((r['p']['issue'] for r in rows),default='')
     daily=[r['p'] for r in rows if r['p']['issue']==latest and r['p']['kind']=='roundup']
     paused = [NAMES[p] for p in store.PLATFORMS if cfg.get(f"enabled_{p}") != "1"]
-    if cfg.get("allow_paid_x") != "1" and "X" not in paused:
+    if cfg.get("allow_paid_x") != "1" and "X" not in paused and not any(c["platform"] == "x" and c.get("via_buffer") for c in conns):
         paused.append("X (paid API off)")
     paused_note = f' Paused: {e(", ".join(paused))}.' if paused else ""
     ready=f'<div class="card" id="social-readiness"><h2>{connected} connected accounts</h2><p>Connections do not guarantee publishing access. Latest queue: {e(latest or "no edition")} · {len(daily)} video posts · {sum(p["status"]=="posted" for p in daily)} posted.{paused_note}</p><p class="hint">Bought tries three native film uploads per enabled network when its permissions and provider access allow them. A provider can still reject an upload after connection. Reddit shares a link and Snapchat is manual. YouTube videos over three minutes are ordinary vertical uploads, not Shorts. Paid X posting stays disabled until a posting budget is approved.</p></div>'
