@@ -415,24 +415,29 @@ class Pinterest(Net):
         board = accounts.selected(self.account())["id"]
         poster = post["media"].get("poster")
         vurl, _ = self.video(post)
-        data = self.fetch(vurl, 200_000_000) if vurl else None
         if not board:
             raise PostError("Pinterest: pick a board on the desk first")
         if not poster:
             raise PostError("Pinterest: this video has no cover picture")
-        if not data:
-            raise PostError("Pinterest: no film file to upload")
         base = "https://api.pinterest.com/v5"
-        upload = self.call("POST", base + "/media", "Pinterest video upload start", headers=self.auth(), body={"media_type": "video"})
-        media_id, url = upload.get("media_id"), upload.get("upload_url") or ""
-        if not media_id or not url.startswith("https://"):
-            raise PostError("Pinterest: video upload instructions missing")
-        fields = upload.get("upload_parameters") or {}
-        if not isinstance(fields, dict):
-            raise PostError("Pinterest: invalid video upload parameters")
-        raw, content_type = media.multipart(fields, {"file": ("bought.mp4", data, "video/mp4")})
-        status, response, _ = self.http("POST", url, headers={"Content-Type": content_type}, raw=raw, timeout=300)
-        _ok(status, response, "Pinterest video upload")
+        media_id = post["media"].get("pinterest_media_id")
+        if not media_id:
+            data = self.fetch(vurl, 200_000_000) if vurl else None
+            if not data:
+                raise PostError("Pinterest: no film file to upload")
+            upload = self.call("POST", base + "/media", "Pinterest video upload start", headers=self.auth(), body={"media_type": "video"})
+            media_id, url = upload.get("media_id"), upload.get("upload_url") or ""
+            if not media_id or not url.startswith("https://"):
+                raise PostError("Pinterest: video upload instructions missing")
+            fields = upload.get("upload_parameters") or {}
+            if not isinstance(fields, dict):
+                raise PostError("Pinterest: invalid video upload parameters")
+            raw, content_type = media.multipart(fields, {"file": ("bought.mp4", data, "video/mp4")})
+            status, response, _ = self.http("POST", url, headers={"Content-Type": content_type}, raw=raw, timeout=300)
+            _ok(status, response, "Pinterest video upload")
+            if self.desk is not None and post.get("id"):
+                saved = {**post["media"], "pinterest_media_id": media_id}
+                self.desk.execute("UPDATE social_posts SET media=? WHERE id=?", (json.dumps(saved), post["id"]))
         for _ in range(40):
             state = self.call("GET", f"{base}/media/{media_id}", "Pinterest video processing", headers=self.auth()).get("status")
             if str(state).lower() == "succeeded":

@@ -276,6 +276,23 @@ def test_pinterest_uploads_a_video_pin_to_the_chosen_board(desk):
     assert n.metrics("PIN") == {"views": 50, "likes": 3, "shares": 0, "replies": 0}
 
 
+def test_pinterest_processing_retry_reuses_the_uploaded_media(desk):
+    connect(desk, "pinterest", settings={"choices": [{"id": "B1", "name": "News"}], "choice": "B1"})
+    desk.execute("INSERT INTO social_posts (id, issue, platform, kind, scheduled_at, status, token, text, link, target, media, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                 (1, "2026-12-05", "pinterest", "video", "2026-12-05T06:30:00Z", "sending", "token1", POST["text"], POST["link"], POST["link"], json.dumps(POST["media"]), "2026-12-05T06:30:00Z"))
+    pending = Router(("POST", "/v5/media", (200, {"media_id": "M1", "upload_url": "https://pinterest-media-upload.s3.amazonaws.com/", "upload_parameters": {"key": "k"}})),
+                     ("POST", "pinterest-media-upload.s3.amazonaws.com", (204, {})),
+                     ("GET", "/v5/media/M1", (200, {"status": "processing"})))
+    with pytest.raises(pf.PostError, match="still processing"):
+        nets(pending, desk)["pinterest"].post({**POST, "id": 1})
+    saved = json.loads(desk.execute("SELECT media FROM social_posts WHERE id=1").fetchone()[0])
+    assert saved["pinterest_media_id"] == "M1"
+    ready = Router(("GET", "/v5/media/M1", (200, {"status": "succeeded"})),
+                   ("POST", "/v5/pins", (201, {"id": "PIN"})))
+    assert nets(ready, desk)["pinterest"].post({**POST, "id": 1, "media": saved})["id"] == "PIN"
+    assert not ready.find("/v5/media", "POST")
+
+
 def test_facebook_posts_the_film_by_address_with_the_page_token(desk):
     connect(desk, "facebook", settings={"choices": [{"id": "P1", "name": "Bought", "token": "PT1"}], "choice": "P1"})
     r = Router(("POST", "/P1/videos", (200, {"id": "V1"})), ("GET", "/V1?", (200, {"views": 40, "likes": {"summary": {"total_count": 5}}, "comments": {"summary": {"total_count": 1}}})))

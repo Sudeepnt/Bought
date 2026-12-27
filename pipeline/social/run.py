@@ -51,7 +51,7 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
     claimed = desk.execute("UPDATE social_posts SET status='sending',error=NULL WHERE id=? AND status IN ('planned','failed')", (post['id'],)).rowcount
     if not claimed:
         return 'waiting'
-    item = {"text": post["text"], "link": post["link"], "media": json.loads(post["media"]), "now": store.stamp(now).replace("Z", ".000Z")}
+    item = {"id": post["id"], "text": post["text"], "link": post["link"], "media": json.loads(post["media"]), "now": store.stamp(now).replace("Z", ".000Z")}
     try:
         res = net.post(item)
     except (pf.PostError, KeyError, ValueError) as e:
@@ -70,8 +70,9 @@ def post_due(desk, now: datetime, nets: dict | None = None, limit: int = PER_TIC
         return out
     nets = nets or pf.all_platforms(desk=desk, now=now)
     stale = store.stamp(now - timedelta(hours=STALE_HOURS))
-    out["skipped"] = desk.execute("UPDATE social_posts SET status='skipped', error='Missed its time by more than 12 hours.' WHERE status='planned' AND scheduled_at<? AND platform!='snapchat'", (stale,)).rowcount
-    for p in desk.execute("SELECT * FROM social_posts WHERE status='planned' AND scheduled_at<=? AND platform!='snapchat' ORDER BY scheduled_at LIMIT 40", (store.stamp(now),)).fetchall():
+    retryable = "(status='failed' AND platform='pinterest' AND error='Pinterest is still processing the video')"
+    out["skipped"] = desk.execute(f"UPDATE social_posts SET status='skipped', error='Missed its time by more than 12 hours.' WHERE (status='planned' OR {retryable}) AND scheduled_at<? AND platform!='snapchat'", (stale,)).rowcount
+    for p in desk.execute(f"SELECT * FROM social_posts WHERE (status='planned' OR {retryable}) AND scheduled_at BETWEEN ? AND ? AND platform!='snapchat' ORDER BY scheduled_at LIMIT 40", (stale, store.stamp(now))).fetchall():
         if out["posted"] + out["failed"] >= limit:
             break
         r = post_one(desk, p, now, nets)
