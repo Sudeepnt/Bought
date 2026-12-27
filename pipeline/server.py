@@ -1617,10 +1617,11 @@ class Handler(RangeHandler):
             return self._send(pages.login("Too many tries. Wait 15 minutes.", code=bool(codes)), 429)
         if not self._same_origin():
             return self._send(pages.login("Open the desk again and sign in from there.", code=bool(codes)), 403)
-        password_ok = self.app.password_ok(form.get("password", ""))
-        code_ok = codes is None or codes.verify(form.get("code", ""))     # both are checked, so a reply can't tell which one was wrong
-        if not (password_ok and code_ok):
-            return self._send(pages.login("That password or code is not right." if codes else "That password is not right.", code=bool(codes)), 401)
+        if not self.app.password_ok(form.get("password", "")):
+            return self._send(pages.login("The password is incorrect. Check for extra spaces when pasting.", code=bool(codes)), 401)
+        # Do not consume a valid one-time code when the password is wrong.
+        if codes and not codes.verify(form.get("code", "")):
+            return self._send(pages.login("The authenticator code is incorrect, expired or already used. Enter the current six-digit code for Bought in your authenticator app. If you just tried it, wait for the next code.", code=True), 401)
         return self._redirect("/admin/dashboard", [self._session_cookie(self.app.session(), SESSION_HOURS * 3600)])
 
     def _admin_post(self, path):

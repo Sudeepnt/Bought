@@ -651,11 +651,25 @@ def test_desk_sign_in_needs_password_and_a_fresh_code(web):
     now_code = sec.totp(secret, int(time.time() // 30))
     assert web.call("POST", "/admin/login", "password=correct+horse").status == 401                     # no code
     assert web.call("POST", "/admin/login", "password=correct+horse&code=000000" if now_code != "000000" else "password=correct+horse&code=111111").status == 401
-    assert web.call("POST", "/admin/login", f"password=wrong&code={now_code}").status == 401             # right code, wrong password
-    web.app.codes = sec.CodeCheck(secret)                                                                # (the try above used the code up)
+    assert web.call("POST", "/admin/login", f"password=wrong&code={now_code}").status == 401             # right code, wrong password; must not consume the code
     r = web.call("POST", "/admin/login", f"password=correct+horse&code={now_code}")
     assert r.status == 303 and "bought_admin=" in r.headers["Set-Cookie"]
     assert web.call("POST", "/admin/login", f"password=correct+horse&code={now_code}").status == 401     # the same code can't be used twice
+
+
+def test_sign_in_identifies_the_failing_field_without_consuming_good_code(web):
+    from pipeline import security as sec
+    secret = sec.new_totp_secret()
+    web.app.codes = sec.CodeCheck(secret)
+    code = sec.totp(secret, int(time.time() // 30))
+    wrong = web.call("POST", "/admin/login", f"password=wrong&code={code}")
+    assert wrong.status == 401 and "password is incorrect" in wrong.text
+    missing = web.call("POST", "/admin/login", "password=correct+horse&code=abc")
+    assert missing.status == 401 and "authenticator code is incorrect" in missing.text
+    good = web.call("POST", "/admin/login", f"password=correct+horse&code={code}")
+    assert good.status == 303
+    replay = web.call("POST", "/admin/login", f"password=correct+horse&code={code}")
+    assert replay.status == 401 and "already used" in replay.text
 
 
 def test_desk_sign_in_from_another_site_is_refused(web):
