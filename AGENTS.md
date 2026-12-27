@@ -17,3 +17,8 @@ the owner gives further video instructions; do not depend on chat memory alone.
 Daily newspaper preparation/release follows [DAILY_EDITION.md](DAILY_EDITION.md).
 The owner selected 06:00 UTC release, fully ready by 03:00 UTC, with launch
 numbering beginning at 01 on 6 December 2026. Do not redate stale content.
+
+Before staging or publishing a newspaper, review every current requirement in
+[PRE_PUBLICATION_CHECKLIST.md](PRE_PUBLICATION_CHECKLIST.md) and record actual
+pass/fail evidence. The checklist distinguishes software gates from editorial,
+media and browser checks; do not claim all are automatically enforced.
