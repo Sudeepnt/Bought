@@ -1,5 +1,15 @@
 # Mandatory Bought video rules
 
+## Owner social video distribution — 27 December 2026
+
+After a complete dated newspaper passes the normal public release gates, Bought's
+server software schedules its three actual roundup films to the connected social
+accounts and Discord community. Upload native video where the account and API
+permit it; do not count a link or poster as a video upload. Record each network's
+real outcome and keep unconnected, unapproved, paid or manual destinations visible
+as blocked rather than claiming publication. Do not send private reviews, stale
+editions or unfinished films. Preserve the edition's video files and source date.
+
 ## Owner iPhone fullscreen correction — 26 December 2026
 
 Fullscreen must work on iPhone as well as Android. A missing or rejected

@@ -12,8 +12,8 @@ KEYS = {"discord": ("CONNECT_DISCORD_WEBHOOK_URL",), "bluesky": ("CONNECT_BLUESK
 NOTES = {
     "discord": "A webhook for the news channel. Posts the film as a file (up to about 9 MB) with the text.",
     "bluesky": "Handle plus an app password. Posts the film natively when Bluesky's video service accepts it, otherwise a link card with the picture.",
-    "x": "Text plus the dated briefing link. Paid posting is blocked until the owner approves a budget.",
-    "snapchat": "Snapchat has no public posting API for a publisher's own Story or Spotlight. Bought prepares the post; someone posts it from the app, then marks it posted here.",
+    "x": "Uploads the video natively with the dated briefing link. Paid posting is blocked until the owner sets a budget; videos over 140 seconds may require an eligible X subscription.",
+    "snapchat": "Bought currently prepares a manual Spotlight post. Snapchat has a partner Public Profile API, but Bought has no approved app or connected profile for it yet.",
 }
 PRIVACY = {"youtube": ("public", "unlisted", "private"), "tiktok": ("SELF_ONLY", "PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR")}
 DAYS_WARNING = 10

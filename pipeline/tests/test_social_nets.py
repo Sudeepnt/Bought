@@ -219,16 +219,35 @@ def test_bluesky_falls_back_to_a_link_card_when_the_video_service_refuses(monkey
     assert emb["$type"] == "app.bsky.embed.external" and emb["external"]["thumb"] == {"ref": "T"}
 
 
-def test_x_and_linkedin_post_text_with_the_link(desk):
+def test_x_and_linkedin_upload_the_film_before_posting(desk):
     connect(desk, "x")
-    r = Router(("POST", "api.x.com/2/tweets", (201, {"data": {"id": "77"}})), ("GET", "api.x.com/2/tweets?ids", (200, {"data": [{"public_metrics": {"impression_count": 900, "like_count": 4, "retweet_count": 1, "quote_count": 1, "reply_count": 2}}]})))
+    r = Router(("POST", "/media/upload/initialize", (200, {"data": {"id": "123"}})),
+               ("POST", "/media/upload/123/append", (204, {})),
+               ("POST", "/media/upload/123/finalize", (200, {"data": {"processing_info": {"state": "pending"}}})),
+               ("GET", "/media/upload?", (200, {"data": {"processing_info": {"state": "succeeded"}}})),
+               ("POST", "api.x.com/2/tweets", (201, {"data": {"id": "77"}})),
+               ("GET", "api.x.com/2/tweets?ids", (200, {"data": [{"public_metrics": {"impression_count": 900, "like_count": 4, "retweet_count": 1, "quote_count": 1, "reply_count": 2}}]})))
     n = nets(r, desk)["x"]
-    assert n.post(POST)["id"] == "77" and r.calls[0]["body"]["text"].endswith(POST["link"])
+    assert n.post(POST)["id"] == "77"
+    assert r.find("/media/upload/initialize")[0]["body"]["total_bytes"] == len(b"FILM" * 10)
+    assert r.find("/media/upload/123/append")[0]["body"]["segment_index"] == 0
+    assert r.find("api.x.com/2/tweets", "POST")[0]["body"] == {"text": "Headline here\n\n" + POST["link"], "media": {"media_ids": ["123"]}}
     assert n.metrics("77") == {"views": 900, "likes": 4, "shares": 2, "replies": 2}
     connect(desk, "linkedin", external_id="urn:li:person:abc")
-    r = Router(("POST", "api.linkedin.com/rest/posts", (201, {}, {"x-restli-id": "urn:li:share:9"})))
+    r = Router(("POST", "videos?action=initializeUpload", (200, {"value": {"video": "urn:li:video:V", "uploadToken": "", "uploadInstructions": [
+        {"firstByte": 0, "lastByte": 19, "uploadUrl": "https://www.linkedin.com/upload/1"},
+        {"firstByte": 20, "lastByte": 39, "uploadUrl": "https://www.linkedin.com/upload/2"}]}})),
+        ("PUT", "/upload/1", (200, {}, {"etag": "one"})), ("PUT", "/upload/2", (200, {}, {"etag": "two"})),
+        ("POST", "videos?action=finalizeUpload", (200, {})), ("GET", "/rest/videos/", (200, {"status": "AVAILABLE"})),
+        ("POST", "api.linkedin.com/rest/posts", (201, {}, {"x-restli-id": "urn:li:share:9"})))
     out = nets(r, desk)["linkedin"].post(POST)
-    assert out["id"] == "urn:li:share:9" and r.calls[0]["body"]["author"] == "urn:li:person:abc" and r.calls[0]["body"]["content"]["article"]["source"] == POST["link"]
+    assert out["id"] == "urn:li:share:9"
+    assert r.find("/upload/1")[0]["raw"] == (b"FILM" * 10)[:20]
+    assert r.find("/upload/2")[0]["raw"] == (b"FILM" * 10)[20:40]
+    assert r.find("videos?action=finalizeUpload")[0]["body"]["finalizeUploadRequest"]["uploadedPartIds"] == ["one", "two"]
+    body = r.find("api.linkedin.com/rest/posts")[0]["body"]
+    assert body["author"] == "urn:li:person:abc" and body["content"]["media"]["id"] == "urn:li:video:V"
+    assert POST["link"] in body["commentary"]
 
 
 def test_youtube_uploads_the_vertical_film_as_a_short(desk):
@@ -244,13 +263,16 @@ def test_youtube_uploads_the_vertical_film_as_a_short(desk):
     assert n.metrics("VID") == {"views": 120, "likes": 7, "shares": 0, "replies": 2}
 
 
-def test_pinterest_pins_the_picture_to_the_chosen_board(desk):
+def test_pinterest_uploads_a_video_pin_to_the_chosen_board(desk):
     connect(desk, "pinterest", settings={"choices": [{"id": "B1", "name": "News"}, {"id": "B2", "name": "AI"}], "choice": "B2"})
-    r = Router(("POST", "/v5/pins", (201, {"id": "PIN"})), ("GET", "analytics", (200, {"all": {"summary_metrics": {"IMPRESSION": 50, "SAVE": 3}}})))
+    r = Router(("POST", "/v5/media", (200, {"media_id": "M1", "upload_url": "https://pinterest-media-upload.s3.amazonaws.com/", "upload_parameters": {"key": "k"}})),
+               ("POST", "pinterest-media-upload.s3.amazonaws.com", (204, {})), ("GET", "/v5/media/M1", (200, {"status": "succeeded"})),
+               ("POST", "/v5/pins", (201, {"id": "PIN"})), ("GET", "analytics", (200, {"all": {"summary_metrics": {"IMPRESSION": 50, "SAVE": 3}}})))
     n = nets(r, desk)["pinterest"]
     assert n.post(POST)["url"] == "https://www.pinterest.com/pin/PIN/"
-    b = r.calls[0]["body"]
-    assert b["board_id"] == "B2" and b["link"] == POST["link"] and b["media_source"] == {"source_type": "image_url", "url": POST["media"]["poster"]}
+    assert b'filename="bought.mp4"' in r.find("pinterest-media-upload")[0]["raw"]
+    b = r.find("/v5/pins")[0]["body"]
+    assert b["board_id"] == "B2" and b["link"] == POST["link"] and b["media_source"] == {"source_type": "video_id", "media_id": "M1", "cover_image_url": POST["media"]["poster"]}
     assert n.metrics("PIN") == {"views": 50, "likes": 3, "shares": 0, "replies": 0}
 
 

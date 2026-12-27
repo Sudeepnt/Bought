@@ -38,7 +38,7 @@ class Login:
 
 
 LOGINS = {l.key: l for l in (
-    Login("x", "X", "https://x.com/i/oauth2/authorize", "https://api.x.com/2/oauth2/token", ("tweet.read", "tweet.write", "users.read", "offline.access"),
+    Login("x", "X", "https://x.com/i/oauth2/authorize", "https://api.x.com/2/oauth2/token", ("tweet.read", "tweet.write", "media", "users.read", "offline.access"),
           "BOUGHT_X_CLIENT_ID", "BOUGHT_X_CLIENT_SECRET", pkce=True, basic=True, networks=("x",),
           note="Paid per post. Callback must be saved in the X developer console exactly."),
     Login("linkedin", "LinkedIn", "https://www.linkedin.com/oauth/v2/authorization", "https://www.linkedin.com/oauth/v2/accessToken", ("openid", "profile", "w_member_social"),

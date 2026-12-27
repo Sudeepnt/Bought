@@ -51,11 +51,15 @@ Plan exactly the three films, not per-story videos, with same-origin delivery
 files and links to each dated briefing. Default slots: 15, 120 and 270 minutes
 after publication. Use the server social scheduler and keep post history and
 deduplication. Missing account credentials, platform limits, paid X approval,
-manual Snapchat and community moderator access remain explicit blockers.
+Snapchat partner approval and community moderator access remain explicit blockers.
 Current 3+ minute films are ordinary YouTube vertical uploads, not Shorts.
 Discord bot setup needs an owner-supplied bot token and server ID in private
 Admin > Social; it provisions channels and authentic bot welcome/rules posts.
 Human moderators remain required. A webhook alone does not run a community.
+As of 27 December, X, LinkedIn and Pinterest also use native video uploads in
+Bought's adapter; Reddit still shares a link. Snapchat's Public Profile API can
+post Spotlights for approved partners, but Bought has no approved app or connected
+profile, so its existing queue remains manual until that integration is completed.
 
 ## Reliability requirements — owner correction, 26 December 2026
 

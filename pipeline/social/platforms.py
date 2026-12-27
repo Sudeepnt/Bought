@@ -3,6 +3,7 @@ Written from each network's documentation and tested against fakes only: the fir
 Accounts come from the sign-in flow (oauth.py, stored by accounts.py) or, for a few networks, from the server's settings file. A network with no account is simply waiting."""
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -267,8 +268,34 @@ class X(Net):
         return "@" + self.call("GET", "https://api.x.com/2/users/me", "X account", headers=self.auth())["data"]["username"]
 
     def post(self, post: dict) -> dict:
-        # text plus our link: X unfurls the story page with its video card. (Uploading video to X costs extra and its upload API is not used.)
-        b = self.call("POST", "https://api.x.com/2/tweets", "X post", headers=self.auth(), body={"text": with_link(post["text"], post["link"])})
+        vurl, _ = self.video(post)
+        data = self.fetch(vurl, 200_000_000) if vurl else None
+        if not data:
+            raise PostError("X: no film file to upload")
+        base = "https://api.x.com/2/media/upload"
+        init = self.call("POST", base + "/initialize", "X video upload start", headers=self.auth(),
+                         body={"media_category": "tweet_video", "media_type": "video/mp4", "total_bytes": len(data)})
+        media_id = str((init.get("data") or {}).get("id") or "")
+        if not media_id:
+            raise PostError("X: video upload did not return an id")
+        for index, start in enumerate(range(0, len(data), 4_000_000)):
+            chunk = data[start:start + 4_000_000]
+            self.call("POST", f"{base}/{media_id}/append", "X video segment", headers=self.auth(),
+                      body={"segment_index": index, "media": base64.b64encode(chunk).decode("ascii")}, timeout=120)
+        done = self.call("POST", f"{base}/{media_id}/finalize", "X video upload finish", headers=self.auth())
+        state = ((done.get("data") or {}).get("processing_info") or {}).get("state")
+        for _ in range(40):
+            if not state or state == "succeeded":
+                break
+            if state == "failed":
+                raise PostError("X rejected the uploaded video")
+            self.sleep(3)
+            check = self.call("GET", base + "?" + urllib.parse.urlencode({"media_id": media_id}), "X video processing", headers=self.auth())
+            state = ((check.get("data") or {}).get("processing_info") or {}).get("state")
+        else:
+            raise PostError("X is still processing the video")
+        b = self.call("POST", "https://api.x.com/2/tweets", "X post", headers=self.auth(),
+                      body={"text": with_link(post["text"], post["link"]), "media": {"media_ids": [media_id]}})
         tid = b["data"]["id"]
         return {"id": tid, "url": f"https://x.com/i/status/{tid}"}
 
@@ -289,15 +316,49 @@ class LinkedIn(Net):
         return {"access_token": t, "external_id": a, "settings": {}, "name": "LinkedIn (token from settings)"} if t and re.fullmatch(r"urn:li:(person|organization):[\w-]+", a) else None
 
     def _h(self):
-        return {**self.auth(), "Linkedin-Version": env("BOUGHT_LINKEDIN_API_VERSION") or "202511", "X-Restli-Protocol-Version": "2.0.0"}
+        return {**self.auth(), "Linkedin-Version": env("BOUGHT_LINKEDIN_API_VERSION") or "202611", "X-Restli-Protocol-Version": "2.0.0"}
 
     def check(self) -> str:
         return self.call("GET", "https://api.linkedin.com/v2/userinfo", "LinkedIn account", headers=self.auth()).get("name", "LinkedIn member")
 
     def post(self, post: dict) -> dict:
-        body = {"author": self.account()["external_id"], "commentary": post["text"].replace("{link}", "").strip(), "visibility": "PUBLIC",
+        vurl, _ = self.video(post)
+        data = self.fetch(vurl, 200_000_000) if vurl else None
+        if not data:
+            raise PostError("LinkedIn: no film file to upload")
+        owner = self.account()["external_id"]
+        base = "https://api.linkedin.com/rest/videos"
+        value = self.call("POST", base + "?action=initializeUpload", "LinkedIn video upload start", headers=self._h(),
+                          body={"initializeUploadRequest": {"owner": owner, "fileSizeBytes": len(data), "uploadCaptions": False, "uploadThumbnail": False}}).get("value") or {}
+        video_id, instructions = value.get("video"), value.get("uploadInstructions") or []
+        if not video_id or not instructions:
+            raise PostError("LinkedIn: video upload instructions missing")
+        parts = []
+        for instruction in instructions:
+            first, last, url = instruction["firstByte"], instruction["lastByte"], instruction["uploadUrl"]
+            if not url.startswith("https://") or not (0 <= first <= last < len(data)):
+                raise PostError("LinkedIn: invalid video upload instruction")
+            status, response, headers = self.http("PUT", url, headers={"Content-Type": "application/octet-stream"},
+                                                   raw=data[first:last + 1], timeout=120)
+            _ok(status, response, "LinkedIn video segment")
+            etag = header(headers, "etag")
+            if not etag:
+                raise PostError("LinkedIn: video segment receipt missing")
+            parts.append(etag)
+        self.call("POST", base + "?action=finalizeUpload", "LinkedIn video upload finish", headers=self._h(),
+                  body={"finalizeUploadRequest": {"video": video_id, "uploadToken": value.get("uploadToken", ""), "uploadedPartIds": parts}})
+        for _ in range(40):
+            state = self.call("GET", base + "/" + urllib.parse.quote(video_id, safe=""), "LinkedIn video processing", headers=self._h()).get("status")
+            if state == "AVAILABLE":
+                break
+            if state == "PROCESSING_FAILED":
+                raise PostError("LinkedIn rejected the uploaded video")
+            self.sleep(3)
+        else:
+            raise PostError("LinkedIn is still processing the video")
+        body = {"author": owner, "commentary": with_link(post["text"], post["link"]), "visibility": "PUBLIC",
                 "distribution": {"feedDistribution": "MAIN_FEED", "targetEntities": [], "thirdPartyDistributionChannels": []},
-                "content": {"article": {"source": post["link"], "title": self.title(post, 200)}}, "lifecycleState": "PUBLISHED", "isReshareDisabledByAuthor": False}
+                "content": {"media": {"id": video_id, "title": self.title(post, 200)}}, "lifecycleState": "PUBLISHED", "isReshareDisabledByAuthor": False}
         s, b, h = self.http("POST", "https://api.linkedin.com/rest/posts", headers=self._h(), body=body)
         _ok(s, b, "LinkedIn post")
         urn = header(h, "x-restli-id")
@@ -353,12 +414,36 @@ class Pinterest(Net):
     def post(self, post: dict) -> dict:
         board = accounts.selected(self.account())["id"]
         poster = post["media"].get("poster")
+        vurl, _ = self.video(post)
+        data = self.fetch(vurl, 200_000_000) if vurl else None
         if not board:
             raise PostError("Pinterest: pick a board on the desk first")
         if not poster:
-            raise PostError("Pinterest: this story has no picture")
+            raise PostError("Pinterest: this video has no cover picture")
+        if not data:
+            raise PostError("Pinterest: no film file to upload")
+        base = "https://api.pinterest.com/v5"
+        upload = self.call("POST", base + "/media", "Pinterest video upload start", headers=self.auth(), body={"media_type": "video"})
+        media_id, url = upload.get("media_id"), upload.get("upload_url") or ""
+        if not media_id or not url.startswith("https://"):
+            raise PostError("Pinterest: video upload instructions missing")
+        fields = upload.get("upload_parameters") or {}
+        if not isinstance(fields, dict):
+            raise PostError("Pinterest: invalid video upload parameters")
+        raw, content_type = media.multipart(fields, {"file": ("bought.mp4", data, "video/mp4")})
+        status, response, _ = self.http("POST", url, headers={"Content-Type": content_type}, raw=raw, timeout=300)
+        _ok(status, response, "Pinterest video upload")
+        for _ in range(40):
+            state = self.call("GET", f"{base}/media/{media_id}", "Pinterest video processing", headers=self.auth()).get("status")
+            if str(state).lower() == "succeeded":
+                break
+            if str(state).lower() == "failed":
+                raise PostError("Pinterest rejected the uploaded video")
+            self.sleep(3)
+        else:
+            raise PostError("Pinterest is still processing the video")
         body = {"board_id": board, "title": self.title(post, 100), "description": post["text"].replace("{link}", "").strip()[:500], "link": post["link"],
-                "media_source": {"source_type": "image_url", "url": poster}}
+                "media_source": {"source_type": "video_id", "media_id": media_id, "cover_image_url": poster}}
         b = self.call("POST", "https://api.pinterest.com/v5/pins", "Pinterest pin", headers=self.auth(), body=body)
         return {"id": b["id"], "url": f"https://www.pinterest.com/pin/{b['id']}/"}
 
@@ -553,7 +638,7 @@ class TikTok(Net):
 
 
 class Snapchat(Net):
-    """Snapchat has no public posting API for a publisher's own Stories or Spotlight: Bought prepares the post and a person posts it from the app."""
+    """Manual until Bought has an approved Snapchat Public Profile API app and owner-authorized account."""
     name = "snapchat"
     manual = True
 
