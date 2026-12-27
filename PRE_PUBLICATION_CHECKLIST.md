@@ -82,7 +82,7 @@ Current owner rules, consolidated 27 December 2026. Latest owner corrections tak
 - [ ] Full Listen audio is REQUIRED, with a valid chapter for every distinct article. Verify actual audio decoding, duration and all chapter IDs; no silent Listen tab.
 - [ ] At publication, normal deduplicated newsletter sending covers every subscribed address. Respect unsubscribes, suppression, bounces/complaints. Never mail old/private reviews or redate them.
 - [ ] Check subject/date/last-24-hours wording, all article links, configured transport and budget before release. After release verify real per-address send states/retries; “sent” means mail-service acceptance, not guaranteed inbox delivery.
-- [ ] Remote authenticated Admin works from other devices; Email lists recipients, issue status, attempt time and failure reasons. Never publish email lists or credentials.
+- [ ] Remote password-protected Admin works from other devices (authenticator removed by owner on December 27); Email lists recipients, issue status, attempt time and failure reasons. Never publish email lists or credentials.
 - [ ] After valid public release, server social worker schedules the three actual films on connected/approved platforms. Verify native uploads where supported; a link/poster is not a video upload. Do not claim unconnected/blocked/manual destinations succeeded or duplicate posts.
 - [ ] Respect platform limits, X budget approval and community/moderator permissions. Discord community setup is not established by a webhook alone. Log real outcomes; never post private/unfinished/stale editions.
 

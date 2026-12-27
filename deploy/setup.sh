@@ -146,7 +146,7 @@ if [ ! -f /etc/bought/bought.env ]; then
   } > /etc/bought/bought.env
   echo "wrote /etc/bought/bought.env: the admin password is in it"
 fi
-if ! grep -q '^BOUGHT_ADMIN_TOTP=.' /etc/bought/bought.env; then
+if ! grep -q '^BOUGHT_ADMIN_AUTH_MODE=password$' /etc/bought/bought.env && ! grep -q '^BOUGHT_ADMIN_TOTP=.' /etc/bought/bought.env; then
   sed -i '/^BOUGHT_ADMIN_TOTP=/d' /etc/bought/bought.env
   echo "BOUGHT_ADMIN_TOTP=$(.venv/bin/python -c 'from pipeline.security import new_totp_secret; print(new_totp_secret())')" >> /etc/bought/bought.env
   NEW_TOTP=1

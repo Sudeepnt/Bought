@@ -1,3 +1,13 @@
+## Admin sign-in — owner correction, 27 December 2026
+
+The owner explicitly removed the authenticator-code requirement. Live Admin
+uses the existing password with secure sessions, HTTPS, same-origin checks and
+login throttling. BOUGHT_ADMIN_AUTH_MODE=password records the choice;
+BOUGHT_ADMIN_TOTP is empty. Deployment must preserve this opt-out instead of
+silently generating a new authenticator secret. No passkey has been enrolled.
+This supersedes older mandatory password-plus-TOTP instructions. Keep Admin
+and recipient lists private behind the password; do not expose them publicly.
+
 ## Three roundup categories — owner clarification, effective 28 December 2026
 
 Leave the December 27 newspaper and all its videos unchanged. The owner meant
