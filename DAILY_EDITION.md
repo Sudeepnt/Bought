@@ -1,3 +1,13 @@
+## VPS voice memory — operational finding, 27 December 2026
+
+The current VPS has two vCPUs and 8 GB RAM. Run at most one cached Nano
+voice-model process while full Listen is generating. On December 27, two Nano
+workers plus Listen caused an actual OOM kill. Preserve the surviving process
+and all completed WAV files; wait for it to exit, then resume only the missing
+files with the same selected voice and reference. Do not restart live work,
+substitute a voice, or treat an observation timeout as a failed synthesis job.
+Record the actual failure and recovery stage in the private preparation state.
+
 ## Original-source review blockers
 
 The editorial worker records unresolved source-date or source-quality failures
