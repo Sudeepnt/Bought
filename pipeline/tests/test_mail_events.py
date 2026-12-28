@@ -1,4 +1,4 @@
-import base64, hashlib, hmac, json
+import base64, hashlib, hmac, json, subprocess
 from datetime import datetime, timezone
 
 from pipeline import desk as dk, mailer
@@ -65,8 +65,54 @@ def test_ses_bounce_and_complaint(tmp_path):
 
 
 def test_sns_confirm_only_amazon():
-    good = {"Type": "SubscriptionConfirmation", "SubscribeURL": "https://sns.eu-west-1.amazonaws.com/?Action=ConfirmSubscription&Token=x"}
+    good = {"Type": "SubscriptionConfirmation", "TopicArn": "arn:aws:sns:eu-west-1:123456789012:bought", "SubscribeURL": "https://sns.eu-west-1.amazonaws.com/?Action=ConfirmSubscription&Token=x"}
     assert mailer.sns_confirm_url(good)
     for bad in ("http://sns.eu-west-1.amazonaws.com/x", "https://sns.eu-west-1.amazonaws.com.evil.com/x", "https://evil.com/sns.eu-west-1.amazonaws.com/", "file:///etc/passwd"):
-        assert not mailer.sns_confirm_url({"Type": "SubscriptionConfirmation", "SubscribeURL": bad}), bad
+        assert not mailer.sns_confirm_url({**good, "SubscribeURL": bad}), bad
     assert not mailer.sns_confirm_url({"Type": "Notification", "SubscribeURL": good["SubscribeURL"]})
+    assert not mailer.sns_confirm_url({**good, "TopicArn": "arn:aws:sns:us-east-1:123456789012:bought"})
+
+
+def test_sns_signature_and_topic_are_required(tmp_path, monkeypatch):
+    topic = "arn:aws:sns:eu-west-1:123456789012:bought"
+    cert_url = "https://sns.eu-west-1.amazonaws.com/SimpleNotificationService-test.pem"
+    key, cert = tmp_path / "key.pem", tmp_path / "cert.pem"
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                    "-subj", "/CN=Amazon SNS Test", "-keyout", str(key), "-out", str(cert)],
+                   check=True, capture_output=True)
+    message = {"Type": "Notification", "TopicArn": topic, "Message": "hello", "MessageId": "id-1",
+               "Timestamp": "2026-12-28T00:00:00Z", "SignatureVersion": "2", "SigningCertURL": cert_url}
+    def sign_sns(item):
+        fields = (("Message", "MessageId", "Timestamp", "TopicArn", "Type") if item["Type"] == "Notification"
+                  else ("Message", "MessageId", "SubscribeURL", "Timestamp", "Token", "TopicArn", "Type"))
+        signed = "".join(f"{name}\n{item[name]}\n" for name in fields).encode()
+        signature = subprocess.run(["openssl", "dgst", "-sha256", "-sign", str(key)], input=signed,
+                                   capture_output=True, check=True).stdout
+        return {**item, "Signature": base64.b64encode(signature).decode()}
+
+    message = sign_sns(message)
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def read(self, size): return cert.read_bytes()
+
+    class Opener:
+        def open(self, url, timeout):
+            assert url == cert_url
+            return Response()
+
+    monkeypatch.setattr("urllib.request.build_opener", lambda *args: Opener())
+    assert mailer.verify_sns(message, topic)
+    confirm = sign_sns({**message, "Type": "SubscriptionConfirmation",
+                        "SubscribeURL": "https://sns.eu-west-1.amazonaws.com/?Action=ConfirmSubscription&Token=x",
+                        "Token": "x"})
+    assert mailer.verify_sns(confirm, topic)
+    assert mailer.sns_confirm_url(confirm) == confirm["SubscribeURL"]
+    assert not mailer.verify_sns(message, "")
+    assert not mailer.verify_sns(message, topic.replace("bought", "other"))
+    assert not mailer.verify_sns({**message, "Signature": None}, topic)
+    assert not mailer.verify_sns({**message, "Message": "changed"}, topic)
+    assert not mailer.verify_sns({**message, "SigningCertURL": "https://evil.example/cert.pem"}, topic)
+    assert not mailer.verify_sns({**message, "SigningCertURL": "https://sns.eu-west-1.amazonaws.com.evil.example/cert.pem"}, topic)
+    assert not mailer.verify_sns({**message, "SigningCertURL": "https://sns.us-east-1.amazonaws.com/SimpleNotificationService-test.pem"}, topic)

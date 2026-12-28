@@ -1586,8 +1586,12 @@ class Handler(RangeHandler):
         if not isinstance(event, dict):
             return self._json({"error": "bad body"}, 400)
         if secret:
-            if not token or not hmac.compare_digest(secret, token):
+            ses_token = os.environ.get("BOUGHT_SES_WEBHOOK_SECRET", "") or token
+            if not ses_token or not hmac.compare_digest(secret, ses_token):
                 return self._json({"error": "not allowed"}, 401)
+            topic = os.environ.get("BOUGHT_SES_TOPIC_ARN", "")
+            if not mailer.verify_sns(event, topic):
+                return self._json({"error": "not signed by the configured SNS topic"}, 401)
             url = mailer.sns_confirm_url(event)
             if url:
                 try:
@@ -1596,7 +1600,7 @@ class Handler(RangeHandler):
                     log.exception("could not confirm the SNS topic")
                     return self._json({"error": "could not confirm"}, 502)
                 return self._json({"confirmed": True})
-            n = mailer.handle_ses(app.desk(), event, app.clock(), os.environ.get("BOUGHT_SES_TOPIC_ARN", ""))
+            n = mailer.handle_ses(app.desk(), event, app.clock(), topic)
             return self._json({"stopped": n})
         if not mailer.verify_webhook(token, self.headers, body):
             return self._json({"error": "not signed"}, 401)

@@ -234,13 +234,95 @@ def handle_event(desk, event: dict, now: datetime) -> int:
     return done
 
 
-SNS_HOST = re.compile(r"^https://sns\.[a-z0-9-]+\.amazonaws\.com(\.cn)?/")
+SNS_HOST = re.compile(r"^sns\.([a-z0-9-]+)\.amazonaws\.com(\.cn)?$")
+
+
+def _sns_url(url: str, topic: str) -> bool:
+    """Only accept an SNS HTTPS URL in the region and partition of our topic."""
+    from urllib.parse import urlsplit
+
+    arn = topic.split(":", 5)
+    if len(arn) != 6 or arn[0] != "arn" or arn[1] not in ("aws", "aws-cn") or arn[2] != "sns":
+        return False
+    try:
+        parsed = urlsplit(url)
+        host = parsed.hostname or ""
+        match = SNS_HOST.fullmatch(host)
+        return (parsed.scheme == "https" and parsed.port is None and not parsed.username
+                and not parsed.password and not parsed.fragment and bool(match)
+                and match.group(1) == arn[3]
+                and bool(match.group(2)) == (arn[1] == "aws-cn"))
+    except ValueError:
+        return False
+
+
+def verify_sns(payload: dict, topic: str) -> bool:
+    """Verify SNS's RSA signature before confirming a topic or suppressing readers.
+
+    The pinned topic is mandatory. The certificate is fetched only from the
+    matching regional SNS HTTPS endpoint, with redirects disabled.
+    """
+    import base64 as _base64
+    import subprocess
+    import tempfile
+    import urllib.request
+
+    kind = payload.get("Type")
+    if not topic or payload.get("TopicArn") != topic or kind not in ("Notification", "SubscriptionConfirmation"):
+        return False
+    version = payload.get("SignatureVersion")
+    if version not in ("1", "2"):
+        return False
+    fields = (["Message", "MessageId", "Subject", "Timestamp", "TopicArn", "Type"]
+              if kind == "Notification" else
+              ["Message", "MessageId", "SubscribeURL", "Timestamp", "Token", "TopicArn", "Type"])
+    if any(not isinstance(payload.get(key), str) or not payload[key] for key in fields if key != "Subject"):
+        return False
+    if "Subject" in payload and not isinstance(payload["Subject"], str):
+        return False
+    signed = "".join(f"{key}\n{payload[key]}\n" for key in fields if key in payload).encode()
+    cert_url = payload.get("SigningCertURL", "")
+    if not isinstance(cert_url, str) or not _sns_url(cert_url, topic):
+        return False
+    from urllib.parse import urlsplit
+    cert_parts = urlsplit(cert_url)
+    if cert_parts.query or not re.fullmatch(r"/SimpleNotificationService-[A-Za-z0-9-]+\.pem", cert_parts.path):
+        return False
+    encoded_signature = payload.get("Signature")
+    if not isinstance(encoded_signature, str):
+        return False
+    try:
+        signature = _base64.b64decode(encoded_signature, validate=True)
+        if not signature or len(signature) > 1024:
+            return False
+
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *args, **kwargs):
+                return None
+
+        with urllib.request.build_opener(NoRedirect).open(cert_url, timeout=5) as response:
+            cert = response.read(65537)
+        if len(cert) > 65536:
+            return False
+        pubkey = subprocess.run(["openssl", "x509", "-pubkey", "-noout"], input=cert,
+                                capture_output=True, timeout=5, check=True).stdout
+        with tempfile.TemporaryDirectory(prefix="bought-sns-") as tmp:
+            from pathlib import Path
+            keyfile, sigfile = Path(tmp) / "key.pem", Path(tmp) / "sig.bin"
+            keyfile.write_bytes(pubkey)
+            sigfile.write_bytes(signature)
+            result = subprocess.run(["openssl", "dgst", "-sha256" if version == "2" else "-sha1",
+                                     "-verify", str(keyfile), "-signature", str(sigfile)],
+                                    input=signed, capture_output=True, timeout=5)
+        return result.returncode == 0
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
 
 
 def sns_confirm_url(payload: dict) -> str:
     """The address Amazon wants fetched once to switch a notification topic on. Only Amazon's own host is accepted."""
     url = str(payload.get("SubscribeURL", ""))
-    return url if payload.get("Type") == "SubscriptionConfirmation" and SNS_HOST.match(url) else ""
+    return url if payload.get("Type") == "SubscriptionConfirmation" and _sns_url(url, str(payload.get("TopicArn", ""))) else ""
 
 
 def handle_ses(desk, payload: dict, now: datetime, topic: str = "") -> int:
