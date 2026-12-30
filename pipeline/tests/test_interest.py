@@ -6,9 +6,10 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from pipeline import analytics, discussion, interest_data, reader_activity
+from pipeline import analytics, discussion, interest_data, interest_page, reader_activity
 from pipeline import desk as dk
 from pipeline.tests.test_dashboard import MAC, PHONE, collector
+from pipeline.tests.test_desk import env, public, web          # noqa: F401  (fixtures)
 
 NOW = datetime(2027, 1, 10, 8, 0, tzinfo=timezone.utc)
 DAY, OLD = "2027-01-10", "2027-01-05"
@@ -62,6 +63,13 @@ def test_one_reader_counts_once_a_day_however_often_the_page_reports(tmp_path):
     front(c, (A, 0, 0, 2, 5), at=NOW + timedelta(days=1))              # tomorrow the same reader counts again, as everywhere here
     c.flush()
     assert c.connect().execute("SELECT SUM(seen) FROM front").fetchone()[0] == 3
+
+
+def test_an_open_reported_before_the_card_still_counts_as_seen_and_opened(tmp_path):
+    c = collector(tmp_path)
+    act(c, "read")                                                      # sent at once; the cards follow in the next batch
+    front(c, (A, 0, 0, 2, 3), (B, 1, 0, 2, 3))
+    assert (one(c)["seen"], one(c)["seen_open"], one(c, B)["seen_open"]) == (1, 1, 0)
 
 
 def test_a_story_passed_over_and_then_read_is_not_a_skip(tmp_path):
@@ -183,3 +191,49 @@ def test_facts_cover_only_the_days_asked_for(paper):
 def test_the_film_rule_matches_the_page():
     rule = re.search(r'videoCovered\.has\(s\.uid\)', js := (dk.ROOT / "public/js/issue.js").read_text())
     assert rule and f'date<"{interest_data.FILM_ONLY_FROM}"' in js and '!["lead","top"].includes(s.sz)' in js
+
+
+def fact(category="AI", seen=100, **more):
+    return {"issue": DAY, "story": A, "title": "T", "category": category, "source": "", "position": 1, "section": "Front page", "tracked": True, "has_card": True, "seen": seen, "skipped": 0,
+            "dwell_secs": (seen or 0) * 4.0, "seen_open": 10, "comments_opened": 2, "opens": 12, "open_readers": 10, "read_secs": 300.0, "timed": 10, "shares": 1, "source_clicks": 0, "likes": None, "comments": 0, **more}
+
+
+def test_the_grid_shows_rates_per_reader_who_saw_the_story():
+    r = interest_page.rates([fact(skipped=100), fact(has_card=False, seen=None, skipped=None, dwell_secs=None, seen_open=None, shares=50), fact(tracked=False, seen=None, opens=900)])
+    assert (r["stories"], r["seen"], r["stopped"], r["looked"], r["opened"], r["read"], r["liked"], r["shared"]) == (1, 100, .5, 4, .1, 30, None, .01)
+    assert interest_page.rates([fact(likes=5), fact()])["liked"] == .05                  # only among stories that offered it
+    assert interest_page.rates([fact(shares=400)])["shared"] == 1
+
+
+def test_few_readers_are_shown_grey_and_never_set_the_scale():
+    page = interest_page.page([fact(), fact("Business", seen=3, seen_open=3)], [(1, 103)], 30, DAY, "")
+    business = page.split("<td>Business")[1].split("</tr>")[0]
+    assert "background" not in business and "only 3 readers so far" in business
+    assert "100%" in business and interest_page.RAMP[-1] in page.split("<td>AI")[1].split("</tr>")[0]
+
+
+def test_an_empty_page_says_so_and_titles_are_escaped():
+    page = interest_page.page([], [], 30, None, "")
+    assert "No numbers yet" in page and "No reading time, opens, shares or comments yet." in page
+    page = interest_page.page([fact(tracked=False, seen=None, title='<img src=x onerror="alert(1)">', category="<b>x")], [], 30, None, "")
+    assert "<img" not in page and "<b>x" not in page and "&lt;img" in page
+
+
+def test_the_page_opens_in_the_desk_and_nowhere_else(web, public):              # noqa: F811
+    assert public.call("GET", "/admin/interest").status == 404
+    assert web.call("GET", "/admin/interest").headers["Location"] == "/admin/login"
+    r = web.call("GET", "/admin/interest?days=7", cookie=web.login())
+    assert r.status == 200 and "<h1>Reader interest</h1>" in r.text and 'class="on">7 days' in r.text
+
+
+def test_the_page_script_can_report_cards_through_the_public_address(env, web, public):      # noqa: F811
+    cards = [[f"{i:016x}", 249, 7, 2, 1799.9] for i in range(analytics.FRONT_CARDS)]
+    body = json.dumps({"k": "front", "i": DAY, "p": 249, "c": cards})
+    assert public.call("POST", "/api/hit", body, {"Content-Type": "text/plain", "User-Agent": PHONE}).status == 204
+    assert web.app.stats.flush() == 1                                               # the fullest message fits the size limit
+
+
+def test_the_page_loads_the_script_it_was_stamped_with():
+    import hashlib
+    js = (dk.ROOT / "public/js/stats.js").read_bytes()
+    assert f"js/stats.js?v={hashlib.sha256(js).hexdigest()[:12]}" in (dk.ROOT / "public/index.html").read_text()

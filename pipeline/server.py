@@ -36,7 +36,7 @@ import urllib.request
 from urllib.parse import parse_qs, urlparse
 
 from . import admin_pages as pages
-from . import analytics, copies, readers, subscriber_file, supabase_backup, dashboard as dash, dash_pages
+from . import analytics, copies, readers, subscriber_file, supabase_backup, dashboard as dash, dash_pages, interest_data, interest_page
 from . import db, desk as dk, discussion, geo, mailer, daily_release, reader_activity
 from . import keys, security as sec, story_videos
 from .config import load_config, load_sources
@@ -875,6 +875,9 @@ class Handler(RangeHandler):
             return self._log_page(desk, q, common)
         if path == "/admin/dashboard":
             return self._dashboard(desk, news, q, common)
+        if path == "/admin/interest":
+            days = int(q["days"]) if q.get("days") in ("7", "30", "90") else 30
+            return self._send(interest_page.page(interest_data.story_facts(days, now), interest_data.depth(days, now), days, interest_data.tracked_since(), date))
         if path == "/admin/news":
             return self._send(dash_pages.news_page(dash.all_news(news, app.stats.connect(), q), date))
         if path == "/admin/news.csv":

@@ -301,6 +301,7 @@ class Collector:
         if cols:
             conn.execute(f"INSERT INTO front (issue, story, day, {', '.join(cols)}) VALUES (?,?,?, {', '.join('?' * len(cols))}) ON CONFLICT(issue, story, day) DO UPDATE SET "
                          + ", ".join(f"{k}={k}+excluded.{k}" for k in cols), (issue, uid, day, *cols.values()))
+        if now != had or dwell or read:
             conn.execute("UPDATE front_visitor SET did=?, dwell=dwell+?, read_secs=read_secs+? WHERE day=? AND visitor=? AND issue=? AND story=?", (now, dwell, read, *key))
         if place and not had & (SEEN | SKIPPED) and now & (SEEN | SKIPPED):      # one vote each on where the card stood
             conn.execute("INSERT INTO front_place VALUES (?,?,?,?,1) ON CONFLICT(issue, story, pos, section) DO UPDATE SET n=n+1", (issue, uid, *place))
