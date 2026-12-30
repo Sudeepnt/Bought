@@ -36,15 +36,15 @@ log = logging.getLogger(__name__)
 
 
 def target_date(now, settings=None):
-    """Start the New Zealand issue 12 hours before release, including DST."""
+    """The issue being prepared: the latest one whose start (the desk's hours before its release, DST included) has come."""
     now = now.astimezone(timezone.utc)
-    if settings and settings.get('publish_zone') == 'NZ-CHAT':
-        local = now.astimezone(ZoneInfo(dk.ZONES['NZ-CHAT']))
-        day = local.date()
-        due = dk.due_at((day + timedelta(days=1)).isoformat(), settings)
-        start = due.astimezone(timezone.utc) - timedelta(hours=12)
-        return (day + timedelta(days=int(now >= start))).isoformat()
-    return (now + timedelta(days=int(now.hour >= 18))).date().isoformat()
+    if not settings:
+        return (now + timedelta(days=int(now.hour >= 18))).date().isoformat()
+    day = now.astimezone(ZoneInfo(dk.ZONES[settings['publish_zone']])).date()
+    for date in ((day + timedelta(days=n)).isoformat() for n in (1, 0)):
+        if now >= dk.start_at(date, settings):
+            return date
+    return (day - timedelta(days=1)).isoformat()
 
 
 def identity(story):

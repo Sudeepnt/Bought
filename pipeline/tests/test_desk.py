@@ -357,7 +357,7 @@ def web(env):
 
 
 def test_nothing_in_admin_opens_without_the_password(web):
-    for path in ("/admin", "/admin/", "/admin/news", "/admin/dashboard", "/admin/sources", "/admin/readers", "/admin/settings", "/admin/log?job=1", "/admin/readers/subscribers.csv"):
+    for path in ("/admin", "/admin/", "/admin/news", "/admin/dashboard", "/admin/sources", "/admin/readers", "/admin/settings", "/admin/backup", "/admin/interest", "/admin/log?job=1", "/admin/readers/subscribers.csv"):
         r = web.call("GET", path)
         assert r.status == 303 and r.headers["Location"] == "/admin/login", path
     for path in ("/admin/settings", "/admin/readers/delete", "/admin/readers/import", "/admin/copy/undo"):
@@ -428,7 +428,7 @@ def test_the_removed_pages_are_gone_and_nothing_links_to_them(web, monkeypatch):
                  "/admin/explainers/decide", "/admin/explainers/rerender", "/admin/entity-note", "/admin/email/test", "/admin/email/retry", "/admin/email/import"):
         assert web.call("POST", path, "date=" + D, cookie=cookie).status == 404, path
     assert dk.stage(web.env.desk, D) == "review"
-    for path in ("/dashboard", "/news", "/sources", "/social", "/readers", "/ads", "/settings"):
+    for path in ("/dashboard", "/news", "/sources", "/social", "/readers", "/ads", "/settings", "/backup"):
         r = web.call("GET", "/admin" + path, cookie=cookie)
         assert r.status == 200, path
         links = set(re.findall(r'(?:href|action)="(/admin[^"?#]*)', r.text))
@@ -899,3 +899,26 @@ def test_reading_progress_requires_explicit_pairing_and_disconnects(web):
     assert valid(a, "sync")["read"] == ["a", "b"]
     assert valid(a, "disconnect") == {"enabled": False}
     assert valid(a, "enable")["read"] == []
+
+
+def test_the_settings_page_asks_in_utc_and_keeps_the_zone(env):
+    now = datetime(2026, 12, 30, 13, 0, tzinfo=timezone.utc)
+    dk.save_settings(env.desk, {"publish_time": "08:55", "publish_zone": "NZ-CHAT"})
+    dk.save_settings(env.desk, {"publish_utc": "19:10"}, now)                          # what the page shows, saved unchanged
+    s = dk.get_settings(env.desk)
+    assert (s["publish_time"], s["publish_zone"]) == ("08:55", "NZ-CHAT")
+    assert dk.stamp(dk.due_at("2026-12-31", s)) == "2026-12-30T19:10:00Z"
+    dk.save_settings(env.desk, {"publish_utc": "06:30", "prepare_hours": "8"}, now)
+    s = dk.get_settings(env.desk)
+    assert dk.stamp(dk.due_at("2026-12-31", s)) == "2026-12-31T06:30:00Z" and dk.stamp(dk.start_at("2026-12-31", s)) == "2026-12-30T22:30:00Z"
+    for bad in ({"publish_utc": "25:00"}, {"publish_utc": "noon"}, {"prepare_hours": "5"}, {"prepare_hours": "19"}, {"prepare_hours": "x"}):
+        with pytest.raises(ValueError):
+            dk.save_settings(env.desk, bad, now)
+
+
+def test_saving_the_times_shows_them_back(env, web):
+    cookie = web.login()
+    r = web.call("POST", "/admin/settings", "publish_utc=19%3A10&prepare_hours=10&mail_morning=09%3A00", cookie=cookie)
+    assert r.status == 303 and r.headers["Location"].startswith("/admin/settings?")
+    page = web.call("GET", "/admin/settings", cookie=cookie).text
+    assert 'name="publish_utc" value="19:10"' in page and '<option value="10" selected>' in page and "09:10 UTC" in page and 'value="09:00"' in page

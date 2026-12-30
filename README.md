@@ -17,7 +17,7 @@ npm install && npm --prefix backend install          # once
 - Site: http://localhost:8000/
 - Desk (admin): http://localhost:8100/admin, a separate private port. The password is `BOUGHT_ADMIN_PASSWORD`, or the file `pipeline/data/admin_password.txt`, created with a random one on first start. Set `BOUGHT_ADMIN_TOTP` to also ask for an authenticator code.
 
-The daily flow runs by itself (`DAILY_EDITION.md`): the news is collected, the edition prepared and checked, and it goes live and is emailed at the time set in Settings (06:00 UTC unless changed). The desk's Dashboard alerts say what blocks the next issue. For `reader_hours` after that, automatic work waits so readers get the server. `funnel run` still does it all at once with no review.
+The daily flow runs by itself (`DAILY_EDITION.md`): the news is collected, the edition prepared and checked, and it goes live and is emailed at the time set in Settings (06:00 UTC unless changed). The admin's Home says what blocks the next issue. For `reader_hours` after that, automatic work waits so readers get the server. `funnel run` still does it all at once with no review.
 
 Email needs `BOUGHT_SMTP_HOST` and `BOUGHT_SMTP_FROM` (plus `BOUGHT_SMTP_USER`, `BOUGHT_SMTP_PASS`, `BOUGHT_SMTP_PORT` if your mail service asks for them). See `pipeline/mailer.py`.
 
@@ -64,7 +64,7 @@ The desk (admin) is never on the public address: `https://your.domain/admin` is 
 - From a laptop: `ssh -N -L 8100:127.0.0.1:8100 root@your.domain`, then open http://localhost:8100/admin. The SSH key is the first lock.
 - From a phone: install Tailscale on the server and the phone, run `sudo tailscale serve --bg --https=443 http://127.0.0.1:8100` on the server, and add the server's Tailscale name (e.g. `bought.tail1234.ts.net`) to `BOUGHT_DESK_HOSTNAMES` in `/etc/bought/bought.env`. Only devices in your tailnet can reach it.
 
-The desk opens on the Dashboard: readers, the news from source to reader, issues, email, ads and the server, with charts. All news lists every story the funnel has stored. Reader counts are kept on the server with no cookies and nothing that identifies a reader (`SECURITY.md`).
+The admin opens on Home: how far the next paper is, readers and what they like. Settings has the times, emails, sources, all news, ads and backup. Reader counts are kept on the server with no cookies and nothing that identifies a reader (`SECURITY.md`).
 
 How the whole thing is protected: `SECURITY.md`.
 

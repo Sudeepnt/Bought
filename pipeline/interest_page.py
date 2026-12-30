@@ -1,4 +1,4 @@
-"""The desk's Reader interest page: which categories and stories readers stop at, open, read, talk about and share, and how
+"""Home's "What readers like": which categories and stories readers stop at, open, read, talk about and share, and how
 far down the paper they get. Numbers come from interest_data.py; a number nobody measured is a dash, never a zero."""
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from html import escape as e
 
 from . import charts as ch
 from .charts import num
-from .dash_pages import _tip_page, secs, table
+from .dash_pages import secs, table
 
 CATEGORIES = ("AI", "Technology", "Business", "Founders", "Launches", "Geopolitics")      # the paper's own order
 ENOUGH = 20                       # readers who saw a category's stories before its row is coloured and compared
@@ -117,40 +117,33 @@ def _top(facts: list[dict], key: str, head: str, say) -> str:
     return table(["Story", head], [[f'{e(f["title"])}<small>{e(f["category"])} · {e(ch.short_day(f["issue"]))}</small>', say(f)] for f in rows], numeric=(1,), story=0) if rows else ""
 
 
-def _lists(facts: list[dict]) -> str:
+def _lists(facts: list[dict]) -> tuple[str, str]:
+    """(the two lists for Home, the rest)"""
     comments = defaultdict(int)
     for f in facts:
         comments[f["category"] or "No category"] += f["comments"] or 0
     said = sorted(((c, n) for c, n in comments.items() if n), key=lambda x: -x[1])
-    lists = [("Most time inside", "reading time", _top(facts, "read_secs", "Total time", lambda f: secs(f["read_secs"]))),
-             ("Most opened", "opens", _top(facts, "open_readers", "Readers", lambda f: num(f["open_readers"]))),
-             ("Most shared", "shares", _top(facts, "shares", "Shares", lambda f: num(f["shares"]))),
-             ("Most comments", "comments", _top(facts, "comments", "Comments", lambda f: num(f["comments"]))),
-             ("Comments by category", "", ch.bars(said) if said else "")]
-    shown = "".join(f'<div class="card"><h2>{title}</h2>{html}</div>' for title, _, html in lists if html)
-    none = [what for _, what, html in lists if what and not html]
-    missing = " or ".join([", ".join(none[:-1])] * (len(none) > 1) + none[-1:])
-    return (f'<div class="two">{shown}</div>' if shown else "") + (f'<p class="empty">No {missing} yet.</p>' if none else "")
+    card = lambda title, html, none: f'<div class="card"><h2>{title}</h2>{html or f"""<p class="empty">No {none} yet.</p>"""}</div>'
+    first = (card("Most opened stories", _top(facts, "open_readers", "Readers", lambda f: num(f["open_readers"])), "opens")
+             + card("Most shared stories", _top(facts, "shares", "Shares", lambda f: num(f["shares"])), "shares"))
+    rest = (card("Most time inside a story", _top(facts, "read_secs", "Total time", lambda f: secs(f["read_secs"])), "reading time")
+            + card("Most comments", _top(facts, "comments", "Comments", lambda f: num(f["comments"])), "comments")
+            + (card("Comments by category", ch.bars(said), "") if said else ""))
+    return f'<div class="two">{first}</div>', f'<div class="two">{rest}</div>'
 
 
-def page(facts: list[dict], depth: list[tuple[int, int]], days: int, since: str | None, date: str, extra: str = "") -> str:
-    rng = "".join(f'<a href="/admin/interest?days={d}" class="{"on" if d == days else ""}">{d} days</a>' for d in (7, 30, 90))
-    counted = {f["issue"] for f in facts if f["tracked"]}
-    issues = {f["issue"] for f in facts}
+def section(facts: list[dict], depth: list[tuple[int, int]]) -> tuple[str, str]:
+    """What readers like, for Home: (shown at once, shown under "More numbers")."""
+    counted = any(f["tracked"] for f in facts)
     films = sum(1 for f in facts if f["tracked"] and not f["has_card"])
+    where = ""
     if counted:
         grid = heat(by_category([f for f in facts if f["tracked"]]))
         if films:
-            grid += f'<p class="hint" style="margin-top:8px">{num(films)} {"story" if films == 1 else "stories"} told only in a film {"has" if films == 1 else "have"} no card on the page, so {"it is" if films == 1 else "they are"} not in this grid. Opening {"it" if films == 1 else "them"} still counts in the lists below.</p>'
+            grid += f'<p class="hint" style="margin-top:8px">{num(films)} {"story" if films == 1 else "stories"} told only in a film {"is" if films == 1 else "are"} not in this grid, because {"it has" if films == 1 else "they have"} no card on the page.</p>'
         where = f"""<div class="two"><div class="card"><h2>How far down readers get <small>% of readers, by the story's place in the paper</small></h2>{_depth(depth)}</div>
 <div class="card"><h2>Where they slow down <small>seconds on the card, by place</small></h2>{_places(by_position(facts))}</div></div>"""
     else:
         grid = '<p class="empty">No numbers yet. What readers see, pass over and stop at is counted from the first issue published with this page live.</p>'
-        where = ""
-    told = f"{num(len(issues))} {'issue' if len(issues) == 1 else 'issues'}" + (f", {num(len(counted))} with full counts" if 0 < len(counted) < len(issues) else "")
-    body = f"""<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1>Reader interest</h1><p class="sub">{told}{f" (since {e(ch.short_day(since))})" if since and counted else ""}. All readers together, nobody by name.</p></div><nav class="range" aria-label="Range" style="margin-bottom:14px">{rng}</nav></div>
-<div class="card"><h2>What readers do, by category</h2>{grid}</div>
-{where}
-{_lists(facts)}
-{extra}"""
-    return _tip_page("Reader interest", "interest", body, date).replace("</style>", CSS + "</style>", 1)
+    first, rest = _lists(facts)
+    return (f'<style>{CSS}</style><div class="card" id="interest"><h2>What readers like <small>all readers together, nobody by name</small></h2>{grid}</div>{first}', where + rest)

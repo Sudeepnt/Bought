@@ -24,8 +24,8 @@ def _rows(items: list) -> str:
 def section(desk) -> str:
     """HTML for one card. Read only."""
     model, how = flow.load_model() or {}, flow.mode(desk)
-    status = ("<b>On.</b> The engine picks the stories." if how == "on" else "<b>Watching only.</b> It writes down what it would pick. The paper is still made the usual way.")
-    out = f'<div class="card" id="engine"><h2>What the engine has learned</h2><p>{status}</p>'
+    status = ("<b>On.</b> The algorithm picks the stories." if how == "on" else "<b>Watching only.</b> It writes down what it would pick. The paper is still made the usual way.")
+    out = f'<div class="card" id="engine"><h2>What the algorithm has learned</h2><p>{status}</p>'
     if not model.get("stories"):
         return out + '<p class="hint">Nothing yet. It learns from stories that readers saw on the front page, and none have been counted so far.</p></div>'
     more, less = _learned(model)

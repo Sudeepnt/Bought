@@ -123,7 +123,7 @@ def test_the_dashboard_and_news_pages_are_desk_only(env, web, public):
         assert r.status == 303 and r.headers["Location"] == "/admin/login"
 
 
-def test_the_dashboard_keeps_only_the_audience_and_the_copy(env, web, monkeypatch):
+def test_home_has_the_main_numbers_and_the_rest_moved_to_settings(env, web, monkeypatch):
     monkeypatch.setattr(web.app, "backend_call", lambda *a, **k: (0, {}))
     add(env.news, 9, status="used", title='<img src=x onerror="alert(1)"> Big launch')
     env.news.execute("UPDATE articles SET reject_reason='issue:2026-11-05' WHERE id='a9'")
@@ -133,10 +133,10 @@ def test_the_dashboard_keeps_only_the_audience_and_the_copy(env, web, monkeypatc
     cookie = web.login()
     r = web.call("GET", "/admin/dashboard?days=7", cookie=cookie)
     assert r.status == 200
-    for words in ("Estimated visitors today", "First-time browser visits", "Subscribers", "Scraped today", "When readers come", "Where they come from", "Hacker News", "Device", "Reading language",
-                  "Time zones", "Keep a copy", "Import a copy", "Mail is not set up"):
+    for words in ("<h1>Home</h1>", "Next paper", "Write and make films", "Visitors today", "First-time browser visits", "Email subscribers", "News collected today", "What readers like", "What the algorithm has learned", "When readers come", "Where they come from", "Hacker News", "Device", "Reading language",
+                  "Time zones", "More numbers", "Mail is not set up"):
         assert words in r.text, words
-    for words in ("Estimated visitors per day", "What they open", "Top stories", "from source to reader", "Seen first", "<h2>Sources", "<h2>Issues", "<h2>Email", "<h2>Ads", "<h2>Server"):
+    for words in ("Estimated visitors per day", "What they open", "Top stories", "from source to reader", "Seen first", "<h2>Sources", "<h2>Issues", "<h2>Email", "Keep a copy", "<h2>Ads", "<h2>Server"):
         assert words not in r.text, words
     assert "<img src=x" not in r.text
     csp = r.headers["Content-Security-Policy"]
@@ -169,7 +169,7 @@ def test_ads_numbers_come_from_the_backend_when_it_is_live(env, web, monkeypatch
     monkeypatch.setattr(web.app, "backend_call", backend)
     r = web.call("GET", "/admin/dashboard?days=7", cookie=web.login())
     assert "admin/stats?days=7" in calls
-    for words in ("Points sold to advertisers", "$45 in", "$10 of withdrawals to pay"):
+    for words in ("45 points sold", "4 advertisers", "$10 of withdrawals to pay"):
         assert words in r.text, words
 
 
@@ -177,7 +177,7 @@ def test_the_dashboard_warns_when_an_issue_is_close_and_not_ready(env, web, monk
     monkeypatch.setattr(web.app, "backend_call", lambda *a, **k: (0, {}))
     web.app.clock = lambda: datetime(2026, 11, 6, 0, 30, tzinfo=timezone.utc)        # 06:00 IST, an hour before 07:00 IST
     r = web.call("GET", f"/admin/dashboard", cookie=web.login())
-    assert "goes live in 1h 0m and is still at <b>review</b>." in r.text
+    assert "goes online in 1h 0m and is not ready yet." in r.text
 
 
 def test_the_dashboard_says_what_blocks_the_next_issue_and_what_failed(env, web, monkeypatch):

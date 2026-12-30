@@ -224,3 +224,15 @@ def test_source_blocker_cannot_be_applied_to_a_different_frozen_list(newsroom):
     base=daily_release.root_for(DAY)
     (base/'editorial-source-review.json').write_text(json.dumps(dict(issue=DAY,ranked_ids=['other-list'],publication_blocked=True,detail='Old review')))
     assert prep.run(DAY,now=NOW+timedelta(minutes=10))['status']=='awaiting_editorial'
+
+
+def test_the_start_follows_the_owners_hours_in_every_zone():
+    at = lambda *a: datetime(*a, tzinfo=timezone.utc)
+    s = {**dk.DEFAULTS, 'publish_time': '08:55', 'publish_zone': 'NZ-CHAT', 'prepare_hours': '8'}      # online 19:10 UTC the day before its date
+    assert prep.target_date(at(2026, 12, 30, 11, 9), s) == '2026-12-30'
+    assert prep.target_date(at(2026, 12, 30, 11, 10), s) == '2026-12-31'
+    s = {**dk.DEFAULTS, 'publish_time': '19:10'}                                                       # UTC, late in the day
+    assert prep.target_date(at(2026, 12, 30, 7, 9), s) == '2026-12-29'                                 # not hours too early
+    assert prep.target_date(at(2026, 12, 30, 7, 10), s) == '2026-12-30'
+    for hour in range(24):                                                                             # 06:00 UTC, 12 hours: as it always was
+        assert prep.target_date(at(2026, 12, 30, hour), dk.DEFAULTS) == prep.target_date(at(2026, 12, 30, hour))

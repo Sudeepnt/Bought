@@ -269,7 +269,7 @@ def web(env):
 
 
 def test_download_check_and_import_over_the_desk(web, env):
-    page = web.call("GET", "/admin/dashboard", cookie=web.cookie).text
+    page = web.call("GET", "/admin/backup", cookie=web.cookie).text
     assert "Keep a copy" in page and 'id="copy-file"' in page and "Never from this page" in page
     r = web.call("GET", "/admin/copy/export?t=abc123", cookie=web.cookie)
     assert r.status == 200 and r.headers["Content-Type"] == "application/zip"
@@ -282,7 +282,7 @@ def test_download_check_and_import_over_the_desk(web, env):
         if dk.get_settings(env.desk).get("copy_downloaded_at"):
             break
         time.sleep(0.05)
-    assert "Last downloaded: 11 Nov 12:00 IST" in web.call("GET", "/admin/dashboard", cookie=web.cookie).text
+    assert "Last downloaded: 11 Nov 12:00 IST" in web.call("GET", "/admin/backup", cookie=web.cookie).text
 
     mailer.subscribe(env.desk, "late@example.com", NOW)
     r = web.call("POST", "/admin/copy/check", file.read_bytes(), cookie=web.cookie, ctype="application/zip")
@@ -295,8 +295,8 @@ def test_download_check_and_import_over_the_desk(web, env):
     # the desk records the download time in its own settings, which the copy predates: everything else is identical
     assert {k: v for k, v in after.items() if k != "data/desk.db"} == {k: v for k, v in before.items() if k != "data/desk.db"}
     assert [r["email"] for r in env.desk.execute("SELECT email FROM subscribers")] == ["reader@example.com"]
-    assert web.call("GET", "/admin/dashboard", cookie=web.cookie).status == 200      # still signed in
-    assert "Undo the last import" in web.call("GET", "/admin/dashboard", cookie=web.cookie).text
+    assert web.call("GET", "/admin/backup", cookie=web.cookie).status == 200      # still signed in
+    assert "Undo the last import" in web.call("GET", "/admin/backup", cookie=web.cookie).text
     r = web.call("POST", "/admin/copy/undo", "", cookie=web.cookie)
     assert r.status == 303 and "m=" in r.headers["Location"]
     assert "late@example.com" in [r["email"] for r in env.desk.execute("SELECT email FROM subscribers")]
@@ -349,7 +349,7 @@ def test_the_mailing_list_files_over_the_desk(web, env):
 def test_the_ads_database_rides_in_every_copy_and_the_dashboard_says_when_it_does_not(web, env, monkeypatch):
     import zipfile
     from pipeline import supabase_backup as sb
-    page = lambda: web.call("GET", "/admin/dashboard", cookie=web.cookie).text
+    page = lambda: web.call("GET", "/admin/backup", cookie=web.cookie).text
     assert "not safely saved" not in page() and "are in the copy too" not in page()           # not set up here: nothing to say
     monkeypatch.setenv("SUPABASE_URL", "https://abc.supabase.co")
     monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "k")
@@ -360,6 +360,7 @@ def test_the_ads_database_rides_in_every_copy_and_the_dashboard_says_when_it_doe
         return 500, {}, {"message": "paused project"}
     monkeypatch.setattr(sb, "http", down)
     assert "are not safely saved" in page() and "Not saved yet" in page()
+    assert "are not safely saved" in web.call("GET", "/admin/dashboard", cookie=web.cookie).text      # Home says it too
     r = web.call("GET", "/admin/copy/export?t=abc123", cookie=web.cookie)
     assert r.status == 200 and calls                                  # Supabase is down: the copy still downloads
     assert "paused project" in page() or "Could not read" in page()
@@ -384,12 +385,12 @@ def test_the_readers_page_lists_blocks_and_unblocks_over_the_desk(web, env):
         except ValueError:
             pass
     page = web.call("GET", "/admin/readers", cookie=web.cookie).text
-    assert "<h1>Readers</h1>" in page and "in@x.test" in page and "Asia/Kolkata" in page and "Subscribed" in page
+    assert "<h1>Emails</h1>" in page and "in@x.test" in page and "Asia/Kolkata" in page and "Subscribed" in page
     assert "Waiting to confirm" not in page and "/admin/readers/confirm" not in page
     assert "Mail is not set up on this server" in page
     assert 'href="/admin#' not in page and "/admin/readers/block" in page
     assert server.sec.script_hash(server.pages.READERS_JS) in server.DESK_CSP and f"<script>{server.pages.READERS_JS}</script>" in page
-    assert '<a href="/admin/readers" class="">Readers' in page or 'class="on">Readers' in page      # in the menu
+    assert '<a href="/admin/readers" class="on">Emails' in page and '<a href="/admin/settings" class="on">Settings' in page      # in the menu, under Settings
     assert "in@x.test" in web.call("GET", "/admin/readers?country=IN", cookie=web.cookie).text
     assert "us@x.test" not in web.call("GET", "/admin/readers?country=IN", cookie=web.cookie).text
     assert "in@x.test" in web.call("GET", "/admin/readers?q=IN%40", cookie=web.cookie).text

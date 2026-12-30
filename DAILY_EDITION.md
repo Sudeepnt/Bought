@@ -92,8 +92,10 @@ credible source when the original reporting is inaccessible.
 
 Release each issue at 08:55 in New Zealand's earliest inhabited time zone,
 Pacific/Chatham, allowing a five-minute buffer before the first 09:00 email;
-its daylight-saving rules set the UTC instant. Start server
-intake 12 hours before that release, and be fully validated three hours before
+its daylight-saving rules set the UTC instant. The owner can change the release
+time and the start of intake in the admin (Settings, Times); read the current values
+there or in the desk settings `publish_time`, `publish_zone` and `prepare_hours`. Start
+server intake 12 hours before that release unless `prepare_hours` says otherwise, and be fully validated three hours before
 release. Send the complete authorized issue at 09:00 in each subscriber's own
 time zone. If their zone is absent, the existing country or publication-zone
 fallback applies; it cannot promise the exact local time. Keep prior issues live

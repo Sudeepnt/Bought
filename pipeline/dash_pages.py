@@ -39,37 +39,41 @@ r.facts.forEach(([k,v])=>{const d=el("div");d.append(el("span",k),el("b",v));dl.
 const go=el("button","Replace everything with this copy","b danger");box.append(go);res.replaceChildren(box);
 go.addEventListener("click",()=>{if(!confirm("Replace everything on this server with the copy made "+r.made+"?"))return;go.disabled=true;go.textContent="Putting the copy back…";
 fetch("/admin/copy/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:r.id})}).then(a=>a.json().catch(()=>({error:"The server answered "+a.status+"."}))).then(a=>{
-if(a.ok){line(a.message);const b=el("a","Reload the dashboard","b");b.href="/admin/dashboard";res.append(b)}else{line(a.error||"That did not work.","bad")}}).catch(()=>line("The connection dropped. Reload the page to see what happened.","bad"))})};x.send(f)});
+if(a.ok){line(a.message);const b=el("a","Reload the page","b");b.href="/admin/backup";res.append(b)}else{line(a.error||"That did not work.","bad")}}).catch(()=>line("The connection dropped. Reload the page to see what happened.","bad"))})};x.send(f)});
 const undo=document.getElementById("copy-undo");if(undo)undo.addEventListener("submit",ev=>{if(!confirm("Undo it? This server goes back to how it was just before that step."))ev.preventDefault()});
 """
 
 CSS = """
 .dash h2{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.dash h2 small{font:400 12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--muted)}
-.range{display:inline-flex;background:#e6e0d2;border-radius:8px;padding:3px;gap:2px}.range a{padding:5px 12px;border-radius:6px;text-decoration:none;font-size:13.5px;font-weight:600;color:var(--muted)}.range a.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+.range{display:inline-flex;background:#f1f2f5;border-radius:8px;padding:3px;gap:2px}.range a{padding:5px 12px;border-radius:6px;text-decoration:none;font-size:13.5px;font-weight:600;color:var(--muted)}.range a.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:16px}
 .kpi{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-height:112px}
-.kpi span{font-size:12.5px;color:var(--muted)}.kpi b{font:600 30px/1.1 Georgia,serif;letter-spacing:-.01em}.kpi em{font-style:normal;font-size:12.5px;color:var(--muted)}
+.kpi span{font-size:12.5px;color:var(--muted)}.kpi b{font-size:30px;font-weight:650;line-height:1.15;letter-spacing:-.02em}.kpi em{font-style:normal;font-size:12.5px;color:var(--muted)}
 .kpi .up{color:#256b44}.kpi .down{color:#9b3a26}.kpi .spark{width:100%;height:28px;margin-top:auto}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}.two>.card{margin-bottom:0}.two+.card,.two+.two{margin-top:14px}
 .three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-bottom:14px}.three>.card{margin-bottom:0}
-.chart{display:block;width:100%;height:auto;overflow:visible}.chart .ax{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#857f74;font-variant-numeric:tabular-nums}.chart .val{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;fill:var(--ink)}
+.chart{display:block;width:100%;height:auto;overflow:visible}.chart .ax{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#667085;font-variant-numeric:tabular-nums}.chart .val{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;fill:var(--ink)}
 .chart .hit{fill:transparent;cursor:default}.chart .hl{fill:transparent}.chart .col:hover .hl{fill:rgba(29,27,24,.05)}.chart .pt line,.chart .pt circle{opacity:0}.chart .pt:hover line,.chart .pt:hover circle{opacity:1}
-.hbars{display:flex;flex-direction:column;gap:7px}.hb{display:grid;grid-template-columns:minmax(80px,34%) 1fr;gap:10px;align-items:center;font-size:13px}.hb-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3f3b34}
+.hbars{display:flex;flex-direction:column;gap:7px}.hb{display:grid;grid-template-columns:minmax(80px,34%) 1fr;gap:10px;align-items:center;font-size:13px}.hb-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#344054}
 .hb-t{display:flex;align-items:center;gap:7px;min-width:0}.hb-t i{display:block;height:14px;border-radius:0 4px 4px 0;flex:none;max-width:calc(100% - 70px)}.hb-t b{font-weight:600;font-variant-numeric:tabular-nums}.hb-t small{color:var(--muted);font-size:11.5px}
 .hb:hover .hb-l{color:var(--ink)}
-#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:#fbf8f1;font-size:12.5px;line-height:1.35;padding:6px 9px;border-radius:7px;max-width:280px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:#ffffff;font-size:12.5px;line-height:1.35;padding:6px 9px;border-radius:7px;max-width:280px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .alerts{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.alert{display:flex;gap:9px;align-items:flex-start;padding:9px 12px;border-radius:8px;font-size:14px}.alert .ic{font-weight:700;width:18px;text-align:center;flex:none}
-.alert.serious{background:#f6dcd6;color:#7c2b1b}.alert.warning{background:#f5e9c9;color:#6a4d05}.alert.good{background:#dcebe0;color:#1f5535}
-.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;white-space:nowrap}.pill.ok{background:#d7e8dc;color:#215a39}.pill.now{background:#f1e5c4;color:#6a4d05}.pill.muted{background:#e6e0d2;color:#5c574d}.pill.bad{background:#f6dcd6;color:#7c2b1b}
-.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 18px;margin:0 0 12px}.facts div span{display:block;font-size:12px;color:var(--muted)}.facts div b{font:600 19px Georgia,serif}
+.alert.serious{background:#fdecea;color:#8f2517}.alert.warning{background:#fff4d9;color:#6a4d05}.alert.good{background:#e7f6ec;color:#1f5535}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;white-space:nowrap}.pill.ok{background:#e7f6ec;color:#1f5535}.pill.now{background:#fff4d9;color:#6a4d05}.pill.muted{background:#f1f2f5;color:#475467}.pill.bad{background:#fdecea;color:#8f2517}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 18px;margin:0 0 12px}.facts div span{display:block;font-size:12px;color:var(--muted)}.facts div b{font-size:18px;font-weight:650}
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.filters input[type=search]{width:260px;max-width:100%}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.chips a{padding:5px 11px;border-radius:99px;background:#e6e0d2;text-decoration:none;font-size:13px;font-weight:600;color:#4a453c}.chips a.on{background:var(--ink);color:#fff}.chips a i{font-style:normal;font-weight:400;opacity:.75;margin-left:4px}
-td.hl a{text-decoration:none;font-family:Georgia,serif;font-size:14.5px}td.hl a:hover{text-decoration:underline}td.hl small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.chips a{padding:5px 11px;border-radius:99px;background:#f1f2f5;text-decoration:none;font-size:13px;font-weight:600;color:#475467}.chips a.on{background:var(--ink);color:#fff}.chips a i{font-style:normal;font-weight:400;opacity:.75;margin-left:4px}
+td.hl a{text-decoration:none;font-weight:550;font-size:14.5px}td.hl a:hover{text-decoration:underline}td.hl small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 td.hl{min-width:240px}.dash td.n{white-space:nowrap}.cw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 @media (max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi{min-height:0;padding:10px 11px}.kpi b{font-size:24px}.kpi em{font-size:11.5px}
 .cw .chart{min-width:620px}.cw.half .chart{min-width:440px}.range a{padding:5px 9px}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.hb{grid-template-columns:minmax(70px,38%) 1fr}}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;width:max-content;max-width:min(560px,92vw);box-shadow:0 6px 20px rgba(0,0,0,.18);margin:0}
 .copy .facts{margin-top:12px}.copy-ok{margin:12px 0 0}.b.danger{background:#9b3a26}.b:disabled{opacity:.6;cursor:wait}.copy input[type=file]{font:inherit;max-width:100%}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 12px;padding:0}.steps li{border-top:4px solid var(--rule);padding-top:9px;color:var(--muted)}.steps b{display:block;font-size:14px;font-weight:600}.steps span{font-size:13px}.steps small{display:block;font-size:12px}
+.steps .done{border-color:#2f9e5f}.steps .done b{color:var(--ink)}.steps .on{border-color:#2a78d6}.steps .on b{color:var(--ink)}.steps .stuck{border-color:#d8513f}.steps .stuck b{color:#8f2517}.says{margin:0;font-size:15px}.paper h2{margin:0}
+details.more{margin-top:16px}details.more>summary{padding:14px 18px;border:1px solid var(--rule);border-radius:12px}details.more[open]>summary{margin-bottom:16px}details.more>div,.gap{margin-top:16px}details.more .card{margin-bottom:0}
+@media (max-width:640px){.steps{grid-template-columns:1fr 1fr;gap:14px 8px}}
 .pager{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;font-size:13.5px;color:var(--muted)}
 """
 
@@ -123,7 +127,7 @@ def table(head: list[str], rows: list[list], numeric=(), story=None) -> str:
 
 def alerts(items: list[tuple[str, str]]) -> str:
     if not items:
-        return '<div class="alerts"><div class="alert good"><span class="ic">✓</span><span>All good: sources fetching, jobs finishing, nothing waiting on you.</span></div></div>'
+        return '<div class="alerts"><div class="alert good"><span class="ic">✓</span><span>All good. Nothing needs you.</span></div></div>'
     icon = {"serious": "!", "warning": "▲"}
     return '<div class="alerts">' + "".join(f'<div class="alert {tone}"><span class="ic" aria-label="{tone}">{icon[tone]}</span><span>{text}</span></div>' for tone, text in items) + "</div>"
 
@@ -160,43 +164,82 @@ def copy_card(copy: dict) -> str:
 <p><input type="file" id="copy-file" accept=".zip,application/zip"></p><div id="copy-result"></div>{undo}</div>"""
 
 
-def dashboard(r: dict, flow: dict, subs: dict, ads: dict, warnings: list, days: int, publish_hour: int,
-              publish_label: str, now: datetime, date: str, copy: dict | None = None, message: str = "", error: str = "") -> str:
-    copy = copy or {}
+STEPS = ("Collect news", "Write and make films", "Ready", "Online")
+SAYS = {"collecting": "Collecting news now.", "checking_sources": "Checking the original articles now.", "awaiting_editorial": "The stories are chosen. Writing and films are next.",
+        "assembling": "Putting the paper together.", "validating": "Doing the last checks."}
+
+
+def paper_step(stage: str, prep: dict, start: datetime, now: datetime) -> tuple[int, str, bool]:
+    """(steps finished, one plain sentence, is it stuck)"""
+    status = str(prep.get("status") or "")
+    if stage == "live":
+        return 4, "This paper is online.", False
+    if status.startswith("held"):
+        return 0, "On hold. Nothing happens until the hold is taken off.", True
+    if stage == "failed" or status.startswith(("blocked", "release_failed")):
+        return (2 if status == "release_failed" else 0 if stage == "review" else 1), "Stopped. See the message above.", True
+    if stage == "ready" or status == "ready":
+        return 3, "Ready. It goes online by itself.", False
+    if status in SAYS:
+        return (0 if status in ("collecting", "checking_sources") else 1), SAYS[status], False
+    if now < start:
+        return 0, "Not started yet.", False
+    return (1 if stage in ("finalized", "building") else 0), "Being made.", False
+
+
+def paper_card(date: str, stage: str, prep: dict, settings: dict, now: datetime) -> str:
+    (_, start), (_, ready), (_, due) = pages.times(date, settings)
+    done, says, stuck = paper_step(stage, prep, start, now)
+    left = int((due - now).total_seconds())
+    when = f"Online in {left // 3600}h {left % 3600 // 60:02d}m" if left > 0 and stage != "live" else "" if stage == "live" else "Late"
+    marks = ""
+    for n, (name, at) in enumerate(zip(STEPS, (f"starts {pages.clock(start)}", "", f"by {pages.clock(ready)}", pages.clock(due)))):
+        state = "done" if n < done else "stuck" if n == done and stuck else "on" if n == done and (now >= start or done) else ""
+        marks += f'<li class="{state}"><b>{name}</b><span>{at}</span></li>'
+    return (f'<div class="card paper"><div class="row" style="justify-content:space-between"><h2>Next paper: {pages.day(date)}</h2><span class="pill {"bad" if when == "Late" or stuck else "ok" if done >= 3 else "now"}">{when or "Online"}</span></div>'
+            f'<p class="says">{says}</p><ol class="steps">{marks}</ol><p class="hint"><a href="/admin/settings">Change the times</a> · <a href="/" target="_blank" rel="noopener">Open today\'s paper</a></p></div>')
+
+
+def dashboard(r: dict, flow: dict, subs: dict, ads: dict, warnings: list, days: int, publish_hour: int, now: datetime, date: str,
+              paper: str = "", interest: tuple = ("", ""), learned: str = "", message: str = "", error: str = "") -> str:
+    """Home: what needs you, the next paper, the main numbers, what readers like. Everything else waits under "More numbers"."""
     series = r["series"]
     rng = "".join(f'<a href="/admin/dashboard?days={d}" class="{"on" if d == days else ""}">{d} days</a>' for d in (7, 30, 90))
-    vs_yesterday = ch.num(r["today"] - r["yesterday"])
-    today_foot = f'<em>{"+" if r["today"] >= r["yesterday"] else ""}{vs_yesterday} on yesterday ({num(r["yesterday"])})</em>'
-    ads_kpi = kpi("Points sold to advertisers", pts(ads["bought_minor"]), f'<em>${pts(ads["bought_minor"])} in · {num(ads["advertisers"])} advertisers</em>',
-                  [d["bought_minor"] / 100 for d in ads.get("days", [])][-days:]) if ads.get("live") else kpi("Ads", "Off", '<em>Not connected yet: see Ads</em>')
+    today_foot = f'<em>{"+" if r["today"] >= r["yesterday"] else ""}{num(r["today"] - r["yesterday"])} on yesterday</em>'
     status = subs["status"]
     kpis = "".join([
-        kpi("Estimated visitors today", r["today"], today_foot, None, "Daily estimate based on IP address and browser information"),
-        kpi(f"Daily visitors, last {days} days", r["avg"], _delta(r["avg_change"]), [d["visitors"] for d in series], "Average of the daily visitor estimates"),
-        kpi("First-time browser visits", r["people"], f'<em>since {e(ch.long_day(r["since"])) if r["since"] else "the first visit"} · {num(r["new"])} in range</em>', None,
-            "A new device, browser, or cleared browser storage can register as another first visit"),
+        kpi("Visitors today", r["today"], today_foot, None, "Daily estimate based on IP address and browser information"),
+        kpi("Visitors a day", r["avg"], _delta(r["avg_change"]), [d["visitors"] for d in series], f"Average of the daily estimates, last {days} days"),
+        kpi("Email subscribers", status.get("confirmed", 0), f'<em>+{num(subs["joined"])} joined · {num(subs["left"])} left</em>', [v for _, v in subs["line"]]),
         kpi("Stories opened", r["reads"], _delta(r["reads_change"]), [d["reads"] for d in series]),
-        kpi("Time on a story", secs(r["avg_secs"]), "<em>average, story open to close</em>"),
-        kpi("Subscribers", status.get("confirmed", 0), f'<em>+{num(subs["joined"])} joined · {num(subs["left"])} left in range</em>', [v for _, v in subs["line"]]),
-        kpi("Scraped today", flow["today"], f'<em>{num(flow["scraped"])} stored in all</em>', [v for _, v in flow["per_day"]]),
-        kpi("Published stories", flow["used"], f'<em>in {num(flow["issues"])} issue{"" if flow["issues"] == 1 else "s"}</em>'),
-        ads_kpi,
+        kpi("Time on a story", secs(r["avg_secs"]), "<em>average</em>"),
+        kpi("News collected today", flow["today"], f'<em>{num(flow["scraped"])} stored in all</em>', [v for _, v in flow["per_day"]]),
     ])
-
-    hours = r["hours"]
-    hours_chart = ch.columns([(f"{h:02d}", [v]) for h, v in enumerate(hours)], [("Visits", ch.S1)], lambda k, v: f"{k}:00–{k}:59 IST · {num(v[0])} visits", "Visits by hour, IST", height=200, label_every=3, mark=publish_hour, width=560)
+    less = [["First-time browser visits", num(r["people"])], ["Published stories", f'{num(flow["used"])} in {num(flow["issues"])} issue{"" if flow["issues"] == 1 else "s"}'],
+            ["Ads", f'{pts(ads["bought_minor"])} points sold · {num(ads["advertisers"])} advertisers' if ads.get("live") else "Off"]]
+    hours_chart = ch.columns([(f"{h:02d}", [v]) for h, v in enumerate(r["hours"])], [("Visits", ch.S1)], lambda k, v: f"{k}:00–{k}:59 India time · {num(v[0])} visits", "Visits by hour, India time", height=200, label_every=3, mark=publish_hour, width=560)
     dims = r["dims"]
     lang_names = {"en": "English", "hi": "Hindi", "ta": "Tamil", "te": "Telugu", "bn": "Bengali", "mr": "Marathi", "kn": "Kannada", "ml": "Malayalam", "gu": "Gujarati", "es": "Spanish", "fr": "French", "de": "German", "ja": "Japanese", "zh": "Chinese", "ar": "Arabic", "pt": "Portuguese"}
     named = lambda key, names: [(names.get(k, k), v) for k, v in dims.get(key, [])]
-
-    body = f"""<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1>Dashboard</h1><p class="sub">Everything on Bought, as of {now.astimezone(IST).strftime("%a %d %b, %H:%M")} IST. Days are IST days; the paper goes live at {e(publish_label)}.</p></div><div class="row" style="margin-bottom:14px"><a class="b g" href="/admin/copy/export" data-export>Keep a copy</a><a class="b g" href="#copy">Import a copy</a><nav class="range" aria-label="Range">{rng}</nav></div></div>
-{pages.notes(message, error)}{alerts(warnings)}
+    facts = "".join(f"<div><span>{k}</span><b>{v}</b></div>" for k, v in less)
+    body = f"""<div class="row" style="justify-content:space-between;align-items:flex-end"><h1>Home</h1><nav class="range" aria-label="Range">{rng}</nav></div>
+<div style="height:14px"></div>{pages.notes(message, error)}{alerts(warnings)}
+{paper}
 <div class="kpis">{kpis}</div>
-<div class="two"><div class="card"><h2>When readers come <small>visits by hour, IST; the line is when the paper goes live</small></h2>{hours_chart}</div>
+{interest[0]}
+<div class="gap"></div>{learned}
+<details class="more"><summary>More numbers</summary>
+{interest[1]}
+<div class="two"><div class="card"><h2>When readers come <small>visits by hour, India time; the line is when the paper goes online</small></h2>{hours_chart}</div>
 <div class="card"><h2>Where they come from</h2>{ch.bars(dims.get("from", []))}</div></div>
-<div class="three" style="margin-top:14px"><div class="card"><h2>Device</h2>{ch.bars(dims.get("device", []))}</div><div class="card"><h2>Reading language</h2>{ch.bars(named("lang", lang_names))}</div><div class="card"><h2>Time zones</h2>{ch.bars(dims.get("zone", []))}</div></div>
-{copy_card(copy)}<p id="copy-status" class="note toast ok" role="status" hidden></p><script>{COPY_JS}</script>"""
-    return _tip_page("Dashboard", "dash", body, date)
+<div class="three"><div class="card"><h2>Device</h2>{ch.bars(dims.get("device", []))}</div><div class="card"><h2>Reading language</h2>{ch.bars(named("lang", lang_names))}</div><div class="card"><h2>Time zones</h2>{ch.bars(dims.get("zone", []))}</div></div>
+<div class="card"><div class="facts" style="margin:0">{facts}</div></div></details>"""
+    return _tip_page("Home", "dash", body, date)
+
+
+def backup_page(copy: dict, date: str, message: str = "", error: str = "") -> str:
+    return _tip_page("Backup", "backup", f"""<h1>Backup</h1><p class="sub">Save everything on this server in one file, or put it back.</p>{pages.notes(message, error)}
+{copy_card(copy)}<p id="copy-status" class="note toast ok" role="status" hidden></p><script>{COPY_JS}</script>""", date)
 
 
 def news_page(d: dict, date: str) -> str:

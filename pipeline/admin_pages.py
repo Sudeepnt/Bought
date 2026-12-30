@@ -33,33 +33,45 @@ def day(date: str) -> str:
 
 
 CSS = """
-:root{--ink:#1d1b18;--muted:#6f6a61;--rule:#ddd6c8;--paper:#fbf8f1;--desk:#f0ebe0;--red:#b4432b;--green:#2f7a4f;--amber:#a3730c}
-*{box-sizing:border-box}body{margin:0;background:var(--desk);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
-a{color:inherit}header.top{display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap;padding:10px 20px;background:var(--ink);color:#fbf8f1}
-header.top b{font:700 20px Georgia,serif}header.top b i{color:#e0766b;font-style:normal}header.top nav{display:flex;gap:4px;flex-wrap:wrap}
-header.top a{padding:5px 10px;border-radius:6px;text-decoration:none;font-size:14px}header.top a.on,header.top a:hover{background:#3a362f}
-header.top form{margin-left:auto}header.top button{background:none;border:1px solid #5c574d;color:#fbf8f1;padding:4px 10px;border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
-main{max-width:1120px;margin:0 auto;padding:18px 20px 60px}h1{font:600 26px Georgia,serif;margin:6px 0 2px}h2{font:600 18px Georgia,serif;margin:0 0 10px}
-.sub{color:var(--muted);margin:0 0 14px}.card{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:16px;margin-bottom:14px}
+:root{--ink:#16181d;--muted:#667085;--rule:#e4e7ec;--paper:#fff;--desk:#fff;--soft:#f5f6f8;--red:#b4432b;--green:#2f7a4f;--amber:#a3730c}
+*{box-sizing:border-box}body{margin:0;background:var(--desk);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+a{color:inherit}header.top{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--rule)}header.top .in{max-width:1120px;margin:0 auto;padding:0 20px;display:flex;gap:4px 22px;align-items:center}
+header.top b{font:700 21px Georgia,serif}header.top b i{color:#d8513f;font-style:normal}header.top nav{display:flex;gap:4px}
+header.top a{padding:16px 12px 14px;border-bottom:2px solid transparent;text-decoration:none;font-size:15px;font-weight:600;color:var(--muted)}header.top a.on{color:var(--ink);border-color:var(--ink)}header.top a:hover{color:var(--ink)}
+header.top form{margin-left:auto}header.top button{background:none;border:0;color:var(--muted);padding:8px 0;cursor:pointer;font:inherit;font-size:14px;white-space:nowrap}header.top button:hover{color:var(--ink)}
+.subnav{display:flex;gap:6px;overflow-x:auto;margin:0 0 18px;padding-bottom:2px}.subnav a{padding:7px 14px;border-radius:99px;background:var(--soft);text-decoration:none;font-size:14px;font-weight:600;color:#475467;white-space:nowrap}.subnav a.on{background:var(--ink);color:#fff}
+main{max-width:1120px;margin:0 auto;padding:18px 20px 60px}h1{font-size:26px;font-weight:700;letter-spacing:-.015em;margin:8px 0 2px}h2{font-size:17px;font-weight:650;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 14px}.card{background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:18px;margin-bottom:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.stat{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:12px}
-.stat b{display:block;font:600 28px/1.1 Georgia,serif}.stat span{font-size:12.5px;color:var(--muted)}
-table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font-weight:600;font-size:12px;color:var(--muted);border-bottom:1px solid var(--rule);padding:6px 8px}td{padding:7px 8px;border-bottom:1px solid #eee7d9;vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.wrap{overflow-x:auto}
+.stat b{display:block;font-size:26px;font-weight:650;line-height:1.15}.stat span{font-size:12.5px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font-weight:600;font-size:12px;color:var(--muted);border-bottom:1px solid var(--rule);padding:6px 8px}td{padding:7px 8px;border-bottom:1px solid #eff1f4;vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.wrap{overflow-x:auto}
 button.b,a.b{display:inline-block;background:var(--ink);color:#fff;border:0;border-radius:7px;padding:9px 15px;font:600 14px inherit;font-family:inherit;cursor:pointer;text-decoration:none}
-button.g,a.g{background:none;color:var(--ink);border:1px solid #bdb5a4;font-weight:500}button.r{background:var(--red)}button:disabled{opacity:.5;cursor:default}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.note{padding:10px 13px;border-radius:8px;margin-bottom:14px}.ok{background:#dcebe0;color:#1f5535}.bad{background:#f6dcd6;color:#7c2b1b}.warn{background:#f5e9c9;color:#6a4d05}
-.tag{display:inline-block;padding:0 6px;border-radius:4px;background:#e6e0d2;color:#4a453c;font-size:11.5px;margin-right:5px}.tag.me{background:#d7e8dc;color:#215a39}.tag.dev{background:#f6dcd6;color:#7c2b1b}
-.acts{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;align-items:flex-start}.acts button{border:1px solid #bdb5a4;background:none;border-radius:6px;padding:5px 9px;font:500 12.5px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
-label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}input,select{font:inherit;padding:8px 10px;border:1px solid #bdb5a4;border-radius:7px;background:#fff;max-width:100%}input[type=text],input[type=email],input[type=url],input[type=password]{width:100%;max-width:420px}.hint{font-size:12.5px;color:var(--muted);margin:3px 0 0}
+button.g,a.g{background:none;color:var(--ink);border:1px solid #d0d5dd;font-weight:500}button.r{background:var(--red)}button:disabled{opacity:.5;cursor:default}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{padding:10px 13px;border-radius:8px;margin-bottom:14px}.ok{background:#e7f6ec;color:#1f5535}.bad{background:#fdecea;color:#8f2517}.warn{background:#fff4d9;color:#6a4d05}
+.tag{display:inline-block;padding:0 6px;border-radius:4px;background:#f1f2f5;color:#475467;font-size:11.5px;margin-right:5px}.tag.me{background:#e7f6ec;color:#1f5535}.tag.dev{background:#fdecea;color:#8f2517}
+.acts{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;align-items:flex-start}.acts button{border:1px solid #d0d5dd;background:none;border-radius:6px;padding:5px 9px;font:500 12.5px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}input,select{font:inherit;padding:8px 10px;border:1px solid #d0d5dd;border-radius:7px;background:#fff;max-width:100%}input[type=text],input[type=email],input[type=url],input[type=password]{width:100%;max-width:420px}.hint{font-size:12.5px;color:var(--muted);margin:3px 0 0}
 pre{white-space:pre-wrap;word-break:break-word;font:12px/1.5 ui-monospace,Menlo,monospace;background:#1d1b18;color:#e8e2d4;padding:14px;border-radius:8px;max-height:70vh;overflow:auto}
 .empty{color:var(--muted);padding:18px 2px}
-@media (max-width:640px){.acts{justify-content:flex-start}main{padding:12px 12px 50px}}
+details.card>summary,details.more>summary{cursor:pointer;font-weight:650;font-size:16px}details.card[open]>summary{margin-bottom:12px}
+@media (max-width:640px){.acts{justify-content:flex-start}main{padding:12px 14px 50px}header.top .in{padding:0 14px;gap:4px 10px}header.top b span{display:none}header.top a{padding:14px 9px 12px}}
 """
 
 
+TABS = (("dash", "/dashboard", "Home"), ("social", "/social", "Social"), ("settings", "/settings", "Settings"))
+SETTINGS_TABS = (("settings", "/settings", "Times"), ("readers", "/readers", "Emails"), ("sources", "/sources", "Sources"), ("news", "/news", "All news"), ("ads", "/ads", "Ads"), ("backup", "/backup", "Backup"))
+
+
+def _links(items, active: str) -> str:
+    return "".join(f'<a href="/admin{p}" class="{"on" if k == active else ""}">{t}</a>' for k, p, t in items)
+
+
 def shell(title: str, active: str, body: str, date="", refresh=False) -> str:
-    nav = "".join(f'<a href="/admin{p}{"?date=" + date if date and p not in ("/settings", "/dashboard", "/readers", "/news", "/sources", "/social", "/interest") else ""}" class="{"on" if active == k else ""}">{t}</a>' for k, p, t in (("dash", "/dashboard", "Dashboard"), ("interest", "/interest", "Reader interest"), ("news", "/news", "All news"), ("sources", "/sources", "Sources"), ("social", "/social", "Social"), ("readers", "/readers", "Readers"), ("ads", "/ads", "Ads"), ("settings", "/settings", "Settings")))
+    """Three tabs. Everything that is looked at now and then lives under Settings, which has its own row of links."""
+    inside = active in {k for k, *_ in SETTINGS_TABS}
+    sub = f'<nav class="subnav" aria-label="Settings">{_links(SETTINGS_TABS, active)}</nav>' if inside else ""
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{e(title)} · Bought. admin</title>{'<meta http-equiv="refresh" content="10">' if refresh else ''}<style>{CSS}</style></head><body>
-<header class="top"><b>Bought<i>.</i> admin</b><nav>{nav}</nav><form method="post" action="/admin/logout"><button>Sign out</button></form></header><main>{body}</main></body></html>"""
+<header class="top"><div class="in"><b>Bought<i>.</i><span> admin</span></b><nav aria-label="Main">{_links(TABS, "settings" if inside else active)}</nav><form method="post" action="/admin/logout"><button>Sign out</button></form></div></header><main>{sub}{body}</main></body></html>"""
 
 
 def notes(message="", error="") -> str:
@@ -163,7 +175,7 @@ def readers_page(over: dict, lst: dict, mail_ready: bool, delete_ready: bool, da
            '<input id="del-p" type="password" name="password" autocomplete="new-password" minlength="8" required><label for="del-a">Type it again</label><input id="del-a" type="password" name="again" autocomplete="new-password" minlength="8" required>')
     delete = (f'<dialog id="rd-delete" aria-labelledby="del-h"><h2 id="del-h">Delete this email?</h2><p><b></b> goes off the list for good, with its record of issues sent. They could sign up again; to stop that, use Block instead.</p>'
               f'<form method="post" action="/admin/readers/delete"><input type="hidden" name="email" value="">{hidden}{ask}<div class="row" style="margin-top:16px"><button class="b danger">Delete</button><button type="button" class="b g" data-close>Cancel</button></div></form></dialog>')
-    body = f"""{notes(message, error)}<h1>Readers</h1><p class="sub">Everyone who signed up for the daily email: {over["total"]:,} in all. <b>Subscribed</b> readers are emailed in their own morning. Anyone who clicks Unsubscribe in an email stops at once, and a blocked address is never emailed and can never sign up again.</p>{note}
+    body = f"""{notes(message, error)}<h1>Emails</h1><p class="sub">Everyone who signed up for the daily email: {over["total"]:,} in all. <b>Subscribed</b> readers are emailed in their own morning. Anyone who clicks Unsubscribe in an email stops at once, and a blocked address is never emailed and can never sign up again.</p>{note}
 {files}
 <div class="stats">{stats}</div>
 <div class="card"><h2>Readers</h2>{filt}<div class="wrap"><table><tr><th>Email</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Active since</th><th class="n">Issues sent</th><th></th></tr>{rows}</table></div>{pager}</div>
@@ -171,8 +183,8 @@ def readers_page(over: dict, lst: dict, mail_ready: bool, delete_ready: bool, da
 <form method="post" action="/admin/readers/block" class="row" data-confirm="Block this address? It will never be emailed and cannot sign up again."><input type="email" name="email" required placeholder="name@example.com" style="max-width:300px"><button class="b danger">Block</button></form></div>
 {delete}
 <script>{LIST_JS}</script><script>{READERS_JS}</script>"""
-    css = "<style>.acts .del{border:0;padding:4px 6px;color:#9b3a26;line-height:0}.acts .del:hover{background:#f6dcd6}.del svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}dialog{border:1px solid var(--rule);border-radius:10px;background:var(--paper);color:var(--ink);width:min(400px,calc(100vw - 32px));padding:20px}dialog::backdrop{background:rgba(29,27,24,.45)}dialog b{word-break:break-all}dialog input{width:100%}.stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.stat{display:block;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;text-decoration:none;color:inherit;min-width:120px}.stat span{display:block;font-size:12px;color:var(--muted)}.stat b{font:600 20px Georgia,serif}.stat.on{border-color:#1d1b18;box-shadow:0 0 0 1px #1d1b18}form.inl{display:inline}.b.danger{background:#9b3a26;color:#fff}.tag.st-confirmed{background:#d7e8dc;color:#215a39}.tag.st-blocked,.tag.st-complained,.tag.st-bounced{background:#f6dcd6;color:#7c2b1b}.tag.st-pending{background:#f5e8c8;color:#7a5a12}td.acts{white-space:nowrap}</style>"
-    return shell("Readers", "readers", css + body, date)
+    css = "<style>.acts .b.danger{background:none;color:#8f2517;border:1px solid var(--rule)}.acts .del{border:0;padding:4px 6px;color:#9b3a26;line-height:0}.acts .del:hover{background:#fdecea}.del svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}dialog{border:1px solid var(--rule);border-radius:10px;background:var(--paper);color:var(--ink);width:min(400px,calc(100vw - 32px));padding:20px}dialog::backdrop{background:rgba(29,27,24,.45)}dialog b{word-break:break-all}dialog input{width:100%}.stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.stat{display:block;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;text-decoration:none;color:inherit;min-width:120px}.stat span{display:block;font-size:12px;color:var(--muted)}.stat b{font-size:20px}.stat.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}form.inl{display:inline}.b.danger{background:#9b3a26;color:#fff}.tag.st-confirmed{background:#e7f6ec;color:#1f5535}.tag.st-blocked,.tag.st-complained,.tag.st-bounced{background:#fdecea;color:#8f2517}.tag.st-pending{background:#f5e8c8;color:#7a5a12}td.acts{white-space:nowrap}</style>"
+    return shell("Emails", "readers", css + body, date)
 
 
 def money(minor) -> str:
@@ -201,16 +213,39 @@ def ads_page(running, status, data, date, stage, settings, row, job, now, messag
     return shell("Ads", "ads", body, date)
 
 
+def clock(at: datetime) -> str:
+    """One moment, in UTC and in India."""
+    return f'{at.astimezone(timezone.utc).strftime("%a %H:%M")} UTC <small>{at.astimezone(ZoneInfo("Asia/Kolkata")).strftime("%a %H:%M")} India</small>'
+
+
+def times(date: str, settings: dict) -> list[tuple[str, datetime]]:
+    """The moments of one issue, in order."""
+    due = dk.due_at(date, settings)
+    return [("Starts collecting news", dk.start_at(date, settings)), ("Paper must be ready", due - dk.READY_BEFORE), ("Goes online", due)]
+
+
 def settings_page(date, stage, settings, row, job, now, message, error) -> str:
-    zone = "".join(f'<option{" selected" if z == settings["publish_zone"] else ""}>{z}</option>' for z in dk.ZONES)
-    body = f"""{notes(message, error)}<h1>Settings</h1><form method="post" action="/admin/settings" class="card"><input type="hidden" name="date" value="{date}">
-<label for="t">Publish time</label><div class="row"><input id="t" type="time" name="publish_time" value="{e(settings["publish_time"])}" required><select name="publish_zone" aria-label="Time zone">{zone}</select></div><p class="hint">Each issue goes live at this time in the selected time zone. Newsletter delivery follows the email schedule.</p>
-<label for="rh">Reader hours after publishing</label><input id="rh" type="number" min="0" max="20" name="reader_hours" value="{e(settings["reader_hours"])}"><p class="hint">For this many hours after the paper goes out, the server keeps its power for readers: automatic fetching and translating wait, and start once it is quiet. Your own clicks still run at once, at low priority.</p>
-<label for="f">Fetch news every (minutes)</label><input id="f" type="number" min="0" name="auto_fetch_minutes" value="{e(settings["auto_fetch_minutes"])}"><p class="hint">0 is off: only the daily collection before each issue runs. At least 15 otherwise.</p>
+    due = dk.due_at(date, settings)
+    lead = int(settings["prepare_hours"])
+    hours = "".join(f'<option value="{h}"{" selected" if h == lead else ""}>{h} hours before</option>' for h in dk.PREPARE_HOURS)
+    line = "".join(f'<div><span>{e(name)}</span><b>{clock(at)}</b></div>' for name, at in times(date, settings))
+    moves = (' It follows the clock of the Chatham Islands (New Zealand), so it moves by an hour when their clocks change.' if settings["publish_zone"] == "NZ-CHAT" else "")
+    body = f"""<style>.line{{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 6px}}.line div{{background:var(--soft);border-radius:10px;padding:12px 14px}}.line span{{display:block;font-size:13px;color:var(--muted)}}.line b{{font-size:20px}}.line small{{font-weight:400;font-size:13px;color:var(--muted);margin-left:4px}}.set{{max-width:620px}}.set .hint{{margin-bottom:18px;font-size:13.5px}}</style>
+{notes(message, error)}<h1>Times</h1><p class="sub">When the paper is made and when readers get it.</p>
+<div class="card"><h2>Next paper: {day(date)}</h2><div class="line">{line}</div></div>
+<form method="post" action="/admin/settings"><input type="hidden" name="date" value="{date}"><div class="card"><div class="set">
+<label for="t">The paper goes online at (UTC)</label><input id="t" type="time" name="publish_utc" value="{due.astimezone(timezone.utc).strftime("%H:%M")}" required><p class="hint">Every day at this time.{moves}</p>
+<label for="ph">Start collecting news</label><select id="ph" name="prepare_hours">{hours}</select><p class="hint">Starting later gives fresher news. Starting earlier gives more time to write and make the films. The paper has to be ready {int(dk.READY_BEFORE.total_seconds() // 3600)} hours before it goes online.</p>
+<label for="mm">The email arrives at</label><input id="mm" type="time" name="mail_morning" value="{e(settings["mail_morning"])}" required><p class="hint" style="margin-bottom:0">In each reader's own time zone.</p>
+<div class="note warn" style="margin:18px 0 0">The writing and the films are made on your Mac. If you change these times, tell Codex too, because its schedule does not change by itself.</div>
+</div></div>
+<details class="card"><summary>Other settings</summary><div class="set">
+<label for="rh">Quiet hours after the paper goes online</label><input id="rh" type="number" min="0" max="20" name="reader_hours" value="{e(settings["reader_hours"])}"><p class="hint">For this many hours the server keeps its power for readers, and other work waits.</p>
+<label for="f">Also collect news every (minutes)</label><input id="f" type="number" min="0" name="auto_fetch_minutes" value="{e(settings["auto_fetch_minutes"])}"><p class="hint">0 is off: only the daily collection before each paper runs. At least 15 otherwise.</p>
 <label for="s">Site address</label><input id="s" type="url" name="site_url" value="{e(settings["site_url"])}" placeholder="https://yourdomain.com"><p class="hint">Used in email links and share links.</p>
-<label for="a">Postal address for the email footer</label><input id="a" type="text" name="mail_address" value="{e(settings["mail_address"])}"><p class="hint">Bulk-mail rules in many countries ask for one.</p>
-<p style="margin:16px 0 0"><button class="b">Save</button></p></form>"""
-    return shell("Settings", "settings", body, date)
+<label for="a">Postal address for the email footer</label><input id="a" type="text" name="mail_address" value="{e(settings["mail_address"])}"><p class="hint">Bulk-mail rules in many countries ask for one.</p></div></details>
+<button class="b">Save</button></form>"""
+    return shell("Times", "settings", body, date)
 
 
 def log_page(job, text, date, stage, settings, row, now, message, error) -> str:
@@ -221,7 +256,7 @@ def log_page(job, text, date, stage, settings, row, now, message, error) -> str:
 # ---------- pages for readers ----------
 
 def _plain(title: str, inner: str) -> str:
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{e(title)}</title><style>{CSS}</style></head><body><div class="login"><h1>Bought<span style="color:var(--red)">.</span></h1><div class="card">{inner}</div></div></body></html>"""
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{e(title)}</title><style>{CSS}:root{{--ink:#1d1b18;--muted:#6f6a61;--rule:#ddd6c8;--paper:#fbf8f1;--desk:#f0ebe0}}h1{{font-family:Georgia,serif}}</style></head><body><div class="login"><h1>Bought<span style="color:var(--red)">.</span></h1><div class="card">{inner}</div></div></body></html>"""
 
 
 def mail_page(action: str, token: str) -> str:

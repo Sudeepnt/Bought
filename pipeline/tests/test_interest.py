@@ -206,24 +206,25 @@ def test_the_grid_shows_rates_per_reader_who_saw_the_story():
 
 
 def test_few_readers_are_shown_grey_and_never_set_the_scale():
-    page = interest_page.page([fact(), fact("Business", seen=3, seen_open=3)], [(1, 103)], 30, DAY, "")
+    page = "".join(interest_page.section([fact(), fact("Business", seen=3, seen_open=3)], [(1, 103)]))
     business = page.split("<td>Business")[1].split("</tr>")[0]
     assert "background" not in business and "only 3 readers so far" in business
     assert "100%" in business and interest_page.RAMP[-1] in page.split("<td>AI")[1].split("</tr>")[0]
 
 
 def test_an_empty_page_says_so_and_titles_are_escaped():
-    page = interest_page.page([], [], 30, None, "")
-    assert "No numbers yet" in page and "No reading time, opens, shares or comments yet." in page
-    page = interest_page.page([fact(tracked=False, seen=None, title='<img src=x onerror="alert(1)">', category="<b>x")], [], 30, None, "")
+    page = "".join(interest_page.section([], []))
+    assert "No numbers yet" in page and "No opens yet." in page and "No shares yet." in page
+    page = "".join(interest_page.section([fact(tracked=False, seen=None, title='<img src=x onerror="alert(1)">', category="<b>x")], []))
     assert "<img" not in page and "<b>x" not in page and "&lt;img" in page
 
 
-def test_the_page_opens_in_the_desk_and_nowhere_else(web, public):              # noqa: F811
+def test_reader_interest_is_part_of_home(web, public):              # noqa: F811
     assert public.call("GET", "/admin/interest").status == 404
-    assert web.call("GET", "/admin/interest").headers["Location"] == "/admin/login"
-    r = web.call("GET", "/admin/interest?days=7", cookie=web.login())
-    assert r.status == 200 and "<h1>Reader interest</h1>" in r.text and 'class="on">7 days' in r.text
+    r = web.call("GET", "/admin/interest", cookie=web.login())
+    assert r.status == 303 and r.headers["Location"] == "/admin/dashboard#interest"
+    page = web.call("GET", "/admin/dashboard?days=7", cookie=web.login()).text
+    assert page.count('id="interest"') == page.count('id="engine"') == 1 and 'class="on">7 days' in page
 
 
 def test_the_page_script_can_report_cards_through_the_public_address(env, web, public):      # noqa: F811
@@ -237,9 +238,3 @@ def test_the_page_loads_the_script_it_was_stamped_with():
     import hashlib
     js = (dk.ROOT / "public/js/stats.js").read_bytes()
     assert f"js/stats.js?v={hashlib.sha256(js).hexdigest()[:12]}" in (dk.ROOT / "public/index.html").read_text()
-
-
-def test_the_page_ends_with_what_the_engine_learned():
-    from pipeline import interest_page
-    html = interest_page.page([], [], 30, None, "2026-12-30", '<div id="engine">learned</div>')
-    assert html.count('id="engine"') == 1
