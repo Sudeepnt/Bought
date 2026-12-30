@@ -237,3 +237,9 @@ def test_the_page_loads_the_script_it_was_stamped_with():
     import hashlib
     js = (dk.ROOT / "public/js/stats.js").read_bytes()
     assert f"js/stats.js?v={hashlib.sha256(js).hexdigest()[:12]}" in (dk.ROOT / "public/index.html").read_text()
+
+
+def test_the_page_ends_with_what_the_engine_learned():
+    from pipeline import interest_page
+    html = interest_page.page([], [], 30, None, "2026-12-30", '<div id="engine">learned</div>')
+    assert html.count('id="engine"') == 1

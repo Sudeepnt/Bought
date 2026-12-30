@@ -133,7 +133,7 @@ def _lists(facts: list[dict]) -> str:
     return (f'<div class="two">{shown}</div>' if shown else "") + (f'<p class="empty">No {missing} yet.</p>' if none else "")
 
 
-def page(facts: list[dict], depth: list[tuple[int, int]], days: int, since: str | None, date: str) -> str:
+def page(facts: list[dict], depth: list[tuple[int, int]], days: int, since: str | None, date: str, extra: str = "") -> str:
     rng = "".join(f'<a href="/admin/interest?days={d}" class="{"on" if d == days else ""}">{d} days</a>' for d in (7, 30, 90))
     counted = {f["issue"] for f in facts if f["tracked"]}
     issues = {f["issue"] for f in facts}
@@ -151,5 +151,6 @@ def page(facts: list[dict], depth: list[tuple[int, int]], days: int, since: str 
     body = f"""<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1>Reader interest</h1><p class="sub">{told}{f" (since {e(ch.short_day(since))})" if since and counted else ""}. All readers together, nobody by name.</p></div><nav class="range" aria-label="Range" style="margin-bottom:14px">{rng}</nav></div>
 <div class="card"><h2>What readers do, by category</h2>{grid}</div>
 {where}
-{_lists(facts)}"""
+{_lists(facts)}
+{extra}"""
     return _tip_page("Reader interest", "interest", body, date).replace("</style>", CSS + "</style>", 1)
