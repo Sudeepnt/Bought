@@ -116,6 +116,25 @@ def test_meta_sign_in_connects_the_page_and_its_instagram_account(desk):
     assert "access_token=LONG" in r.find("/me/accounts")[0]["url"]
 
 
+def test_facebook_only_configuration_connects_only_the_selected_page(desk, monkeypatch):
+    monkeypatch.setenv("BOUGHT_META_FACEBOOK_CONFIG_ID", "CONFIG")
+    monkeypatch.setenv("BOUGHT_META_FACEBOOK_PAGE_ID", "P1")
+    auth = q(oauth.start(desk, NOW, "meta", SITE))
+    assert auth["config_id"] == "CONFIG" and "scope" not in auth
+    request = Router(
+        ("GET", "oauth/access_token", (200, {"access_token": "USER"})),
+        ("GET", "/me/accounts", (200, {"data": [
+            {"id": "P2", "name": "Other Page", "access_token": "OTHER"},
+            {"id": "P1", "name": "Bought Media", "access_token": "PAGE"},
+        ]})),
+    )
+    assert oauth.connect(desk, NOW, "meta", SITE, "CODE", None, request) == ["facebook"]
+    selected = accounts.selected(accounts.get(desk, "facebook"))
+    assert selected == {"id": "P1", "name": "Bought Media", "token": "PAGE"}
+    assert q(request.find("/me/accounts")[0]["url"])["fields"] == "id,name,access_token"
+    assert accounts.get(desk, "instagram") is None
+
+
 def test_threads_swaps_for_a_long_lived_token_and_pinterest_lists_boards(desk):
     r = Router(("POST", "graph.threads.net/oauth/access_token", (200, {"access_token": "SHORT"})),
                ("GET", "graph.threads.net/access_token", (200, {"access_token": "LONG", "expires_in": 5184000})),

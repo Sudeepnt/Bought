@@ -16,6 +16,7 @@ from . import accounts
 from .platforms import PostError, env, http
 
 GRAPH = (env("BOUGHT_META_GRAPH_VERSION") or "v23.0")
+FACEBOOK_PAGE_SCOPES = ("pages_show_list", "pages_manage_posts", "pages_read_engagement")
 REDDIT_UA = env("BOUGHT_REDDIT_USER_AGENT") or "web:media.bought.publisher:1.0 (by the Bought desk)"
 
 
@@ -52,7 +53,7 @@ LOGINS = {l.key: l for l in (
           "BOUGHT_PINTEREST_APP_ID", "BOUGHT_PINTEREST_APP_SECRET", sep=",", basic=True, networks=("pinterest",),
           note="Trial access only shows pins to the owner until Pinterest upgrades the app."),
     Login("meta", "Facebook and Instagram", f"https://www.facebook.com/{GRAPH}/dialog/oauth", f"https://graph.facebook.com/{GRAPH}/oauth/access_token",
-          ("pages_show_list", "pages_manage_posts", "pages_read_engagement", "instagram_basic", "instagram_content_publish", "instagram_manage_insights", "business_management"),
+          FACEBOOK_PAGE_SCOPES + ("instagram_basic", "instagram_content_publish", "instagram_manage_insights", "business_management"),
           "BOUGHT_META_APP_ID", "BOUGHT_META_APP_SECRET", sep=",", networks=("facebook", "instagram"),
           note="One sign-in for the Page and the Instagram account linked to it. Before Meta's app review only people with a role on the app can post."),
     Login("threads", "Threads", "https://threads.net/oauth/authorize", "https://graph.threads.net/oauth/access_token", ("threads_basic", "threads_content_publish", "threads_manage_insights"),
@@ -98,6 +99,9 @@ def authorize_url(login: str, site: str, state: str, challenge: str | None) -> s
     l = LOGINS[login]
     cid, _ = creds(login)
     q = {l.id_param: cid, "redirect_uri": callback_uri(site, login), "response_type": "code", "scope": l.sep.join(l.scopes), "state": state, **dict(l.extra)}
+    if login == "meta" and (config_id := env("BOUGHT_META_FACEBOOK_CONFIG_ID")):
+        del q["scope"]
+        q["config_id"] = config_id
     if l.pkce:
         q.update(code_challenge=challenge, code_challenge_method="S256")
     return l.authorize + "?" + urllib.parse.urlencode(q)
@@ -201,14 +205,21 @@ def discover(login: str, tokens: dict, request=http) -> list[dict]:
         d = _get(request, "https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username", t, "TikTok account").get("data", {}).get("user", {})
         return [{"platform": "tiktok", "name": d.get("display_name") or d.get("username") or "TikTok account", "external_id": d.get("open_id"), "settings": {}}]
     if login == "meta":
-        pages = _get(request, f"https://graph.facebook.com/{GRAPH}/me/accounts?fields=id,name,access_token,instagram_business_account%7Bid,username%7D&limit=25&access_token=" + urllib.parse.quote(t), t, "Facebook Pages").get("data") or []
+        facebook_only = bool(env("BOUGHT_META_FACEBOOK_CONFIG_ID"))
+        fields = "id,name,access_token" if facebook_only else "id,name,access_token,instagram_business_account{id,username}"
+        query = urllib.parse.urlencode({"fields": fields, "limit": 25, "access_token": t}, safe=",")
+        pages = _get(request, f"https://graph.facebook.com/{GRAPH}/me/accounts?{query}", t, "Facebook Pages").get("data") or []
+        if facebook_only and (page_id := env("BOUGHT_META_FACEBOOK_PAGE_ID")):
+            pages = [p for p in pages if p["id"] == page_id]
+            if not pages:
+                raise PostError("Allow access to the Bought Media Page, then connect again.")
         if not pages:
             raise PostError("No Facebook Page found for that login. Create a Page (or get a role on one) first.")
         fb = [{"id": p["id"], "name": p["name"], "token": p["access_token"]} for p in pages]
         ig = [{"id": p["instagram_business_account"]["id"], "name": "@" + p["instagram_business_account"].get("username", ""), "token": p["access_token"], "page_id": p["id"]}
               for p in pages if p.get("instagram_business_account")]
         out = [{"platform": "facebook", "name": fb[0]["name"], "external_id": fb[0]["id"], "settings": {"choices": fb, "choice": fb[0]["id"]}}]
-        if ig:
+        if ig and not facebook_only:
             out.append({"platform": "instagram", "name": ig[0]["name"], "external_id": ig[0]["id"], "settings": {"choices": ig, "choice": ig[0]["id"]}})
         return out
     raise PostError("Unknown network.")
@@ -218,7 +229,8 @@ def connect(desk, now, login: str, site: str, code: str, verifier: str | None, r
     """The whole callback: code to tokens, who signed in, save. Returns the networks now connected."""
     tokens = exchange(login, site, code, verifier, request)
     found = discover(login, tokens, request)
-    scope = str(tokens.get("scope") or " ".join(LOGINS[login].scopes))
+    scopes = FACEBOOK_PAGE_SCOPES if login == "meta" and env("BOUGHT_META_FACEBOOK_CONFIG_ID") else LOGINS[login].scopes
+    scope = str(tokens.get("scope") or " ".join(scopes))
     for f in found:
         accounts.save(desk, now, f["platform"], name=f["name"], external_id=f["external_id"], access_token=tokens["access_token"], refresh_token=tokens.get("refresh_token"),
                       expires_in=tokens.get("expires_in"), refresh_expires_in=tokens.get("refresh_expires_in") or tokens.get("refresh_token_expires_in"),
