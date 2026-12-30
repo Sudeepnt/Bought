@@ -189,16 +189,23 @@ sources:
      note: "OFF: IEEE's site terms page did not load for us (202, empty)."}
 
   # Niche and reputed, asked for by the owner on 2026-12-30. Every feed answered and parsed that day. No rule against commercial use or automated reading
-  # was found on the sites that are on; newsletters on Substack also fall under its own terms, which we could not reach.
-  - {name: "The Next Platform", type: rss, url: "https://www.nextplatform.com/feed/", weight: 4, category: Technology, origin: newsroom}
-  - {name: "SemiAnalysis", type: rss, url: "https://newsletter.semianalysis.com/feed", weight: 4, category: Tech business, origin: newsroom}
-  - {name: "ChinaTalk", type: rss, url: "https://www.chinatalk.media/feed", weight: 4, category: Tech geopolitics, origin: newsroom, keywords_required: true}
-  - {name: "The Pragmatic Engineer", type: rss, url: "https://newsletter.pragmaticengineer.com/feed", weight: 4, category: Technology, origin: newsroom}
-  - {name: "Interconnects", type: rss, url: "https://www.interconnects.ai/feed", weight: 4, category: AI, origin: newsroom}
-  - {name: "Import AI", type: rss, url: "https://jack-clark.net/feed/", weight: 4, category: AI, origin: newsroom}
-  - {name: "Construction Physics", type: rss, url: "https://www.construction-physics.com/feed", weight: 4, category: Technology, origin: newsroom, keywords_required: true}
-  - {name: "Big Technology", type: rss, url: "https://www.bigtechnology.com/feed", weight: 4, category: Tech business, origin: newsroom}
-  - {name: "Newcomer", type: rss, url: "https://www.newcomer.co/feed", weight: 4, category: Tech business, origin: newsroom}
+  # was found on the sites that are on, which is not the same as permission.
+  - {name: "The Next Platform", type: rss, url: "https://www.nextplatform.com/feed/", weight: 4, category: Technology, origin: newsroom, enabled: false,
+     note: "OFF: its robots.txt closes the feed."}
+  - {name: "SemiAnalysis", type: rss, url: "https://newsletter.semianalysis.com/feed", weight: 4, category: Tech business, origin: newsroom, enabled: false,
+     note: "OFF: Substack's terms forbid reading its pages by automated means. Ask the writer for permission."}
+  - {name: "ChinaTalk", type: rss, url: "https://www.chinatalk.media/feed", weight: 4, category: Tech geopolitics, origin: newsroom, keywords_required: true, enabled: false,
+     note: "OFF: Substack's terms forbid reading its pages by automated means. Ask the writer for permission."}
+  - {name: "The Pragmatic Engineer", type: rss, url: "https://newsletter.pragmaticengineer.com/feed", weight: 4, category: Technology, origin: newsroom, enabled: false,
+     note: "OFF: Substack's terms forbid reading its pages by automated means. Ask the writer for permission."}
+  - {name: "Interconnects", type: rss, url: "https://www.interconnects.ai/feed", weight: 4, category: AI, origin: newsroom, enabled: false,
+     note: "OFF: Substack's terms forbid reading its pages by automated means. Ask the writer for permission."}
+  - {name: "Construction Physics", type: rss, url: "https://www.construction-physics.com/feed", weight: 4, category: Technology, origin: newsroom, keywords_required: true, enabled: false,
+     note: "OFF: Substack's terms forbid reading its pages by automated means. Ask the writer for permission."}
+  - {name: "Big Technology", type: rss, url: "https://www.bigtechnology.com/feed", weight: 4, category: Tech business, origin: newsroom, enabled: false,
+     note: "OFF: Substack's terms forbid reading its pages by automated means. Ask the writer for permission."}
+  - {name: "Newcomer", type: rss, url: "https://www.newcomer.co/feed", weight: 4, category: Tech business, origin: newsroom, enabled: false,
+     note: "OFF: Substack's terms forbid reading its pages by automated means. Ask the writer for permission."}
   - {name: "ASPI The Strategist", type: rss, url: "https://www.aspistrategist.org.au/feed/", weight: 3, category: Tech geopolitics, origin: newsroom, keywords_required: true}
   - {name: "CSET Georgetown", type: rss, url: "https://cset.georgetown.edu/feed/", weight: 4, category: Tech geopolitics, origin: primary}
   - {name: "Federal Register: export controls (BIS)", type: rss, url: "https://www.federalregister.gov/api/v1/documents.rss?conditions%5Bagencies%5D%5B%5D=industry-and-security-bureau", weight: 4, category: Tech geopolitics, origin: primary}
@@ -206,7 +213,8 @@ sources:
   - {name: "UK DSIT", type: rss, url: "https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology.atom", weight: 3, category: Tech geopolitics, origin: primary, keywords_required: true}
   - {name: "NIST News", type: rss, url: "https://www.nist.gov/news-events/news/rss.xml", weight: 3, category: Technology, origin: primary}
   - {name: "CISA Advisories", type: rss, url: "https://www.cisa.gov/cybersecurity-advisories/all.xml", weight: 3, category: Technology, origin: primary}
-  - {name: "US Justice Department", type: rss, url: "https://www.justice.gov/news/rss?type=press_release", weight: 3, category: Tech geopolitics, origin: primary, keywords_required: true}
+  - {name: "US Justice Department", type: rss, url: "https://www.justice.gov/news/rss?type=press_release", weight: 3, category: Tech geopolitics, origin: primary, keywords_required: true, enabled: false,
+     note: "OFF: mostly crime cases that are not our kind of news."}
   - {name: "GAO Reports", type: rss, url: "https://www.gao.gov/rss/reports.xml", weight: 3, category: Tech geopolitics, origin: primary, keywords_required: true}
   - {name: "DARPA", type: rss, url: "https://www.darpa.mil/rss.xml", weight: 3, category: Technology, origin: primary}
   - {name: "NASA", type: rss, url: "https://www.nasa.gov/news-release/feed/", weight: 2, category: Technology, origin: primary, keywords_required: true}
@@ -215,9 +223,10 @@ sources:
   - {name: "The Conversation Tech", type: rss, url: "https://theconversation.com/us/technology/articles.atom", weight: 3, category: Technology, origin: newsroom, keywords_required: true}
   - {name: "Canary Media", type: rss, url: "https://www.canarymedia.com/rss.rss", weight: 3, category: Technology, origin: newsroom}
   - {name: "The Robot Report", type: rss, url: "https://www.therobotreport.com/feed/", weight: 3, category: Technology, origin: newsroom}
-  - {name: "Hackaday", type: rss, url: "https://hackaday.com/blog/feed/", weight: 2, category: Technology, origin: newsroom, keywords_required: true}
+  - {name: "Hackaday", type: rss, url: "https://hackaday.com/blog/feed/", weight: 2, category: Technology, origin: newsroom, keywords_required: true, enabled: false,
+     note: "OFF: its terms forbid automated reading."}
   - {name: "World Nuclear News", type: rss, url: "https://www.world-nuclear-news.org/rss", weight: 3, category: Technology, origin: newsroom, keywords_required: true}
-  - {name: "Electrek", type: rss, url: "https://electrek.co/feed/", weight: 3, category: Technology, origin: newsroom}
+  - {name: "Electrek", type: rss, url: "https://electrek.co/feed/", weight: 3, category: Technology, origin: newsroom, keywords_required: true}
   - {name: "Citizen Lab", type: rss, url: "https://citizenlab.ca/feed/", weight: 4, category: Tech geopolitics, origin: primary}
   - {name: "Risky Business News", type: rss, url: "https://news.risky.biz/rss/", weight: 3, category: Technology, origin: newsroom}
   - {name: "Cisco Talos", type: rss, url: "https://blog.talosintelligence.com/rss/", weight: 3, category: Technology, origin: primary}
