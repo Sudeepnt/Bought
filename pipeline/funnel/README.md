@@ -60,9 +60,9 @@ Stop a build at any time and rerun it: finished stages are skipped, and a failed
  scoring     + a velocity bonus for trending stories, capped at velocity_bonus_max (1.0)
 ```
 
-The Sources page (desk) edits all of it. Paid and restricted adapters: X (`pipeline/adapters/x.py`, monthly budget and daily
+The desk's Sources page only lists the sources that are on. Paid and restricted adapters: X (`pipeline/adapters/x.py`, monthly budget and daily
 cap, every read counted once a UTC day, hard stop) and Reddit (`pipeline/adapters/reddit.py`, only with approved credentials
-and the owner's tick). Each adapter's header says what its platform's terms said when it was built.
+and the setting `reddit_approved`). Each adapter's header says what its platform's terms said when it was built.
 
 ## Pictures
 
@@ -85,9 +85,9 @@ article (`card_pictures`). To stop one publisher's pictures add `image_rights: l
 
 ```
  review      the rules' ~50 are chosen; everything else on brief is left over. Ignore, Use today, Use tomorrow
- finalized   the list is fixed and shown for a last look. Back to review is still possible
- building    Publish clicked: `funnel prepare` makes videos and audio from exactly that list, then languages
- ready       waits for the publish time in Settings. Hold, or Publish now
+ finalized   the list is fixed and Review shows it. It can be reopened until the videos are being made
+ building    `funnel prepare` makes videos and audio from exactly that list, then languages
+ ready       waits for the publish time in Settings
  live        on the site; the email goes to subscribers, each logged so nobody gets it twice
 ```
 

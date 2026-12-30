@@ -1,8 +1,7 @@
 """The admin page's HTML. Everything from a feed is escaped: headlines are untrusted text."""
 from __future__ import annotations
 
-import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from html import escape as e
 from urllib.parse import quote as _quote
 from zoneinfo import ZoneInfo
@@ -47,7 +46,6 @@ header.top a{padding:5px 10px;border-radius:6px;text-decoration:none;font-size:1
 header.top form{margin-left:auto}header.top button{background:none;border:1px solid #5c574d;color:#fbf8f1;padding:4px 10px;border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
 main{max-width:1120px;margin:0 auto;padding:18px 20px 60px}h1{font:600 26px Georgia,serif;margin:6px 0 2px}h2{font:600 18px Georgia,serif;margin:0 0 10px}
 .sub{color:var(--muted);margin:0 0 14px}.card{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:16px;margin-bottom:14px}
-details.sources-panel>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}details.sources-panel>summary::-webkit-details-marker{display:none}details.sources-panel>summary h2{margin:0}details.sources-panel[open]>summary{margin-bottom:10px}.sources-toggle{border:1px solid #bdb5a4;border-radius:7px;padding:5px 10px;font:500 13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;white-space:nowrap}.sources-panel .minimize{display:none}.sources-panel[open] .expand{display:none}.sources-panel[open] .minimize{display:inline}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.stat{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:12px}
 .stat b{display:block;font:600 28px/1.1 Georgia,serif}.stat span{font-size:12.5px;color:var(--muted)}
 .steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 12px;padding:0}.steps li{padding:5px 11px;border-radius:99px;background:#e6e0d2;color:var(--muted);font-size:13px}
@@ -69,7 +67,7 @@ pre{white-space:pre-wrap;word-break:break-word;font:12px/1.5 ui-monospace,Menlo,
 
 
 def shell(title: str, active: str, body: str, date="", refresh=False) -> str:
-    nav = "".join(f'<a href="/admin{p}{"?date=" + date if date and p not in ("/settings", "/dashboard", "/readers", "/news", "/sources", "/signals", "/tips", "/social") else ""}" class="{"on" if active == k else ""}">{t}</a>' for k, p, t in (("dash", "/dashboard", "Dashboard"), ("home", "", "Today's issue"), ("review", "/review", "Review"), ("final", "/final", "Publish"), ("news", "/news", "All news"), ("sources", "/sources", "Sources"), ("signals", "/signals", "Signals"), ("tips", "/tips", "Tips"), ("social", "/social", "Social"), ("explainers", "/explainers", "Explainers"), ("readers", "/readers", "Readers"), ("email", "/email", "Email"), ("ads", "/ads", "Ads"), ("settings", "/settings", "Settings")))
+    nav = "".join(f'<a href="/admin{p}{"?date=" + date if date and p not in ("/settings", "/dashboard", "/readers", "/news", "/sources", "/social") else ""}" class="{"on" if active == k else ""}">{t}</a>' for k, p, t in (("dash", "/dashboard", "Dashboard"), ("review", "/review", "Review"), ("news", "/news", "All news"), ("sources", "/sources", "Sources"), ("social", "/social", "Social"), ("explainers", "/explainers", "Explainers"), ("readers", "/readers", "Readers"), ("email", "/email", "Email"), ("ads", "/ads", "Ads"), ("settings", "/settings", "Settings")))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{e(title)} · Bought. admin</title>{'<meta http-equiv="refresh" content="10">' if refresh else ''}<style>{CSS}</style></head><body>
 <header class="top"><b>Bought<i>.</i> admin</b><nav>{nav}</nav><form method="post" action="/admin/logout"><button>Sign out</button></form></header><main>{body}</main></body></html>"""
 
@@ -115,60 +113,6 @@ def login(error="", code=False) -> str:
              '<button type="button" id="pw-eye" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
              '<svg viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM4 4l16 16"/><circle cx="12" cy="12" r="3"/></svg></button></span>')
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sign in · Bought. desk</title><style>{CSS}{LOGIN_CSS}</style></head><body><div class="login"><form method="post" action="/admin/login" class="card"><h1>Bought. desk</h1>{notes("", error)}<label for="p">Password</label><div class="pw"><input id="p" type="password" name="password" autofocus autocomplete="current-password" autocapitalize="off" spellcheck="false" required>{tools}</div><p class="hint" id="pw-hint" role="status"></p>{code_field}<button class="b">Sign in</button></form></div><script>{LOGIN_JS}</script></body></html>"""
-
-
-def production_schedule(date, settings, preparation):
-    """Use an issue's recorded targets, or the current clock before intake starts."""
-    due = dk.due_at(date, settings).astimezone(timezone.utc)
-    if preparation.get('release_at'):
-        due = datetime.strptime(preparation['release_at'], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-    start = due - timedelta(hours=12)
-    ready = preparation.get('ready_by') or dk.stamp(due - timedelta(hours=3))
-    mail = (f"at {e(settings['mail_morning'])} in each subscriber’s time zone"
-            if settings['mail_mode'] == 'morning' else 'at publication')
-    return (f'<p>VPS collection from {ist(dk.stamp(start))} · Ready by {ist(ready)}'
-            f' · Release at {ist(dk.stamp(due))}</p><p>Newsletter delivery {mail}.</p>')
-
-
-def dashboard(data, jobs, issues, mail_ready, date, stage, settings, row, job, now, message, error) -> str:
-    stat = lambda n, label: f'<div class="stat"><b>{n:,}</b><span>{label}</span></div>' if isinstance(n, int) else f'<div class="stat"><b>{e(str(n))}</b><span>{label}</span></div>'
-    src = "".join(f'<tr><td>{e(s["name"])}{f"""<br><small style="color:var(--red)">{e(str(s["error"])[:120])}</small>""" if s["error"] else ""}</td><td class="n">{s["today"]:,}</td><td class="n">{s["total"]:,}</td><td class="n">{"–" if s["last_seen"] is None else s["last_seen"]}</td><td class="n">{"–" if s["last_new"] is None else s["last_new"]}</td><td>{ist(s["last_ok"])}</td></tr>' for s in data["sources"])
-    job_rows = "".join(f'<tr><td>{e(j["kind"])}{" · " + e(j["issue"]) if j["issue"] else ""}</td><td>{e(j["status"])}</td><td>{ist(j["started_at"])}</td><td>{ist(j["ended_at"])}</td><td><a href="/admin/log?job={j["id"]}">Log</a></td></tr>' for j in jobs) or '<tr><td colspan="6" class="empty">Nothing has run from here yet.</td></tr>'
-    issue_rows = "".join(f'<tr><td><a href="/admin/final?date={e(i["date"])}">{day(i["date"])}</a></td><td>{e(i["state"])}</td><td class="n">{len(json.loads(i["list"])) if i["list"] else 0}</td><td>{ist(i["live_at"])}</td><td>{ist(i["emailed_at"])}</td></tr>' for i in issues) or '<tr><td colspan="5" class="empty">No issue has gone through the desk yet.</td></tr>'
-    subs = data["subscribers"]
-    preparation = data.get('preparation') or {}
-    actual_stage = 'live' if stage == 'live' else preparation.get('status', 'Not started')
-    production_detail = ('This issue is published. See Email for each address\'s delivery status.' if stage == 'live'
-                         else preparation.get('detail', 'No preparation pass recorded for this issue.'))
-    production = f'''<div class="card" id="daily-production"><h2>Daily production</h2>
-<p><b>{e(actual_stage)}</b> · Minimum 50 source-backed articles before daily video or newspaper creation.</p>
-{production_schedule(date, settings, preparation)}
-<p>{e(production_detail)}</p>
-{f'<p>{e(preparation["recovery_note"])}</p>' if preparation.get('recovery_note') else ''}
-<p class="hint">Last checked: {ist(preparation.get('checked_at'))}. Ready: {ist(row['ready_at'] if row else None)}. Published: {ist(row['live_at'] if row else None)}.</p>
-{'<p class="note warn">The readiness deadline was missed.</p>' if preparation.get('deadline_missed') else ''}
-{'<p class="note warn">The release deadline was missed.</p>' if preparation.get('release_missed') else ''}
-<p class="hint">The VPS handles source checks, release and delivery. Editorial review and video production still require Codex on the Mac.</p></div>'''
-    warn = ""
-    if not mail_ready:
-        warn += '<div class="note warn">Mail is not set up, so no email can go out yet. See <a href="/admin/email">Email</a>.</div>'
-    if not settings["site_url"]:
-        warn += '<div class="note warn">The site address is not set, so email links and share links have nowhere to point. See <a href="/admin/settings">Settings</a>.</div>'
-    busy = f'<div class="note warn">Running now: {e(job["kind"])}{" for " + e(job["issue"]) if job["issue"] else ""}, since {ist(job["started_at"])}. <a href="/admin/log?job={job["id"]}">Log</a></div>' if job else ""
-    action = {"review": ("/review", "Review the news"), "finalized": ("/final", "See the final list"), "building": ("/final", "See progress"), "ready": ("/final", "See what's waiting"), "failed": ("/final", "See what failed"), "live": ("/final", "See this issue")}[stage]
-    body = f"""{notes(message, error)}{warn}{busy}
-<div class="row" style="justify-content:space-between"><div><h1>Issue of {day(date)}</h1><p class="sub">Goes live at {e(dk.publish_label(settings))}. Last fetch: {ist(data["last_run_at"])}.</p></div>{date_links(date, "")}</div>
-{steps(stage)}
-{production}
-<div class="row" style="margin-bottom:16px"><a class="b" href="/admin{action[0]}?date={date}">{action[1]}</a><form method="post" action="/admin/fetch"><input type="hidden" name="date" value="{date}"><button class="b g"{" disabled" if job else ""}>Fetch news now</button></form></div>
-<h2>Where the news went</h2><div class="grid" style="margin-bottom:14px">
-{stat(data["scraped_today"], "scraped today")}{stat(data["scraped_total"], "scraped, all stored")}{stat(data["duplicates"], "duplicates removed")}{stat(data["off_brief"], "off brief or promotions")}{stat(data["too_old"], "too old")}{stat(data["on_brief"], "important: on brief now")}{stat(data["chosen"], "chosen for this issue")}{stat(data["left"], "left over")}{stat(data["tomorrow"], "held for later")}{stat(data["ignored"], "ignored in this issue")}{stat(data["finalized"], "finalized")}{stat(data["used"], "already used in issues")}
-</div>
-<h2>Readers</h2><div class="grid" style="margin-bottom:14px">{stat(subs.get("confirmed", 0), "subscribed")}{stat(subs.get("unsubscribed", 0), "unsubscribed")}</div>
-<div class="card"><h2>Issues</h2><div class="wrap"><table><tr><th>Date</th><th>Stage</th><th class="n">Stories</th><th>Live</th><th>Emailed</th></tr>{issue_rows}</table></div></div>
-<details class="card sources-panel"><summary><h2>Sources</h2><span class="sources-toggle"><span class="expand">Expand</span><span class="minimize">Minimize</span></span></summary><div class="wrap"><table><tr><th>Source</th><th class="n">Today</th><th class="n">Stored</th><th class="n">Last fetch saw</th><th class="n">New</th><th>Last OK</th></tr>{src}</table></div></details>
-<div class="card"><h2>Jobs</h2><div class="wrap"><table><tr><th>Job</th><th>Status</th><th>Started</th><th>Ended</th><th></th></tr>{job_rows}</table></div></div>"""
-    return shell("Overview", "home", body, date, refresh=bool(job))
 
 
 REVIEW_JS = r"""
@@ -230,49 +174,22 @@ def review(board, date, stage, settings, row, job, now, message, error) -> str:
     return shell("Review", "review", body, date).replace("<body>", f'<body data-date="{date}" data-target="{e(settings["target_stories"])}">')
 
 
-def final(stories, due, date, stage, settings, row, job, now, message, error, editorial=None) -> str:
-    def form(path, label, cls="b", extra="", confirm=""):
-        click = f' onclick="return confirm({e(json.dumps(confirm), quote=True)})"' if confirm else ""
-        return f'<form method="post" action="/admin{path}"><input type="hidden" name="date" value="{date}">{extra}<button class="{cls}"{click}>{label}</button></form>'
-    when = due.strftime("%a %d %b, %H:%M ") + settings["publish_zone"]
-    late = now >= due
-    held = bool(row and row["held"])
-    info, buttons, refresh = "", "", False
-    if stage == "review":
-        info = '<div class="note warn">This list isn\'t finalized yet.</div>'
-        buttons = f'<a class="b" href="/admin/review?date={date}">Go to review</a>'
-    elif stage == "finalized":
-        info = f'<div class="note warn">This is the final list. Publish makes the videos and audio from exactly these stories, then it goes live at <b>{e(when)}</b>{" (that time has passed, so as soon as it is ready)" if late else ""}.</div>'
-        disabled = bool(job)
-        ed_info, ed_buttons, _, gate = editorial or ("", "", "", True)
-        info += ed_info
-        buttons = (form("/publish", f"Publish these {len(stories)} stories", extra="") if gate else '<button class="b" disabled title="Import the paper file or publish without it">Publish</button>') + form("/reopen", "Back to review", "b g") + ed_buttons
-        if disabled:
-            info += f'<div class="note warn">Another job is running ({e(job["kind"])}). Publish when it finishes.</div>'
-    elif stage == "building":
-        refresh = True
-        link = f' <a href="/admin/log?job={job["id"]}">Watch the log</a>.' if job else ""
-        info = f'<div class="note warn">In the publish stage: making videos and audio. This takes a while, and the list can no longer change.{link}</div>'
-    elif stage == "failed":
-        info = f'<div class="note bad">{e(row["error"] or "Something failed.")}</div>' + (editorial[0] if editorial else "")
-        buttons = form("/retry", "Try again") + form("/reopen", "Back to review", "b g") + (editorial[1] if editorial else "")
-    elif stage == "ready" and row and row["go_now"]:
-        refresh = True
-        info = '<div class="note ok">Going live now. The page updates by itself.</div>'
-    elif stage == "ready":
-        info = f'<div class="note ok">Ready. {"<b>On hold:</b> it will not go out until you release it." if held else f"Goes live at <b>{e(when)}</b>, then the email goes out."}</div>'
-        buttons = form("/publish-now", "Publish now", confirm="Put this issue on the site and email subscribers now?") + (form("/hold", "Release hold", "b g", '<input type="hidden" name="held" value="0">') if held else form("/hold", "Hold", "b g", '<input type="hidden" name="held" value="1">')) + form("/reopen", "Back to review", "b g", confirm="Reopen the list? Finished videos are kept only if the same story stays at the same rank.")
-    elif stage == "live":
-        sent = f" Emailed {ist(row['emailed_at'])}." if row and row["emailed_at"] else ""
-        info = f'<div class="note ok">This issue is live.{sent}</div>'
-    stats = ""
-    if row and row["stats"]:
-        stats = '<p class="sub">Last build: ' + e(", ".join(f"{k} {v}" for k, v in json.loads(row["stats"]).items())) + (f'. Languages: {e(row["languages"])}.' if row["languages"] else ".") + "</p>"
-    items = "".join(f'<tr><td class="n">{n}</td><td>{f"""<a href="{safe_link(s["link"])}" target="_blank" rel="noopener noreferrer">{e(s["title"])}</a>"""}</td><td>{e(s["section"])}</td><td>{e(s["source"])}</td></tr>' for n, s in enumerate(stories, 1)) or '<tr><td colspan="4" class="empty">No list for this date.</td></tr>'
-    table = editorial[2] if editorial and editorial[2] else f'<div class="card wrap"><table><tr><th class="n">#</th><th>Story</th><th>Section</th><th>Source</th></tr>{items}</table></div>'
-    body = f"""{notes(message, error)}<div class="row" style="justify-content:space-between"><div><h1>Publish: {day(date)}</h1><p class="sub">{len(stories)} stories</p></div>{date_links(date, "/final")}</div>{steps(stage)}{info}{stats}<div class="row" style="margin-bottom:14px">{buttons}</div>
-{table}"""
-    return shell("Publish", "final", body, date, refresh=refresh)
+def closed(stories, date, stage, row, message, error, **_) -> str:
+    """Review once the list is closed: where the issue is, its stories, and the way back while it can still change."""
+    info = {"finalized": '<div class="note ok">This list is final. The rest of the work is made from exactly these stories.</div>',
+            "building": '<div class="note warn">The videos and audio are being made. The list can no longer change.</div>',
+            "failed": f'<div class="note bad">{e((row["error"] if row else "") or "Something failed.")}</div>',
+            "ready": '<div class="note ok">Ready. It goes live at the publish time.</div>',
+            "live": '<div class="note ok">This issue is live.</div>'}[stage]
+    if row and row["held"] and stage != "live":
+        info += '<div class="note warn">This issue is on hold. Reopening the list releases it.</div>'
+    button = (f'<form method="post" action="/admin/reopen" style="margin-bottom:14px"><input type="hidden" name="date" value="{date}"><button class="b g">Reopen the list</button></form>'
+              if stage in ("finalized", "failed", "ready") else "")
+    items = "".join(f'<tr><td class="n">{n}</td><td><a href="{safe_link(s["link"])}" target="_blank" rel="noopener noreferrer">{e(s["title"])}</a></td><td>{e(s["section"])}</td><td>{e(s["source"])}</td></tr>'
+                    for n, s in enumerate(stories, 1)) or '<tr><td colspan="4" class="empty">No list for this date.</td></tr>'
+    body = f"""{notes(message, error)}<div class="row" style="justify-content:space-between"><div><h1>Review: {day(date)}</h1><p class="sub">{len(stories)} stories</p></div>{date_links(date, "/review")}</div>{steps(stage)}{info}{button}
+<div class="card wrap"><table><tr><th class="n">#</th><th>Story</th><th>Section</th><th>Source</th></tr>{items}</table></div>"""
+    return shell("Review", "review", body, date)
 
 
 LIST_JS = r"""(function(){const f=document.getElementById("list-in"),o=document.getElementById("list-out");f.addEventListener("change",function(){const x=f.files[0];if(!x)return;o.hidden=false;o.textContent="Reading "+x.name+"…";
@@ -411,8 +328,8 @@ def settings_page(date, stage, settings, row, job, now, message, error) -> str:
     body = f"""{notes(message, error)}<h1>Settings</h1><form method="post" action="/admin/settings" class="card"><input type="hidden" name="date" value="{date}">
 <label for="t">Publish time</label><div class="row"><input id="t" type="time" name="publish_time" value="{e(settings["publish_time"])}" required><select name="publish_zone" aria-label="Time zone">{zone}</select></div><p class="hint">Each issue goes live at this time in the selected time zone. Newsletter delivery follows the email schedule.</p>
 <label for="n">Stories per issue</label><input id="n" type="number" min="1" name="target_stories" value="{e(settings["target_stories"])}"><p class="hint">The count you aim for on the Review page. The rules' section sizes are in pipeline/brief.yaml.</p>
-<label for="rh">Reader hours after publishing</label><input id="rh" type="number" min="0" max="20" name="reader_hours" value="{e(settings["reader_hours"])}"><p class="hint">For this many hours after the paper goes out, the server keeps its power for readers: automatic fetching and translating wait, and start once it is quiet. Your own clicks (Fetch news now, Publish) still run at once, at low priority.</p>
-<label for="f">Fetch news every (minutes)</label><input id="f" type="number" min="0" name="auto_fetch_minutes" value="{e(settings["auto_fetch_minutes"])}"><p class="hint">0 is off: it only fetches when you click Fetch news now. At least 15 otherwise.</p>
+<label for="rh">Reader hours after publishing</label><input id="rh" type="number" min="0" max="20" name="reader_hours" value="{e(settings["reader_hours"])}"><p class="hint">For this many hours after the paper goes out, the server keeps its power for readers: automatic fetching and translating wait, and start once it is quiet. Your own clicks still run at once, at low priority.</p>
+<label for="f">Fetch news every (minutes)</label><input id="f" type="number" min="0" name="auto_fetch_minutes" value="{e(settings["auto_fetch_minutes"])}"><p class="hint">0 is off: only the daily collection before each issue runs. At least 15 otherwise.</p>
 <label for="s">Site address</label><input id="s" type="url" name="site_url" value="{e(settings["site_url"])}" placeholder="https://yourdomain.com"><p class="hint">Used in email links and share links.</p>
 <label for="a">Postal address for the email footer</label><input id="a" type="text" name="mail_address" value="{e(settings["mail_address"])}"><p class="hint">Bulk-mail rules in many countries ask for one.</p>
 <p style="margin:16px 0 0"><button class="b">Save</button></p></form>"""
@@ -421,7 +338,7 @@ def settings_page(date, stage, settings, row, job, now, message, error) -> str:
 
 def log_page(job, text, date, stage, settings, row, now, message, error) -> str:
     title = f'{e(job["kind"])} · {ist(job["started_at"])} · {e(job["status"])}' if job else "No such job"
-    return shell("Log", "home", f'<h1>{title}</h1><pre>{e(text) or "Nothing written yet."}</pre>', date, refresh=bool(job and job["status"] == "running"))
+    return shell("Log", "dash", f'<h1>{title}</h1><pre>{e(text) or "Nothing written yet."}</pre>', date, refresh=bool(job and job["status"] == "running"))
 
 
 # ---------- pages for readers ----------

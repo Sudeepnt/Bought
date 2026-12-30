@@ -116,7 +116,7 @@ def save_settings(desk, values: dict) -> dict:
         clean["mail_morning"] = values["mail_morning"]
     if "mail_address" in values:
         clean["mail_address"] = values["mail_address"].strip()[:300]
-    for flag in ("fast_lane", "fast_lane_in_reader_hours", "reddit_approved"):     # the Sources page's switches
+    for flag in ("fast_lane", "fast_lane_in_reader_hours", "reddit_approved"):     # the source switches
         if flag in values:
             clean[flag] = "1" if str(values[flag]).lower() in ("1", "on", "true", "yes") else "0"
     for money in ("x_monthly_budget_usd", "x_daily_cap_usd"):
@@ -303,28 +303,3 @@ def record_run(desk, stats: dict, now: datetime, kind: str = "intake") -> None:
         desk.execute("DELETE FROM fast_runs WHERE at < ?", (stamp(now - timedelta(days=2)),))
         return
     desk.execute("INSERT INTO runs (at, stats) VALUES (?,?)", (stamp(now), json.dumps(stats)))
-
-
-def overview(news, desk, date: str, now: datetime, source_names=()) -> dict:
-    count = lambda q, *a: news.execute(q, a).fetchone()[0]
-    midnight = now.astimezone(ZoneInfo("Asia/Kolkata")).replace(hour=0, minute=0, second=0, microsecond=0)
-    since = stamp(midnight)
-    b = board(news, desk, date)
-    run = desk.execute("SELECT * FROM runs ORDER BY id DESC LIMIT 1").fetchone()
-    last = json.loads(run["stats"]) if run else {}
-    state = {r["source"]: r for r in news.execute("SELECT * FROM fetch_state")}
-    per = {r["source"]: r for r in news.execute("SELECT source, COUNT(*) total, SUM(fetched_at>=?) today FROM articles GROUP BY source", (since,))}
-    sources = []
-    for name in list(source_names) + [n for n in per if n not in source_names]:
-        p, st = per.get(name), state.get(name)
-        lr = last.get(name) or {}
-        sources.append({"name": name, "total": p["total"] if p else 0, "today": (p["today"] or 0) if p else 0, "last_seen": lr.get("seen"), "last_new": lr.get("new"),
-                        "last_ok": st["last_ok_at"] if st else None, "error": (lr.get("error") or (st["last_error"] if st else None))})
-    subs = {r["status"]: r["n"] for r in desk.execute("SELECT status, COUNT(*) n FROM subscribers GROUP BY status")}
-    return {
-        "scraped_today": count("SELECT COUNT(*) FROM articles WHERE fetched_at>=?", since), "scraped_total": count("SELECT COUNT(*) FROM articles"),
-        "duplicates": count("SELECT COUNT(*) FROM articles WHERE reject_reason LIKE 'duplicate_of%'"), "off_brief": count("SELECT COUNT(*) FROM articles WHERE reject_reason LIKE 'rules:%'"),
-        "too_old": count("SELECT COUNT(*) FROM articles WHERE status='expired'"), "used": count("SELECT COUNT(*) FROM articles WHERE status='used'"),
-        "chosen": len(b["chosen"]), "left": len(b["left"]), "tomorrow": len(b["tomorrow"]), "ignored": len(b["ignored"]), "on_brief": len(b["chosen"]) + len(b["left"]),
-        "finalized": len(final_list(desk, date)), "sources": sources, "last_run_at": run["at"] if run else None, "subscribers": subs,
-    }

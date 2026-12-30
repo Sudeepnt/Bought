@@ -1,4 +1,4 @@
-"""Keys for the sources (API tokens), set from the desk's Sources page.
+"""Keys for the sources (API tokens). The desk no longer edits them; the ones saved there before still apply.
 
 Where a key comes from, in order: the desk's key store (data/source_keys.env, readable by the service user only), then the
 environment (backend/.env on a laptop, /etc/bought/bought.env on the VPS). Keys never go into the repo, a sources file, a log,
@@ -51,7 +51,7 @@ def _write(values: dict) -> None:
     tmp = p.with_suffix(".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
-        f.write("# Set from the desk's Sources page. Never commit, copy or share this file.\n")
+        f.write("# Never commit, copy or share this file.\n")
         f.writelines(f"{k}={v}\n" for k, v in sorted(values.items()))
     os.chmod(tmp, 0o600)
     os.replace(tmp, p)

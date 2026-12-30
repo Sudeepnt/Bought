@@ -8,7 +8,7 @@ with an app-only bearer token. X's developer agreement (developer.x.com, agreeme
 storing them and deleting removed posts. Until then this adapter stays off.
 
 How it spends: only the allow-listed accounts in pipeline/watch/accounts.yaml (x.accounts), each with since_id, never search.
-Budget guard: x_monthly_budget_usd (0 = off, the default) and x_daily_cap_usd on the desk's Sources page; every read is
+Budget guard: x_monthly_budget_usd (0 = off, the default) and x_daily_cap_usd in the desk's settings table; every read is
 counted in `usage` once per post per UTC day, the way X bills; a request never asks for more posts than the money left
 buys, and at the cap it stops, logs it in `usage_events` and the desk shows it.
 """
@@ -77,7 +77,7 @@ def fetch(source, fetcher, cfg, conn, now, state, brief=None, settings=None):
     settings = settings or {}
     token = keys.get(source.key_env or "X_BEARER_TOKEN")
     if not token:
-        raise PermissionError("needs X_BEARER_TOKEN (Sources page)")
+        raise PermissionError("needs X_BEARER_TOKEN (bought.env)")
     if not caps(settings, now)[0]:
         raise PermissionError("x_monthly_budget_usd is 0: X reads are off")
     price = cfg.x_price_per_read_usd

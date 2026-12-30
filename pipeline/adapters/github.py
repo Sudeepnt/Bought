@@ -20,7 +20,7 @@ def fetch(source, fetcher, cfg, conn, now, state, brief=None, settings=None):
     import json
     token = keys.get(source.key_env or "GITHUB_TOKEN")
     if not token:
-        raise PermissionError("needs a GitHub token (Sources page, GITHUB_TOKEN)")
+        raise PermissionError("needs a GitHub token (GITHUB_TOKEN in bought.env)")
     since = (now - timedelta(days=cfg.github_rising_days)).strftime("%Y-%m-%d")
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
     if state and state["etag"]:

@@ -334,7 +334,7 @@ class LiveFetcher:
         from . import keys
         key = keys.get(source.key_env)
         if not key:
-            raise PermissionError(f"needs the key {source.key_env} (Sources page)")
+            raise PermissionError(f"needs the key {source.key_env} (bought.env)")
         how = source.key_in or "bearer"
         if how == "bearer":
             headers["Authorization"] = f"Bearer {key}"

@@ -612,64 +612,11 @@ def test_one_full_run_with_a_paper_file(world, monkeypatch, small_paper_media_un
 from test_desk import D, env, web  # noqa: E402,F401  (pytest fixtures)
 
 
-def _multipart(fields: dict, files: list) -> tuple:
-    boundary = "----boughttest7MA4YWxkTrZu0gW"
-    out = b""
-    for k, v in fields.items():
-        out += f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
-    for name, data in files:
-        out += f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\nContent-Type: application/json\r\n\r\n'.encode() + data + b"\r\n"
-    return out + f"--{boundary}--\r\n".encode(), f"multipart/form-data; boundary={boundary}"
-
-
-def test_the_editor_file_on_the_desk_over_http(web):
-    env = web.env
-    (env.tmp / "public" / "js").mkdir(exist_ok=True)
-    shutil.copy(ROOT / "public" / "styles.css", env.tmp / "public" / "styles.css")
-    shutil.copy(ROOT / "public" / "js" / "data.template.js", env.tmp / "public" / "js" / "data.template.js")
-    web.app.cfg = lambda: CFG
-    cookie = web.login()
-    assert web.call("POST", "/admin/finalize", "date=" + D, cookie=cookie).status == 303
-    web.app.tick()
-    ids = dk.final_list(env.desk, D)
-    final = web.call("GET", "/admin/final?date=" + D, cookie=cookie).text
-    assert "Export is blocked" in final and "has not been fetched yet" in final              # no article text yet: export waits
-    for aid in ids:
-        store.save_context(env.news, aid, f"https://x.test/{aid}", b"<article><p>" + b"The company said the new plan would start soon and change how it works. " * 4 + b"</p></article>")
-    assert web.call("POST", "/admin/video", f"date={D}&id={ids[0]}&on=1", cookie=cookie).status == 303
-    final = web.call("GET", "/admin/final?date=" + D, cookie=cookie).text
-    assert f"1 of at most {CFG.funnel_video_count} stories get a video" in final and "Export bundle" in final and "Publish these" not in final
-    r = web.call("POST", "/admin/export", f"date={D}&parts=1", cookie=cookie)
-    assert r.status == 303 and "m=Exported" in r.headers["Location"]
-    z = http_get_bytes(web, f"/admin/editorial/file?date={D}&name=zip", cookie)
-    assert z[:2] == b"PK" and "check_paper.py" in zipfile.ZipFile(io.BytesIO(z)).namelist()
-    b = ep.full_briefing(env.desk, D)
-    paper = standin(b, seed=3)
-    body, ctype = _multipart({"date": D}, [("paper.json", json.dumps(paper).encode())])
-    r = web.call("POST", "/admin/import", body, cookie=cookie, ctype=ctype)
-    assert r.status == 303 and "m=Checked" in r.headers["Location"], r.headers["Location"]
-    page = web.call("GET", f"/admin/import?date={D}", cookie=cookie).text
-    assert page.count('class="pill ok"') + page.count('class="pill warn"') >= len(ids) and "rps" in page          # statuses and the recipe poster
-    assert paper["stories"][0]["t"] in page
-    assert web.call("POST", "/admin/import/hold", f"date={D}&id={ids[1]}&on=1", cookie=cookie).status == 303
-    assert "held: rule-made text" in web.call("GET", f"/admin/import?date={D}", cookie=cookie).text
-    bad = json.loads(json.dumps(paper))
-    bad["briefing_sha"] = "0" * 64
-    body, ctype = _multipart({"date": D}, [("old.json", json.dumps(bad).encode())])
-    assert "another+briefing" in web.call("POST", "/admin/import", body, cookie=cookie, ctype=ctype).headers["Location"].replace("%20", "+")
-    for path in ("/admin/library-requests", "/admin/entities", f"/admin/context?date={D}"):
-        assert web.call("GET", path, cookie=cookie).status == 200, path
-    assert "Publish these" in web.call("GET", "/admin/final?date=" + D, cookie=cookie).text   # an imported file opens Publish
-    assert web.call("POST", "/admin/publish", "date=" + D, cookie=cookie).status == 303
-    assert dk.stage(env.desk, D) == "building"
-
-
-def http_get_bytes(web, path, cookie):
-    import http.client
-    c = http.client.HTTPConnection("127.0.0.1", web.port, timeout=10)
-    c.request("GET", path, headers={"Cookie": cookie})
-    r = c.getresponse()
-    data = r.read()
-    c.close()
-    assert r.status == 200, (r.status, data[:200])
-    return data
+def test_the_editor_pages_kept_for_explainers(web):
+    env, cookie = web.env, web.login()
+    store.migrate(env.news)
+    env.news.execute("INSERT INTO entities (name, kind, note, seen, last_seen) VALUES ('Priya Raman', 'person', '', 3, '2026-11-05')")
+    assert "Priya Raman" in web.call("GET", "/admin/entities", cookie=cookie).text
+    assert web.call("POST", "/admin/entity-note", "name=Priya+Raman&note=Runs+Lumen+Labs&kind=person", cookie=cookie).status == 303
+    assert "Runs Lumen Labs" in web.call("GET", "/admin/entities", cookie=cookie).text
+    assert web.call("GET", "/admin/library-requests", cookie=cookie).status == 200

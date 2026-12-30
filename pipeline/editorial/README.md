@@ -1,5 +1,8 @@
 # The editor file
 
+The desk pages for this flow (Video toggles, Export, Import, Publish) were removed on 2026-12-30. The code below stays; nothing in
+the desk calls the export and import any more.
+
 The rules choose the 50 stories; the owner fixes the list on the desk. Then Claude, in a chat, writes the paper: each
 story's text in its own words, the order, the front page, and the plan of each video the owner asked for. Code checks every
 word of it before anything reaches a reader.
@@ -27,7 +30,7 @@ word of it before anything reaches a reader.
 | `paper.py` | The desk side: Video toggles, export, import and merge, holds, the publish gate, applying the file to the issue, pictures for videos. |
 | `store.py` | The context store (migrations safe to run twice): `story_context`, `story_images`, `entities`, `story_entities`, `theme_recipes`, `themes_used`; history and related past stories; the brand block read from `public/`. |
 | `brief.md` | The editor's instructions, copied into every briefing. Edit it to change how the paper is written. |
-| `desk_pages.py` | `/admin/final` additions, `/admin/import`, `/admin/library-requests`, `/admin/entities`, `/admin/context`. |
+| `desk_pages.py` | `/admin/library-requests`, `/admin/entities` and the recipe themes on Explainers. |
 | `schemas/briefing.schema.json` | The briefing's shape (a test validates every exported briefing). |
 
 Hard errors (they hold that story, never the issue): unknown or missing ids; a section outside its range, not one lead and

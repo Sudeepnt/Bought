@@ -1,6 +1,6 @@
 # STEP 2: where the news comes from. Every enabled source below answered and parsed on 2026-11-27 (the first block on 2026-11-04,
 # the "More blogs" block at the end on 2026-11-29).
-# Read each site's terms before going public. The desk's Sources page edits, adds and switches these off; its changes live in
+# Read each site's terms before going public. Edits saved in the desk before still apply on top; they live in
 # data/desk.db on top of this file. Keys are never written here: key_env names one (env or the desk's key store).
 #   origin: primary (the source itself said it) | newsroom | aggregator | social | tip. Decides the canonical link and confidence.
 #   lane: fast = polled every few minutes by `funnel fast` (light: no render, no translation); normal = with the intake.

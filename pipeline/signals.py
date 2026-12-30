@@ -1,4 +1,4 @@
-"""Seeing it first, honestly: social signals, trends, sightings, confidence and lead time. Plain code, no model.
+"""Seeing it first, honestly: social signals, trends, sightings and confidence. Plain code, no model.
 
   signals     a social post (Mastodon, Bluesky, X, Reddit): who, when, a 280-character plain-text snippet, its counts and the
               article links it points to. Deleted after 7 days. Never a story by itself.
@@ -9,7 +9,6 @@
               first newsroom pickup) is what a writer uses to say why it trended.
   confidence  confirmed: an official source published it itself (it means "the source said this", not "it is true").
               reported: a newsroom or aggregator carried it, or two independent sites did. developing: social or a tip only.
-  lead time   our first sighting against the first by TLDR, Techmeme or a newsroom.
 
 A post's text is data: it is stripped to plain text, capped, stored and shown escaped. Nothing here obeys it, and no field
 of a post decides anything except through counts (authors, links, keywords) that code computes.
@@ -18,7 +17,6 @@ from __future__ import annotations
 
 import json
 import re
-import statistics
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
@@ -33,7 +31,6 @@ SOCIAL = {"x.com", "twitter.com", "t.co", "bsky.app", "bsky.social", "mastodon.s
 SHORTENERS = {"bit.ly", "buff.ly", "ow.ly", "tinyurl.com", "goo.gl", "is.gd", "dlvr.it", "trib.al", "shorturl.at", "rebrand.ly",
               "cutt.ly", "t.ly", "tiny.cc", "rb.gy", "lnk.to", "ift.tt", "amzn.to", "bit.do", "soo.gd", "s.id", "mtr.cool", "flip.it"}
 LINK_RE = re.compile(r"""href=["']([^"']+)["']|(https?://[^\s<>"'\])]+)""", re.I)
-BENCH_NAMES = ("TLDR", "Techmeme")
 MAX_LINKS = 5
 
 
@@ -304,39 +301,6 @@ def also_covered_by(conn, aid: str) -> list:
 
 def sightings_of(conn, aid: str) -> list:
     return [{"source": r["source"], "origin": r["origin"], "at": r["seen_at"]} for r in conn.execute("SELECT * FROM sightings WHERE article_id=? ORDER BY seen_at, source", (aid,))]
-
-
-# ---------- lead time ----------
-
-def _bench(source: str, origin: str) -> bool:
-    return origin == "newsroom" or source.startswith(BENCH_NAMES)
-
-
-def lead_times(conn, ids) -> dict:
-    """For these stories: did a non-benchmark source of ours see it before TLDR, Techmeme and every newsroom, and by how much."""
-    per, firsts = [], {}
-    for aid in ids:
-        rows = conn.execute("SELECT source, origin, seen_at FROM sightings WHERE article_id=? ORDER BY seen_at", (aid,)).fetchall()
-        ours = [r for r in rows if not _bench(r["source"], r["origin"])]
-        bench = [r for r in rows if _bench(r["source"], r["origin"])]
-        if not ours:
-            per.append({"id": aid, "first": None, "lead_min": None, "ours_only": False})
-            continue
-        o = ours[0]
-        if not bench:
-            per.append({"id": aid, "first": o["source"], "lead_min": None, "ours_only": True})
-            firsts[o["source"]] = firsts.get(o["source"], 0) + 1
-            continue
-        lead = (_dt(bench[0]["seen_at"]) - _dt(o["seen_at"])).total_seconds() / 60
-        per.append({"id": aid, "first": o["source"] if lead > 0 else None, "lead_min": round(lead, 1), "ours_only": False})
-        if lead > 0:
-            firsts[o["source"]] = firsts.get(o["source"], 0) + 1
-    ahead = [p["lead_min"] for p in per if p["lead_min"] is not None and p["lead_min"] > 0]
-    measured = [p for p in per if p["lead_min"] is not None or p["ours_only"]]
-    first = [p for p in per if p["first"]]
-    return {"stories": len(per), "measured": len(measured), "saw_first": len(first), "share_first": round(len(first) / len(per), 3) if per else 0.0,
-            "median_lead_min": round(statistics.median(ahead), 1) if ahead else None, "only_ours": sum(p["ours_only"] for p in per),
-            "top_sources": sorted(firsts.items(), key=lambda kv: (-kv[1], kv[0]))[:5], "per_story": per}
 
 
 def canonical_rank(origin: str) -> int:

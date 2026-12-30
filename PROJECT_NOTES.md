@@ -8,7 +8,7 @@ Bought is one project: a daily AI-made tech, AI and business newspaper, its news
 | --- | --- |
 | 06:00 UTC | The publish clock puts the day's issue live and emails subscribers; the day's winning ads go public with it |
 | The next few hours (`reader_hours` in admin Settings, default 4) | Readers come first: automatic fetching and translating wait |
-| After that, when the machine is quiet | Fetch the sources, choose the stories (rules now; jev, the user's decision model, plugs into `funnel_evaluator_command`), make the explainer videos and audio, translate; the user checks it all in the desk and clicks Publish |
+| After that, when the machine is quiet | Fetch the sources, choose the stories (rules now; jev, the user's decision model, plugs into `funnel_evaluator_command`), make the explainer videos and audio, translate; the daily release publishes it (`DAILY_EDITION.md`) |
 | Any time | Advertisers bid in points for the coming issues. Bidding for an issue closes at 05:45 UTC on its day (05:50 at the latest after late bids), leaving 10 minutes before it goes live |
 
 Funnel jobs run one at a time, at the lowest CPU and disk priority (nice 19, ionice idle), and automatic ones also wait while the 1-minute load is above 70% of the cores.
@@ -47,7 +47,8 @@ Without keys in `backend/.env` the Advertise page runs its local simulation. Com
 
 ## The editor file (2026-11-25, Step 1 of 3)
 
-The daily flow: Review, Finalize (it starts a job fetching each story's article text, pictures and names), tick Video on up
+**The desk pages for this flow (Publish, import, Video toggles, pictures) were removed on 2026-12-30; the code in `pipeline/editorial/` stays.**
+It was: Review, Finalize (it starts a job fetching each story's article text, pictures and names), tick Video on up
 to 10 stories, **Export bundle**, give it to Claude in a chat (`bought-editorial-kit/DAILY-PROMPT.txt`), **Import paper file**,
 check the report, Publish. Publish needs an imported file or the owner's "Publish without editor file". The checks are one
 stdlib file (`pipeline/editorial/check.py`), shipped in the bundle as `check_paper.py`. Videos from the file use fresh theme
@@ -58,18 +59,18 @@ Steps 2 (3D shots) and 3 (a quiz under the news) are planned, not built.
 
 106 sources (91 on; 42 of them the "More blogs" block of 2026-11-29, whose header lists the sites left out and why) in
 `pipeline/sources.live.yaml`, each with an `origin` (primary, newsroom, aggregator, social, tip), a `lane` (fast or
-normal) and `enabled`; paid or restricted ones (X, Reddit, feeds whose terms limit use or couldn't be read) ship off. The desk's **Sources** page edits, adds, switches off and
-removes sources (stored in `desk.db` on top of the file, `pipeline/sourcelist.py`), edits the watch lists (`pipeline/watch/`:
-GitHub repos, YouTube channels, podcasts, Bluesky/Mastodon/X accounts) and holds the sources' keys (`pipeline/keys.py`,
-`data/source_keys.env`, mode 600, never in the repo, a backup or "Keep a copy"; the desk shows only "set …last4").
+normal) and `enabled`; paid or restricted ones (X, Reddit, feeds whose terms limit use or couldn't be read) ship off. The desk's **Sources** page only lists
+the ones switched on (since 2026-12-30). Edits saved there before (`desk.db`, `pipeline/sourcelist.py`) and keys
+(`data/source_keys.env`, `pipeline/keys.py`) still apply; change sources in the file, the watch lists in `pipeline/watch/`
+(GitHub repos, YouTube channels, podcasts, Bluesky/Mastodon/X accounts) and keys in `bought.env`.
 **The fast lane** (`funnel fast`, started by the clock every `fast_lane_minutes`, nice 19, waits out reader hours unless allowed)
 only collects: articles, `signals` and `sightings`. **Bluesky** is an always-on Jetstream listener (`python -m pipeline stream
 bluesky`, `deploy/bought-bluesky.service`). Social posts are signals (280-character plain snippet, 7 days, no pictures) and never
 stories by themselves; a post's article link becomes a candidate (`Bluesky via @…`). Clusters need 3 different authors to trend;
 their timeline (first post, first link, first newsroom) says why. `articles.confidence` is set by code: confirmed (the official
-source said it), reported, developing (social or tip only: never picked by the rules, the owner can still Use it). The dashboard's
-**Seen first** card is our lead time on TLDR, Techmeme and the newsrooms. Reader tips: `POST /api/tip` and the desk's **Tips**
-inbox; there is no tip form on the site yet (UI frozen). Code: `pipeline/signals.py`, `pipeline/adapters/`, `pipeline/stream/`,
+source said it), reported, developing (social or tip only: never picked by the rules, the owner can still Use it). The desk's
+Signals and Tips pages were removed on 2026-12-30; signals still feed the ranking. Reader tips: `POST /api/tip` still stores them,
+but there is no tip form on the site and no inbox on the desk. Code: `pipeline/signals.py`, `pipeline/adapters/`, `pipeline/stream/`,
 `pipeline/tips.py`, `pipeline/source_pages.py`. Tests: `pipeline/tests/test_sources.py`.
 
 ## Story pictures
@@ -82,7 +83,7 @@ With the `R2_*` keys set, publishing uploads each story's explainer (`issues/<da
 
 ## The dashboard and reader counts
 
-The desk opens on Dashboard (`/admin/dashboard`, 7/30/90 days): alerts (failing sources, failed jobs, an issue close to its time and not ready, mail, backups, disk, withdrawals to pay), headline numbers, readers per day (new and returning), visits by hour against the publish time, referrers, devices, views, languages, time zones, top stories, the news funnel from scraped to read, scraped per day, sources, issues, email, ads (`bought_ad_stats` through the backend's `admin/stats`) and the server. All news (`/admin/news`, CSV export) lists every stored story, what happened to it and how readers took it. Code: `pipeline/dashboard.py` (queries), `pipeline/dash_pages.py` (HTML), `pipeline/charts.py` (server-drawn SVG; the only script is the tooltip, allowed by its hash).
+The desk opens on Dashboard (`/admin/dashboard`, 7/30/90 days): alerts (failing sources, failed jobs, an issue close to its time and not ready, what blocks its preparation, mail, backups, disk, withdrawals to pay), headline numbers, visits by hour against the publish time, referrers, devices, languages, time zones and Keep a copy. All news (`/admin/news`, CSV export) lists every stored story, what happened to it and how readers took it. Code: `pipeline/dashboard.py` (queries), `pipeline/dash_pages.py` (HTML), `pipeline/charts.py` (server-drawn SVG; the only script is the tooltip, allowed by its hash).
 
 Reader numbers come from `public/js/stats.js` posting to `/api/hit`, counted by `pipeline/analytics.py` into `pipeline/data/stats.db`: no cookie, no id, no IP stored; a visitor is a daily-salted hash forgotten the next day; the page keeps only its first-visit date to tell new readers from returning ones. Days are IST. Only daily totals are kept long term.
 

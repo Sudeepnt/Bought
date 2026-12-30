@@ -357,10 +357,10 @@ def web(env):
 
 
 def test_nothing_in_admin_opens_without_the_password(web):
-    for path in ("/admin", "/admin/", "/admin/review", "/admin/final", "/admin/email", "/admin/settings", "/admin/log?job=1", "/admin/email/preview"):
+    for path in ("/admin", "/admin/", "/admin/review", "/admin/dashboard", "/admin/sources", "/admin/email", "/admin/settings", "/admin/log?job=1", "/admin/email/preview"):
         r = web.call("GET", path)
         assert r.status == 303 and r.headers["Location"] == "/admin/login", path
-    for path in ("/admin/publish", "/admin/finalize", "/admin/api/decide", "/admin/settings", "/admin/fetch", "/admin/publish-now"):
+    for path in ("/admin/finalize", "/admin/reopen", "/admin/api/decide", "/admin/settings"):
         assert web.call("POST", path, "date=" + D).status == 401, path
     assert web.call("GET", "/admin", cookie="bought_admin=9999999999.forged").status == 303
     assert dk.stage(web.env.desk, D) == "review"
@@ -389,7 +389,7 @@ def test_admin_writes_wait_during_deployment(web, monkeypatch):
     cookie = web.login()
     monkeypatch.setattr(server, "ROOT", web.env.tmp)
     (web.env.tmp / ".deploying").touch()
-    r = web.call("POST", "/admin/publish-now", "date=" + D, cookie=cookie)
+    r = web.call("POST", "/admin/finalize", "date=" + D, cookie=cookie)
     assert r.status == 503 and "deployment" in r.text
     assert dk.stage(web.env.desk, D) == "review"
     assert web.call("GET", "/admin/login").status == 200
@@ -411,25 +411,44 @@ def test_feed_text_cannot_run_in_the_admin_page(web):
 
 def test_the_whole_desk_over_http(web):
     cookie = web.login()
-    assert "Issue of" in web.call("GET", "/admin", cookie=cookie).text
+    home = web.call("GET", "/admin", cookie=cookie)
+    assert home.status == 303 and home.headers["Location"] == "/admin/dashboard"
     r = web.call("POST", "/admin/api/decide", json.dumps({"id": "a4", "action": "today", "date": D}), cookie=cookie, ctype="application/json")
     assert r.status == 200 and json.loads(r.text)["ok"]
     assert web.call("POST", "/admin/api/decide", json.dumps({"id": "nope", "action": "today", "date": D}), cookie=cookie, ctype="application/json").status == 400
     assert web.call("POST", "/admin/finalize", "date=" + D, cookie=cookie).status == 303
     assert web.env.desk.execute("SELECT kind FROM jobs ORDER BY id DESC").fetchone()[0] == "context"   # Finalize fetches the article text
     web.app.tick()                                                                      # (the stand-in job ends at once)
-    final = web.call("GET", "/admin/final?date=" + D, cookie=cookie).text
-    assert "Story 4" in final and "No videos chosen for this issue" in final and "Publish without editor file" in final
-    assert "Publish these 4 stories" not in final                                       # no editor file yet, and no explicit skip
-    assert web.call("GET", "/admin/review?date=" + D, cookie=cookie).status == 303      # the list is closed
-    refused = web.call("POST", "/admin/publish", "date=" + D, cookie=cookie)
-    assert refused.status == 303 and "e=" in refused.headers["Location"] and dk.stage(web.env.desk, D) == "finalized"
-    assert web.call("POST", "/admin/publish-without", "date=" + D, cookie=cookie).status == 303
-    assert "Publish these 4 stories" in web.call("GET", "/admin/final?date=" + D, cookie=cookie).text
-    assert web.call("POST", "/admin/publish", "date=" + D, cookie=cookie).status == 303
-    web.app.tick()
-    assert dk.stage(web.env.desk, D) == "ready"
-    assert "Goes live at" in web.call("GET", "/admin/final?date=" + D, cookie=cookie).text
+    closed = web.call("GET", "/admin/review?date=" + D, cookie=cookie)                  # the closed list stays on Review
+    assert closed.status == 200 and "Story 4" in closed.text and "This list is final" in closed.text and "Reopen the list" in closed.text
+    again = web.call("POST", "/admin/finalize", "date=" + D, cookie=cookie)
+    assert again.headers["Location"].startswith("/admin/review?") and "e=" in again.headers["Location"]
+    dk.set_issue(web.env.desk, D, state="ready", held=1)
+    assert "This issue is on hold" in web.call("GET", "/admin/review?date=" + D, cookie=cookie).text
+    assert web.call("POST", "/admin/reopen", "date=" + D, cookie=cookie).status == 303
+    assert dk.stage(web.env.desk, D) == "review" and not dk.issue_row(web.env.desk, D)["held"]
+    assert "Finalize this list" in web.call("GET", "/admin/review?date=" + D, cookie=cookie).text
+    for state, words in (("building", "can no longer change"), ("failed", "Something failed."), ("live", "This issue is live")):
+        dk.set_issue(web.env.desk, D, state=state)
+        page = web.call("GET", "/admin/review?date=" + D, cookie=cookie).text
+        assert words in page and ("Reopen the list" in page) == (state == "failed"), state
+
+
+def test_the_removed_pages_are_gone_and_nothing_links_to_them(web, monkeypatch):
+    monkeypatch.setattr(web.app, "sources", lambda: server.load_sources())
+    cookie = web.login()
+    gone = ("/admin/final", "/admin/import", "/admin/context", "/admin/editorial/file", "/admin/editorial/thumb", "/admin/signals", "/admin/tips", "/admin/sources/edit")
+    for path in gone:
+        assert web.call("GET", path, cookie=cookie).status == 404, path
+    for path in ("/admin/fetch", "/admin/publish", "/admin/publish-now", "/admin/publish-without", "/admin/hold", "/admin/retry", "/admin/video", "/admin/export", "/admin/import",
+                 "/admin/context-fetch", "/admin/image-clear", "/admin/sources/save", "/admin/sources/key", "/admin/sources/settings", "/admin/signals/use", "/admin/tips/status"):
+        assert web.call("POST", path, "date=" + D, cookie=cookie).status == 404, path
+    assert dk.stage(web.env.desk, D) == "review"
+    for path in ("/dashboard", "/review", "/news", "/sources", "/social", "/explainers", "/readers", "/email", "/ads", "/settings", "/library-requests", "/entities"):
+        r = web.call("GET", "/admin" + path, cookie=cookie)
+        assert r.status == 200, path
+        links = set(re.findall(r'(?:href|action)="(/admin[^"?#]*)', r.text))
+        assert not links & {*gone, "/admin", "/admin/fetch"}, (path, links)
 
 
 def test_subscribing_from_the_site(web):

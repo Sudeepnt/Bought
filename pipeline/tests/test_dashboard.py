@@ -123,7 +123,7 @@ def test_the_dashboard_and_news_pages_are_desk_only(env, web, public):
         assert r.status == 303 and r.headers["Location"] == "/admin/login"
 
 
-def test_the_dashboard_shows_everything_and_escapes_headlines(env, web, monkeypatch):
+def test_the_dashboard_keeps_only_the_audience_and_the_copy(env, web, monkeypatch):
     monkeypatch.setattr(web.app, "backend_call", lambda *a, **k: (0, {}))
     add(env.news, 9, status="used", title='<img src=x onerror="alert(1)"> Big launch')
     env.news.execute("UPDATE articles SET reject_reason='issue:2026-11-05' WHERE id='a9'")
@@ -133,9 +133,11 @@ def test_the_dashboard_shows_everything_and_escapes_headlines(env, web, monkeypa
     cookie = web.login()
     r = web.call("GET", "/admin/dashboard?days=7", cookie=cookie)
     assert r.status == 200
-    for words in ("Estimated visitors today", "Estimated visitors per day", "First-time browser visits", "When readers come", "Hacker News", "The news, from source to reader", "Sources", "Issues", "Email", "Ads", "Server",
-                  "Mail is not set up", "The ads backend is not running"):
+    for words in ("Estimated visitors today", "First-time browser visits", "Subscribers", "Scraped today", "When readers come", "Where they come from", "Hacker News", "Device", "Reading language",
+                  "Time zones", "Keep a copy", "Import a copy", "Mail is not set up"):
         assert words in r.text, words
+    for words in ("Estimated visitors per day", "What they open", "Top stories", "from source to reader", "Seen first", "<h2>Sources", "<h2>Issues", "<h2>Email", "<h2>Ads", "<h2>Server"):
+        assert words not in r.text, words
     assert "<img src=x" not in r.text
     csp = r.headers["Content-Security-Policy"]
     assert sec.script_hash(dash_pages.TIP_JS) in csp and "unsafe-inline" not in csp.split("script-src")[1].split(";")[0]
@@ -167,7 +169,7 @@ def test_ads_numbers_come_from_the_backend_when_it_is_live(env, web, monkeypatch
     monkeypatch.setattr(web.app, "backend_call", backend)
     r = web.call("GET", "/admin/dashboard?days=7", cookie=web.login())
     assert "admin/stats?days=7" in calls
-    for words in ("Points sold to advertisers", "Auctions open now", "Sold, per issue", "$10 of withdrawals to pay", "Free points given"):
+    for words in ("Points sold to advertisers", "$45 in", "$10 of withdrawals to pay"):
         assert words in r.text, words
 
 
@@ -178,16 +180,29 @@ def test_the_dashboard_warns_when_an_issue_is_close_and_not_ready(env, web, monk
     assert "goes live in 1h 0m and is still at <b>review</b>" in r.text
 
 
-def test_the_news_funnel_and_outcomes_add_up(env):
-    stats = analytics.Collector(env.tmp / "data" / "stats.db").connect()
+def test_the_dashboard_says_what_blocks_the_next_issue_and_what_failed(env, web, monkeypatch):
+    monkeypatch.setattr(web.app, "backend_call", lambda *a, **k: (0, {}))
+    monkeypatch.setattr(server.daily_release, "root_for", lambda date: env.tmp)
+    env.news.execute("INSERT INTO fetch_state (source, last_error) VALUES ('TechCrunch AI', 'timed out')")
+    source = env.news.execute("SELECT source FROM articles LIMIT 1").fetchone()[0]
+    env.news.execute("INSERT OR REPLACE INTO fetch_state (source, last_error) VALUES (?, 'timed out')", (source,))
+    env.desk.execute("INSERT INTO jobs (kind, status, started_at) VALUES ('intake', 'failed', ?)", (dk.stamp(NOW),))
+    state = {"status": "blocked_source_review", "detail": "Only 41 <b>reports</b>", "deadline_missed": True}
+    (env.tmp / "preparation.json").write_text(json.dumps(state))
+    cookie = web.login()
+    page = web.call("GET", "/admin/dashboard", cookie=cookie).text
+    assert "missed its ready-by time: <b>blocked_source_review</b>. Only 41 &lt;b&gt;reports&lt;/b&gt;" in page
+    assert "1 job failed" in page and 'href="/admin/log?job=' in page and "failed on the last fetch: " in page and source in page
+    (env.tmp / "preparation.json").write_text(json.dumps({"status": "collecting", "detail": "Going well"}))
+    assert "Going well" not in web.call("GET", "/admin/dashboard", cookie=cookie).text
+
+
+def test_the_news_numbers_add_up(env):
     add(env.news, 20, status="used")
-    add(env.news, 21, status="rejected")
-    env.news.execute("UPDATE articles SET reject_reason='rules:off brief' WHERE id='a21'")
-    add(env.news, 22, status="expired")
-    flow = dash.news_flow(env.news, env.desk, stats, "2026-11-05", 7)
-    assert flow["funnel"][:5] == [("Scraped", 9), ("Not a duplicate", 9), ("On brief", 8), ("Still fresh", 7), ("Published", 1)]
-    assert dict(flow["outcomes"]) == {"Published": 1, "Waiting for an issue": 6, "Off brief": 1, "Too old": 1}
-    assert flow["per_day"][-1] == ("2026-11-05", 9)
+    env.news.execute("UPDATE articles SET reject_reason='issue:2026-11-05' WHERE id='a20'")
+    flow = dash.news_flow(env.news, "2026-11-05", 7)
+    assert (flow["scraped"], flow["today"], flow["used"], flow["issues"], flow["failing"]) == (7, 7, 1, 1, [])
+    assert flow["per_day"][-1] == ("2026-11-05", 7) and len(flow["per_day"]) == 7
 
 
 def test_charts_pick_round_axes_and_escape_tooltips():

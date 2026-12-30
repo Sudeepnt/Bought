@@ -54,17 +54,14 @@ CSS = """
 .three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-bottom:14px}.three>.card{margin-bottom:0}
 .chart{display:block;width:100%;height:auto;overflow:visible}.chart .ax{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#857f74;font-variant-numeric:tabular-nums}.chart .val{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;fill:var(--ink)}
 .chart .hit{fill:transparent;cursor:default}.chart .hl{fill:transparent}.chart .col:hover .hl{fill:rgba(29,27,24,.05)}.chart .pt line,.chart .pt circle{opacity:0}.chart .pt:hover line,.chart .pt:hover circle{opacity:1}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:-4px 0 8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .hbars{display:flex;flex-direction:column;gap:7px}.hb{display:grid;grid-template-columns:minmax(80px,34%) 1fr;gap:10px;align-items:center;font-size:13px}.hb-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3f3b34}
 .hb-t{display:flex;align-items:center;gap:7px;min-width:0}.hb-t i{display:block;height:14px;border-radius:0 4px 4px 0;flex:none;max-width:calc(100% - 70px)}.hb-t b{font-weight:600;font-variant-numeric:tabular-nums}.hb-t small{color:var(--muted);font-size:11.5px}
-.hb:hover .hb-l{color:var(--ink)}.fn .hb-l{font-weight:600}
+.hb:hover .hb-l{color:var(--ink)}
 #tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:#fbf8f1;font-size:12.5px;line-height:1.35;padding:6px 9px;border-radius:7px;max-width:280px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .alerts{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.alert{display:flex;gap:9px;align-items:flex-start;padding:9px 12px;border-radius:8px;font-size:14px}.alert .ic{font-weight:700;width:18px;text-align:center;flex:none}
 .alert.serious{background:#f6dcd6;color:#7c2b1b}.alert.warning{background:#f5e9c9;color:#6a4d05}.alert.good{background:#dcebe0;color:#1f5535}
 .pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;white-space:nowrap}.pill.ok{background:#d7e8dc;color:#215a39}.pill.now{background:#f1e5c4;color:#6a4d05}.pill.muted{background:#e6e0d2;color:#5c574d}.pill.bad{background:#f6dcd6;color:#7c2b1b}
-details.tbl{margin-top:8px;font-size:13px}details.tbl summary{cursor:pointer;color:var(--muted);font-size:12.5px}details.tbl table{margin-top:6px}
 .facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 18px;margin:0 0 12px}.facts div span{display:block;font-size:12px;color:var(--muted)}.facts div b{font:600 19px Georgia,serif}
-.meter{height:8px;border-radius:99px;background:#e6e0d2;overflow:hidden;margin-top:5px}.meter i{display:block;height:100%;background:#2a78d6;border-radius:99px}.meter i.hot{background:#d03b3b}
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.filters input[type=search]{width:260px;max-width:100%}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.chips a{padding:5px 11px;border-radius:99px;background:#e6e0d2;text-decoration:none;font-size:13px;font-weight:600;color:#4a453c}.chips a.on{background:var(--ink);color:#fff}.chips a i{font-style:normal;font-weight:400;opacity:.75;margin-left:4px}
 td.hl a{text-decoration:none;font-family:Georgia,serif;font-size:14.5px}td.hl a:hover{text-decoration:underline}td.hl small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
@@ -124,10 +121,6 @@ def table(head: list[str], rows: list[list], numeric=(), story=None) -> str:
     return f'<div class="wrap"><table><tr>{th}</tr>{body}</table></div>'
 
 
-def as_table(head: list[str], rows: list[list], numeric=()) -> str:
-    return f'<details class="tbl"><summary>Show as a table</summary>{table(head, rows, numeric)}</details>'
-
-
 def alerts(items: list[tuple[str, str]]) -> str:
     if not items:
         return '<div class="alerts"><div class="alert good"><span class="ic">✓</span><span>All good: sources fetching, jobs finishing, nothing waiting on you.</span></div></div>'
@@ -167,13 +160,8 @@ def copy_card(copy: dict) -> str:
 <p><input type="file" id="copy-file" accept=".zip,application/zip"></p><div id="copy-result"></div>{undo}</div>"""
 
 
-def _lead(lead) -> str:
-    from .source_pages import lead_card
-    return lead_card(lead)
-
-
-def dashboard(r: dict, flow: dict, top: list, issue_rows: list, subs: dict, server: dict, ads: dict, warnings: list, days: int, publish_hour: int,
-              publish_label: str, now: datetime, date: str, copy: dict | None = None, message: str = "", error: str = "", lead: dict | None = None) -> str:
+def dashboard(r: dict, flow: dict, subs: dict, ads: dict, warnings: list, days: int, publish_hour: int,
+              publish_label: str, now: datetime, date: str, copy: dict | None = None, message: str = "", error: str = "") -> str:
     copy = copy or {}
     series = r["series"]
     rng = "".join(f'<a href="/admin/dashboard?days={d}" class="{"on" if d == days else ""}">{d} days</a>' for d in (7, 30, 90))
@@ -195,87 +183,20 @@ def dashboard(r: dict, flow: dict, top: list, issue_rows: list, subs: dict, serv
         ads_kpi,
     ])
 
-    readers_chart = ch.lines([(d["day"], [d["visitors"] - d["new_visitors"], d["new_visitors"]]) for d in series], [("Returning", ch.S1), ("First visits", ch.S2)],
-                               lambda k, v: f"{ch.long_day(k)} · {num(sum(v))} estimated visitors ({num(v[1])} first visits, {num(v[0])} returning)", "Estimated visitors per day")
-    readers_tbl = as_table(["Day", "Estimated visitors", "First visits", "Visits", "Stories opened", "Listened"], [[ch.long_day(d["day"]), num(d["visitors"]), num(d["new_visitors"]), num(d["visits"]), num(d["reads"]), num(d["listens"])] for d in reversed(series)], (1, 2, 3, 4, 5))
     hours = r["hours"]
     hours_chart = ch.columns([(f"{h:02d}", [v]) for h, v in enumerate(hours)], [("Visits", ch.S1)], lambda k, v: f"{k}:00–{k}:59 IST · {num(v[0])} visits", "Visits by hour, IST", height=200, label_every=3, mark=publish_hour, width=560)
     dims = r["dims"]
-    view_names = {"paper": "Today (the paper)", "radio": "Listen", "advertise": "Advertise", "spec": "Build notes"}
     lang_names = {"en": "English", "hi": "Hindi", "ta": "Tamil", "te": "Telugu", "bn": "Bengali", "mr": "Marathi", "kn": "Kannada", "ml": "Malayalam", "gu": "Gujarati", "es": "Spanish", "fr": "French", "de": "German", "ja": "Japanese", "zh": "Chinese", "ar": "Arabic", "pt": "Portuguese"}
     named = lambda key, names: [(names.get(k, k), v) for k, v in dims.get(key, [])]
-    opened = {}
-    for key in ("first view", "view"):                  # where a visit started, plus each view opened later
-        for k, v in dims.get(key, []):
-            opened[k] = opened.get(k, 0) + v
-    opened = sorted(((view_names.get(k, k), v) for k, v in opened.items()), key=lambda x: -x[1])
-
-    top_rows = [[str(i), f'<a href="{pages.safe_link(s["link"])}" target="_blank" rel="noopener noreferrer">{e(s["title"])}</a><small>{e(s["section"])} · {e(s["source"])} · {e(ch.long_day(s["issue"]))}</small>',
-                 num(s["readers"]), num(s["reads"]), secs(s["avg_secs"]), num(s["shares"]), num(s["sources"])] for i, s in enumerate(top, 1)]
-    top_html = table(["#", "Story", "Readers", "Opens", "Avg time", "Shares", "To source"], top_rows, (0, 2, 3, 4, 5, 6), story=1) if top else '<p class="empty">No story has been opened in this range yet. Counts start when readers open stories on the live site.</p>'
-
-    scraped_chart = ch.columns([(d, [v]) for d, v in flow["per_day"]], [("Scraped", ch.S1)], lambda k, v: f"{ch.long_day(k)} · {num(v[0])} stories scraped", "Stories scraped per day", height=200, width=560)
-    src_rows = [[f'{e(s["source"])}{f"""<br><small style="color:var(--red)">{e(str(s["error"])[:100])}</small>""" if s["error"] else ""}', num(s["today"] or 0), num(s["stored"]), num(s["used"] or 0),
-                 f'{(s["used"] or 0) / s["stored"]:.0%}' if s["stored"] else "–", num(s["off"] or 0), num(s["dupes"] or 0), pages.ist(s["last_ok"])] for s in flow["sources"]]
-    issue_tbl = table(["Issue", "Stage", "Stories", "Visits", "Stories opened", "Avg time", "Emailed", "Failed"],
-                      [[f'<a href="/admin/final?date={e(i["date"])}">{e(ch.long_day(i["date"]))}</a>', f'<span class="pill {"ok" if i["state"] == "live" else "bad" if i["state"] == "failed" else "now"}">{e(i["state"])}</span>',
-                        num(i["stories"]), num(i["visits"]), num(i["reads"]), secs(i["avg_secs"]), num(i["sent"]), num(i["failed"])] for i in issue_rows], (2, 3, 4, 5, 6, 7)) if issue_rows else '<p class="empty">No issue has gone through the desk yet.</p>'
-
-    subs_chart = (ch.line(subs["line"], lambda k, v: f"{ch.long_day(k)} · {num(v)} subscribers", "Subscribers", height=180)
-                  if any(v for _, v in subs["line"]) else '<p class="empty">The subscriber chart starts with the first subscriber.</p>')
-    mail_facts = "".join(f'<div><span>{label}</span><b>{num(v)}</b></div>' for label, v in (("Subscribed", status.get("confirmed", 0)),
-                                                                                         ("Unsubscribed", status.get("unsubscribed", 0)), ("Emails sent", subs["sent"]), ("Emails failed", subs["failed"])))
-
-    if ads.get("live"):
-        ad_days = ads.get("days", [])
-        ad_facts = "".join(f'<div><span>{label}</span><b>{v}</b></div>' for label, v in (
-            ("Advertisers", num(ads["advertisers"])), ("Have bid", num(ads["bidders"])), ("Bids placed", num(ads["bids"])), ("Paid for points", num(ads["buyers"])),
-            ("Points bought ($)", pts(ads["bought_minor"])), ("GST collected", "$" + pts(ads["tax_minor"])), ("Free points given", pts(ads["free_given_minor"])),
-            ("Points spent on ads", pts(ads["spent_minor"])), ("…of them free", pts(ads["spent_free_minor"])), ("Spots sold", num(ads["spots_sold"])),
-            ("Refunded (ad not ready)", num(ads["refunded"])), ("Points in wallets", pts(ads["held_minor"])), ("Withdrawals to pay", "$" + pts(ads["owed_minor"])), ("Paid out", "$" + pts(ads["withdrawn_minor"]))))
-        ad_chart = ch.columns([(d["day"], [d["bought_minor"] / 100]) for d in ad_days], [("Points bought", ch.S2)], lambda k, v: f"{ch.long_day(k)} · {num(v[0])} points bought (${num(v[0])})", "Points bought per day", height=200, width=560)
-        bids_chart = ch.columns([(d["day"], [d["bids"]]) for d in ad_days], [("Bids", ch.S1)], lambda k, v: f"{ch.long_day(k)} · {num(v[0])} bids", "Bids per day", height=200, width=560)
-        open_rows = [[e(ch.long_day(o["issue"])), num(o["bidders"]), num(o["spots"]), pts(o["top_minor"])] for o in ads.get("open", [])]
-        sold_rows = [[e(ch.long_day(i["issue"])), num(i["spots"]), pts(i["points_minor"]), pts(i["free_minor"]), num(i["views"]), num(i["plays"]), num(i["clicks"])] for i in ads.get("issues", [])]
-        ads_html = f"""<div class="facts">{ad_facts}</div><div class="two"><div><h3 class="h3">Points bought per day</h3>{ad_chart}</div><div><h3 class="h3">Bids per day</h3>{bids_chart}</div></div>
-<div class="two" style="margin-top:14px"><div><h3 class="h3">Auctions open now</h3>{table(["Issue", "Bidders", "Spots bid on", "Top bid (points)"], open_rows, (1, 2, 3)) if open_rows else '<p class="empty">No open bids.</p>'}</div>
-<div><h3 class="h3">Sold, per issue</h3>{table(["Issue", "Spots", "Points", "Free", "Views", "Plays", "Clicks"], sold_rows, (1, 2, 3, 4, 5, 6)) if sold_rows else '<p class="empty">Nothing sold in this range.</p>'}</div></div>"""
-    else:
-        ads_html = f'<p class="empty">{e(ads.get("why") or "Ads are not connected yet.")} The numbers show here once they are. See <a href="/admin/ads">Ads</a>.</p>'
-
-    load_pct = min(server["load"] / server["cores"], 1.5)
-    disk_pct = server["disk_used"] / server["disk_total"] if server["disk_total"] else 0
-    up = int(server["uptime"])
-    job_rows = [[e(j["kind"]) + (" · " + e(j["issue"]) if j["issue"] else ""), f'<span class="pill {"ok" if j["status"] == "done" else "now" if j["status"] == "running" else "bad"}">{e(j["status"])}</span>',
-                 pages.ist(j["started_at"]), secs(j["took"]) if j["took"] is not None else "–", f'<a href="/admin/log?job={j["id"]}">Log</a>'] for j in server["jobs"]]
-    server_html = f"""<div class="facts">
-<div><span>Load (1 min) on {server["cores"]} cores</span><b>{server["load"]:.2f}</b><div class="meter"><i class="{"hot" if load_pct > .7 else ""}" style="width:{min(load_pct, 1) * 100:.0f}%"></i></div></div>
-<div><span>Disk used</span><b>{disk_pct:.0%}</b><div class="meter"><i class="{"hot" if disk_pct > .85 else ""}" style="width:{disk_pct * 100:.0f}%"></i></div></div>
-<div><span>Databases</span><b>{size(server["data_bytes"])}</b></div><div><span>Published issues</span><b>{size(server["issues_bytes"])}</b></div>
-<div><span>Last backup</span><b>{server["backup_at"].strftime("%d %b %H:%M") if server["backup_at"] else "None yet"}</b></div>
-<div><span>Up for</span><b>{f"{up // 86400}d {up % 86400 // 3600}h" if up >= 86400 else f"{up // 3600}h {up % 3600 // 60}m"}</b></div></div>
-<h3 class="h3">Recent jobs</h3>{table(["Job", "Status", "Started", "Took", ""], job_rows, (3,)) if job_rows else '<p class="empty">Nothing has run from here yet.</p>'}"""
 
     body = f"""<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1>Dashboard</h1><p class="sub">Everything on Bought, as of {now.astimezone(IST).strftime("%a %d %b, %H:%M")} IST. Days are IST days; the paper goes live at {e(publish_label)}.</p></div><div class="row" style="margin-bottom:14px"><a class="b g" href="/admin/copy/export" data-export>Keep a copy</a><a class="b g" href="#copy">Import a copy</a><nav class="range" aria-label="Range">{rng}</nav></div></div>
 {pages.notes(message, error)}{alerts(warnings)}
 <div class="kpis">{kpis}</div>
-<div class="card"><h2>Estimated visitors per day <small>deduplicated daily by IP address and browser information</small></h2><div class="legend"><span><i style="background:{ch.S1}"></i>Returning</span><span><i style="background:{ch.S2}"></i>First visits</span></div>{readers_chart}{readers_tbl}</div>
 <div class="two"><div class="card"><h2>When readers come <small>visits by hour, IST; the line is when the paper goes live</small></h2>{hours_chart}</div>
 <div class="card"><h2>Where they come from</h2>{ch.bars(dims.get("from", []))}</div></div>
-<div class="three" style="margin-top:14px"><div class="card"><h2>Device</h2>{ch.bars(dims.get("device", []))}</div><div class="card"><h2>What they open</h2>{ch.bars(opened)}</div><div class="card"><h2>Reading language</h2>{ch.bars(named("lang", lang_names))}</div><div class="card"><h2>Time zones</h2>{ch.bars(dims.get("zone", []))}</div></div>
-<div class="card"><h2>Top stories <small>by readers, last {days} days</small></h2>{top_html}<p class="hint" style="margin-top:8px"><a href="/admin/news?show=published">Every story and its numbers →</a></p></div>
-<div class="card"><h2>The news, from source to reader <small>every story ever stored</small></h2>
-<div class="two"><div>{ch.funnel(flow["funnel"])}<p class="hint" style="margin-top:10px">{num(flow["waiting"])} waiting for an issue · {num(flow["ignored"])} you ignored. <a href="/admin/news">See every story →</a></p></div>
-<div><h3 class="h3">Scraped per day <small>{num(flow["range_total"])} in {days} days</small></h3>{scraped_chart}</div></div>
-<div class="two" style="margin-top:14px"><div><h3 class="h3">Published, by section</h3>{ch.bars(flow["sections"], colour=ch.S1)}</div><div><h3 class="h3">What happened to every story</h3>{ch.bars(flow["outcomes"], colour=ch.S1, other=False)}</div></div></div>
-{_lead(lead)}
-<details class="card sources-panel"><summary><h2>Sources <small><a href="/admin/sources">edit, add, keys →</a></small></h2><span class="sources-toggle"><span class="expand">Expand</span><span class="minimize">Minimize</span></span></summary>{table(["Source", "Today", "Stored", "Published", "Hit rate", "Off brief", "Duplicates", "Last OK"], src_rows, (1, 2, 3, 4, 5, 6)) if src_rows else '<p class="empty">No sources fetched yet.</p>'}</details>
-<div class="card"><h2>Issues</h2>{issue_tbl}</div>
-<div class="card"><h2>Email</h2><div class="facts">{mail_facts}</div>{subs_chart}</div>
-<div class="card"><h2>Ads</h2>{ads_html}</div>
-<div class="card"><h2>Server</h2>{server_html}</div>
+<div class="three" style="margin-top:14px"><div class="card"><h2>Device</h2>{ch.bars(dims.get("device", []))}</div><div class="card"><h2>Reading language</h2>{ch.bars(named("lang", lang_names))}</div><div class="card"><h2>Time zones</h2>{ch.bars(dims.get("zone", []))}</div></div>
 {copy_card(copy)}<p id="copy-status" class="note toast ok" role="status" hidden></p><script>{COPY_JS}</script>"""
-    return _tip_page("Dashboard", "dash", body.replace('<h3 class="h3">', '<h3 class="h3" style="font:600 15px Georgia,serif;margin:0 0 8px">'), date)
+    return _tip_page("Dashboard", "dash", body, date)
 
 
 def news_page(d: dict, date: str) -> str:

@@ -1,16 +1,12 @@
-"""What the desk's Dashboard and News pages show: readers, the news from source to reader, issues, email, ads and the
-server, read from the databases this server keeps (news.db, desk.db, stats.db) and the ads backend.
+"""What the desk's Dashboard and All news pages show, read from the databases this server keeps (news.db, desk.db,
+stats.db) and the ads backend.
 
 Days are IST days, like everywhere else on the desk.
 """
 from __future__ import annotations
 
-import json
-import os
 import shutil
-import time
 from datetime import date as Date, datetime, timedelta
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import desk as dk
@@ -18,7 +14,6 @@ from .funnel import publish as fp
 
 IST = ZoneInfo("Asia/Kolkata")
 RANGES = (7, 30, 90)
-STARTED = time.time()
 
 
 def ist_day(now: datetime) -> str:
@@ -79,23 +74,10 @@ def readers(stats, today: str, days: int) -> dict:
     }
 
 
-def top_stories(stats, news, since: str, limit: int = 10, issue: str | None = None) -> list[dict]:
-    where, args = ("issue = ?", (issue,)) if issue else ("day >= ?", (since,))
-    rows = stats.execute(f"""SELECT issue, story, SUM(reads) reads, SUM(readers) readers, SUM(secs) secs, SUM(timed) timed, SUM(shares) shares, SUM(sources) sources
-        FROM stories WHERE {where} GROUP BY issue, story ORDER BY readers DESC, reads DESC LIMIT ?""", (*args, limit)).fetchall()
-    found = {r["id"]: r for r in news.execute(f"SELECT * FROM articles WHERE id IN ({','.join('?' * len(rows))})", [r["story"] for r in rows])} if rows else {}
-    out = []
-    for r in rows:
-        a = found.get(r["story"])
-        out.append({"issue": r["issue"], "id": r["story"], "title": fp.clean_headline(a["title"], a["source"]) if a else "(no longer stored)",
-                    "source": a["source"] if a else "", "section": fp.SECTIONS.get(a["category"], a["category"]) if a else "", "link": a["canonical_url"] if a else "",
-                    "reads": r["reads"], "readers": r["readers"], "avg_secs": round(r["secs"] / r["timed"]) if r["timed"] else None, "shares": r["shares"], "sources": r["sources"]})
-    return out
-
-
 # ---------- the news, from source to reader ----------
 
-def news_flow(news, desk, stats, today: str, days: int) -> dict:
+def news_flow(news, today: str, days: int) -> dict:
+    """The dashboard's news numbers, and which sources failed on their last fetch."""
     span = day_list(today, days)
     start, _ = utc_bounds(span[0])
     per_day = {d: 0 for d in span}
@@ -103,47 +85,12 @@ def news_flow(news, desk, stats, today: str, days: int) -> dict:
         d = ist_day_of(fetched)
         if d in per_day:
             per_day[d] += 1
-    count = lambda q, *a: news.execute(q, a).fetchone()[0]
-    scraped = count("SELECT COUNT(*) FROM articles")
-    dupes = count("SELECT COUNT(*) FROM articles WHERE reject_reason LIKE 'duplicate_of%'")
-    off = count("SELECT COUNT(*) FROM articles WHERE reject_reason LIKE 'rules:%'")
-    ignored = count("SELECT COUNT(*) FROM articles WHERE reject_reason = 'desk:ignored'")
-    old = count("SELECT COUNT(*) FROM articles WHERE status='expired' AND reject_reason IS NULL")
-    used = count("SELECT COUNT(*) FROM articles WHERE status='used'")
-    read = stats.execute("SELECT COUNT(*) FROM (SELECT DISTINCT story FROM stories WHERE reads > 0)").fetchone()[0]
-    funnel = [("Scraped", scraped), ("Not a duplicate", scraped - dupes), ("On brief", scraped - dupes - off), ("Still fresh", scraped - dupes - off - old),
-              ("Published", used), ("Read by readers", min(read, used))]
-    sections = {}
-    for r in news.execute("SELECT category, COUNT(*) n FROM articles WHERE status='used' GROUP BY category"):
-        name = fp.SECTIONS.get(r["category"], r["category"])
-        sections[name] = sections.get(name, 0) + r["n"]
-    since, _ = utc_bounds(today)
-    sources = [dict(r) for r in news.execute("""SELECT source, COUNT(*) stored, SUM(fetched_at >= ?) today, SUM(status='used') used,
-        SUM(reject_reason LIKE 'rules:%') off, SUM(reject_reason LIKE 'duplicate_of%') dupes, MAX(fetched_at) last FROM articles GROUP BY source ORDER BY used DESC, stored DESC""", (since,))]
-    state = {r["source"]: r for r in news.execute("SELECT * FROM fetch_state")}
-    for s in sources:
-        st = state.get(s["source"])
-        s["error"], s["last_ok"] = (st["last_error"], st["last_ok_at"]) if st else (None, None)
-    return {"per_day": [(d, per_day[d]) for d in span], "funnel": funnel, "sections": sorted(sections.items(), key=lambda x: -x[1]), "sources": sources,
-            "scraped": scraped, "today": per_day.get(today, 0), "dupes": dupes, "off": off, "old": old, "used": used, "ignored": ignored,
+    count = lambda q: news.execute(q).fetchone()[0]
+    return {"per_day": [(d, per_day[d]) for d in span], "today": per_day.get(today, 0), "scraped": count("SELECT COUNT(*) FROM articles"),
+            "used": count("SELECT COUNT(*) FROM articles WHERE status='used'"),
             "issues": count("SELECT COUNT(DISTINCT reject_reason) FROM articles WHERE status='used' AND reject_reason LIKE 'issue:%'"),
-            "outcomes": [(label, n) for label, n in (("Published", used), ("Waiting for an issue", count("SELECT COUNT(*) FROM articles WHERE status IN ('new','selected_prime','selected_card','selected_glance')")),
-                         ("Off brief", off), ("Too old", old), ("Duplicates", dupes), ("You ignored", ignored)) if n],
-            "waiting": count("SELECT COUNT(*) FROM articles WHERE status IN ('new','selected_prime','selected_card','selected_glance')"),
-            "range_total": sum(per_day.values())}
-
-
-def issues(desk, stats, limit: int = 14) -> list[dict]:
-    out = []
-    mail = {r["issue"]: r for r in desk.execute("SELECT issue, SUM(status='sent') sent, SUM(status='failed') failed FROM email_log GROUP BY issue")}
-    for r in desk.execute("SELECT * FROM issues ORDER BY date DESC LIMIT ?", (limit,)):
-        s = stats.execute("SELECT COALESCE(SUM(reads),0) reads, COALESCE(SUM(readers),0) readers, COALESCE(SUM(secs),0) secs, COALESCE(SUM(timed),0) timed FROM stories WHERE issue=?", (r["date"],)).fetchone()
-        visits = stats.execute("SELECT COALESCE(SUM(n),0) FROM dims WHERE dim='issue' AND value=?", (r["date"],)).fetchone()[0]
-        m = mail.get(r["date"])
-        out.append({"date": r["date"], "state": r["state"], "stories": len(json.loads(r["list"])) if r["list"] else 0, "live_at": r["live_at"],
-                    "sent": (m["sent"] or 0) if m else 0, "failed": (m["failed"] or 0) if m else 0, "visits": visits, "reads": s["reads"],
-                    "avg_secs": round(s["secs"] / s["timed"]) if s["timed"] else None})
-    return out
+            "failing": [r[0] for r in news.execute("""SELECT source FROM fetch_state s WHERE COALESCE(last_error,'') <> ''
+                AND EXISTS (SELECT 1 FROM articles a WHERE a.source = s.source) ORDER BY source""")]}
 
 
 # ---------- email ----------
@@ -163,45 +110,19 @@ def subscribers(desk, today: str, days: int) -> dict:
     for d in span:
         running += joined[d] + left[d]
         line.append((d, running))
-    sent = desk.execute("SELECT COALESCE(SUM(status='sent'),0), COALESCE(SUM(status='failed'),0) FROM email_log").fetchone()
-    return {"status": status, "line": line, "joined": sum(joined.values()), "left": -sum(left.values()), "sent": sent[0], "failed": sent[1]}
+    return {"status": status, "line": line, "joined": sum(joined.values()), "left": -sum(left.values())}
 
 
 # ---------- the server ----------
 
-def _size(path: Path) -> int:
-    if path.is_file():
-        return path.stat().st_size
-    total = 0
-    for root, _, files in os.walk(path):
-        for f in files:
-            try:
-                total += os.path.getsize(os.path.join(root, f))
-            except OSError:
-                pass
-    return total
-
-
 def server(desk, now: datetime) -> dict:
-    data = dk.data_dir()
-    try:
-        load = os.getloadavg()
-    except OSError:
-        load = (0.0, 0.0, 0.0)
-    disk = shutil.disk_usage(data)
-    backups = sorted((p for p in (dk.ROOT / "backups").glob("*") if p.is_dir()), key=lambda p: p.stat().st_mtime) if (dk.ROOT / "backups").exists() else []
-    jobs = []
-    for j in desk.execute("SELECT * FROM jobs ORDER BY id DESC LIMIT 12"):
-        took = None
-        if j["ended_at"]:
-            took = (datetime.strptime(j["ended_at"], "%Y-%m-%dT%H:%M:%SZ") - datetime.strptime(j["started_at"], "%Y-%m-%dT%H:%M:%SZ")).total_seconds()
-        jobs.append({**dict(j), "took": took})
-    week = dk.stamp(now - timedelta(days=7))
-    return {"load": load[0], "cores": os.cpu_count() or 1, "disk_used": disk.used, "disk_total": disk.total,
-            "data_bytes": sum(_size(p) for p in data.glob("*.db*")), "issues_bytes": _size(dk.public_dir() / "issues"),
-            "backup_at": datetime.fromtimestamp(backups[-1].stat().st_mtime).astimezone(IST) if backups else None, "backups": len(backups),
-            "uptime": time.time() - STARTED, "jobs": jobs,
-            "failed_week": desk.execute("SELECT COUNT(*) FROM jobs WHERE status IN ('failed','stopped') AND started_at >= ?", (week,)).fetchone()[0]}
+    """What the alerts watch: the disk, the last backup and the jobs that failed this week."""
+    disk = shutil.disk_usage(dk.data_dir())
+    root = dk.ROOT / "backups"
+    backup = max((p.stat().st_mtime for p in root.glob("*") if p.is_dir()), default=None) if root.exists() else None
+    failed = desk.execute("SELECT COUNT(*) n, MAX(id) last FROM jobs WHERE status IN ('failed','stopped') AND started_at >= ?", (dk.stamp(now - timedelta(days=7)),)).fetchone()
+    return {"disk_used": disk.used, "disk_total": disk.total, "backup_at": datetime.fromtimestamp(backup).astimezone(IST) if backup else None,
+            "failed_week": failed["n"], "failed_last": failed["last"]}
 
 
 # ---------- every news ----------

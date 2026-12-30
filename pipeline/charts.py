@@ -100,52 +100,6 @@ def columns(points: list, series: list[tuple[str, str]], tip, title: str, height
     return f'<div class="cw{" half" if W < 800 else ""}"><svg class="chart" viewBox="0 0 {W} {H}" role="img" aria-label="{e(title)}">{"".join(parts)}</svg></div>'
 
 
-def line(points: list[tuple[str, float]], tip, title: str, colour=S1, height=200, width=1100) -> str:
-    """One series over time: a 2px line, a light wash under it, an end dot with its value, and a crosshair on hover."""
-    W, H, L, R, T, B = width, height, 44, 46, 14, 26
-    n = len(points)
-    vals = [v for _, v in points]
-    top, step = nice_max(max(vals) if vals else 0)
-    xs = [L + (W - L - R) * (i / max(n - 1, 1)) for i in range(n)]
-    ys = [T + (H - T - B) * (1 - v / top) for v in vals]
-    d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in zip(xs, ys))
-    area = d + f" L{xs[-1]:.1f},{H - B} L{xs[0]:.1f},{H - B} Z" if n else ""
-    every = max(1, math.ceil(n / 8))
-    labels = "".join(f'<text x="{x:.1f}" y="{H - 8}" text-anchor="middle" class="ax">{e(short_day(k))}</text>' for i, ((k, _), x) in enumerate(zip(points, xs)) if (i % every == 0 and n - 1 - i >= every / 2) or i == n - 1)
-    band = (W - L - R) / max(n - 1, 1)
-    hits = "".join(f'<g class="pt"><line x1="{x:.1f}" x2="{x:.1f}" y1="{T}" y2="{H - B}" stroke="{MUTED}" stroke-width="1"/><circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="{colour}" stroke="#fbf8f1" stroke-width="2"/>'
-                   f'<rect class="hit" x="{x - band / 2:.1f}" y="0" width="{band:.1f}" height="{H}" data-tip="{e(tip(k, v))}"/></g>' for (k, v), x, y in zip(points, xs, ys))
-    end = f'<circle cx="{xs[-1]:.1f}" cy="{ys[-1]:.1f}" r="4.5" fill="{colour}" stroke="#fbf8f1" stroke-width="2"/><text x="{xs[-1] + 9:.1f}" y="{ys[-1] + 4:.1f}" class="val">{num(vals[-1])}</text>' if n else ""
-    return (f'<div class="cw{" half" if W < 800 else ""}"><svg class="chart" viewBox="0 0 {W} {H}" role="img" aria-label="{e(title)}">{_frame(top, step, W, H, L, R, T, B)}'
-            f'<path d="{area}" fill="{colour}" fill-opacity=".1"/><path d="{d}" fill="none" stroke="{colour}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>{end}{labels}{hits}</svg></div>')
-
-
-def lines(points: list, series: list[tuple[str, str]], tip, title: str, height=220, width=1100) -> str:
-    """Independent time series on one shared axis, with a tooltip for each day."""
-    W, H, L, R, T, B = width, height, 44, 16, 12, 26
-    n = len(points)
-    top, step = nice_max(max((v for _, values in points for v in values), default=0))
-    xs = [L + (W - L - R) * i / max(n - 1, 1) for i in range(n)]
-    y = lambda v: T + (H - T - B) * (1 - v / top)
-    parts = [_frame(top, step, W, H, L, R, T, B)]
-    for j, (name, colour) in enumerate(series):
-        coords = [(x, y(values[j])) for x, (_, values) in zip(xs, points)]
-        if not coords:
-            continue
-        path = "M" + " L".join(f"{x:.1f},{yy:.1f}" for x, yy in coords)
-        parts.append(f'<path d="{path}" fill="none" stroke="{colour}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>{e(name)}</title></path>')
-        parts.extend(f'<circle cx="{x:.1f}" cy="{yy:.1f}" r="3" fill="{colour}" stroke="#fbf8f1" stroke-width="1"/>' for x, yy in coords)
-    every = max(1, math.ceil(n / 8))
-    band = (W - L - R) / max(n - 1, 1)
-    for i, ((key, values), x) in enumerate(zip(points, xs)):
-        if (i % every == 0 and n - 1 - i >= every / 2) or i == n - 1:
-            parts.append(f'<text x="{x:.1f}" y="{H - 8}" text-anchor="middle" class="ax">{e(short_day(key))}</text>')
-        left, right = max(L, x - band / 2), min(W - R, x + band / 2)
-        dots = "".join(f'<circle cx="{x:.1f}" cy="{y(v):.1f}" r="5" fill="{colour}" stroke="#fbf8f1" stroke-width="2"/>' for v, (_, colour) in zip(values, series))
-        parts.append(f'<g class="pt"><line x1="{x:.1f}" x2="{x:.1f}" y1="{T}" y2="{H - B}" stroke="{MUTED}"/>{dots}<rect class="hit" x="{left:.1f}" y="0" width="{right - left:.1f}" height="{H}" data-tip="{e(tip(key, values))}"/></g>')
-    return f'<div class="cw"><svg class="chart" viewBox="0 0 {W} {H}" role="img" aria-label="{e(title)}">{"".join(parts)}</svg></div>'
-
-
 def spark(values: list[float], colour=S1) -> str:
     """A tiny trend line for a stat tile. Decoration beside a number, so it has no axis and no tooltip."""
     if len(values) < 2 or not any(values):
@@ -171,18 +125,3 @@ def bars(items: list[tuple[str, float]], tip=None, colour=S1, limit=8, other=Tru
         f'<div class="hb" data-tip="{e(tip(k, v) if tip else f"{k}: {num(v)} ({v / total:.0%})")}"><span class="hb-l">{e(str(k))}</span>'
         f'<span class="hb-t"><i style="width:{max(v / top * 100, 0.8):.1f}%;background:{colour}"></i><b>{num(v)}</b></span></div>' for k, v in items)
     return f'<div class="hbars">{rows}</div>'
-
-
-def funnel(steps: list[tuple[str, float]], colour=S1) -> str:
-    """Each step as a bar against the first, with what share of the step before it got through."""
-    if not steps or not steps[0][1]:
-        return '<p class="empty">Nothing scraped yet.</p>'
-    first = steps[0][1]
-    rows = []
-    for i, (label, v) in enumerate(steps):
-        prev = steps[i - 1][1] if i else None
-        kept = f"{v / prev:.0%} of the step before" if prev else "everything fetched"
-        rows.append(f'<div class="hb fn" data-tip="{e(f"{label}: {v:,} · {kept}")}"><span class="hb-l">{e(label)}</span>'
-                    f'<span class="hb-t"><i style="width:{max(v / first * 100, 0.8):.1f}%;background:{colour}"></i><b>{num(v)}</b>'
-                    f'{f"<small>{v / prev:.0%}</small>" if prev else ""}</span></div>')
-    return f'<div class="hbars">{"".join(rows)}</div>'

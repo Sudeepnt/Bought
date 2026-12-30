@@ -1,8 +1,8 @@
 # Watch lists
 
 Owner-editable lists that some sources read one feed per entry from (`watch:` in `sources.live.yaml`). The desk's
-Sources page edits them too; its copy (in `data/desk.db`) wins over these files once saved there, and "Reset to the file"
-brings these back.
+Sources page used to edit them too; a copy saved there (in `data/desk.db`) still wins over these files until its row is
+deleted from the `watchlists` data in `desk.db`.
 
 | File | Read by | Entry |
 | --- | --- | --- |

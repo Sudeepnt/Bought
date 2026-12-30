@@ -4,7 +4,7 @@ Terms, 2026-11-27: Reddit's own pages (redditinc.com Data API Terms, the Reddit 
 could NOT be read: they refused automated reads (blocked or 403). What we were told and could not confirm: Reddit requires
 approval and a written agreement for commercial use, and may not accept new API applications. So this adapter needs all of:
 REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET and REDDIT_USER_AGENT for an app Reddit approved, AND the owner ticking "Reddit
-approved our use" on the Sources page (setting reddit_approved). No unofficial endpoint, no scraping, no workaround.
+approved our use" (setting reddit_approved). No unofficial endpoint, no scraping, no workaround.
 It uses the official OAuth endpoints only (www.reddit.com/api/v1/access_token, oauth.reddit.com).
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ def ready(settings: dict) -> str:
     if missing:
         return f"needs approved Reddit credentials ({', '.join(missing)})"
     if str(settings.get("reddit_approved", "0")) != "1":
-        return "Reddit's approval is not confirmed on the Sources page"
+        return "Reddit's approval is not confirmed (setting reddit_approved)"
     return ""
 
 

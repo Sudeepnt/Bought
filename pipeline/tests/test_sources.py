@@ -1,5 +1,5 @@
 """The new sources and the "see it first" machinery: config, adapters (recorded fixtures), signals, trends, sightings,
-confidence, lead time, the X budget guard, Reddit's gate, the Bluesky listener, reader tips and the desk's Sources page."""
+confidence, the X budget guard, Reddit's gate, the Bluesky listener, reader tips and the desk's Sources page."""
 import http.client
 import json
 import os
@@ -321,7 +321,7 @@ def test_old_signals_expire_after_seven_days(news, cfg):
     assert signals.expire(news, NOW + timedelta(days=7, minutes=1)) == 1
 
 
-# ---------- Part 4: sightings, confidence, lead time ----------
+# ---------- Part 4: sightings, confidence ----------
 
 def _art(news, aid, title, source, origin, weight=4, seen="2026-11-27T01:00:00Z", category="AI"):
     news.execute("INSERT INTO articles (id, canonical_url, source, category, source_weight, title, summary, published_at, fetched_at, origin, confidence, first_seen_at)"
@@ -364,19 +364,6 @@ def test_a_developing_story_is_never_picked_by_the_rules_but_the_owner_can_use_i
     dk.decide(news, desk, "dev", "today", "2026-11-27", NOW)
     chosen = dk.board(news, desk, "2026-11-27")["chosen"]
     assert any(s["id"] == "dev" and s["confidence"] == "developing" for s in chosen)
-
-
-def test_lead_time_on_known_times(news):
-    def sight(aid, source, origin, at):
-        news.execute("INSERT INTO sightings VALUES (?,?,?,?,?)", (aid, source, origin, at, ""))
-    sight("A", "GitHub releases", "primary", "2026-11-27T10:00:00Z"); sight("A", "Techmeme", "aggregator", "2026-11-27T10:30:00Z")
-    sight("B", "OpenAI News", "primary", "2026-11-27T09:00:00Z"); sight("B", "TechCrunch AI", "newsroom", "2026-11-27T11:00:00Z")
-    sight("C", "Techmeme", "aggregator", "2026-11-27T08:00:00Z"); sight("C", "Hugging Face Blog", "primary", "2026-11-27T09:00:00Z")
-    sight("D", "Bluesky", "social", "2026-11-27T07:00:00Z")
-    sight("E", "TLDR AI", "aggregator", "2026-11-27T07:00:00Z")
-    got = signals.lead_times(news, ["A", "B", "C", "D", "E"])
-    assert got["saw_first"] == 3 and got["share_first"] == 0.6 and got["median_lead_min"] == 75.0 and got["only_ours"] == 1
-    assert dict(got["top_sources"]) == {"GitHub releases": 1, "OpenAI News": 1, "Bluesky": 1}
 
 
 def test_the_velocity_bonus_is_small_and_capped(news, cfg):
@@ -665,46 +652,24 @@ def test_the_tip_endpoint_checks_origin_honeypot_size_and_rate(web):
     assert tips.counts(desk)["new"] == 6
     assert not any("1.2.3.4" in str(tuple(r)) for r in desk.execute("SELECT * FROM tips"))          # no address stored
     assert web.call("public", "GET", "/admin/tips").status == 404                    # the inbox is desk-only
-    page = web.call("desk", "GET", "/admin/tips", cookie=web.login())
-    assert page.status == 200 and "hello" in page.text and "<script>" not in page.text and "alert(1)" not in page.text      # tags and scripts are stripped before storing
+    row = desk.execute("SELECT * FROM tips WHERE note LIKE '%hello%'").fetchone()
+    assert "<script>" not in row["note"] and "alert(1)" not in row["note"]           # tags and scripts are stripped before storing
 
 
-def test_the_sources_page_edits_adds_and_keeps_keys_secret(web):
+def test_the_sources_page_only_lists_what_is_switched_on(web):
     ck = web.login()
-    page = web.call("desk", "GET", "/admin/sources", cookie=ck)
-    assert page.status == 200 and "OpenAI News" in page.text and "GITHUB_TOKEN" in page.text and "Add a source" in page.text
-    r = web.call("desk", "POST", "/admin/sources/save", "original=&name=My+Feed&type=rss&url=https%3A%2F%2Fmy.example%2Frss&weight=3&category=AI&origin=primary&lane=fast&enabled=1"
-                 "&key_env=MY_FEED_KEY&key_in=query%3Aapikey&key_value=supersecretvalue9876", cookie=ck)
-    assert r.status == 303
-    names = {s.name: s for s in web.app.sources()}
-    assert names["My Feed"].origin == "primary" and names["My Feed"].key_env == "MY_FEED_KEY"
+    keys.put("GITHUB_TOKEN", "supersecretvalue9876")
+    desk = dk.connect()
+    sourcelist.toggle(desk, "OpenAI News", False, "2026-11-27T04:00:00Z", web.app.sources_path)
+    sourcelist.save(desk, "", {"name": "<b>My</b> Feed", "type": "rss", "url": "https://www.my.example/rss", "weight": "3", "category": "AI", "enabled": "1"}, "2026-11-27T04:00:00Z", web.app.sources_path)
     page = web.call("desk", "GET", "/admin/sources", cookie=ck).text
-    assert "supersecretvalue9876" not in page and "…9876" in page
-    edit = web.call("desk", "GET", "/admin/sources/edit?name=My+Feed", cookie=ck).text
-    assert "supersecretvalue9876" not in edit and 'value="My Feed"' in edit
-    assert "supersecretvalue9876" not in (web.tmp / "data" / "desk.db").read_bytes().decode("latin-1")
-    bad = web.call("desk", "POST", "/admin/sources/save", "original=&name=Bad&type=rss&url=nope&weight=3&category=AI", cookie=ck)
-    assert bad.status == 400 and "http(s) url" in bad.text
-    web.call("desk", "POST", "/admin/sources/toggle", "name=OpenAI+News&enabled=0", cookie=ck)
-    assert not next(s for s in web.app.sources() if s.name == "OpenAI News").enabled
-    r = web.call("desk", "POST", "/admin/sources/settings", "fast_lane=1&x_monthly_budget_usd=12.5&x_daily_cap_usd=0", cookie=ck)
-    assert r.status == 303 and dk.get_settings(dk.connect())["x_monthly_budget_usd"] == "12.5"
-    r = web.call("desk", "POST", "/admin/sources/watch", "list=repos&text=" + "repos%3A+%5Bnot+valid%5D", cookie=ck)
-    assert r.status == 303 and "e=" in r.headers["Location"]
-    assert web.call("desk", "POST", "/admin/sources/key", "key=GITHUB_TOKEN&value=ghp_abcdefghijklmnop", origin=False, cookie=ck).status == 403
+    on = [s for s in web.app.sources() if s.enabled]
+    assert f"The {len(on)} places" in page and page.count("<tr><td><b>") == len(on)
+    assert "OpenAI News" not in page and "TechCrunch AI" in page and "techcrunch.com" in page          # the desk's stored edits still count
+    assert "&lt;b&gt;My&lt;/b&gt; Feed" in page and "<b>My</b>" not in page and "my.example" in page
+    assert watchlists.feeds(next(s for s in on if s.name == "YouTube"), desk)[0][0] in page           # a watch list names what it reads
+    assert "9876" not in page and "GITHUB_TOKEN" not in page and "<input" not in page and page.count("<form") == 1      # only Sign out
     assert web.call("public", "GET", "/admin/sources").status == 404
-
-
-def test_signals_page_shows_trends_escaped(web):
-    news = web.app.news()
-    cfg = load_config()
-    for n, who in enumerate(["a", "b", "c"]):
-        signals.add_signal(news, cfg, "bluesky", f"p{n}", who, f"https://bsky.app/profile/{who}/post/{n}", "<img src=x onerror=alert(1)> OpenAI and Nvidia",
-                           NOW - timedelta(minutes=5), NOW, links=["https://openai.com/x"], brief=load_brief(), via="allow")
-    signals.promote(news, cfg, Fake(titles={"https://openai.com/x": "OpenAI news"}), NOW)
-    signals.cluster(news, cfg, NOW)
-    page = web.call("desk", "GET", "/admin/signals", cookie=web.login())
-    assert page.status == 200 and "OpenAI news" in page.text and "Developing" in page.text and "onerror=alert" not in page.text.replace("&lt;img src=x onerror=alert(1)&gt;", "")
 
 
 def test_the_fast_lane_waits_for_readers_and_its_own_interval(tmp_path, monkeypatch):

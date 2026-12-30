@@ -43,7 +43,7 @@ from .config import load_config, load_sources
 from .funnel import publish as fp
 from . import r2
 from .social import run as social_run, store as social_store
-from . import keys as source_keys, signals as sig, source_pages as spages, sourcelist, tips as tipbox
+from . import source_pages as spages, sourcelist, tips as tipbox
 
 ROOT = dk.ROOT
 sys.path.insert(0, str(ROOT))
@@ -265,7 +265,7 @@ class App:
         return url
 
     def sources(self):
-        """The sources file plus the desk's edits (Sources page)."""
+        """The sources file plus the edits stored in desk.db."""
         return load_sources(self.sources_path, sourcelist.edits(self.desk()))
 
     def tip_salt(self) -> bytes:
@@ -817,21 +817,12 @@ class Handler(RangeHandler):
         s = dk.get_settings(desk)
         common = dict(date=date, stage=dk.stage(desk, date), settings=s, row=dk.issue_row(desk, date), job=app.running_job(desk), now=now, message=q.get("m", ""), error=q.get("e", ""))
         if path in ("/admin", "/admin/"):
-            names = [x.name for x in app.sources()]
-            jobs = desk.execute("SELECT * FROM jobs ORDER BY id DESC LIMIT 12").fetchall()
-            issues = desk.execute("SELECT * FROM issues ORDER BY date DESC LIMIT 10").fetchall()
-            data = dk.overview(news, desk, date, now, names)
-            state_file = daily_release.root_for(date)/'preparation.json'
-            data['preparation'] = json.loads(state_file.read_text()) if state_file.exists() else None
-            return self._send(pages.dashboard(data=data, jobs=jobs, issues=issues, mail_ready=mailer.can_send(), **common))
+            return self._redirect("/admin/dashboard")
         if path == "/admin/review":
             if common["stage"] != "review":
-                return self._redirect(f"/admin/final?date={date}")
+                return self._send(pages.closed(stories=dk.final_stories(news, desk, date), **common))
             return self._send(pages.review(board=dk.board(news, desk, date), **common))
-        if path == "/admin/final":
-            stories = dk.final_stories(news, desk, date)
-            return self._send(pages.final(stories=stories, due=dk.due_at(date, s), editorial=self._editorial_block(desk, news, date, stories, common), **common))
-        if path in ("/admin/import", "/admin/library-requests", "/admin/entities", "/admin/context", "/admin/editorial/file", "/admin/editorial/thumb", "/admin/picker/zip"):
+        if path in ("/admin/library-requests", "/admin/entities", "/admin/picker/zip"):
             return self._editorial_get(path, q, desk, news, date, common)
         if path == "/admin/email":
             delivery = readers.delivery_listing(desk, date, q.get('q', ''), q.get('page', 1))
@@ -865,8 +856,10 @@ class Handler(RangeHandler):
             return self._copy_export(desk, q)
         if path.startswith("/admin/explainers"):
             return self._explainers_get(path, q, news, date, common)
-        if path in ("/admin/sources", "/admin/sources/edit", "/admin/signals", "/admin/tips"):
-            return self._sources_get(path, q, desk, news, common)
+        if path == "/admin/sources":
+            from . import watchlists
+            on = [x for x in app.sources() if x.enabled]
+            return self._send(spages.sources_page([(x, [name for name, _ in watchlists.feeds(x, desk)] if x.watch else []) for x in on]))
         if path == "/admin/social":
             return self._social_get(desk, common)
         if path.startswith("/admin/social/connect/"):
@@ -900,98 +893,11 @@ class Handler(RangeHandler):
         community = social_accounts.get(desk,'discord_bot')
         return self._send(social_pages.page(rows, conns, sst.settings(desk), analysis, totals, common["message"], common["error"],community=community))
 
-    # ---------- sources, signals, tips (pipeline/source_pages.py) ----------
-    def _source_rows(self, desk, news, now):
-        from .adapters import x as xa
-        srcs = load_sources(self.app.sources_path, sourcelist.edits(desk))
-        day = dash.utc_bounds(dash.ist_day(now))[0]
-        week = dk.stamp(now - timedelta(days=7))
-        per = {r["source"]: r for r in news.execute("SELECT source, SUM(fetched_at>=?) today, SUM(fetched_at>=?) week FROM articles GROUP BY source", (day, week))}
-        states = news.execute("SELECT * FROM fetch_state").fetchall()
-        plat = {r["platform"]: r["n"] for r in news.execute("SELECT platform, COUNT(*) n FROM signals GROUP BY platform")}
-        changed = sourcelist.changed(desk)
-        rows = []
-        for s in srcs:
-            mine = [st for st in states if st["source"] == s.name or st["source"].startswith(s.name + " · ")]
-            ok = max((st["last_ok_at"] for st in mine if st["last_ok_at"]), default=None)
-            errs = [f'{st["source"].split(" · ", 1)[-1] + ": " if " · " in st["source"] else ""}{st["last_error"]}' for st in mine if st["last_error"]]
-            p = per.get(s.name)
-            platform = "bluesky" if s.type == "bluesky" else "mastodon" if s.watch == "mastodon" else s.type if s.type in ("x", "reddit") else None
-            rows.append({"src": s, "today": (p["today"] or 0) if p else 0, "week": (p["week"] or 0) if p else 0, "last_ok": ok,
-                         "error": (f"{len(errs)} of {len(mine)} feeds: " if len(mine) > 1 and errs else "") + (errs[0] if errs else ""),
-                         "signals": plat.get(platform, 0) if platform else 0, "edited": s.name in changed})
-        return srcs, rows
-
-    def _sources_get(self, path, q, desk, news, common):
-        from . import watchlists
-        from .adapters import x as xa
-        app, now = self.app, common["now"]
-        msg, err = common["message"], common["error"]
-        if path == "/admin/sources":
-            srcs, rows = self._source_rows(desk, news, now)
-            s = common["settings"]
-            month, daily = xa.caps(s, now)
-            spend = {**xa.spent(news, now), "caps": (month / xa.MICRO, daily / xa.MICRO)}
-            events = news.execute("SELECT * FROM usage_events WHERE platform='x' ORDER BY at DESC LIMIT 5").fetchall()
-            news.execute(spages_state_sql())
-            st = news.execute("SELECT * FROM stream_state WHERE name='bluesky'").fetchone()
-            listener = {"heartbeat_at": st["heartbeat_at"], "stats": json.loads(st["stats"] or "{}")} if st else None
-            watch = {n: watchlists.text(n, desk) for n in watchlists.FILES}
-            return self._send(spages.sources_page(rows, [source_keys.status(k) for k in source_keys.names_for(srcs)], s, spend, events, listener, watch,
-                                                  sourcelist.watch_saved(desk), sourcelist.removed(desk, app.sources_path), msg, err))
-        if path == "/admin/sources/edit":
-            name = q.get("name", "")
-            srcs = load_sources(app.sources_path, sourcelist.edits(desk))
-            src = next((x for x in srcs if x.name == name), None)
-            if name and not src:
-                return self._redirect("/admin/sources?e=" + pages.quote("No source by that name."))
-            from .funnel.brief import load_brief
-            sections = list(load_brief().sections)
-            ks = source_keys.status(src.key_env) if src and src.key_env else None
-            return self._send(spages.edit_page(src, name, [source_keys.status(k) for k in source_keys.names_for(srcs)], sections, ks, None, msg, err))
-        if path == "/admin/signals":
-            news.execute("CREATE TABLE IF NOT EXISTS stream_state (name TEXT PRIMARY KEY, cursor INTEGER, heartbeat_at TEXT, stats TEXT)")
-            stage_ok = dk.stage(desk, common["date"]) == "review"
-            def cl(r):
-                c = {k: r[k] for k in r.keys()}
-                for k in ("amplifiers", "links", "timeline"):
-                    c[k] = json.loads(c[k] or "[]")
-                a = news.execute("SELECT confidence, status FROM articles WHERE id=?", (r["article_id"],)).fetchone() if r["article_id"] else None
-                c["confidence"] = a["confidence"] if a else None
-                c["usable"] = bool(a) and stage_ok and a["status"] not in ("used", "expired")
-                return c
-            trending = [cl(r) for r in news.execute("SELECT * FROM clusters WHERE trending=1 ORDER BY velocity DESC, authors DESC LIMIT 40")]
-            others = [cl(r) for r in news.execute("SELECT * FROM clusters WHERE trending=0 AND authors>1 ORDER BY authors DESC, first_post_at DESC LIMIT 30")]
-            developing = news.execute("SELECT * FROM signals WHERE via='allow' AND links='[]' ORDER BY posted_at DESC LIMIT 30").fetchall()
-            recent = news.execute("SELECT * FROM signals ORDER BY first_seen_at DESC LIMIT 40").fetchall()
-            return self._send(spages.signals_page(trending, others, developing, recent, msg, err))
-        status = q.get("status", "new")
-        return self._send(spages.tips_page(tipbox.inbox(desk, status), status if status in tipbox.STATUSES else "new", tipbox.counts(desk), msg, err))
-
     # ---------- the editor file (pipeline/editorial/) ----------
-    def _editorial_block(self, desk, news, date, stories, common):
-        from .editorial import briefing as bf, paper as ep, store as es
-        cfg = self.app.cfg()
-        es.migrate(news)
-        ids = [x["id"] for x in stories]
-        picks = ep.picks(desk, date)
-        context = {r["article_id"]: dict(r) for r in news.execute(f"SELECT * FROM story_context WHERE article_id IN ({','.join('?' * len(ids))})", ids)} if ids else {}
-        blockers = bf.blockers(news, cfg, date, ids, set(ep.video_ids(desk, date, cfg))) if common["stage"] in ("finalized", "failed") else []
-        gate = ep.publish_ok(desk, date)
-        info, buttons, table = ed_pages.final_block(date, common["stage"], stories, picks, cfg.funnel_video_count, ep.state(desk, date), gate, blockers, context,
-                                                    common["job"], common["settings"].get("video_auto") == "1")
-        return info, buttons, table, gate[0]
-
     def _editorial_get(self, path, q, desk, news, date, common):
         from .editorial import paper as ep, store as es
         es.migrate(news)
         ep.connect(desk)
-        if path == "/admin/import":
-            b = ep.full_briefing(desk, date)
-            st = ep.state(desk, date)
-            report = json.loads(st["report_json"]) if st and st["report_json"] else None
-            posters = self._recipe_posters(b, st) if report else {}
-            return self._send(ed_pages.import_page(date, b, st, report, ep.holds(desk, date), posters, common["message"], common["error"]))
         if path == "/admin/library-requests":
             reqs = []
             for r in desk.execute("SELECT date, paper_json FROM editorial WHERE paper_json IS NOT NULL ORDER BY date DESC"):
@@ -1000,24 +906,6 @@ class Handler(RangeHandler):
         if path == "/admin/entities":
             rows = news.execute("SELECT * FROM entities ORDER BY seen DESC, name LIMIT 400").fetchall()
             return self._send(ed_pages.entities_page(rows, common["message"], common["error"]))
-        if path == "/admin/context":
-            rows = {r["id"]: r for r in news.execute("SELECT * FROM articles WHERE id IN (%s)" % ",".join("?" * len(dk.final_list(desk, date))), dk.final_list(desk, date))} if dk.final_list(desk, date) else {}
-            stories = []
-            for aid in dk.final_list(desk, date):
-                a = rows.get(aid)
-                if not a:
-                    continue
-                ctx = news.execute("SELECT * FROM story_context WHERE article_id=?", (aid,)).fetchone()
-                imgs = [dict(r) for r in news.execute("SELECT * FROM story_images WHERE article_id=? ORDER BY id", (aid,))]
-                stories.append({"title": a["title"], "source": a["source"], "images": imgs,
-                                "text": "article text not fetched yet" if not ctx else ("thin: the page gave little text" if ctx["thin"] else f"{ctx['words']} words of article text")})
-            return self._send(ed_pages.context_page(date, stories, common["message"], common["error"]))
-        if path == "/admin/editorial/thumb":
-            row = news.execute("SELECT thumb_path FROM story_images WHERE id=?", (q.get("id", ""),)).fetchone()
-            p = Path(row["thumb_path"]) if row and row["thumb_path"] else None
-            if not p or not p.is_file() or dk.data_dir().resolve() not in p.resolve().parents:
-                return self._send("Not found", 404, "text/plain")
-            return self._file(p.read_bytes(), "image/jpeg")
         if path == "/admin/picker/zip":
             from .editorial import picker
             try:
@@ -1025,16 +913,6 @@ class Handler(RangeHandler):
             except ValueError as err:
                 return self._redirect(f"/admin/review?date={date}&e=" + pages.quote(str(err)))
             return self._file(data, "application/zip", name)
-        if path == "/admin/editorial/file":
-            from .editorial import briefing as bf
-            base = bf.folder(date)
-            name = q.get("name", "")
-            if name == "zip":
-                zips = sorted(base.glob("bought-briefing-*.zip"), key=lambda p: p.stat().st_mtime)
-                if not zips:
-                    return self._send("Not found", 404, "text/plain")
-                return self._file(zips[-1].read_bytes(), "application/zip", zips[-1].name)
-            return self._send("Not found", 404, "text/plain")
         return self._send("Not found", 404, "text/plain")
 
     def _file(self, body: bytes, ctype: str, download: str = ""):
@@ -1048,37 +926,6 @@ class Handler(RangeHandler):
         self.end_headers()
         self.wfile.write(body)
         return None
-
-    def _recipe_posters(self, b, st) -> dict:
-        """{story id: HTML} the recipe theme of each imported video, drawn on its first scene in both ratios."""
-        from .editorial import paper as ep, store as es
-        from .explainer import library
-        if not b or not st or not st["paper_json"]:
-            return {}
-        by_id = {s["id"]: s for s in b["stories"]}
-        brand = es.brand()
-        items = []
-        for ps in json.loads(st["paper_json"]).get("stories", []):
-            v = ps.get("video") if isinstance(ps, dict) else None
-            if not isinstance(v, dict) or ps.get("id") not in by_id or not isinstance(v.get("theme"), dict):
-                continue
-            plan = ep.engine_plan(v, by_id[ps["id"]], b["catalogue"])
-            plan = ep.resolve_pictures(plan, self.app.news(), dk.data_dir() / "editorial" / "preview", mode="data")
-            first = next((sc for sc in plan["scenes"] if sc.get("template") != "end_card"), None)
-            section = ep.NAMES.get(ps.get("section"), "Technology")
-            th = v["theme"]
-            items.append({"id": ps["id"], "theme": th, "scene": first, "story": {"section": section, "chip": ep.chip(brand, section)},
-                          "label": (th.get("recipe") or {}).get("name") or f"preset {th.get('preset')}", "sub": "poster frame, 9:16 and 16:9"})
-        if not items:
-            return {}
-        out = {}
-        try:
-            for it in items:
-                got = library.posters([{k: it[k] for k in ("theme", "scene", "story", "label", "sub")}])
-                out[it["id"]] = f"<style>{got['css']}</style>{got['html']}"
-        except (RuntimeError, ValueError) as e:
-            return {it["id"]: f'<div class="note bad">The theme preview could not be drawn: {pages.e(str(e)[:300])}</div>' for it in items}
-        return out
 
     def _recipe_gallery(self, news) -> str:
         """The recipe themes used so far, with their names, the dates they ran and a poster in both ratios."""
@@ -1095,41 +942,6 @@ class Handler(RangeHandler):
             except (RuntimeError, ValueError) as e:
                 posters = f'<div class="note bad">The previews could not be drawn: {pages.e(str(e)[:300])}</div>'
         return ed_pages.recipes_section([{"name": r["name"], "dates": r["dates"] or "", "hash": r["hash"]} for r in rows], posters)
-
-    def _import_upload(self):
-        """multipart/form-data: one or more paper files (at most 8 MB in all)."""
-        from email.parser import BytesParser
-        from email.policy import HTTP
-        from .editorial import paper as ep
-        n = int(self.headers.get("Content-Length") or 0)
-        if n > 8 * 1024 * 1024:
-            self._drain(n)
-            return self._redirect("/admin/import?e=" + pages.quote("The upload is too large (8 MB at most)."))
-        raw = self.rfile.read(n) if n else b""
-        msg = BytesParser(policy=HTTP).parsebytes(b"Content-Type: " + (self.headers.get("Content-Type") or "").encode() + b"\r\n\r\n" + raw)
-        fields, files = {}, []
-        for part in msg.iter_parts() if msg.is_multipart() else []:
-            name = part.get_param("name", header="content-disposition")
-            data = part.get_payload(decode=True) or b""
-            if part.get_filename():
-                if data.strip():
-                    files.append((part.get_filename(), data))
-            elif name:
-                fields[name] = data.decode(errors="replace")
-        date = fields.get("date", "")
-        try:
-            datetime.strptime(date, "%Y-%m-%d")
-        except ValueError:
-            return self._send("Bad date", 400, "text/plain")
-        back = lambda **kw: self._redirect(f"/admin/import?date={date}" + "".join(f"&{k}={pages.quote(v)}" for k, v in kw.items()))
-        if not files:
-            return back(e="Choose a paper file first.")
-        try:
-            report = ep.import_files(self.app.desk(), date, files, replace=fields.get("replace") == "1")
-        except ValueError as e:
-            return back(e=str(e))
-        ok = sum(1 for r in report["stories"].values() if r["status"] != "needs_fix")
-        return back(m=f"Checked {len(files)} file{'s' if len(files) > 1 else ''}: {ok} of {len(report['stories'])} stories can be used.")
 
     # ---------- explainers (pipeline/explainer/) ----------
     def _explainers_get(self, path, q, news, date, common):
@@ -1184,7 +996,7 @@ class Handler(RangeHandler):
         days = int(q["days"]) if q.get("days") in ("7", "30", "90") else 30
         stats = app.stats.connect()
         today = dash.ist_day(now)
-        flow = dash.news_flow(news, desk, stats, today, days)
+        flow = dash.news_flow(news, today, days)
         code, status = app.backend_call("GET", "admin/status")
         ads = {"live": False, "why": "The ads backend is not running." if code == 0 else "Ads are not connected yet."}
         if code == 200 and status.get("live"):
@@ -1192,15 +1004,20 @@ class Handler(RangeHandler):
             ads = {**data, "live": True} if c == 200 else {"live": False, "why": "The ads numbers could not be read just now."}
         server = dash.server(desk, now)
         warnings = []
-        failing = [x["source"] for x in flow["sources"] if x["error"]]
+        failing = flow["failing"]
         if failing:
-            warnings.append(("warning", f"{len(failing)} source{'s' if len(failing) > 1 else ''} failed on the last fetch: {pages.e(', '.join(failing[:6]))}{'…' if len(failing) > 6 else ''}. See Sources below."))
+            warnings.append(("warning", f"{len(failing)} source{'s' if len(failing) > 1 else ''} failed on the last fetch: {pages.e(', '.join(failing[:6]))}{'…' if len(failing) > 6 else ''}."))
         if server["failed_week"]:
-            warnings.append(("serious", f"{server['failed_week']} job{'s' if server['failed_week'] > 1 else ''} failed or stopped in the last 7 days. See Server below."))
+            warnings.append(("serious", f"{server['failed_week']} job{'s' if server['failed_week'] > 1 else ''} failed or stopped in the last 7 days. <a href=\"/admin/log?job={server['failed_last']}\">See the latest log</a>."))
         due = dk.due_at(common["date"], s)
         left = (due - now).total_seconds()
         if common["stage"] in ("review", "finalized", "failed") and 0 < left < 12 * 3600:
-            warnings.append(("serious" if left < 3 * 3600 else "warning", f'The issue of {pages.day(common["date"])} goes live in {int(left // 3600)}h {int(left % 3600 // 60)}m and is still at <b>{pages.e(common["stage"])}</b>. <a href="/admin/final?date={common["date"]}">Open it</a>'))
+            warnings.append(("serious" if left < 3 * 3600 else "warning", f'The issue of {pages.day(common["date"])} goes live in {int(left // 3600)}h {int(left % 3600 // 60)}m and is still at <b>{pages.e(common["stage"])}</b>. <a href="/admin/review?date={common["date"]}">Open it</a>'))
+        state_file = daily_release.root_for(common["date"]) / "preparation.json"
+        prep = json.loads(state_file.read_text()) if state_file.exists() and common["stage"] != "live" else {}
+        if prep and (prep.get("release_missed") or prep.get("deadline_missed") or str(prep.get("status", "")).startswith(("blocked", "held"))):
+            missed = "missed its release time" if prep.get("release_missed") else "missed its ready-by time" if prep.get("deadline_missed") else "is not moving"
+            warnings.append(("serious", f'The issue of {pages.day(common["date"])} {missed}: <b>{pages.e(str(prep.get("status", "")))}</b>. {pages.e(str(prep.get("detail") or ""))}'))
         if not mailer.can_send():
             warnings.append(("warning", 'Mail is not set up, so the paper can\'t be emailed. See <a href="/admin/email">Email</a>.'))
         if not s["site_url"]:
@@ -1213,25 +1030,12 @@ class Handler(RangeHandler):
             warnings.append(("warning", "No backup in the last 2 days (deploy/backup.py runs daily on the server)."))
         stop = news.execute("SELECT at FROM usage_events WHERE platform='x' AND at>=? ORDER BY at DESC LIMIT 1", (dk.stamp(now - timedelta(days=1)),)).fetchone()
         if stop:
-            warnings.append(("warning", f'X reads stopped at the budget cap ({pages.ist(stop["at"])}). See <a href="/admin/sources">Sources</a>.'))
-        lead = self._lead(desk, news, now)
+            warnings.append(("warning", f'X reads stopped at the budget cap ({pages.ist(stop["at"])}).'))
         body = dash_pages.dashboard(
-            r=dash.readers(stats, today, days), flow=flow, top=dash.top_stories(stats, news, dash.day_list(today, days)[0]), issue_rows=dash.issues(desk, stats),
-            subs=dash.subscribers(desk, today, days), server=server, ads=ads, warnings=warnings, days=days,
+            r=dash.readers(stats, today, days), flow=flow, subs=dash.subscribers(desk, today, days), ads=ads, warnings=warnings, days=days,
             publish_hour=due.astimezone(dash.IST).hour, publish_label=dk.publish_label(s), now=now, date=common["date"],
-            copy={"last": s.get("copy_downloaded_at"), "point": copies.restore_point(), "supa": supabase_backup.status(now)}, message=common["message"], error=common["error"], lead=lead)
+            copy={"last": s.get("copy_downloaded_at"), "point": copies.restore_point(), "supa": supabase_backup.status(now)}, message=common["message"], error=common["error"])
         return self._send(body)
-
-    def _lead(self, desk, news, now):
-        """Lead time for the latest issue that went live (else the stories chosen now)."""
-        row = desk.execute("SELECT date, list FROM issues WHERE state='live' AND list IS NOT NULL ORDER BY date DESC LIMIT 1").fetchone()
-        if row:
-            ids, label = json.loads(row["list"]), f"issue of {pages.day(row['date'])}"
-        else:
-            ids, label = [r[0] for r in news.execute("SELECT DISTINCT article_id FROM selections")], "the stories chosen now"
-        res = sig.lead_times(news, ids)
-        res["label"] = label
-        return res
 
     def _readers_post(self, action, form, desk, now):
         keep = "&".join(f"{k}={pages.quote(str(form[k]))}" for k in ("status", "country", "q", "page") if form.get(k))
@@ -1498,8 +1302,6 @@ class Handler(RangeHandler):
         if (ROOT / ".deploying").exists():
             self._body()
             return self._json({"error": "A deployment is in progress. Try again shortly."}, 503)
-        if url.path == "/admin/import":
-            return self._import_upload()
         if url.path == "/admin/email/import":
             return self._mail_import()
         if url.path == "/admin/copy/check":
@@ -1752,13 +1554,10 @@ class Handler(RangeHandler):
                 return self._copy_undo()
             if path == "/admin/logout":
                 return self._redirect("/admin/login", [self._session_cookie("", 0)])
-            if path == "/admin/fetch":
-                started = app.start_job("intake")
-                return back("", m="Fetching the sources." if started else "Another job is running. Try again when it finishes.")
             if path == "/admin/finalize":
                 dk.finalize(news, desk, date, now)
                 started = app.start_job("context", date)         # the article text the editor's briefing needs
-                return back("/final", m="Fetching the article text and pictures for the briefing." if started else "Finalized. Click \"Fetch article text\" when the running job ends.")
+                return back("/review", m="Finalized." + (" Fetching the article text and pictures." if started else ""))
             if path == "/admin/picker/apply":
                 from .editorial import picker
                 try:
@@ -1766,32 +1565,17 @@ class Handler(RangeHandler):
                 except ValueError as err:
                     return back("/review", e=f"AI picks not applied: {err}.")
                 started = app.start_job("context", date)
-                return back("/final", m=f"Applied: {len(ids)} stories, {len(vids)} with a video." + (" Fetching the article text and pictures." if started else ' Click "Fetch article text" when the running job ends.'))
+                return back("/review", m=f"Applied: {len(ids)} stories, {len(vids)} with a video." + (" Fetching the article text and pictures." if started else ""))
             if path == "/admin/reopen":
                 from .editorial import paper as ep
                 dk.back_to_review(news, desk, date)
                 ep.clear(desk, date)
                 return back("/review")
-            if path in ("/admin/video", "/admin/context-fetch", "/admin/export", "/admin/publish-without", "/admin/import/hold", "/admin/image-clear", "/admin/entity-note"):
-                return self._editorial_post(path, form, desk, news, date, back)
-            if path == "/admin/publish":
-                from .editorial import paper as ep
-                ok, why = ep.publish_ok(desk, date)
-                if not ok:
-                    return back("/final", e=f"Not yet: {why}.")
-                if app.running_job(desk):
-                    return back("/final", e="Another job is running. Try again when it finishes.")
-                dk.click_publish(news, desk, date, now)
-                app.start_job("prepare", date)
-                return back("/final", m="In the publish stage: making the videos and audio.")
-            if path == "/admin/hold":
-                dk.set_issue(desk, date, held=int(form.get("held", "1")))
-                return back("/final")
-            if path == "/admin/publish-now":
-                if dk.stage(desk, date) != "ready":
-                    return back("/final", e="The issue is not ready yet.")
-                dk.set_issue(desk, date, go_now=1, held=0)      # the clock does it: copying the issue takes longer than a click should wait
-                return back("/final")
+            if path == "/admin/entity-note":
+                from .editorial import store as es
+                es.migrate(news)
+                es.save_note(news, form.get("name", ""), form.get("note", ""), form.get("kind"))
+                return self._redirect("/admin/entities?m=" + pages.quote("Saved."))
             if path == "/admin/ads/withdrawal":
                 code, res = app.backend_call("POST", "admin/withdrawal", {"id": form.get("id", "")})
                 return self._redirect("/admin/ads?" + (f"m={pages.quote('Marked as paid.')}" if code == 200 else f"e={pages.quote(res.get('error') or 'That did not save. Try again.')}"))
@@ -1814,25 +1598,14 @@ class Handler(RangeHandler):
                 return back("/email", m="Mail or the site address is not set yet." if res.get("skipped") else f"Sent {res['sent']}, failed {res['failed']}.")
             if path in ("/admin/explainers/decide", "/admin/explainers/rerender"):
                 return self._explainers_post(path, form, news, desk, date)
-            if path.startswith(("/admin/sources/", "/admin/signals/", "/admin/tips/")):
-                return self._sources_post(path, form, desk, news, date, now)
             if path.startswith("/admin/social/"):
                 return self._social_post(path, form, desk, now)
-            if path == "/admin/retry":
-                if app.running_job(desk):
-                    return back("/final", e="Another job is running. Try again when it finishes.")
-                dk.click_publish(news, desk, date, now)
-                app.start_job("prepare", date)
-                return back("/final", m="Trying again. Finished videos are kept.")
         except (ValueError, PermissionError, KeyError, OSError) as e:
             if path == "/admin/api/decide":
                 return self._json({"error": str(e)}, 400)
-            if path.startswith("/admin/sources/edit") or path in ("/admin/sources/save", "/admin/sources/test"):
-                return self._send(self._edit_again(form, desk, str(e)), 400)
-            if path.startswith(("/admin/sources/", "/admin/signals/", "/admin/tips/", "/admin/social/")):
-                page = "/" + path.split("/")[2]
-                return self._redirect(f"/admin{page}?e={pages.quote(str(e))}")
-            target = {"/admin/settings": "/settings", "/admin/email/test": "/email", "/admin/email/retry": "/email"}.get(path, "/final")
+            if path.startswith("/admin/social/"):
+                return self._redirect(f"/admin/social?e={pages.quote(str(e))}")
+            target = {"/admin/settings": "/settings", "/admin/email/test": "/email", "/admin/email/retry": "/email"}.get(path, "/review")
             return back(target, e=str(e))
         return self._send("Not found", 404, "text/plain")
 
@@ -1952,142 +1725,6 @@ def _social_post_impl(self, path, form, desk, now):
     raise ValueError("Unknown action.")
 
 
-def spages_state_sql() -> str:
-    return "CREATE TABLE IF NOT EXISTS stream_state (name TEXT PRIMARY KEY, cursor INTEGER, heartbeat_at TEXT, stats TEXT)"
-
-
-def _edit_again_impl(self, form, desk, error, test=None):
-    """The edit form again, with what was typed (never the key) and why it was refused."""
-    from types import SimpleNamespace
-    from .config import SOURCE_FIELDS, Source
-    from .funnel.brief import load_brief
-    srcs = load_sources(self.app.sources_path, sourcelist.edits(desk))
-    vals = {f: Source.__dataclass_fields__[f].default if f not in ("name", "type", "url", "weight", "category") else "" for f in SOURCE_FIELDS}
-    for k in sourcelist.EDITABLE:
-        if k in form:
-            vals[k] = form[k]
-    for k in ("enabled", "keywords_required", "incident", "title_from_summary", "always_on_brief"):
-        vals[k] = str(form.get(k, "")).lower() in ("1", "on", "true", "yes")
-    ks = source_keys.status(vals["key_env"]) if vals.get("key_env") and source_keys.NAME.match(str(vals["key_env"])) else None
-    return spages.edit_page(SimpleNamespace(**vals), form.get("original", ""), [source_keys.status(k) for k in source_keys.names_for(srcs)],
-                            list(load_brief().sections), ks, test, "", error)
-
-
-def _test_source(app, form, desk) -> dict:
-    """"Check it answers": fetch the address once, parse it, and say what came back. Nothing is stored."""
-    import dataclasses
-    from datetime import datetime as _dt
-    from .config import make_source
-    from .ingest import LiveFetcher, _read
-    entry = {k: form[k] for k in sourcelist.EDITABLE if k in form and form[k] != ""}
-    for k in ("enabled", "keywords_required", "incident", "title_from_summary", "always_on_brief"):
-        entry[k] = str(form.get(k, "")).lower() in ("1", "on", "true", "yes")
-    src = make_source(entry)
-    if src.type == "bluesky":
-        return {"ok": True, "summary": "The Bluesky listener runs on its own (python -m pipeline stream bluesky); nothing to check here.", "titles": []}
-    cfg = dataclasses.replace(app.cfg(), http_timeout_seconds=12, fetch_attempts=1)
-    from . import watchlists
-    feeds = watchlists.feeds(src, desk)
-    if src.watch:
-        src = dataclasses.replace(src, url=feeds[0][1]) if feeds else src
-    fetcher = LiveFetcher(cfg)
-    import sqlite3
-    scratch = sqlite3.connect(":memory:")
-    scratch.row_factory = sqlite3.Row
-    scratch.executescript(db.SCHEMA)
-    try:
-        items, _ = _read(scratch, src, fetcher, cfg, _dt.now(timezone.utc), None, None, dk.get_settings(desk))
-    except Exception as e:
-        from .ingest import _scrub
-        return {"ok": False, "summary": _scrub(f"It did not answer: {type(e).__name__}: {e}", src)[:300], "titles": []}
-    finally:
-        fetcher.close()
-    items = items or []
-    first = " (a plain sitemap: the first read only learns what is there)" if src.type == "sitemap" and src.path_prefix else ""
-    return {"ok": bool(items) or bool(first), "summary": f"It answered: {len(items)} items" + (f" from the first of {len(feeds)} feeds" if src.watch else "") + first + ".",
-            "titles": [it.title or it.link for it in items[:5]]}
-
-
-def _sources_post_impl(self, path, form, desk, news, date, now):
-    app, at = self.app, dk.stamp(now)
-    go = lambda page, m: self._redirect(f"/admin{page}?m={pages.quote(m)}")
-    if path == "/admin/sources/settings":
-        dk.save_settings(desk, {k: form.get(k, "0") for k in ("fast_lane", "fast_lane_in_reader_hours", "reddit_approved", "x_monthly_budget_usd", "x_daily_cap_usd")})
-        return go("/sources", "Saved.")
-    if path == "/admin/sources/test":
-        return self._send(self._edit_again(form, desk, "", test=_test_source(app, form, desk)))
-    if path == "/admin/sources/save":
-        src = sourcelist.save(desk, form.get("original", ""), form, at, app.sources_path)
-        if form.get("key_value") and src.key_env:
-            source_keys.put(src.key_env, form["key_value"])
-        return go("/sources", f"Saved {src.name}. It applies from the next fetch.")
-    if path == "/admin/sources/toggle":
-        on = form.get("enabled") == "1"
-        sourcelist.toggle(desk, form.get("name", ""), on, at, app.sources_path)
-        return go("/sources", f"{form.get('name', '')} is {'on' if on else 'off'}.")
-    if path == "/admin/sources/remove":
-        sourcelist.remove(desk, form.get("original") or form.get("name", ""), at, app.sources_path)
-        return go("/sources", "Removed.")
-    if path == "/admin/sources/reset":
-        sourcelist.reset(desk, form.get("original") or form.get("name", ""))
-        return go("/sources", "Back to the version in sources.live.yaml.")
-    if path == "/admin/sources/key":
-        source_keys.put(form.get("key", ""), form.get("value", ""))
-        return go("/sources", f"Key {form.get('key')} saved.")
-    if path == "/admin/sources/key-clear":
-        source_keys.clear(form.get("key", ""))
-        return go("/sources", f"Key {form.get('key')} removed from this page.")
-    if path == "/admin/sources/watch":
-        sourcelist.save_watch(desk, form.get("list", ""), form.get("text", ""), at)
-        return go("/sources", f"Saved the {form.get('list')} list.")
-    if path == "/admin/sources/watch-reset":
-        sourcelist.reset_watch(desk, form.get("list", ""))
-        return go("/sources", "Back to the file's list.")
-    if path == "/admin/signals/use":
-        dk.decide(news, desk, form.get("id", ""), "today", dk.working_date(desk, now), now)
-        return go("/signals", "Added to today's issue (Review).")
-    if path == "/admin/tips/candidate":
-        from .funnel.brief import load_brief
-        tipbox.to_candidate(desk, news, form.get("key", ""), now, load_brief())
-        return go("/tips", "It is a candidate now, on Review under Left over, marked Developing.")
-    if path == "/admin/tips/status":
-        tipbox.set_status(desk, form.get("key", ""), form.get("status", ""))
-        return go("/tips", "Done.")
-    return self._send("Not found", 404, "text/plain")
-
-
-def _editorial_post_impl(self, path, form, desk, news, date, back):
-    from .editorial import briefing as bf, paper as ep, store as es
-    app, cfg = self.app, self.app.cfg()
-    es.migrate(news)
-    if path == "/admin/video":
-        chosen = ep.set_pick(desk, date, form.get("id", ""), form.get("on") == "1", cfg.funnel_video_count)
-        return back("/final", m=f"{len(chosen)} of at most {cfg.funnel_video_count} stories get a video.")
-    if path == "/admin/context-fetch":
-        started = app.start_job("context", date)
-        return back("/final", m="Fetching the article text and pictures." if started else "Another job is running. Try again when it finishes.")
-    if path == "/admin/export":
-        parts = 2 if form.get("parts") == "2" else 1
-        zpath, made = ep.export(desk, news, cfg, date, parts)
-        return back("/final", m=f"Exported {zpath.name} ({len(made[0]['stories']) if parts == 1 else ' + '.join(str(len(b['stories'])) for b in made)} stories). Download it below and give it to Claude.")
-    if path == "/admin/publish-without":
-        ep.skip(desk, date)
-        return back("/final", m="This issue will publish with the rule-made text.")
-    if path == "/admin/import/hold":
-        ep.set_hold(desk, date, form.get("id", ""), form.get("on") == "1")
-        return self._redirect(f"/admin/import?date={date}&m=" + pages.quote("Held: that story keeps the rule-made text and its editor video is left out." if form.get("on") == "1" else "Released."))
-    if path == "/admin/image-clear":
-        es.clear_image(news, form.get("id", ""), form.get("on") == "1", "cleared by the owner on the desk")
-        return self._redirect(f"/admin/context?date={date}&m=" + pages.quote("Saved."))
-    if path == "/admin/entity-note":
-        es.save_note(news, form.get("name", ""), form.get("note", ""), form.get("kind"))
-        return self._redirect("/admin/entities?m=" + pages.quote("Saved."))
-    return self._send("Not found", 404, "text/plain")
-
-
-Handler._editorial_post = _editorial_post_impl
-
-
 def _explainers_post_impl(self, path, form, news, desk, date):
     from .explainer import build as eb, library
     eb.connect(news)
@@ -2115,9 +1752,7 @@ def _explainers_post_impl(self, path, form, news, desk, date):
 
 
 Handler._explainers_post = _explainers_post_impl
-Handler._sources_post = _sources_post_impl
 Handler._social_post = _social_post_impl
-Handler._edit_again = _edit_again_impl
 
 
 class Server(ThreadingHTTPServer):
