@@ -187,3 +187,103 @@ sources:
      note: "OFF: darkreading.com refused our read of the terms (403)."}
   - {name: IEEE Spectrum, type: rss, url: "https://spectrum.ieee.org/feeds/feed.rss", weight: 4, category: Technology, enabled: false,
      note: "OFF: IEEE's site terms page did not load for us (202, empty)."}
+
+  # Niche and reputed, asked for by the owner on 2026-12-30. Every feed answered and parsed that day. No rule against commercial use or automated reading
+  # was found on the sites that are on; newsletters on Substack also fall under its own terms, which we could not reach.
+  - {name: "The Next Platform", type: rss, url: "https://www.nextplatform.com/feed/", weight: 4, category: Technology, origin: newsroom}
+  - {name: "SemiAnalysis", type: rss, url: "https://newsletter.semianalysis.com/feed", weight: 4, category: Tech business, origin: newsroom}
+  - {name: "ChinaTalk", type: rss, url: "https://www.chinatalk.media/feed", weight: 4, category: Tech geopolitics, origin: newsroom, keywords_required: true}
+  - {name: "The Pragmatic Engineer", type: rss, url: "https://newsletter.pragmaticengineer.com/feed", weight: 4, category: Technology, origin: newsroom}
+  - {name: "Interconnects", type: rss, url: "https://www.interconnects.ai/feed", weight: 4, category: AI, origin: newsroom}
+  - {name: "Import AI", type: rss, url: "https://jack-clark.net/feed/", weight: 4, category: AI, origin: newsroom}
+  - {name: "Construction Physics", type: rss, url: "https://www.construction-physics.com/feed", weight: 4, category: Technology, origin: newsroom, keywords_required: true}
+  - {name: "Big Technology", type: rss, url: "https://www.bigtechnology.com/feed", weight: 4, category: Tech business, origin: newsroom}
+  - {name: "Newcomer", type: rss, url: "https://www.newcomer.co/feed", weight: 4, category: Tech business, origin: newsroom}
+  - {name: "ASPI The Strategist", type: rss, url: "https://www.aspistrategist.org.au/feed/", weight: 3, category: Tech geopolitics, origin: newsroom, keywords_required: true}
+  - {name: "CSET Georgetown", type: rss, url: "https://cset.georgetown.edu/feed/", weight: 4, category: Tech geopolitics, origin: primary}
+  - {name: "Federal Register: export controls (BIS)", type: rss, url: "https://www.federalregister.gov/api/v1/documents.rss?conditions%5Bagencies%5D%5B%5D=industry-and-security-bureau", weight: 4, category: Tech geopolitics, origin: primary}
+  - {name: "UK CMA", type: rss, url: "https://www.gov.uk/government/organisations/competition-and-markets-authority.atom", weight: 3, category: Tech business, origin: primary, keywords_required: true}
+  - {name: "UK DSIT", type: rss, url: "https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology.atom", weight: 3, category: Tech geopolitics, origin: primary, keywords_required: true}
+  - {name: "NIST News", type: rss, url: "https://www.nist.gov/news-events/news/rss.xml", weight: 3, category: Technology, origin: primary}
+  - {name: "CISA Advisories", type: rss, url: "https://www.cisa.gov/cybersecurity-advisories/all.xml", weight: 3, category: Technology, origin: primary}
+  - {name: "US Justice Department", type: rss, url: "https://www.justice.gov/news/rss?type=press_release", weight: 3, category: Tech geopolitics, origin: primary, keywords_required: true}
+  - {name: "GAO Reports", type: rss, url: "https://www.gao.gov/rss/reports.xml", weight: 3, category: Tech geopolitics, origin: primary, keywords_required: true}
+  - {name: "DARPA", type: rss, url: "https://www.darpa.mil/rss.xml", weight: 3, category: Technology, origin: primary}
+  - {name: "NASA", type: rss, url: "https://www.nasa.gov/news-release/feed/", weight: 2, category: Technology, origin: primary, keywords_required: true}
+  - {name: "ProPublica", type: rss, url: "https://www.propublica.org/feeds/propublica/main", weight: 4, category: Tech geopolitics, origin: newsroom, keywords_required: true}
+  - {name: "MIT News AI", type: rss, url: "https://news.mit.edu/rss/topic/artificial-intelligence2", weight: 3, category: AI, origin: primary}
+  - {name: "The Conversation Tech", type: rss, url: "https://theconversation.com/us/technology/articles.atom", weight: 3, category: Technology, origin: newsroom, keywords_required: true}
+  - {name: "Canary Media", type: rss, url: "https://www.canarymedia.com/rss.rss", weight: 3, category: Technology, origin: newsroom}
+  - {name: "The Robot Report", type: rss, url: "https://www.therobotreport.com/feed/", weight: 3, category: Technology, origin: newsroom}
+  - {name: "Hackaday", type: rss, url: "https://hackaday.com/blog/feed/", weight: 2, category: Technology, origin: newsroom, keywords_required: true}
+  - {name: "World Nuclear News", type: rss, url: "https://www.world-nuclear-news.org/rss", weight: 3, category: Technology, origin: newsroom, keywords_required: true}
+  - {name: "Electrek", type: rss, url: "https://electrek.co/feed/", weight: 3, category: Technology, origin: newsroom}
+  - {name: "Citizen Lab", type: rss, url: "https://citizenlab.ca/feed/", weight: 4, category: Tech geopolitics, origin: primary}
+  - {name: "Risky Business News", type: rss, url: "https://news.risky.biz/rss/", weight: 3, category: Technology, origin: newsroom}
+  - {name: "Cisco Talos", type: rss, url: "https://blog.talosintelligence.com/rss/", weight: 3, category: Technology, origin: primary}
+  - {name: "Unit 42", type: rss, url: "https://unit42.paloaltonetworks.com/feed/", weight: 3, category: Technology, origin: primary}
+  - {name: "Apple Machine Learning Research", type: rss, url: "https://machinelearning.apple.com/rss.xml", weight: 3, category: AI, origin: primary}
+  - {name: "Google Research", type: rss, url: "https://research.google/blog/rss/", weight: 4, category: AI, origin: primary}
+  - {name: "Microsoft Research", type: rss, url: "https://www.microsoft.com/en-us/research/feed/", weight: 3, category: AI, origin: primary}
+  - {name: "Meta Engineering", type: rss, url: "https://engineering.fb.com/feed/", weight: 3, category: Technology, origin: primary}
+  - {name: "Berkeley AI Research", type: rss, url: "https://bair.berkeley.edu/blog/feed.xml", weight: 3, category: AI, origin: primary}
+  - {name: "Epoch AI", type: rss, url: "https://epoch.ai/atom.xml", weight: 4, category: AI, origin: primary}
+  - {name: "Netflix Tech Blog", type: rss, url: "https://netflixtechblog.com/feed", weight: 2, category: Technology, origin: primary, keywords_required: true}
+  - {name: "Stripe Blog", type: rss, url: "https://stripe.com/blog/feed.rss", weight: 3, category: Tech business, origin: primary}
+  - {name: "Samsung Newsroom", type: rss, url: "https://news.samsung.com/global/feed", weight: 2, category: Product launches, origin: primary}
+  - {name: "Arm Newsroom", type: rss, url: "https://newsroom.arm.com/feed", weight: 3, category: Technology, origin: primary}
+  - {name: "Stack Overflow Blog", type: rss, url: "https://stackoverflow.blog/feed/", weight: 2, category: Technology, origin: primary}
+  - {name: "Databricks Blog", type: rss, url: "https://www.databricks.com/feed", weight: 2, category: AI, origin: primary}
+  - {name: "Trail of Bits", type: rss, url: "https://blog.trailofbits.com/index.xml", weight: 3, category: Technology, origin: primary}
+  - {name: "NVIDIA Developer", type: rss, url: "https://developer.nvidia.com/blog/feed/", weight: 2, category: AI, origin: primary}
+  - {name: "AMD Press Releases", type: rss, url: "https://ir.amd.com/news-events/press-releases/rss", weight: 3, category: Technology, origin: primary}
+
+  # The same day: these feeds work, but the site says no, or its terms did not load for us
+  - {name: "Semiconductor Engineering", type: rss, url: "https://semiengineering.com/feed/", weight: 3, category: Technology, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "Stratechery", type: rss, url: "https://stratechery.com/feed/", weight: 3, category: Tech business, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "Tech.eu", type: rss, url: "https://tech.eu/feed/", weight: 3, category: Founders & startups, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "Inc42", type: rss, url: "https://inc42.com/feed/", weight: 3, category: Founders & startups, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "Entrackr", type: rss, url: "https://entrackr.com/rss", weight: 3, category: Founders & startups, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "STAT", type: rss, url: "https://www.statnews.com/feed/", weight: 3, category: Tech business, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "War on the Rocks", type: rss, url: "https://warontherocks.com/feed/", weight: 3, category: Tech geopolitics, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "The Diplomat", type: rss, url: "https://thediplomat.com/feed/", weight: 3, category: Tech geopolitics, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "Breaking Defense", type: rss, url: "https://breakingdefense.com/feed/", weight: 3, category: Tech geopolitics, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "SpaceNews", type: rss, url: "https://spacenews.com/feed/", weight: 3, category: Technology, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "Quanta Magazine", type: rss, url: "https://www.quantamagazine.org/feed/", weight: 3, category: Technology, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "New Atlas", type: rss, url: "https://newatlas.com/index.rss", weight: 3, category: Technology, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "FreightWaves", type: rss, url: "https://www.freightwaves.com/feed", weight: 3, category: Tech business, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "Y Combinator Blog", type: rss, url: "https://www.ycombinator.com/blog/rss", weight: 3, category: Founders & startups, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "The Markup", type: rss, url: "https://themarkup.org/feeds/rss.xml", weight: 3, category: Technology, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "EE Times", type: rss, url: "https://www.eetimes.com/feed/", weight: 4, category: Technology, origin: newsroom, enabled: false,
+     note: "OFF: the terms did not load for us on 2026-12-30. Read them first."}
+  - {name: "MediaNama", type: rss, url: "https://www.medianama.com/feed/", weight: 4, category: Tech geopolitics, origin: newsroom, enabled: false,
+     note: "OFF: the terms did not load for us on 2026-12-30. Read them first."}
+  - {name: "Lawfare", type: rss, url: "https://www.lawfaremedia.org/feeds/articles", weight: 4, category: Tech geopolitics, origin: newsroom, keywords_required: true, enabled: false,
+     note: "OFF: the terms did not load for us on 2026-12-30. Read them first."}
+  - {name: "Utility Dive", type: rss, url: "https://www.utilitydive.com/feeds/news/", weight: 3, category: Tech business, origin: newsroom, enabled: false,
+     note: "OFF: the terms did not load for us on 2026-12-30. Read them first."}
+  - {name: "Supply Chain Dive", type: rss, url: "https://www.supplychaindive.com/feeds/news/", weight: 3, category: Tech business, origin: newsroom, enabled: false,
+     note: "OFF: the terms did not load for us on 2026-12-30. Read them first."}
+  - {name: "Undark", type: rss, url: "https://undark.org/feed/", weight: 3, category: Technology, origin: newsroom, keywords_required: true, enabled: false,
+     note: "OFF: the terms did not load for us on 2026-12-30. Read them first."}
+  - {name: "Nature", type: rss, url: "https://www.nature.com/nature.rss", weight: 4, category: Technology, origin: newsroom, keywords_required: true, enabled: false,
+     note: "OFF: the terms did not load for us on 2026-12-30. Read them first."}
+  - {name: "Light Reading", type: rss, url: "https://www.lightreading.com/rss.xml", weight: 3, category: Tech business, origin: newsroom, enabled: false,
+     note: "OFF: the terms did not load for us on 2026-12-30. Read them first."}
+  - {name: "Global Voices", type: rss, url: "https://globalvoices.org/feed/", weight: 3, category: Tech geopolitics, origin: newsroom, keywords_required: true, enabled: false,
+     note: "OFF: the terms did not load for us on 2026-12-30. Read them first."}
