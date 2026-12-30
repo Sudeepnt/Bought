@@ -15,6 +15,7 @@ web/*.tsbuildinfo
 backend/.env
 /node_modules/
 /.venv/
+/.deploying
 /models/
 /backups/
 # precompressed copies made by deploy/setup.sh on the server

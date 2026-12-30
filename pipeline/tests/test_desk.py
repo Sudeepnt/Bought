@@ -156,6 +156,18 @@ def publish_flow(env, app):
     app.tick()
 
 
+def test_deployment_drains_existing_work_and_defers_new_jobs(env, monkeypatch):
+    monkeypatch.setattr(server, "ROOT", env.tmp)
+    app, _ = app_for(env, lambda: NOW)
+    assert app.start_job("intake")
+    (env.tmp / ".deploying").touch()
+    app.tick()
+    assert env.desk.execute("SELECT status FROM jobs").fetchone()["status"] == "done"
+    assert not app.start_job("intake")
+    assert not app.fast_tick(NOW, {"fast_lane": "1"})
+    assert env.desk.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 1
+
+
 def test_it_waits_for_the_time_then_goes_live_and_emails_once(env, monkeypatch, small_paper_media_unit_test):
     from pipeline.funnel import publish as fp
     monkeypatch.setattr(fp, "unique_items", fp.unique_items)

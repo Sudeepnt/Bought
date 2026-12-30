@@ -1,11 +1,15 @@
 """deploy/release.sh against a throwaway repository, with stand-ins for the commands that touch the server."""
 import getpass
 import os
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+
+pytestmark = pytest.mark.skipif(sys.platform != "linux" or not shutil.which("flock"), reason="VPS deployment uses Linux and flock")
 
 SCRIPT = Path(__file__).resolve().parents[2] / "deploy" / "release.sh"
 FAKES = {
@@ -65,10 +69,11 @@ def test_a_new_commit_goes_live_and_the_timers_come_back(vps):
     r = vps.deploy(new)
     assert r.code == 0 and f"live: {new[:7]}" in r.said and vps.head() == new
     lines = r.calls.splitlines()
-    timers = "bought-prepare.timer bought-mail.timer bought-social.timer"
+    timers = "bought-prepare.timer bought-mail.timer bought-social.timer bought-backup.timer"
     assert lines.index("systemctl stop bought-mail.timer") < lines.index("systemctl restart bought.service") < lines.index(f"systemctl start {timers}")
     assert "npm" not in r.calls, "nothing to install or build"
     assert "already live" in vps.deploy(new).said and "already live" in vps.deploy(vps.first).said and vps.head() == new
+    assert not (vps.root / ".deploying").exists()
 
 
 def test_a_version_that_does_not_answer_is_rolled_back(vps):
@@ -104,3 +109,19 @@ def test_it_refuses_what_it_should_not_touch(vps):
         assert vps.deploy(bad).code == 1, bad
     r = vps.deploy(vps.push({"deploy/setup.sh": "2"}))
     assert r.code == 1 and "by hand" in r.said and vps.head() == vps.first and "restart" not in r.calls
+
+
+def test_an_untracked_file_is_preserved(vps):
+    new = vps.push({"new-file": "tracked"})
+    (vps.root / "new-file").write_text("private server work")
+    r = vps.deploy(new)
+    assert r.code == 1 and "already exists" in r.said and vps.head() == vps.first
+    assert (vps.root / "new-file").read_text() == "private server work"
+
+
+def test_a_previous_maintenance_marker_is_preserved(vps):
+    new = vps.push({"app.py": "2"})
+    (vps.root / ".deploying").write_text("previous deployment")
+    r = vps.deploy(new)
+    assert r.code == 1 and "maintenance marker" in r.said
+    assert (vps.root / ".deploying").read_text() == "previous deployment"

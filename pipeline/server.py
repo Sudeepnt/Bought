@@ -354,7 +354,7 @@ class App:
     def fast_tick(self, now, settings) -> bool:
         """Start the fast lane when it is due: on, not already running, every fast_lane_minutes, quiet machine, and outside
         the reader hours unless the owner allowed them. Returns True when it started one."""
-        if not self.fast_runner or settings.get("fast_lane", "1") != "1":
+        if (ROOT / ".deploying").exists() or not self.fast_runner or settings.get("fast_lane", "1") != "1":
             return False
         if self.fast is not None and self.fast.poll() is None:
             return False
@@ -383,6 +383,8 @@ class App:
 
     def start_job(self, kind: str, issue=None) -> bool:
         with self.job_lock:
+            if (ROOT / ".deploying").exists():
+                return False
             desk = self.desk()
             if self.running_job(desk):
                 return False
@@ -474,6 +476,8 @@ class App:
         try:
             desk = self.desk()
             self.check_job(desk)
+            if (ROOT / ".deploying").exists():
+                return
             now = self.clock()
             settings = dk.get_settings(desk)
             for row in desk.execute("SELECT * FROM issues WHERE state='ready' ORDER BY date").fetchall():

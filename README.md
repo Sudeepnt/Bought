@@ -42,11 +42,13 @@ To update: `git pull` in `/srv/bought`, then run `setup.sh` again.
 
 A push to `main` goes live by itself once every test has passed (the `deploy` job in `.github/workflows/test.yml`). To turn it on:
 
-1. On the server, update `/srv/bought` as above, then `sudo BOUGHT_DOMAIN=your.domain ./deploy/setup-autodeploy.sh`. It makes an account whose key can only run `deploy/release.sh`, tries it, and prints three values.
+1. Preserve and reconcile server edits, then update `/srv/bought`. Run `sudo BOUGHT_DOMAIN=your.domain ./deploy/setup-autodeploy.sh`. It makes an account whose key can only run `deploy/release.sh`, tries it, and saves the private key to a root-only file. It never prints the private key.
 2. In GitHub, create the environment `production`, limited to the `main` branch, and add the three values as its secrets.
 3. Add the repository variable `BOUGHT_AUTO_DEPLOY` = `on`. Any other value switches deploys off.
 
 A deploy waits (up to 40 minutes) while preparation, mail, social posts, desk jobs or a render are running, and from 08:40 to 09:10 Chatham time. It puts the previous version back if the new one does not answer. It stops without changing anything when the server has edits that are not in Git, or when `deploy/` changed: then update by hand as above. Databases are not rolled back. Log: `/var/log/bought-deploy.log`.
+
+See [Cloud deployment](deploy/CLOUD_DEPLOY.md) for the Claude Code Cloud workflow, secret setup, verification and recovery.
 
 | | |
 | --- | --- |

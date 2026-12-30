@@ -17,8 +17,15 @@ Older examples there include retired schedules and per-story video workflows.
   ads backend in `backend/` and service configuration in `deploy/`. Preserve
   the existing UI unless the owner requests a change. Ads remain dormant.
 - This repository is public. Keep secrets, subscriber records, database files,
-  generated issues and private recovery artifacts out of commits. A Git push
-  does not deploy the project. Check for uncommitted VPS changes before any pull.
+  generated issues and private recovery artifacts out of commits.
+- Cloud delivery: push a branch and merge its reviewed changes into `main`.
+  Once `BOUGHT_AUTO_DEPLOY=on` is configured in GitHub, the `test` workflow
+  deploys a push to `main` only after Python, backend and deploy-config checks
+  pass. A branch push alone does not deploy. Read `deploy/CLOUD_DEPLOY.md`
+  for verification and recovery. Never give cloud coding sessions production
+  passwords, subscriber data or the deployment private key. The restricted
+  deployment key belongs only in GitHub's production environment secrets.
+  Check for uncommitted VPS changes before any manual pull.
 
 Use the Python environment in [README.md](README.md) or the existing
 `~/.cache/bought/funnel-venv/bin/python` on the production Mac. The test commands
