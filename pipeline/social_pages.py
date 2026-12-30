@@ -67,6 +67,9 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
         if c["name"] and st in ('connected','expiring','reconnect'):
             btns += f'<form class="inline" method="post" action="/admin/social/disconnect"><input type="hidden" name="platform" value="{p}"><button>Disconnect</button></form>'
         extra = ""
+        if p == "youtube" and c.get("can_connect") and not c.get("via_buffer"):
+            extra += ('<small>Bought Media Publisher uploads videos to the Bought channel, checks publication and reads video statistics. '
+                      '<a href="/privacy.html#youtube">YouTube data and access</a></small>')
         if p=='discord':
             extra += '<form method="post" action="/admin/social/credentials"><input type="hidden" name="platform" value="discord"><label>Incoming webhook URL <input type="password" name="webhook" autocomplete="off" required></label><button class="b g">Connect and test webhook</button></form>'
         if p=='bluesky':

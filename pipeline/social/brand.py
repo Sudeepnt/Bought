@@ -24,6 +24,9 @@ PINTEREST_BOARD = "267119890338202538"
 DISCORD_SERVER = "1578457168485814505"
 DISCORD_NEWS = "1578648630485721128"
 BLUESKY_DID = "did:plc:pkjwitiodnv2kfw2m5n44g74"
+# Public brand contact. The hint avoids a personal Google default, but we
+# still verify the immutable channel ID before saving or using any grant.
+YOUTUBE_LOGIN = "bought.media.global@gmail.com"
 
 
 def handle(value):

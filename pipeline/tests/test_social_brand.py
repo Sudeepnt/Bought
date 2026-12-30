@@ -90,6 +90,42 @@ def test_discord_server_and_channel_and_bluesky_did_must_match(desk, monkeypatch
         n.require_brand()
 
 
+def test_youtube_sign_in_uses_brand_hint_and_minimal_access(desk, monkeypatch):
+    from urllib.parse import parse_qs, urlsplit
+    monkeypatch.setenv("BOUGHT_GOOGLE_CLIENT_ID", "fixture")
+    monkeypatch.setenv("BOUGHT_GOOGLE_CLIENT_SECRET", "fixture")
+    q = parse_qs(urlsplit(oauth.start(desk, NOW, "youtube", SITE)).query)
+    assert q["login_hint"] == ["bought.media.global@gmail.com"]
+    assert q["access_type"] == ["offline"]
+    assert q["redirect_uri"] == [SITE + "/oauth/youtube/callback"]
+    assert set(q["scope"][0].split()) == {"https://www.googleapis.com/auth/youtube." + s for s in ("readonly", "upload")}
+    assert "login_hint" not in oauth.authorize_url("pinterest", SITE, "test", None)
+
+
+@pytest.mark.parametrize("granted,refresh,problem", [
+    (("upload",), "new-refresh", "both YouTube"),
+    (("readonly",), "new-refresh", "both YouTube"),
+    (("upload", "readonly"), None, "offline access"),
+    (("readonly", "upload"), "new-refresh", None),
+])
+def test_youtube_reconnect_preserves_existing_grant_unless_usable(desk, monkeypatch, granted, refresh, problem):
+    channel = brand.IDS["youtube"]
+    accounts.save(desk, NOW, "youtube", external_id=channel, access_token="previous", refresh_token="previous-refresh")
+    tokens = {"access_token": "new", "refresh_token": refresh, "expires_in": 3600,
+              "scope": " ".join("https://www.googleapis.com/auth/youtube." + s for s in granted)}
+    monkeypatch.setattr(oauth, "exchange", lambda *args: tokens)
+    def lookup(*args, **kwargs):
+        return 200, {"items": [{"id": channel, "snippet": {"title": "Bought Media"}}]}, {}
+    if problem:
+        with pytest.raises(pf.PostError, match=problem):
+            oauth.connect(desk, NOW, "youtube", SITE, "code", None, lookup)
+    else:
+        assert oauth.connect(desk, NOW, "youtube", SITE, "code", None, lookup) == ["youtube"]
+    saved = accounts.get(desk, "youtube")
+    assert saved["access_token"] == ("previous" if problem else "new")
+    assert saved["refresh_token"] == ("previous-refresh" if problem else "new-refresh")
+
+
 def test_wrong_google_channel_cannot_be_saved_polled_or_refreshed(desk):
     bad = {"id": "other-channel", "snippet": {"title": "Bought Media", "channelId": "other-channel"}}
     def wrong(*args, **kwargs):
