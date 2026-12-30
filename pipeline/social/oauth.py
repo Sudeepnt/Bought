@@ -238,7 +238,7 @@ def discover(login: str, tokens: dict, request=http) -> list[dict]:
     if login == "meta":
         facebook_only = bool(env("BOUGHT_META_FACEBOOK_CONFIG_ID"))
         fields = "id,name,access_token" if facebook_only else "id,name,access_token,instagram_business_account{id,username}"
-        query = urllib.parse.urlencode({"fields": fields, "limit": 25, "access_token": t}, safe=",")
+        query = urllib.parse.urlencode({"fields": fields, "limit": 25}, safe=",")
         pages = _get(request, f"https://graph.facebook.com/{GRAPH}/me/accounts?{query}", t, "Facebook Pages").get("data") or []
         if facebook_only and (page_id := env("BOUGHT_META_FACEBOOK_PAGE_ID")):
             pages = [p for p in pages if p["id"] == page_id]

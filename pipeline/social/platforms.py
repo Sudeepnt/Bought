@@ -1,5 +1,5 @@
 """One small adapter per network: configured(), check(), post(post), metrics(id). Plain HTTPS with the standard library; `http`, `fetch` and `sleep` can be swapped in tests.
-Written from each network's documentation and tested against fakes only: the first real post on a network is its real test. Telegram is deferred and not registered.
+Tests use fake requests. See PROJECT_NOTES.md for live publishing checks. Telegram is deferred and not registered.
 Accounts come from the sign-in flow (oauth.py, stored by accounts.py) or, for a few networks, from the server's settings file. A network with no account is simply waiting."""
 from __future__ import annotations
 
@@ -498,10 +498,10 @@ class Meta(Net):
         return accounts.selected(a)
 
     def gcall(self, method, path, what, token, params=None):
-        q = {**(params or {}), "access_token": token}
         if method == "GET":
-            return self.call("GET", f"{self.graph()}/{path}?{urllib.parse.urlencode(q)}", what)
-        return self.call("POST", f"{self.graph()}/{path}", what, headers=FORM, raw=form(q))
+            query = urllib.parse.urlencode(params or {})
+            return self.call("GET", f"{self.graph()}/{path}?{query}", what, headers={"Authorization": "Bearer " + token})
+        return self.call("POST", f"{self.graph()}/{path}", what, headers=FORM, raw=form({**(params or {}), "access_token": token}))
 
 
 class Facebook(Meta):
@@ -527,6 +527,20 @@ class Facebook(Meta):
                 "replies": (b.get("comments") or {}).get("summary", {}).get("total_count", 0)}
 
 
+def _wait_for_video(platform, read_status, sleep):
+    """Meta recommends checking a new video once a minute for up to five minutes."""
+    for _ in range(5):
+        sleep(60)
+        state = read_status()
+        if state == "FINISHED":
+            return
+        if state in ("ERROR", "EXPIRED"):
+            raise PostError(f"{platform} could not process the film ({state})")
+        if state == "PUBLISHED":
+            raise PostError(f"{platform} already published the film. Check the profile before any retry.")
+    raise PostError(f"{platform} is still processing the film. No publish request was sent.")
+
+
 class Instagram(Meta):
     name = "instagram"
     login = "meta"
@@ -550,15 +564,12 @@ class Instagram(Meta):
         if not vurl:
             raise PostError("Instagram: this story has no film")
         c = self.gcall("POST", f"{s['id']}/media", "Instagram upload", s["token"], {"media_type": "REELS", "video_url": vurl, "caption": with_link(post["text"], post["link"])[:2200], "share_to_feed": "true"})
-        for _ in range(40):
-            st = self.gcall("GET", c["id"], "Instagram upload status", s["token"], {"fields": "status_code"}).get("status_code")
-            if st == "FINISHED":
-                break
-            if st in ("ERROR", "EXPIRED"):
-                raise PostError(f"Instagram could not process the film ({st})")
-            self.sleep(3)
-        else:
-            raise PostError("Instagram is still processing the film; try again later")
+
+        def read_status():
+            result = self.gcall("GET", c["id"], "Instagram upload status", s["token"], {"fields": "status_code"})
+            return result.get("status_code")
+
+        _wait_for_video("Instagram", read_status, self.sleep)
         p = self.gcall("POST", f"{s['id']}/media_publish", "Instagram publish", s["token"], {"creation_id": c["id"]})
         # A failed link lookup must not turn a published video into a retry.
         try:
@@ -587,15 +598,11 @@ class Threads(Net):
         text = with_link(post["text"], post["link"])[:500]
         params = {"media_type": "VIDEO", "video_url": vurl, "text": text} if vurl else {"media_type": "TEXT", "text": post["text"].replace("{link}", "").strip()[:500], "link_attachment": post["link"]}
         c = self.call("POST", f"{self.API}/{uid}/threads", "Threads upload", headers=FORM, raw=form({**params, "access_token": tok}))
-        for _ in range(40):
-            st = self.call("GET", f"{self.API}/{c['id']}?fields=status", "Threads upload status", headers=self.auth()).get("status")
-            if st == "FINISHED" or not vurl:
-                break
-            if st in ("ERROR", "EXPIRED"):
-                raise PostError(f"Threads could not process the film ({st})")
-            self.sleep(3)
-        else:
-            raise PostError("Threads is still processing the film. It was not published.")
+        if vurl:
+            def read_status():
+                return self.call("GET", f"{self.API}/{c['id']}?fields=status", "Threads upload status", headers=self.auth()).get("status")
+
+            _wait_for_video("Threads", read_status, self.sleep)
         p = self.call("POST", f"{self.API}/{uid}/threads_publish", "Threads publish", headers=FORM, raw=form({"creation_id": c["id"], "access_token": tok}))
         try:
             link = self.call("GET", f"{self.API}/{p['id']}?fields=permalink", "Threads link", headers=self.auth()).get("permalink")

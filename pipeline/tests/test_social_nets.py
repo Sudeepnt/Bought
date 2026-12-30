@@ -123,7 +123,9 @@ def test_meta_sign_in_connects_the_page_and_its_instagram_account(desk, monkeypa
     assert fb["name"] == "Bought Page" and [c["id"] for c in fb["settings"]["choices"]] == ["P1", "P2"]
     assert accounts.selected(fb) == {"id": "P1", "name": "Bought Page", "token": "PT1"}
     assert ig["name"] == "@boughtmedia" and accounts.selected(ig)["token"] == "PT1" and accounts.selected(ig)["page_id"] == "P1"
-    assert "access_token=LONG" in r.find("/me/accounts")[0]["url"]
+    pages = r.find("/me/accounts")[0]
+    assert "access_token" not in q(pages["url"])
+    assert pages["headers"]["Authorization"] == "Bearer LONG"
 
 
 def test_facebook_only_configuration_connects_only_the_selected_page(desk, monkeypatch):
@@ -381,6 +383,8 @@ def test_facebook_posts_the_film_by_address_with_the_page_token(desk):
     f = formdata(r.calls[0])
     assert f["file_url"] == POST["media"]["video"] and f["access_token"] == "PT1"
     assert n.metrics("V1") == {"views": 40, "likes": 5, "shares": 0, "replies": 1}
+    assert "access_token" not in q(r.calls[-1]["url"])
+    assert r.calls[-1]["headers"]["Authorization"] == "Bearer PT1"
 
 
 def test_instagram_makes_a_reel_waits_for_processing_then_publishes(desk):
@@ -395,6 +399,10 @@ def test_instagram_makes_a_reel_waits_for_processing_then_publishes(desk):
     f = formdata(r.find("/I1/media", "POST")[0])
     assert f["media_type"] == "REELS" and f["video_url"] == POST["media"]["reel"] and "bought.media" in f["caption"]
     assert n.metrics("M1") == {"views": 300, "likes": 20, "shares": 4, "replies": 2}
+    for call in r.calls:
+        if call["method"] == "GET":
+            assert "access_token" not in q(call["url"])
+            assert call["headers"]["Authorization"] == "Bearer PT1"
 
 
 def test_instagram_reports_a_film_it_cannot_process(desk):
@@ -425,6 +433,31 @@ def test_threads_never_publishes_an_unready_video(desk, state):
     with pytest.raises(pf.PostError, match="still processing"):
         nets(r, desk)["threads"].post(POST)
     assert not r.find("/threads_publish")
+    assert len(r.find("/C?")) == 5
+
+
+@pytest.mark.parametrize("platform,endpoint", [("threads", "threads"), ("instagram", "media")])
+def test_slow_video_uses_one_upload_and_publishes_once_after_processing(desk, platform, endpoint):
+    connect(desk, platform, external_id="T1")
+    states = iter(["IN_PROGRESS"] * 4 + ["FINISHED"])
+    delays = []
+
+    def status_call(call):
+        value = next(states)
+        return 200, {"status": value, "status_code": value}
+
+    r = Router(("POST", f"/T1/{endpoint}_publish", (200, {"id": "P"})), ("POST", f"/T1/{endpoint}", (200, {"id": "C"})),
+               ("GET", "/C?", status_call), ("GET", "/P?", (200, {"permalink": "https://example.org/P"})))
+    net = nets(r, desk)[platform]
+    net.sleep = delays.append
+    assert net.post(POST)["id"] == "P"
+    assert delays == [60] * 5
+    assert [c["url"].split("/")[-1] for c in r.calls if c["method"] == "POST"] == [endpoint, endpoint + "_publish"]
+
+
+def test_meta_already_published_is_not_reposted():
+    with pytest.raises(pf.PostError, match="already published"):
+        pf._wait_for_video("Threads", lambda: "PUBLISHED", lambda delay: None)
 
 
 @pytest.mark.parametrize("platform,endpoint", [("threads", "threads"), ("instagram", "media")])
