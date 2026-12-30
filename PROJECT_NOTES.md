@@ -102,6 +102,18 @@ Every 100 points used brings 100 more free ones, repeating: `bought_ad_reward` (
 - Bought began as a separate Vinext/React app (video broadcast marketplace with a magazine). On 2026-11-05 its non-UI code moved into `backend/`; on 2026-11-06 its pages were deleted (commit 9b937f1) and the newspaper repo (Bt-Newspaper) was merged into this one with its history. The old app is in git history before 9b937f1 if anything needs looking up.
 - Bt-Newspaper on GitHub is the newspaper's old repo; this repo replaces it.
 
+## Planned: the story-picking algorithm (agreed 2026-12-30, not built)
+
+The owner's funnel: about 1,500 usable stories -> a bucket of 200 (source trust, keywords, date, as now) -> the algorithm picks 65 -> 50 in the paper, up to 15 ready
+spares for a story whose picture or video can't be used. The algorithm should learn from what readers open, read, share and comment on, and from how our own social posts do.
+Nothing gets built until the owner has chosen the base algorithm and says to start.
+
+Still remaining:
+- [ ] Owner: choose the base algorithm (LinUCB suggested, see arXiv 1003.0146).
+- [ ] Social analytics: the numbers of our own posts, per network. Codex is doing the connections; feed them to the algorithm once they are in.
+- [ ] Front-page tracking and a heat map in the admin: which stories are seen, where readers slow down and stop, clicks, reading time, shares, comments, by category.
+- [ ] The 200 -> 65 -> 50 funnel with spares.
+
 ## Planned: engagement stats and badges (requested, not built)
 
 Measure how long readers spend on each story and show LinkedIn-style signals ("Most viewed", impression counts): impression (card >=50% visible for >=1 s), dwell seconds, video watch seconds. Needs a small collector endpoint plus SQLite and a nightly stage that turns counts into badges. Anonymous random id, no personal data; counts show only once a story has enough views.
