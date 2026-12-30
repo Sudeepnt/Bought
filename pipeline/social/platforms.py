@@ -589,9 +589,42 @@ class Facebook(Meta):
         text = with_link(post["text"], post["link"])
         if vurl:
             b = self.gcall("POST", f"{s['id']}/videos", "Facebook video", s["token"], {"file_url": vurl, "description": text})
-            return {"id": b["id"], "url": f"https://www.facebook.com/{s['id']}/videos/{b['id']}"}
+            # A successful import request can still be processing, private or rejected.
+            return {"id": b["id"], "url": f"https://www.facebook.com/{s['id']}/videos/{b['id']}", "pending": True}
         b = self.gcall("POST", f"{s['id']}/feed", "Facebook post", s["token"], {"message": post["text"].replace("{link}", "").strip(), "link": post["link"]})
         return {"id": b["id"], "url": f"https://www.facebook.com/{b['id']}"}
+
+    def poll(self, post_id):
+        """Check the original upload. Only accept a ready, public video on the expected Page."""
+        self.require_brand()
+        if not re.fullmatch(r"[0-9]{1,24}", post_id):
+            return {"status": "restricted", "detail": "Invalid Facebook video receipt. Check the existing upload."}
+        fields = "id,from,published,privacy,status,permalink_url"
+        video = self.gcall("GET", post_id, "Facebook video status", self.sel()["token"], {"fields": fields})
+        if not isinstance(video, dict) or any(video.get(k) is not None and not isinstance(video[k], dict)
+                                              for k in ("from", "privacy", "status")):
+            raise PostError("Facebook returned an incomplete video receipt.")
+        owner = (video.get("from") or {}).get("id")
+        if video.get("id") != post_id or (owner and owner != brand.IDS["facebook"]):
+            return {"status": "restricted", "detail": "The Facebook receipt does not match the Bought Media Page."}
+        status = video.get("status") or {}
+        phase = status.get("publishing_phase") or {}
+        if not isinstance(phase, dict):
+            raise PostError("Facebook returned an incomplete publishing status.")
+        state = status.get("video_status")
+        visibility = phase.get("publish_status")
+        if state in ("error", "expired", "upload_failed") or "error" in (phase.get("status"), visibility):
+            return {"status": "error", "detail": "Facebook could not publish this video. Check the existing upload."}
+        if visibility == "draft":
+            return {"status": "restricted", "detail": "Facebook saved the video as a draft. Review it on the Bought Media Page."}
+        if state != "ready" or not owner or video.get("published") is not True or visibility == "scheduled":
+            return {"status": "sending"}
+        if (video.get("privacy") or {}).get("value") != "EVERYONE":
+            return {"status": "restricted", "detail": "Facebook has a video but did not confirm public visibility."}
+        result = {"status": "sent"}
+        if video.get("permalink_url") == f"/reel/{post_id}/":
+            result["externalLink"] = f"https://www.facebook.com/reel/{post_id}/"
+        return result
 
     def metrics(self, external_id: str):
         b = self.gcall("GET", external_id, "Facebook numbers", self.sel()["token"], {"fields": "views,likes.summary(true).limit(0),comments.summary(true).limit(0)"})

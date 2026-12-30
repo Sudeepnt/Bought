@@ -75,6 +75,84 @@ def test_wrong_brand_cannot_replace_existing_connection_or_leak_its_grants(desk,
     assert run.post_one(desk, post(desk, "facebook"), NOW, nets) == "failed"
 
 
+def save_page(desk, page_token="page-grant"):
+    page = brand.IDS["facebook"]
+    accounts.save(desk, NOW, "facebook", external_id=page, access_token="expired-user", expires_in=-60,
+                  settings={"choice": page, "choices": [{"id": page, "name": "Bought Media", "token": page_token}]})
+
+
+def test_facebook_reconciles_the_original_public_video_without_resending(desk):
+    save_page(desk)
+    item = post(desk, "facebook")
+    calls = []
+    page = brand.IDS["facebook"]
+    video = {"id": "123", "from": {"id": page}, "status": {"video_status": "processing"},
+             "privacy": {"value": "EVERYONE"}, "published": False, "permalink_url": "/reel/123/"}
+
+    def provider(method, url, headers, **kwargs):
+        assert "grant" not in url and "expired-user" not in str((url, headers, kwargs))
+        calls.append(method)
+        if method == "POST":
+            assert url.endswith("/" + page + "/videos") and b"access_token=page-grant" in kwargs["raw"]
+            return 200, {"id": "123"}, {}
+        assert headers["Authorization"] == "Bearer page-grant"
+        if url.endswith("/me?fields=id"):
+            return 200, {"id": page}, {}
+        assert "/123?fields=" in url
+        return 200, video, {}
+
+    nets = {"facebook": pf.Facebook(provider, desk, NOW)}
+
+    def read():
+        return desk.execute("SELECT * FROM social_posts WHERE id=?", (item["id"],)).fetchone()
+
+    assert run.post_one(desk, item, NOW, nets) == "waiting"
+    assert read()["status"] == "submitted" and read()["external_id"] == "123"
+    assert status.delivery_summary([read()], [], store.settings(desk), DAY)["total"] == 0
+    assert run.reconcile_submitted(desk, NOW, nets)["posted"] == 0
+    assert run.post_one(desk, item, NOW, nets) == "waiting"
+    assert read()["status"] == "submitted"
+    video.update(status={"video_status": "ready"}, published=True)
+    assert run.reconcile_submitted(desk, NOW + timedelta(minutes=2), nets)["posted"] == 1
+    assert read()["url"] == "https://www.facebook.com/reel/123/" and read()["status"] == "posted"
+    assert status.delivery_summary([read()], [], store.settings(desk), DAY)["total"] == 1
+    assert run.reconcile_submitted(desk, NOW + timedelta(hours=1), nets)["posted"] == 0
+    assert run.post_one(desk, item, NOW, nets) == "waiting"
+    assert calls == ["GET", "POST", "GET", "GET"]
+
+
+@pytest.mark.parametrize("change,expected", [
+    ({"id": "777"}, "restricted"), ({"from": {"id": "another"}}, "restricted"),
+    ({"from": {}}, "sending"), ({"published": False}, "sending"),
+    ({"privacy": {"value": "SELF"}}, "restricted"), ({"privacy": {}}, "restricted"),
+    ({"status": {"video_status": "uploading"}}, "sending"),
+    ({"status": {"video_status": "upload_failed"}}, "error"),
+    ({"status": {"video_status": "error"}}, "error"),
+    ({"status": {"video_status": "expired"}}, "error"),
+    ({"status": {"video_status": "ready", "publishing_phase": {"status": "error"}}}, "error"),
+    ({"status": {"video_status": "ready", "publishing_phase": {"publish_status": "scheduled"}}}, "sending"),
+    ({"status": {"video_status": "ready", "publishing_phase": {"publish_status": "draft"}}}, "restricted"),
+    ({"permalink_url": "https://unrelated.example/video"}, "sent"),
+])
+def test_facebook_verifies_video_owner_processing_and_public_visibility(desk, change, expected):
+    save_page(desk)
+    video = {"id": "123", "from": {"id": brand.IDS["facebook"]}, "status": {"video_status": "ready"},
+             "privacy": {"value": "EVERYONE"}, "published": True, **change}
+    net = pf.Facebook(lambda *a, **kw: (200, video, {}), desk, NOW)
+    result = net.poll("123")
+    assert result["status"] == expected and "externalLink" not in result
+    assert pf.Facebook(never, desk, NOW).poll("../me")["status"] == "restricted"
+
+
+@pytest.mark.parametrize("bad", [[], {"from": "invalid"}, {"status": "invalid"}, {"privacy": True},
+                                 {"id": "123", "status": {"publishing_phase": "invalid"}}])
+def test_malformed_facebook_receipts_fail_safely(desk, bad):
+    save_page(desk)
+    net = pf.Facebook(lambda *a, **kw: (200, bad, {}), desk, NOW)
+    with pytest.raises(pf.PostError, match="incomplete"):
+        net.poll("123")
+
+
 def test_discord_server_and_channel_and_bluesky_did_must_match(desk, monkeypatch):
     monkeypatch.setenv("CONNECT_DISCORD_WEBHOOK_URL", "https://discord.com/api/webhooks/1/fixture")
     for g, c in [(brand.DISCORD_SERVER, "unrelated"), ("other", brand.DISCORD_NEWS)]:
