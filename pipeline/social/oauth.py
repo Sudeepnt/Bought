@@ -287,7 +287,7 @@ def connect(desk, now, login: str, site: str, code: str, verifier: str | None, r
         # Long-lived Page grants have their own lifetime. Do not persist the parent login for Facebook.
         grant = {"access_token": brand.facebook_page_token(f)} if f["platform"] == "facebook" else tokens
         accounts.save(desk, now, f["platform"], name=f["name"], external_id=f["external_id"], access_token=grant["access_token"], refresh_token=grant.get("refresh_token"),
-                      expires_in=grant.get("expires_in"), refresh_expires_in=grant.get("refresh_expires_in") or grant.get("refresh_token_expires_in"),
+                      expires_in=grant.get("expires_in"), refresh_expires_in=accounts.refresh_lifetime(grant),
                       scopes=scope, settings=f["settings"])
     return [f["platform"] for f in found]
 

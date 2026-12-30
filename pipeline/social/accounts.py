@@ -40,14 +40,20 @@ def save(desk, now: datetime, platform: str, *, name=None, external_id=None, acc
                   old["connected_at"] if old and old["connected_at"] else store.stamp(now), store.stamp(now)))
 
 
+def refresh_lifetime(tokens: dict):
+    """Pinterest uses refresh_token_expires_in on both login and rotation."""
+    return tokens.get("refresh_expires_in") or tokens.get("refresh_token_expires_in")
+
+
 def update_tokens(desk, now: datetime, platform: str, tokens: dict) -> None:
     """After a refresh: new access token, and a new refresh token if the network rotated it."""
     old = get(desk, platform)
+    lifetime = refresh_lifetime(tokens)
     desk.execute("UPDATE social_accounts SET access_token=?, refresh_token=?, expires_at=?, refresh_expires_at=COALESCE(?, refresh_expires_at), status='connected', error=NULL,"
                  " updated_at=?, tried_at=? WHERE platform=?",
                  (tokens["access_token"], tokens.get("refresh_token") or old["refresh_token"],
                   store.stamp(now + timedelta(seconds=int(tokens["expires_in"]))) if tokens.get("expires_in") else None,
-                  store.stamp(now + timedelta(seconds=int(tokens["refresh_expires_in"]))) if tokens.get("refresh_expires_in") else None,
+                  store.stamp(now + timedelta(seconds=int(lifetime))) if lifetime else None,
                   store.stamp(now), store.stamp(now), platform))
 
 

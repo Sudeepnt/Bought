@@ -266,6 +266,35 @@ def test_sweep_renews_short_grants_without_repeating_every_minute(desk):
     assert accounts.get(desk, "youtube")["refresh_token"] == "R"                 # Google does not rotate it
 
 
+def test_pinterest_tracks_the_new_refresh_window_on_each_rotation(desk):
+    day = 86400
+    accounts.save(desk, NOW, "pinterest", name=brand.HANDLES["pinterest"], external_id=brand.IDS["pinterest"],
+                  access_token="A0", refresh_token="R0", expires_in=30 * day, refresh_expires_in=60 * day,
+                  settings={"choice": "B1", "choices": [{"id": "B1", "name": "Bought Daily"}]})
+    for cycle in range(1, 4):
+        at = NOW + timedelta(days=29 * cycle)
+        reply = {"access_token": f"A{cycle}", "refresh_token": f"R{cycle}", "expires_in": 30 * day,
+                 "refresh_token_expires_in": 60 * day}
+        r = Router(("POST", "pinterest.com/v5/oauth/token", (200, reply)))
+        assert session.sweep(desk, at, r) == ["pinterest"]
+        assert formdata(r.calls[0])["refresh_token"] == f"R{cycle - 1}"
+        grant = accounts.get(desk, "pinterest")
+        assert grant["refresh_token"] == f"R{cycle}" and brand.matches("pinterest", grant)
+        assert grant["refresh_expires_at"] == store.stamp(at + timedelta(days=60))
+
+    # A temporary outage after the original grant's lifetime must not force a new login.
+    failure = Router(("POST", "pinterest.com/v5/oauth/token", (503, {"error": "unavailable"})))
+    with pytest.raises(pf.PostError, match="unavailable"):
+        session.fresh(desk, "pinterest", at + timedelta(days=30), failure)
+    assert accounts.get(desk, "pinterest")["status"] == "connected"
+
+
+def test_missing_refresh_lifetime_preserves_the_current_deadline(desk):
+    accounts.save(desk, NOW, "youtube", access_token="A", refresh_token="R", refresh_expires_in=86400)
+    accounts.update_tokens(desk, NOW + timedelta(hours=1), "youtube", {"access_token": "B", "expires_in": 3600})
+    assert accounts.get(desk, "youtube")["refresh_expires_at"] == store.stamp(NOW + timedelta(days=1))
+
+
 # ---------------------------------------------------------------- posting
 
 def test_discord_uploads_playback_and_reports_rejection(desk, monkeypatch):
