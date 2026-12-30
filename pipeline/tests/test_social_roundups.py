@@ -25,6 +25,8 @@ def test_three_real_roundups_per_network_and_idempotent_replanning(desk):
   rows=[r for r in posts if r['platform']==platform];assert len(rows)==3
   assert all(json.loads(r['media'])['video'].startswith('https://bought.media/issues/') for r in rows)
   assert all('1080p' in json.loads(r['media'])['video'] for r in rows)
+  if platform == 'instagram':
+   assert all('bought.media' in r['text'] and 'link in bio' not in r['text'] for r in rows)
   assert [r['target'] for r in rows]==[f'https://bought.media/#brief-2026-12-26-{i}' for i in range(1,4)]
  assert compose.plan(desk,p,'https://bought.media',NOW,NOW)==0
  assert desk.execute("SELECT status FROM social_posts WHERE kind='issue'").fetchone()[0]=='skipped'

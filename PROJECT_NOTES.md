@@ -122,7 +122,7 @@ Every post links to `/go/<token>` (Caddy sends `/go/*` to Python): it counts peo
 share page. Keys (names from `~/bought-gtm-keys`): `CONNECT_BLUESKY_HANDLE`, `CONNECT_BLUESKY_APP_PASSWORD`, `CONNECT_TELEGRAM_BOT_TOKEN`, `CONNECT_TELEGRAM_CHANNEL`,
 `CONNECT_DISCORD_WEBHOOK_URL`, `BOUGHT_X_ACCESS_TOKEN` (OAuth 2 user token, tweet.write), `BOUGHT_LINKEDIN_ACCESS_TOKEN` + `BOUGHT_LINKEDIN_AUTHOR` (urn:li:person:...).
 No key: the network's posts stay "planned". Numbers: X gives views; Bluesky likes/reposts/replies; LinkedIn likes/comments; Telegram and Discord none (clicks only).
-The adapters follow each network's documentation and are tested against fakes only: the first real post on each network is its live test.
+Automated tests use fake requests. See the dated publishing checks below for live results.
 CLI: `python -m pipeline social plan|post|metrics|learn|status`. Tests: `pipeline/tests/test_social.py`.
 
 ### Twelve networks and how they connect (2026-12-05, later)
@@ -131,14 +131,35 @@ Networks: Discord, Bluesky, X, YouTube, Pinterest, LinkedIn, Instagram, Threads,
 registered or shown). Code: `pipeline/social/` (`platforms.py` adapters, `oauth.py` sign-in, `accounts.py` token store in the desk db, `session.py` token refresh,
 `status.py` desk cards, `media.py`). Sign-in starts from the private desk (Social page, Connect), the network sends the owner back to
 `https://bought.media/oauth/<login>/callback` (public, Caddy `/oauth/*`; needs a one-use state issued in the last 15 minutes). Logins: x, linkedin, youtube,
-pinterest, meta (one sign-in gives the Facebook Page and its Instagram account), threads, reddit, tiktok. App keys (server settings file): `BOUGHT_X_CLIENT_ID/SECRET`,
+pinterest, meta (Facebook Page), instagram (Unified Login), threads, reddit, tiktok. App keys (server settings file): `BOUGHT_X_CLIENT_ID/SECRET`,
 `BOUGHT_LINKEDIN_CLIENT_ID/SECRET`, `BOUGHT_GOOGLE_CLIENT_ID/SECRET`, `BOUGHT_PINTEREST_APP_ID/SECRET`, `BOUGHT_META_APP_ID/SECRET`, `BOUGHT_THREADS_APP_ID/SECRET`,
 `BOUGHT_REDDIT_CLIENT_ID/SECRET`, `BOUGHT_TIKTOK_CLIENT_KEY/SECRET`; plain: `CONNECT_BLUESKY_HANDLE/APP_PASSWORD`, `CONNECT_DISCORD_WEBHOOK_URL`; X and LinkedIn also accept a
-pasted token (`BOUGHT_X_ACCESS_TOKEN`, `BOUGHT_LINKEDIN_ACCESS_TOKEN` + `BOUGHT_LINKEDIN_AUTHOR`). Tokens refresh by themselves (X, YouTube, Pinterest, Threads, Reddit, TikTok);
-LinkedIn (60 days) cannot, the desk warns 10 days ahead. Facebook/Instagram page tokens do not expire. The desk "Test" button and `python -m pipeline social check --platform x`
+pasted token (`BOUGHT_X_ACCESS_TOKEN`, `BOUGHT_LINKEDIN_ACCESS_TOKEN` + `BOUGHT_LINKEDIN_AUTHOR`). Tokens refresh by themselves for X, YouTube, Pinterest, Threads, Reddit and TikTok.
+The desk warns 10 days before a sign-in that needs manual renewal expires, including LinkedIn's 60-day grant. Check Facebook and Instagram separately. The desk "Test" button and `python -m pipeline social check --platform x`
 only read who the account is and post nothing. Films: 9:16 for YouTube, Instagram, TikTok, Threads, Pinterest (picture), Snapchat; 16:9 for the rest. Snapchat has no
 posting API: posts are prepared, someone posts them by hand and clicks Mark as posted. TikTok posts are private until audited; YouTube uploads from an unverified project may be forced
-private; Pinterest trial pins are visible to the owner only; X is paid per post. Everything is written from the networks' documentation and tested against fakes only.
+private; Pinterest trial pins are visible to the owner only; X is paid per post.
+
+### Independent Meta publishing logins (2026-12-30)
+
+The Facebook-only configuration uses `BOUGHT_META_FACEBOOK_CONFIG_ID` and
+`BOUGHT_META_FACEBOOK_PAGE_ID`. Instagram Unified Login shares the Meta app
+credentials, with its own `BOUGHT_META_INSTAGRAM_CONFIG_ID` and
+`BOUGHT_INSTAGRAM_USERNAME`. Keep each configuration's redirect registered
+at `https://bought.media/oauth/meta/callback` and
+`https://bought.media/oauth/instagram/callback`, respectively. The Instagram
+system user selects the assigned professional account by username. Facebook
+and Instagram reconnections preserve each other's account records.
+
+Threads uses its own `BOUGHT_THREADS_APP_ID`, `BOUGHT_THREADS_APP_SECRET` and
+`BOUGHT_THREADS_USERNAME` with `https://bought.media/oauth/threads/callback`.
+The social worker refreshes the long-lived Threads token before expiry.
+Use the private desk to reconnect a revoked grant. Check the platform's media
+and the recorded post ID before retrying any ambiguous publishing attempt.
+The production worker published the 30 December Geopolitics and Launches
+videos to the Bought Media Page and @boughtmediahq on Instagram and Threads.
+All three APIs returned media IDs and metrics. Bought checks video readiness
+once per minute for up to five minutes before publishing to Instagram or Threads.
 
 ### Morning send per reader time zone (2026-12-09)
 

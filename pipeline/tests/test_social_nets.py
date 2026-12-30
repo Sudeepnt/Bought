@@ -49,8 +49,12 @@ def desk():
 @pytest.fixture(autouse=True)
 def apps(monkeypatch):
     for l in oauth.LOGINS.values():
+        if l.key == "instagram":  # Shares Facebook's app credentials.
+            continue
         monkeypatch.setenv(l.id_env, "id-" + l.key)
         monkeypatch.setenv(l.secret_env, "secret-" + l.key)
+    monkeypatch.setenv("BOUGHT_META_INSTAGRAM_CONFIG_ID", "igconfig")
+    monkeypatch.setenv("BOUGHT_INSTAGRAM_USERNAME", "boughtmediahq")
 
 
 def nets(r, desk, **kw):
@@ -69,6 +73,10 @@ def test_every_login_builds_an_authorize_address_with_the_exact_callback():
         u = oauth.authorize_url(key, SITE, "STATE", "CHAL")
         qs = q(u)
         assert qs["redirect_uri"] == f"{SITE}/oauth/{key}/callback"
+        if key == "instagram":
+            assert qs["client_id"] == "id-meta" and qs["config_id"] == "igconfig" and qs["state"] == "STATE"
+            assert qs["prompt"] == "login" and "scope" not in qs
+            continue
         assert qs["state"] == "STATE" and qs[l.id_param] == "id-" + key
         assert set(qs["scope"].replace(",", " ").split()) == set(l.scopes)
         assert ("code_challenge" in qs) == l.pkce
@@ -104,7 +112,9 @@ def test_sign_in_without_app_keys_says_which_names_are_missing(desk, monkeypatch
         oauth.start(desk, NOW, "x", SITE)
 
 
-def test_meta_sign_in_connects_the_page_and_its_instagram_account(desk):
+def test_meta_sign_in_connects_the_page_and_its_instagram_account(desk, monkeypatch):
+    # Legacy configuration, before the dedicated Instagram login was enabled.
+    monkeypatch.delenv("BOUGHT_META_INSTAGRAM_CONFIG_ID")
     r = Router(("GET", "oauth/access_token", lambda c: (200, {"access_token": "LONG" if "fb_exchange_token" in c["url"] else "SHORT", "expires_in": 5000000})),
                ("GET", "/me/accounts", (200, {"data": [{"id": "P1", "name": "Bought Page", "access_token": "PT1", "instagram_business_account": {"id": "I1", "username": "boughtmedia"}},
                                                       {"id": "P2", "name": "Other", "access_token": "PT2"}]})))
@@ -113,7 +123,9 @@ def test_meta_sign_in_connects_the_page_and_its_instagram_account(desk):
     assert fb["name"] == "Bought Page" and [c["id"] for c in fb["settings"]["choices"]] == ["P1", "P2"]
     assert accounts.selected(fb) == {"id": "P1", "name": "Bought Page", "token": "PT1"}
     assert ig["name"] == "@boughtmedia" and accounts.selected(ig)["token"] == "PT1" and accounts.selected(ig)["page_id"] == "P1"
-    assert "access_token=LONG" in r.find("/me/accounts")[0]["url"]
+    pages = r.find("/me/accounts")[0]
+    assert "access_token" not in q(pages["url"])
+    assert pages["headers"]["Authorization"] == "Bearer LONG"
 
 
 def test_facebook_only_configuration_connects_only_the_selected_page(desk, monkeypatch):
@@ -135,10 +147,56 @@ def test_facebook_only_configuration_connects_only_the_selected_page(desk, monke
     assert accounts.get(desk, "instagram") is None
 
 
+def test_instagram_unified_only_saves_the_pinned_profile_and_keeps_the_page(desk, monkeypatch):
+    monkeypatch.setenv("BOUGHT_META_FACEBOOK_CONFIG_ID", "fbconfig")
+    connect(desk, "facebook", external_id="P1")
+    before = accounts.get(desk, "facebook")
+    url = oauth.start(desk, NOW, "instagram", SITE)
+    assert q(url)["config_id"] == "igconfig"
+    assert q(url)["redirect_uri"] == SITE + "/oauth/instagram/callback"
+    assert accounts.take_state(desk, NOW, q(url)["state"]) == ("instagram", None)
+    r = Router(("GET", "/oauth/access_token", (200, {"access_token": "IG_TOKEN"})),
+               ("GET", "/me/assigned_instagram_accounts", (200, {"data": [{"id": "I0", "username": "other"},
+                                                                          {"id": "I1", "username": "BoughtMediaHQ"}]})),
+               ("GET", "/I1?", (200, {"id": "I1", "username": "BoughtMediaHQ"})))
+    assert oauth.connect(desk, NOW, "instagram", SITE, "CODE", None, r) == ["instagram"]
+    assert len(r.find("oauth/access_token")) == 1
+    assert r.find("assigned_instagram_accounts")[0]["headers"]["Authorization"] == "Bearer IG_TOKEN"
+    a = accounts.get(desk, "instagram")
+    assert a["settings"]["choices"] == [{"id": "I1", "name": "@BoughtMediaHQ"}]
+    assert accounts.selected(a)["token"] == "IG_TOKEN" and not a["expires_at"]
+    assert nets(r, desk)["instagram"].check() == "@BoughtMediaHQ"
+    assert accounts.get(desk, "facebook") == before
+
+
+def test_brand_logins_reject_a_different_profile(desk, monkeypatch):
+    monkeypatch.setenv("BOUGHT_THREADS_USERNAME", "boughtmediahq")
+    r = Router(("GET", "/me/assigned_instagram_accounts", (200, {"data": [{"id": "I0", "username": "other"}]})),
+               ("GET", "/me?", (200, {"id": "T0", "username": "other"})))
+    for network in ("instagram", "threads"):
+        with pytest.raises(pf.PostError, match="configured"):
+            oauth.discover(network, {"access_token": "T"}, r)
+        assert accounts.get(desk, network) is None
+    monkeypatch.delenv("BOUGHT_META_INSTAGRAM_CONFIG_ID")
+    assert not oauth.app_ready("instagram")
+    with pytest.raises(pf.PostError):
+        oauth.start(desk, NOW, "instagram", SITE)
+
+
+def test_threads_refresh_uses_current_api_and_preserves_identity(desk):
+    connect(desk, "threads", external_id="T1", expires_in=3600)
+    r = Router(("GET", "https://graph.threads.com/refresh_access_token?", (200, {"access_token": "renewed", "expires_in": 5184000})))
+    assert session.sweep(desk, NOW, r) == ["threads"]
+    assert q(r.calls[0]["url"]) == {"grant_type": "th_refresh_token", "access_token": "tok"}
+    a = accounts.get(desk, "threads")
+    assert a["access_token"] == "renewed" and a["external_id"] == "T1"
+    assert a["expires_at"] == store.stamp(NOW + timedelta(days=60))
+
+
 def test_threads_swaps_for_a_long_lived_token_and_pinterest_lists_boards(desk):
-    r = Router(("POST", "graph.threads.net/oauth/access_token", (200, {"access_token": "SHORT"})),
-               ("GET", "graph.threads.net/access_token", (200, {"access_token": "LONG", "expires_in": 5184000})),
-               ("GET", "threads.net/v1.0/me", (200, {"id": "T1", "username": "bought"})))
+    r = Router(("POST", "graph.threads.com/oauth/access_token", (200, {"access_token": "SHORT"})),
+               ("GET", "graph.threads.com/access_token", (200, {"access_token": "LONG", "expires_in": 5184000})),
+               ("GET", "threads.com/v1.0/me", (200, {"id": "T1", "username": "bought"})))
     assert oauth.connect(desk, NOW, "threads", SITE, "C", None, r) == ["threads"]
     assert accounts.get(desk, "threads")["access_token"] == "LONG"
     r = Router(("POST", "pinterest.com/v5/oauth/token", (200, {"access_token": "A", "refresh_token": "R", "expires_in": 2592000, "refresh_token_expires_in": 31536000})),
@@ -325,6 +383,8 @@ def test_facebook_posts_the_film_by_address_with_the_page_token(desk):
     f = formdata(r.calls[0])
     assert f["file_url"] == POST["media"]["video"] and f["access_token"] == "PT1"
     assert n.metrics("V1") == {"views": 40, "likes": 5, "shares": 0, "replies": 1}
+    assert "access_token" not in q(r.calls[-1]["url"])
+    assert r.calls[-1]["headers"]["Authorization"] == "Bearer PT1"
 
 
 def test_instagram_makes_a_reel_waits_for_processing_then_publishes(desk):
@@ -339,6 +399,10 @@ def test_instagram_makes_a_reel_waits_for_processing_then_publishes(desk):
     f = formdata(r.find("/I1/media", "POST")[0])
     assert f["media_type"] == "REELS" and f["video_url"] == POST["media"]["reel"] and "bought.media" in f["caption"]
     assert n.metrics("M1") == {"views": 300, "likes": 20, "shares": 4, "replies": 2}
+    for call in r.calls:
+        if call["method"] == "GET":
+            assert "access_token" not in q(call["url"])
+            assert call["headers"]["Authorization"] == "Bearer PT1"
 
 
 def test_instagram_reports_a_film_it_cannot_process(desk):
@@ -359,6 +423,50 @@ def test_threads_posts_the_vertical_film_and_reads_insights(desk):
     f = formdata(r.find("/T1/threads", "POST")[0])
     assert f["media_type"] == "VIDEO" and f["video_url"] == POST["media"]["reel"]
     assert n.metrics("TP") == {"views": 90, "likes": 9, "shares": 3, "replies": 1}
+    assert all(c["url"].startswith("https://graph.threads.com/") and "access_token" not in c["url"] for c in r.calls)
+
+
+@pytest.mark.parametrize("state", ["IN_PROGRESS", None])
+def test_threads_never_publishes_an_unready_video(desk, state):
+    connect(desk, "threads", external_id="T1")
+    r = Router(("POST", "/T1/threads", (200, {"id": "C"})), ("GET", "/C?", (200, {"status": state})))
+    with pytest.raises(pf.PostError, match="still processing"):
+        nets(r, desk)["threads"].post(POST)
+    assert not r.find("/threads_publish")
+    assert len(r.find("/C?")) == 5
+
+
+@pytest.mark.parametrize("platform,endpoint", [("threads", "threads"), ("instagram", "media")])
+def test_slow_video_uses_one_upload_and_publishes_once_after_processing(desk, platform, endpoint):
+    connect(desk, platform, external_id="T1")
+    states = iter(["IN_PROGRESS"] * 4 + ["FINISHED"])
+    delays = []
+
+    def status_call(call):
+        value = next(states)
+        return 200, {"status": value, "status_code": value}
+
+    r = Router(("POST", f"/T1/{endpoint}_publish", (200, {"id": "P"})), ("POST", f"/T1/{endpoint}", (200, {"id": "C"})),
+               ("GET", "/C?", status_call), ("GET", "/P?", (200, {"permalink": "https://example.org/P"})))
+    net = nets(r, desk)[platform]
+    net.sleep = delays.append
+    assert net.post(POST)["id"] == "P"
+    assert delays == [60] * 5
+    assert [c["url"].split("/")[-1] for c in r.calls if c["method"] == "POST"] == [endpoint, endpoint + "_publish"]
+
+
+def test_meta_already_published_is_not_reposted():
+    with pytest.raises(pf.PostError, match="already published"):
+        pf._wait_for_video("Threads", lambda: "PUBLISHED", lambda delay: None)
+
+
+@pytest.mark.parametrize("platform,endpoint", [("threads", "threads"), ("instagram", "media")])
+def test_a_link_lookup_failure_keeps_the_published_video_id(desk, platform, endpoint):
+    connect(desk, platform, external_id="T1")
+    r = Router(("POST", f"/T1/{endpoint}_publish", (200, {"id": "P"})), ("POST", f"/T1/{endpoint}", (200, {"id": "C"})),
+               ("GET", "/C?", (200, {"status": "FINISHED", "status_code": "FINISHED"})), ("GET", "/P?", (503, {})))
+    assert nets(r, desk)[platform].post(POST) == {"id": "P", "url": None}
+    assert len(r.find("_publish", "POST")) == 1
 
 
 def test_reddit_submits_a_link_and_reports_refusals(desk):

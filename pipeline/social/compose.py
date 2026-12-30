@@ -50,7 +50,9 @@ def build_text(style: str, platform: str, s: dict, kind: str, n_stories: int = 0
 
 def tail(platform: str, s: dict) -> str:
     """The end of every post: the link (or, where links are dead, where to find us) and a few hashtags where they help."""
-    if platform in NO_LINK:
+    if platform == "instagram":
+        end = "Read the full newspaper at bought.media"
+    elif platform in NO_LINK:
         end = "Full story: bought.media (link in bio)"
     else:
         end = "{link}"
