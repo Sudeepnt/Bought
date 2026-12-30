@@ -1,7 +1,7 @@
-# The unattended editorial, narration, film and Listen work of one edition (pipeline/production/, PRODUCTION.md).
+# The narration, film, Listen and assembly work of one edition, from the text Codex hands in (pipeline/production/, PRODUCTION.md).
 # Safe to stop at any time: the next pass continues from the last saved step.
 [Unit]
-Description=Bought newspaper production (writing, narration, films, Listen)
+Description=Bought newspaper production (narration, films, Listen, assembly)
 After=network-online.target bought-prepare.service
 Wants=network-online.target
 
@@ -11,7 +11,6 @@ User=bought
 Group=bought
 WorkingDirectory=/srv/bought
 EnvironmentFile=-/etc/bought/bought.env
-EnvironmentFile=-/etc/bought/editor.env
 Environment=HOME=/srv/bought
 Environment=BOUGHT_HOME=/srv/bought/models
 Environment=PLAYWRIGHT_BROWSERS_PATH=/srv/bought/models/ms-playwright
@@ -26,8 +25,6 @@ Nice=15
 IOSchedulingClass=best-effort
 IOSchedulingPriority=7
 UMask=0027
-StateDirectory=bought-editor
-StateDirectoryMode=0700
 NoNewPrivileges=true
 PrivateTmp=true
 PrivateDevices=true
@@ -41,5 +38,5 @@ RestrictRealtime=true
 LockPersonality=true
 CapabilityBoundingSet=
 AmbientCapabilities=
-# Chromium and the AI client also look up network interfaces.
+# Chromium also looks up network interfaces.
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK

@@ -11,9 +11,10 @@ Older examples there include retired schedules and per-story video workflows.
   reports each. The other 20 populate the text sections. Keep incomplete drafts
   private and retain the original publication dates and source evidence.
 - The VPS handles intake, validation, release, local-time email and connected
-  social delivery. The editorial review and video render have a server worker,
-  [PRODUCTION.md](PRODUCTION.md). It makes real editions only once a private run
-  has passed and it is switched on; until then the desktop automation does.
+  social delivery. Codex writes the text in its own app; there is no AI on the
+  server. A server worker makes the narration, films, Listen and assembly from
+  that text, [PRODUCTION.md](PRODUCTION.md). It makes real editions only once a
+  private run has passed and it is switched on; until then the desktop does.
   Check the actual stage before resuming any run.
 - The reader site is in `public/`, the desk and pipeline in `pipeline/`, the
   ads backend in `backend/` and service configuration in `deploy/`. Preserve

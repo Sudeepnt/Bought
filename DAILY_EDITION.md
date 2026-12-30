@@ -215,8 +215,9 @@ profile, so its existing queue remains manual until that integration is complete
 ## Reliability requirements — owner correction, 26 December 2026
 
 Collection starts on the VPS at 18:00 UTC; retries run every ten minutes.
-The server worker that replaces the desktop automation is described in
-[PRODUCTION.md](PRODUCTION.md). It takes over after its private run has passed.
+The server worker that takes over narration, films, Listen and assembly is in
+[PRODUCTION.md](PRODUCTION.md). It starts after its private run has passed.
+Codex then only writes the text and hands it in.
 
 The existing Codex editorial/video automation retries hourly at :45 local time,
 consuming the frozen handoff and resuming live jobs rather than restarting them.

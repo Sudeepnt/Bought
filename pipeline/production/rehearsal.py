@@ -1,4 +1,4 @@
-"""A full private run on this server: real intake, real AI, real films, in copies that cannot publish or mail anything.
+"""A full private run on this server: real intake, real films, in copies that cannot publish or mail anything.
 
   python -m pipeline.production rehearse        asks for one. The systemd timer starts it; nobody has to stay signed in.
 
@@ -16,12 +16,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .. import daily_prepare, daily_release, desk as dk
-from . import access, films, timing
+from . import films, timing
 from .films import ROOT, load, write
 
 GIVE_UP_HOURS = 24
 ON_TIME_HOURS = 9          # from the start of collection to three hours before the release
-EDITOR_KEYS = ("CODEX_API_KEY", "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
 
 
 def request_file():
@@ -84,8 +83,8 @@ def private_env(home, env=None):
     """Only what the pipeline needs. Every key that could send, store or publish something stays behind."""
     env = os.environ if env is None else env
     keep = {k: v for k, v in env.items() if k in ("PATH", "HOME", "LANG", "LC_ALL", "TZ", "TMPDIR", "PYTHONUNBUFFERED", "INVOCATION_ID", "PLAYWRIGHT_BROWSERS_PATH", "HF_HOME",
-                                                  "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE", *EDITOR_KEYS)
-            or k.startswith(("BOUGHT_EDITOR", "BOUGHT_FW", "BOUGHT_SOUND", "BOUGHT_CHROMIUM", "BOUGHT_STUDIO")) or k == "BOUGHT_HOME"}
+                                                  "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE")
+            or k.startswith(("BOUGHT_FW", "BOUGHT_SOUND", "BOUGHT_CHROMIUM", "BOUGHT_STUDIO")) or k == "BOUGHT_HOME"}
     return dict(keep, BOUGHT_DATA=str(home / "data"), BOUGHT_OUT=str(home / "out"), BOUGHT_PUBLIC=str(home / "public"), BOUGHT_REHEARSAL="1")
 
 
@@ -110,6 +109,15 @@ def advance():
         if status == "passed":
             write(dk.data_dir() / "rehearsal-passed.json", dict(id=ask["id"], issue=ask["issue"], at=result["at"], unit=result["checks"]["unit"], result=str(home / "result.json")))
     return dict(issue=ask["issue"], status=load(request_file())["status"], code=done.returncode)
+
+
+def inside(args, given=None):
+    """Run brief or hand-in in the private copy of the run that is going."""
+    ask = load(request_file())
+    if not ask or ask["status"] != "running" or not (Path(ask["home"]) / "copied").exists():
+        raise SystemExit("No private run has started.")
+    return subprocess.run([sys.executable, "-m", "pipeline.production", *args, "--issue", ask["issue"]], cwd=ROOT, env=private_env(Path(ask["home"])),
+                          input=given, text=True).returncode
 
 
 def one_pass(date, **kw):
@@ -166,8 +174,7 @@ def verify(date):
     need(not (dk.public_dir() / "issues" / date).exists(), "the private run reached its public folder")
     events = timing.read(base)
     units = sorted({e.get("unit") or "" for e in events if e["event"] == "worker"})
-    checks.update(unit=", ".join(units), prepared_at=manifest.get("prepared_at"), ready_by=manifest.get("ready_by"), deadline_met=manifest.get("deadline_met"),
-                  ai=load(base / "production/ai-usage.json"))
+    checks.update(unit=", ".join(units), prepared_at=manifest.get("prepared_at"), ready_by=manifest.get("ready_by"), deadline_met=manifest.get("deadline_met"))
     need(units == ["bought-production.service"], "some work was not started by the server's own timer")
     return checks, wrong
 

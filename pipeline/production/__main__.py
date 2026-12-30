@@ -1,6 +1,9 @@
 """python -m pipeline.production ...
 
   tick                 one pass, for the systemd timer: the real edition when switched on, then a requested private run
+  brief                what Codex has to write now, with the rules and the source texts (JSON)
+  hand-in FILE         check and save Codex's text; "-" reads it from the input (handin.py)
+                       both take --issue DATE, or --private for the private run
   doctor               what this server still needs
   rehearse [--now]     ask for a full private run (starts at the next edition's real start time; --now at once)
   status [--issue D]   what the production of an edition is doing, with its timings
@@ -14,10 +17,11 @@ import fcntl
 import json
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from .. import daily_prepare, daily_release, desk as dk
-from . import doctor, rehearsal, studio, switch, timing, worker
+from . import doctor, handin, rehearsal, studio, switch, timing, worker
 from .films import load
 
 
@@ -64,10 +68,27 @@ def main(argv=None):
         sub.add_parser(name)
     sub.add_parser("rehearse").add_argument("--now", action="store_true")
     sub.add_parser("rehearsal-pass").add_argument("issue")
+    for name in ("brief", "hand-in"):
+        one = sub.add_parser(name)
+        one.add_argument("--issue")
+        one.add_argument("--private", action="store_true")
+        if name == "hand-in":
+            one.add_argument("file")
     sub.add_parser("status").add_argument("--issue")
     a = parser.parse_args(argv)
     if a.do == "tick":
         return tick()
+    if a.do in ("brief", "hand-in"):
+        given = None if a.do == "brief" else sys.stdin.read() if a.file == "-" else Path(a.file).read_text(encoding="utf-8")
+        if a.private:
+            return rehearsal.inside([a.do, "-"] if given is not None else [a.do], given)
+        date = a.issue or due_dates()[-1]
+        try:
+            answer = handin.brief(date) if given is None else handin.hand_in(date, json.loads(given))
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"The text is not valid JSON: {exc}")
+        print(json.dumps(answer, indent=1, ensure_ascii=False))
+        return 1 if answer.get("refused") else 0
     if a.do == "doctor":
         return doctor.report()
     if a.do == "on":

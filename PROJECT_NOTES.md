@@ -223,10 +223,10 @@ Signup is immediate (2026-12-10); former pending readers are activated on startu
 New SES accounts are in a sandbox until production access is granted (owner requests it). A postal address for the footer (`mail_address` desk setting) is still needed by law. Newsletter design stays in Python
 (no React Email: it would add a Node build step for no gain).
 
-## Unattended production on the VPS (2026-12-30)
+## Production on the VPS from Codex's text (2026-12-30)
 
 `pipeline/production/`, `deploy/bought-production.*`, [PRODUCTION.md](PRODUCTION.md). `daily_prepare` now screens up to 100 reports instead of
-stopping at 50, so the editor has a choice and spares, and shares its lock, list commit and timings with the worker. `review_edition` builds
+stopping at 50, so Codex has a choice and spares, and shares its lock, list commit and timings with the worker. `review_edition` builds
 the publisher's records and Listen through two functions the worker also uses. Render benchmark in a cloud container with software drawing at
 full size (1440x2560, one core): 0.24 s per frame for light scenes, 0.95 s for heavy ones, so 0.7 to 2.7 hours for three films. Not yet
 measured on the VPS or with the approved renderer.

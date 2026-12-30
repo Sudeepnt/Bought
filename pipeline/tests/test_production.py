@@ -1,4 +1,4 @@
-"""The unattended production on the server: AI access, checks, resuming, the film studio, timings and the private run."""
+"""The unattended production on the server: the hand-in, checks, resuming, the film studio, timings and the private run."""
 import io
 import json
 import os
@@ -15,7 +15,7 @@ import pytest
 
 from pipeline import daily_prepare as prep, daily_release, db, desk as dk, roundup_selection
 from pipeline.config import Config
-from pipeline.production import access, align_words, editor as ed, films, panel, rehearsal, studio, switch, timing, worker
+from pipeline.production import align_words, editor as ed, films, handin, panel, rehearsal, studio, switch, timing, worker
 
 T0 = datetime(2026, 12, 30, 7, 10, tzinfo=timezone.utc)
 CATS = ["AI", "Technology", "Business", "Founders", "Launches", "Geopolitics"]
@@ -39,7 +39,7 @@ def test_timing_separates_work_from_queue_and_names_what_overlapped():
     stage = {s["group"]: s for s in r["stages"]}
     assert [stage[g]["active_s"] for g in ("scraping", "writing", "rendering")] == [600, 1080, 1800]
     assert stage["writing"]["queue_s"] == 120 and stage["rendering"]["queue_s"] == 300
-    assert r["overlaps"] == [dict(a="Writing articles (AI)", b="Rendering films", seconds=300)]
+    assert r["overlaps"] == [dict(a="Writing articles (Codex)", b="Rendering films", seconds=300)]
     assert r["elapsed_s"] == 3300 and r["idle_s"] == 120
     assert r["milestones"]["all_articles"].startswith("2026-12-30T07:40")
 
@@ -70,76 +70,7 @@ def test_a_torn_last_line_and_a_repeated_milestone_do_no_harm(tmp_path):
     assert [r["event"] for r in rows] == ["milestone", "start", "failed"] and rows[0]["at"] == first
 
 
-# ------------------------------------------------------------------ AI access
-
-def program(path, body):
-    path.write_text("#!/usr/bin/env python3\nimport json,os,sys\n" + body)
-    path.chmod(0o755)
-    return str(path)
-
-
-def codex_env(tmp_path, body, **more):
-    (tmp_path / "home/.codex").mkdir(parents=True, exist_ok=True)
-    (tmp_path / "home/.codex/auth.json").write_text("{}")
-    return dict(PATH=os.environ["PATH"], BOUGHT_EDITOR="codex", BOUGHT_EDITOR_BILLING="subscription", BOUGHT_EDITOR_HOME=str(tmp_path / "home"),
-                BOUGHT_EDITOR_BIN=program(tmp_path / "codex", body), BOUGHT_SMTP_PASS="mail-secret", R2_SECRET_ACCESS_KEY="r2-secret", **more)
-
-
-def test_nothing_runs_and_nothing_is_spent_without_the_owners_approval(tmp_path):
-    ran = tmp_path / "ran"
-    env = codex_env(tmp_path, f"open({str(ran)!r},'w')")
-    usage = access.Usage(tmp_path / "u.json")
-    for change, why in [(dict(BOUGHT_EDITOR=""), "not approved"), (dict(BOUGHT_EDITOR_BILLING=""), "subscription or api"),
-                        (dict(BOUGHT_EDITOR_BILLING="api", CODEX_API_KEY="k"), "Paid AI use is not approved"),
-                        (dict(BOUGHT_EDITOR_BILLING="api", BOUGHT_EDITOR_PAID_OK="yes"), "key is missing"),
-                        (dict(BOUGHT_EDITOR_HOME=str(tmp_path / "nobody")), "not signed in"), (dict(BOUGHT_EDITOR_BIN="/none"), "not installed")]:
-        with pytest.raises(access.AccessNeeded, match=why):
-            access.ask("s", "p", {}, usage, {**env, **change})
-    # A key left on the server for something else is no approval, and Claude needs a dollar limit.
-    assert "not approved" in access.problem(dict(PATH=env["PATH"], ANTHROPIC_API_KEY="old"))
-    claude = dict(PATH=env["PATH"], BOUGHT_EDITOR="claude", BOUGHT_EDITOR_BIN=env["BOUGHT_EDITOR_BIN"], BOUGHT_EDITOR_BILLING="api", BOUGHT_EDITOR_PAID_OK="yes", ANTHROPIC_API_KEY="k")
-    assert "may cost" in access.problem(claude) and access.problem({**claude, "BOUGHT_EDITOR_MAX_USD": "5"}) is None
-    assert not ran.exists() and usage.total()["calls"] == 0
-
-
-def test_codex_gets_no_tools_and_none_of_the_servers_secrets(tmp_path):
-    env = codex_env(tmp_path, """a=sys.argv
-out=a[a.index('-o')+1]
-json.dump(dict(args=a[1:],env=sorted(os.environ),files=os.listdir(a[a.index('-C')+1]),prompt=sys.stdin.read()),open(out,'w'))
-print('noise'); print(json.dumps(dict(type='turn.completed',usage=dict(input_tokens=70,output_tokens=30))))""")
-    usage = access.Usage(tmp_path / "u.json")
-    got = access.ask("SYSTEM", "PROMPT", dict(type="object"), usage, env)
-    args = got["args"]
-    assert args[args.index("--sandbox") + 1] == "read-only" and args[args.index("--web-search") + 1] == "disabled" and "--no-subagents" in args
-    assert {"shell_tool", "unified_exec", "apps", "browser_use"} <= {args[i + 1] for i, a in enumerate(args) if a == "--disable"}
-    assert not {"BOUGHT_SMTP_PASS", "R2_SECRET_ACCESS_KEY"} & set(got["env"]) and got["files"] == [] and got["prompt"] == "SYSTEM\n\nPROMPT"
-    assert usage.total() == dict(calls=1, input_tokens=70, output_tokens=30, usd=0.0)
-    with pytest.raises(access.BudgetReached):
-        access.ask("s", "p", {}, usage, {**env, "BOUGHT_EDITOR_MAX_TOKENS": "100"})
-
-
-def test_claude_answers_through_its_schema_and_stops_at_the_dollar_limit(tmp_path):
-    body = """a=sys.argv
-print(json.dumps(dict(is_error=False,structured_output=dict(args=a[1:],key=os.environ.get('ANTHROPIC_API_KEY'),mail=os.environ.get('BOUGHT_SMTP_PASS')),total_cost_usd=2.5,usage=dict(input_tokens=5,cache_read_input_tokens=5,output_tokens=3))))"""
-    env = dict(PATH=os.environ["PATH"], BOUGHT_EDITOR="claude", BOUGHT_EDITOR_BILLING="api", BOUGHT_EDITOR_PAID_OK="yes", BOUGHT_EDITOR_MAX_USD="4", ANTHROPIC_API_KEY="k",
-               BOUGHT_SMTP_PASS="x", BOUGHT_EDITOR_HOME=str(tmp_path), BOUGHT_EDITOR_BIN=program(tmp_path / "claude", body))
-    usage = access.Usage(tmp_path / "u.json")
-    got = access.ask("S", "P", dict(type="object"), usage, env)
-    assert got["args"][got["args"].index("--tools") + 1] == "" and got["key"] == "k" and got["mail"] is None
-    assert got["args"][got["args"].index("--max-budget-usd") + 1] == "4.00"
-    got = access.ask("S", "P", dict(type="object"), usage, env)
-    assert got["args"][got["args"].index("--max-budget-usd") + 1] == "1.50" and usage.total()["input_tokens"] == 20
-    with pytest.raises(access.BudgetReached, match=r"\$4"):
-        access.ask("S", "P", dict(type="object"), usage, env)
-
-
-@pytest.mark.parametrize("body", ["sys.exit(3)", "open(sys.argv[sys.argv.index('-o')+1],'w').write('hello')", "import time; time.sleep(30)"])
-def test_a_client_that_fails_talks_nonsense_or_hangs_is_an_error_to_retry(tmp_path, body):
-    with pytest.raises(access.EditorError):
-        access.ask("s", "p", {}, access.Usage(tmp_path / "u.json"), codex_env(tmp_path, body, BOUGHT_EDITOR_TIMEOUT="2"))
-
-
-# ------------------------------------------------------------------ what the AI may not get away with
+# ------------------------------------------------------------------ what the text may not get away with
 
 def pick(n, **change):
     film = ("geopolitics", "technology", "business", "none")[min(3, n // 12)]
@@ -166,8 +97,11 @@ def test_a_list_without_enough_fitting_stories_is_refused():
     with pytest.raises(ed.Rejected, match="Founders"):
         ed.compose([pick(n, **({"section": "AI"} if n % 6 == 3 else {})) for n in range(66)], set())
     pool = [dict(id=f"a{n:03}") for n in range(66)]
-    rows = ed.check_selection(dict(stories=[pick(n) for n in range(66)] + [pick(1), pick(2, id="invented")]), pool)
-    assert len(rows) == 66
+    assert len(ed.check_selection([pick(n) for n in range(66)], pool)) == 66
+    for row, why in [(pick(1), "twice"), (pick(2, id="invented"), "not among"), (pick(65, section="Sports"), "section"), (dict(id="a065"), "section is missing"), ("a065", "needs an id"),
+                     (pick(24, id="a065", kind="supporting_technology"), "does not fit"), (pick(0, id="a065", reason="Good story."), "8 words")]:
+        with pytest.raises(ed.Rejected, match=why):
+            ed.check_selection([pick(n) for n in range(65)] + [row], pool)
 
 
 STORY = dict(id="a1", title="Acme sells 1,200 pumps", published="2026-12-30T05:00:00Z", text="Acme said it sold 1,200 pumps in March for $3.50 each. The company described twelve new shops that will open across the northern region before the end of summer.")
@@ -198,9 +132,9 @@ def test_a_film_line_cannot_add_a_number_or_an_unknown_country():
     pair = [(STORY, ed.check_article(article(), STORY))]
     row = dict(id="a1", text="Acme sold 1,200 pumps in March and wants to open more shops in the north of Germany. Farmers there may soon replace a broken pump without a long drive.",
                fact="1,200 pumps sold in March", caveat="By the company's own count", countries=["deu", "XXX"], country_words=["germany", ""])
-    assert ed.check_film(dict(stories=[row]), pair)[0]["country_words"] == {"DEU": ["germany"]}
+    assert ed.check_film([row], pair)[0]["country_words"] == {"DEU": ["germany"]}
     with pytest.raises(ed.Rejected, match="not in the article: 9"):
-        ed.check_film(dict(stories=[dict(row, fact="9 new shops")]), pair)
+        ed.check_film([dict(row, fact="9 new shops")], pair)
 
 
 # ------------------------------------------------------------------ narration and captions
@@ -311,42 +245,40 @@ def test_a_blank_silent_small_or_short_film_is_refused(tmp_path):
             films.check_film(movie(tmp_path / f"{name}.mp4", **args), seconds)
 
 
-# ------------------------------------------------------------------ a whole edition, with stand-ins for the AI and the media tools
+# ------------------------------------------------------------------ a whole edition: Codex's text, and stand-ins for the media tools
 
-class Standin:
-    """Answers like an editor would, from the prompt alone. `faults` breaks chosen answers once."""
+class Codex:
+    """Answers a brief like Codex would, from the brief alone."""
 
-    def __init__(self):
-        self.calls, self.faults, self.lock = [], {}, threading.Lock()
+    def __init__(self, day):
+        self.day, self.wrote = day, []
 
-    def __call__(self, system, prompt, schema, usage, env):
-        rows, _ = json.JSONDecoder().raw_decode(prompt[max(prompt.rfind(":\n["), prompt.rfind(":\n[")) + 2:])
-        key = next(iter(schema["properties"]))
-        fields = schema["properties"][key]["items"]["properties"]
-        kind = "select" if "film" in fields else "review" if "same_event_as" in fields else "write" if "dek" in fields else "check" if "problems" in fields else "script"
-        with self.lock:
-            self.calls.append((kind, [r["id"] for r in rows]))
-            usage.add(10, 1, 0)
-            fault = self.faults.get(kind, [])
-            if fault and isinstance(fault[0], Exception):
-                raise fault.pop(0)
-        if kind == "select":
-            return dict(stories=[pick(n, id=r["id"]) for n, r in enumerate(rows)])
-        if kind == "review":
-            return dict(stories=[dict(id=r["id"], ok=r["id"] not in fault, problem="", same_event_as="") for r in rows])
-        if kind == "write":
-            return dict(articles=[self.article(r, r["id"] in fault) for r in rows])
-        if kind == "check":
-            return dict(articles=[dict(id=r["id"], ok=r["id"] not in fault, problems=[]) for r in rows])
-        return dict(stories=[dict(id=r["id"], text=" ".join(["Local buyers can order it now and a second group follows later"] * 3), fact="One firm opens its doors",
-                                  caveat="By its own count so far", countries=[], country_words=[]) for r in rows])
+    def choose(self):
+        reports = handin.brief(self.day)["reports"]
+        return handin.hand_in(self.day, dict(choice=[pick(n, id=r["id"]) for n, r in enumerate(reports[:66])]))
 
-    def article(self, r, bad):
-        name = r["headline"].split()[0]
-        if bad:
-            self.faults["write"].remove(r["id"])
-        return dict(article(), id=r["id"], title=f"{name} opens a new line for local buyers", subject=name, dek=f"{name} has {name[1:]} units ready." + (" It cost 98765 dollars." if bad else ""),
+    def articles(self, ids=None, **change):
+        reports = handin.brief(self.day)["reports"]
+        rows = [dict(self.article(r), **change) for r in reports if ids is None or r["id"] in ids]
+        self.wrote += [r["id"] for r in rows]
+        return handin.hand_in(self.day, dict(articles=rows, reviewed_by="Codex"))
+
+    def scripts(self):
+        films_ = handin.brief(self.day)["films"]
+        return handin.hand_in(self.day, dict(films={film: [self.line(r["id"]) for r in rows] for film, rows in films_.items()}))
+
+    def everything(self):
+        assert self.choose()["accepted"] == ["choice"]
+        self.articles()
+        assert self.scripts()["needed"] == {}
+
+    def article(self, r):
+        name = r["title"].split()[0]
+        return dict(article(), id=r["id"], title=f"{name} opens a new line for local buyers", subject=name, dek=f"{name} has {name[1:]} units ready.",
                     figure=name[1:], figure_context=f"Units {name} has ready.")
+
+    def line(self, uid):
+        return dict(id=uid, text=" ".join(["Local buyers can order it now and a second group follows later"] * 3), fact="One firm opens its doors", caveat="By its own count so far")
 
 
 @pytest.fixture
@@ -414,88 +346,121 @@ def newsroom(tmp_path, monkeypatch):
         monkeypatch.setattr(prep.source_pool, "in_window", lambda *a: True)
     monkeypatch.setattr(worker, "BACKOFF", (0.01, 0.02))
     monkeypatch.setattr(prep, "print", lambda *a, **k: None, raising=False)
-    ai = Standin()
-    go = lambda **kw: worker.run(day, **{**dict(ask=ai, access_problem=lambda env: None, cpu=lambda: None, say=lambda *a, **k: None), **kw})
+    go = lambda **kw: worker.run(day, **{**dict(cpu=lambda: None, say=lambda *a, **k: None), **kw})
     prep.run(day)
-    return day, ai, made, go
+    return day, Codex(day), made, go
 
 
-def test_the_server_finishes_an_edition_and_keeps_every_gate(newsroom):
-    day, ai, made, go = newsroom
-    ai.faults = dict(review=["a002", "a041"], write=["a005"])
+def test_the_server_waits_for_the_text_then_finishes_and_keeps_every_gate(newsroom):
+    day, codex, made, go = newsroom
     state = go()
-    assert state["status"] == "ready", state
+    assert state["status"] == "needs_text" and "choice of stories" in state["detail"] and made == []
+    codex.choose()
+    assert "50 articles" in go()["detail"]
+    codex.articles()
+    state = go()                                                                      # Listen does not wait for the film scripts
+    assert "geopolitics and technology and business films" in state["detail"] and made == [("listen", 50)]
+    assert not daily_release.pending(day)
+    codex.scripts()
+    assert go()["status"] == "ready"
     base = daily_release.root_for(day)
     plan = json.loads((base / "editorial-plan.json").read_text())
     ids = [s["id"] for s in plan["stories"]]
-    assert len(set(ids)) == 50 and not {"a002", "a041"} & set(ids) and dk.final_list(dk.connect(), day) == ids
-    assert "98765" not in json.dumps(plan) and len(plan["front_figures"]) == 5
+    assert len(set(ids)) == 50 and dk.final_list(dk.connect(), day) == ids and len(plan["front_figures"]) == 5 and plan["reviewed_by"] == "Codex"
     assert sorted(made) == sorted([("voice", f) for f in ed.FILMS] + [("film", f) for f in ed.FILMS] + [("listen", 50)])
     r = timing.report(timing.read(base))
     assert {"first_15_articles", "all_articles", "ready"} <= set(r["milestones"])
-    assert {"scraping", "source_review", "writing", "narration", "rendering", "listen", "validation"} <= {s["group"] for s in r["stages"]}
-    calls = len(ai.calls)
-    assert go()["status"] == "ready" and len(ai.calls) == calls                      # nothing is made twice
+    stages = {s["group"]: s for s in r["stages"]}
+    assert {"scraping", "source_review", "writing", "film_scripts", "narration", "rendering", "listen", "validation"} <= set(stages)
+    assert not any(s["running"] or s["interrupted"] for s in stages.values())
+    assert go()["status"] == "ready" and len(made) == 7                               # nothing is made twice
     html = panel.card(day)
     assert "First 15 articles" in html and "Rendering films" in html and "Ready to release" in html
+    with pytest.raises(SystemExit, match="already complete"):
+        handin.hand_in(day, dict(unusable=[ids[0]]))
 
 
-def test_a_killed_run_continues_where_it_stopped(newsroom):
-    day, ai, made, go = newsroom
+def test_text_may_come_in_one_go_or_in_parts_and_films_start_early(newsroom):
+    day, codex, made, go = newsroom
+    codex.choose()
+    first = worker.Edition(day)
+    first.steps()
+    codex.articles(first.paper["films"]["business"])
+    codex.scripts()
+    state = go()
+    assert made == [("voice", "business"), ("film", "business")] and state["progress"]["articles"] == 10
+    codex.articles()
+    codex.scripts()
+    assert go()["status"] == "ready" and len(codex.wrote) == 50 and made.count(("film", "business")) == 1
+
+
+def test_only_good_articles_are_taken_and_the_rest_come_back_with_the_reason(newsroom):
+    day, codex, made, go = newsroom
+    codex.choose()
+    ids = handin.brief(day)["needed"]["articles"]
+    got = codex.articles(ids[:2], dek="It cost 98765 dollars.")
+    assert got["accepted"] == [] and "98765" in got["refused"][ids[0]] and len(got["needed"]["articles"]) == 50
+    row = codex.article(next(r for r in handin.brief(day)["reports"] if r["id"] == ids[0]))
+    assert "reviewed_by" in handin.hand_in(day, dict(articles=[row]))["refused"]["articles"]
+    got = handin.hand_in(day, dict(articles=[row, dict(id="nobody"), "x", dict(row, id=ids[1], body="text")], reviewed_by="Codex"))
+    assert got["accepted"] == [ids[0]] and len(got["refused"]) == 3
+    assert "first" in handin.hand_in(day, dict(films=dict(business=[])))["refused"]["business film"]
+    with pytest.raises(SystemExit, match="one JSON object"):
+        handin.hand_in(day, dict(article=[]))
+
+
+def test_an_unusable_report_gives_way_to_a_spare(newsroom):
+    day, codex, made, go = newsroom
+    codex.choose()
+    go()
+    bad = handin.brief(day)["needed"]["articles"][0]
+    assert bad not in handin.hand_in(day, dict(unusable=[bad]))["needed"]["articles"]
+    go()
+    codex.articles()
+    codex.scripts()
+    assert go()["status"] == "ready"
+    ids = dk.final_list(dk.connect(), day)
+    assert bad not in ids and len(set(ids)) == 50
+
+
+def test_a_killed_run_continues_where_it_stopped(newsroom, monkeypatch):
+    day, codex, made, go = newsroom
+    codex.everything()
 
     class PowerCut(BaseException):
         pass
 
     def cut():
-        if len(ai.calls) >= 20:
+        if ("film", "geopolitics") in made:
             raise PowerCut
     with pytest.raises(PowerCut):
         go(cpu=cut)
-    done = list(ai.calls)
-    assert go()["status"] == "ready"
-    first = {(k, i) for k, ids in done for i in ids}
-    again = [(k, i) for k, ids in ai.calls[len(done):] for i in ids if (k, i) in first]
-    assert 20 <= len(done) < 30 and again == []
-    assert made.count(("film", "business")) == 1
+    assert len(made) < 7
+    assert go()["status"] == "ready" and len(made) == len(set(made)) == 7
 
 
-def test_without_ai_access_it_waits_says_so_and_spends_nothing(newsroom):
-    day, ai, made, go = newsroom
-    state = go(access_problem=lambda env: "AI access is not approved yet.")
-    assert state["status"] == "needs_access" and "not approved" in state["detail"] and ai.calls == [] and made == []
-    assert not daily_release.pending(day)
-
-
-def test_without_the_studio_the_articles_and_listen_are_still_made(newsroom, monkeypatch):
-    day, ai, made, go = newsroom
+def test_without_the_studio_listen_is_still_made(newsroom, monkeypatch):
+    day, codex, made, go = newsroom
     def missing(self):
         raise studio.StudioMissing("The approved film studio is not installed on this server.")
     kept = worker.Edition.open_kit
     monkeypatch.setattr(worker.Edition, "open_kit", missing)
+    codex.everything()
     state = go()
-    assert state["status"] == "needs_access" and state["progress"]["articles"] == 50 and made == [("listen", 50)]
-    calls = len(ai.calls)
+    assert state["status"] == "needs_access" and "studio is not installed" in state["detail"] and made == [("listen", 50)]
     monkeypatch.setattr(worker.Edition, "open_kit", kept)
-    assert go()["status"] == "ready" and len(ai.calls) == calls
-
-
-def test_an_unwritable_story_gives_way_to_a_spare_and_a_sick_client_rests(newsroom):
-    day, ai, made, go = newsroom
-    ai.faults = dict(check=["a040"], write=[access.EditorError("overloaded")])
     assert go()["status"] == "ready"
-    ids = dk.final_list(dk.connect(), day)
-    assert "a040" not in ids and len(ids) == 50
-    assert sum("a040" in ids for kind, ids in ai.calls if kind == "write") == worker.DRAFTS_BEFORE_SPARE
 
 
 def test_a_low_cpu_allowance_holds_back_only_the_heavy_work(newsroom):
-    day, ai, made, go = newsroom
+    day, codex, made, go = newsroom
+    codex.everything()
     state = go(cpu=lambda: "the server's CPU allowance is low")
     assert state["status"] == "waiting" and state["progress"]["articles"] == 50 and made == []
 
 
-def test_the_editor_may_not_exchange_a_list_the_owner_chose(newsroom):
-    day, ai, made, go = newsroom
+def test_codex_may_not_exchange_a_list_the_owner_chose(newsroom):
+    day, codex, made, go = newsroom
     base, was = daily_release.root_for(day), dk.final_list(dk.connect(), day)
     (base / "intake-selection.json").unlink()
     outsider = [i for i in json.loads((base / "candidate-check.json").read_text())["dated_candidate_ids"] if i not in was][0]
@@ -508,9 +473,10 @@ def test_the_editor_may_not_exchange_a_list_the_owner_chose(newsroom):
 
 
 def test_an_owner_hold_stops_the_worker(newsroom):
-    day, ai, made, go = newsroom
+    day, codex, made, go = newsroom
     dk.set_issue(dk.connect(), day, held=1)
-    assert go()["status"] == "held" and ai.calls == []
+    codex.everything()
+    assert go()["status"] == "held" and made == []
 
 
 # ------------------------------------------------------------------ the private run and the switch
@@ -530,8 +496,8 @@ def test_the_private_copy_has_no_readers_no_keys_and_no_copy_of_the_edition(tmp_
     assert copy.execute("SELECT COUNT(*) FROM subscribers").fetchone()[0] == 0 and [r[0] for r in copy.execute("SELECT date FROM issues")] == ["2026-12-01"]
     assert b"reader@example.test" not in (home / "data/desk.db").read_bytes()
     assert desk.execute("SELECT COUNT(*) FROM subscribers").fetchone()[0] == 1
-    env = rehearsal.private_env(home, dict(PATH="p", BOUGHT_SMTP_PASS="s", R2_SECRET_ACCESS_KEY="s", CRON_SECRET="s", BOUGHT_ADMIN_PASSWORD="s", BOUGHT_EDITOR="codex", CODEX_API_KEY="k"))
-    assert set(env) == {"PATH", "BOUGHT_EDITOR", "CODEX_API_KEY", "BOUGHT_DATA", "BOUGHT_OUT", "BOUGHT_PUBLIC", "BOUGHT_REHEARSAL"}
+    env = rehearsal.private_env(home, dict(PATH="p", BOUGHT_SMTP_PASS="s", R2_SECRET_ACCESS_KEY="s", CRON_SECRET="s", BOUGHT_ADMIN_PASSWORD="s", BOUGHT_FW_PYTHON="f", OPENAI_API_KEY="k"))
+    assert set(env) == {"PATH", "BOUGHT_FW_PYTHON", "BOUGHT_DATA", "BOUGHT_OUT", "BOUGHT_PUBLIC", "BOUGHT_REHEARSAL"}
     assert env["BOUGHT_PUBLIC"] == str(home / "public")
     with pytest.raises(SystemExit, match="already going"):
         rehearsal.request()

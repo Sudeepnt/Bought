@@ -9,7 +9,7 @@ from .. import daily_release, desk as dk
 from . import timing
 from .films import load
 
-WORDS = dict(waiting="Waiting for the reports", working="Working", retrying="Trying a step again", needs_you="Needs your decision",
+WORDS = dict(waiting="Waiting for the reports", working="Working", retrying="Trying a step again", needs_text="Waiting for Codex",
              needs_access="Something is missing", held="On hold", ready="Ready")
 CSS = """<style>.pt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.pt th,.pt td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid rgba(128,128,128,.25);vertical-align:middle}
 .pt .n{text-align:right;white-space:nowrap}.pt .bar{width:44%;min-width:160px}.pt .bar i{position:relative;display:block;height:12px;border-radius:3px;background:rgba(128,128,128,.14)}

@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 from .. import desk as dk
-from . import access, films, studio, switch
+from . import films, studio, switch
 
 
 def _runs(cmd, **kw):
@@ -32,7 +32,7 @@ const { chromium } = require('playwright');
 
 def checks():
     """[(what, None when fine or one sentence)]"""
-    rows = [("AI access", access.problem())]
+    rows = []
     try:
         root = studio.current()
         kit = studio.verify(root)

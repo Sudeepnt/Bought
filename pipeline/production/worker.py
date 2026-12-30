@@ -3,7 +3,7 @@
 The systemd timer starts it every few minutes. It looks at what is saved, starts everything that can start now, saves each
 result under what it was made from, and leaves when nothing can move. Killing it at any moment costs at most the step in hand.
 
-Three lanes run side by side: AI calls (network), source pictures (network) and heavy programs (one at a time).
+The text comes from Codex (handin.py). Two lanes run side by side: source pictures (network) and heavy programs (one at a time).
 """
 from __future__ import annotations
 
@@ -17,27 +17,21 @@ from pathlib import Path
 
 from .. import daily_prepare, daily_release, db, desk as dk
 from ..editorial.source_dates import STRICT_FROM
-from . import access, editor as ed, films, studio, timing
+from . import editor as ed, films, studio, timing
 from .films import key_of, load, write
 
-REVIEW_BATCH, WRITE_BATCH, DRAFTS_BEFORE_SPARE = 8, 5, 4
 POOL_LIMIT = 110
 BACKOFF = (60, 180, 600, 1200, 1800)       # seconds after the 1st, 2nd ... failure of the same step
 PASS_LIMIT = 11 * 3600
-AI_LANE = "AI client"
 
 
 def now():
     return datetime.now(timezone.utc)
 
 
-class Stuck(Exception):
-    """A person has to decide something. The message says what."""
-
-
 @dataclass(frozen=True)
 class Step:
-    lane: str               # ai | net | cpu
+    lane: str               # net | cpu
     group: str              # a timing group
     name: str
     work: object
@@ -49,16 +43,17 @@ class Step:
 
 
 class Edition:
-    def __init__(self, date, ask=access.ask, env=None):
-        self.date, self.ask, self.env = date, ask, env
+    def __init__(self, date):
+        self.date = date
         self.base = daily_release.root_for(date)
         self.dir = self.base / "production"
         self.dir.mkdir(parents=True, exist_ok=True)
         self.log = timing.Log(self.base)
-        self.usage = access.Usage(self.dir / "ai-usage.json")
         self.inputs = load(self.base / "editorial-input.json")
         self.kit = None
         self.missing = {}                   # lane -> why it cannot run at all right now
+        self.need, self.paper = {}, None    # the text Codex still has to hand in, and the paper so far
+        self.progress = {}
 
     # ------------------------------------------------------------ what is known
 
@@ -91,9 +86,6 @@ class Edition:
         finally:
             news.close()
 
-    def review_file(self, uid):
-        return self.dir / "reviews" / f"{uid}-{self.stories[uid]['key']}.json"
-
     def article_file(self, uid):
         return self.dir / "articles" / f"{uid}-{self.stories[uid]['key']}.json"
 
@@ -101,77 +93,79 @@ class Edition:
         return self.dir / "pictures" / f"{uid}.json"
 
     def article(self, uid):
-        return load(self.article_file(uid)) or dict(attempts=0, notes=[], draft=None, checked=False)
+        """The accepted article, or None."""
+        return load(self.article_file(uid))
 
     def rejected(self):
-        bad = {i for i in self.pool if i in self.stories and (load(self.review_file(i)) or {}).get("ok") is False}
-        return bad | set(self.dropped) | {i for i in self.pool if i not in self.stories}
+        return set(self.dropped) | {i for i in self.pool if i not in self.stories}
 
-    def round(self):
-        return (load(self.dir / "round.json") or {}).get("round", 1)
+    def usable(self):
+        bad = self.rejected()
+        good = [i for i in self.pool if i not in bad]
+        return sorted(good, key=lambda i: -self.stories[i]["score"])[:POOL_LIMIT] if self.by_rules else good
 
     def selection_file(self):
-        # An owner's list is chosen again when a report in it was replaced; the rules' pool only when a round failed.
-        tag = f"{self.round()}" if self.by_rules else f"{self.round()}-{key_of(sorted(self.listed))}"
-        return self.dir / f"selection-{tag}.json"
+        # An owner's list is sorted again when a report in it was replaced.
+        return self.dir / ("selection.json" if self.by_rules else f"selection-{key_of(sorted(self.listed))}.json")
 
     def selection(self):
         saved = load(self.selection_file())
         return saved and [r for r in saved["stories"] if r["id"] in self.stories]
-
-    def composition(self, rows):
-        return ed.compose(rows, self.rejected())
 
     # ------------------------------------------------------------ the next steps
 
     def steps(self):
         """Everything that can start now, most urgent first."""
         self.refresh()
-        rows = self.selection()
-        if rows is None:
-            return [Step("ai", "source_review", "choose the stories", self.choose, frozenset({"list"}))]
-        open_reviews = [r["id"] for r in rows if not self.review_file(r["id"]).is_file()]
-        if open_reviews:
-            batches = [open_reviews[i:i + REVIEW_BATCH] for i in range(0, len(open_reviews), REVIEW_BATCH)]
-            return [Step("ai", "source_review", f"check sources from {b[0]}", lambda b=b: self.review(b), frozenset(f"review:{i}" for i in b)) for b in batches]
+        self.need, self.paper = {}, None
+        dropped = self.rejected()
+        if not self.by_rules and dropped & set(self.listed):
+            return [Step("net", "source_checks", "replace unusable reports", self.replace_reports, frozenset({"list"}))]
+        steps = []
+        if self.by_rules and self.dropped and not self.more_file().is_file():
+            steps.append(Step("net", "source_checks", "find more reports", self.more_reports, frozenset({"pool"})))
         try:
-            paper = self.composition(rows)
+            rows = self.selection()
+            if rows is None:
+                raise ed.Rejected("the stories are not chosen yet")
+            paper = ed.compose(rows, dropped)
         except ed.Rejected as exc:
-            return [Step("net", "source_checks", "find more reports", lambda why=str(exc): self.next_round(why), frozenset({"list"}))]
+            self.need = dict(choice=str(exc))
+            return steps
+        self.paper = paper
         ids = paper["ranked_ids"]
         if ids != self.listed or self.source_review.get("publication_blocked"):
+            self.want(paper)
             return [Step("net", "source_checks", "save the final list", lambda: self.save_list(ids), frozenset({"list"}))]
-        return self.make(paper)
+        return steps + self.make(paper)
+
+    def want(self, paper):
+        """What Codex still has to write. Returns the accepted articles and film scripts."""
+        final = {i: a for i in paper["ranked_ids"] if (a := self.article(i))}
+        scripts = {film: load(self.script_file(film, final, ids)) for film, ids in paper["films"].items() if all(i in final for i in ids)}
+        self.need = {}
+        if len(final) >= 15:
+            self.log.milestone("first_15_articles")
+        if len(final) == len(paper["ranked_ids"]):
+            self.log.milestone("all_articles")
+        else:
+            self.need["articles"] = [i for i in paper["ranked_ids"] if i not in final]
+        if open_films := [film for film, rows in scripts.items() if rows is None]:
+            self.need["films"] = open_films
+        return final, scripts
+
+    def script_file(self, film, final, ids):
+        return self.dir / "films" / film / f"script-{key_of([final[i] for i in ids])}.json"
 
     def make(self, paper):
         ids, steps = paper["ranked_ids"], []
         info = {i: dict(self.stories[i], section=paper["stories"][i]["section"]) for i in ids}
-        state = {i: self.article(i) for i in ids}
-        # Checking comes before more writing, so finished articles arrive steadily and the first film can start early.
-        unchecked = [i for i in ids if state[i]["draft"] and not state[i]["checked"]]
-        for b in (unchecked[i:i + WRITE_BATCH] for i in range(0, len(unchecked), WRITE_BATCH)):
-            steps.append(Step("ai", "article_review", f"check articles from {b[0]}", lambda b=b: self.check([info[i] for i in b]), frozenset(f"article:{i}" for i in b)))
-        final = {i: state[i]["draft"] for i in ids if state[i]["checked"]}
-        scripts = {}
-        for film in ed.FILMS:
-            mine = paper["films"][film]
-            if all(i in final for i in mine):
-                file = self.dir / "films" / film / f"script-{key_of([final[i] for i in mine])}.json"
-                scripts[film] = load(file)
-                if scripts[film] is None:
-                    steps.append(Step("ai", "film_scripts", f"{film} script", lambda f=film, m=mine, p=file: self.script(f, [(info[i], final[i]) for i in m], p), frozenset({f"script:{film}"})))
-        unwritten = [i for i in ids if not state[i]["draft"]]
-        for b in (unwritten[i:i + WRITE_BATCH] for i in range(0, len(unwritten), WRITE_BATCH)):
-            steps.append(Step("ai", "writing", f"write articles from {b[0]}", lambda b=b: self.write_articles([info[i] for i in b]), frozenset(f"article:{i}" for i in b)))
+        final, scripts = self.want(paper)
         pictures = {i: load(self.picture_file(i)) for i in ids}
         for i in ids:
             if pictures[i] is None:
                 steps.append(Step("net", "source_checks", f"picture {i}", lambda i=i: self.picture(info[i]), frozenset({f"picture:{i}"})))
         self.progress = dict(articles=len(final), stories=len(ids), films=0, listen=False)
-        if len(final) >= 15:
-            self.log.milestone("first_15_articles")
-        if len(final) == len(ids):
-            self.log.milestone("all_articles")
         if any(p is None for p in pictures.values()):
             return steps
         plan = self.plan(paper, info, final, pictures)
@@ -213,101 +207,48 @@ class Edition:
         root = studio.current()
         return root, studio.verify(root)
 
-    # ------------------------------------------------------------ AI steps
+    # ------------------------------------------------------------ keeping Codex's text
 
-    def question(self, prompt, schema, notes=None):
-        if notes:
-            prompt += f"\n\nYour last answer was not accepted: {notes}\nReturn a complete corrected answer."
-        return self.ask(ed.SYSTEM, prompt, schema, self.usage, self.env)
+    def drop(self, ids):
+        """Reports whose source text cannot carry a story."""
+        old = load(self.dir / "dropped.json") or {}
+        write(self.dir / "dropped.json", {**old, **{i: "Codex found the source text unusable" for i in ids}})
 
-    def with_notes(self, name, prompt, schema, check):
-        """One question. If the answer breaks a rule, the rule goes along with the next try."""
-        file = self.dir / "notes" / f"{key_of(name, prompt)}.json"
-        answer = self.question(prompt, schema, (load(file) or {}).get("problem"))
-        try:
-            result = check(answer)
-        except ed.Rejected as exc:
-            write(file, dict(step=name, problem=str(exc)[:2000]))
-            raise
-        file.unlink(missing_ok=True)
-        return result
-
-    def choose(self):
-        bad = self.rejected()
-        pool = [s for i in self.pool if (s := self.stories.get(i)) and (i not in bad or not self.by_rules)]
-        if self.by_rules:
-            pool = sorted(pool, key=lambda s: -s["score"])[:POOL_LIMIT]
-        elif len(pool) < len(self.listed):
-            raise Stuck("A report on the chosen list has no saved source text. Replace it on the desk.")
-        rows = self.with_notes("choose", ed.select_prompt(pool, self.recent_titles(), fixed=not self.by_rules), ed.SELECT_SCHEMA,
-                               lambda a: ed.check_selection(a, pool, fixed=not self.by_rules))
+    def keep_choice(self, answer):
+        pool = [self.stories[i] for i in self.usable()]
+        rows = ed.check_selection(answer, pool, fixed=not self.by_rules)
         write(self.selection_file(), dict(chosen_at=dk.stamp(now()), stories=rows))
+
+    def keep_script(self, film, rows):
+        if film not in ed.FILMS:
+            raise ed.Rejected("There is no such film")
+        ids = self.paper["films"][film] if self.paper else []
+        final = {i: a for i in ids if (a := self.article(i))}
+        if not ids or len(final) < len(ids):
+            raise ed.Rejected("Hand in the choice and this film's ten articles first")
+        write(self.script_file(film, final, ids), ed.check_film(rows, [(self.stories[i], final[i]) for i in ids]))
 
     def recent_titles(self, days=3):
         paths = sorted((p for p in (dk.public_dir() / "issues").glob("*/issue.json") if p.parent.name < self.date), reverse=True)[:days]
         return [s.get("t") for p in paths for s in json.loads(p.read_text()).get("stories", [])]
 
-    def review(self, ids):
-        batch = [self.stories[i] for i in ids]
-        found = self.with_notes("review", ed.review_prompt(batch), ed.REVIEW_SCHEMA, lambda a: ed.check_review(a, batch))
-        for i in ids:
-            write(self.review_file(i), dict(found[i], checked_at=dk.stamp(now())))
-
-    def write_articles(self, batch):
-        notes = {s["id"]: self.article(s["id"])["notes"] for s in batch}
-        answer = self.question(ed.write_prompt(batch, notes), ed.WRITE_SCHEMA)
-        got, problems = {}, []
-        for a in answer["articles"]:
-            got.setdefault(a["id"], a)
-        for s in batch:
-            try:
-                if s["id"] not in got:
-                    raise ed.Rejected("The article is missing from the answer")
-                self.keep_article(s["id"], draft=ed.check_article(got[s["id"]], s))
-            except ed.Rejected as exc:
-                problems.append(s["id"])
-                self.send_back(s, [str(exc)])
-        if len(problems) == len(batch):
-            raise ed.Rejected("No article of this batch passed the checks")
-
-    def keep_article(self, uid, **change):
-        write(self.article_file(uid), dict(self.article(uid), **change))
-
-    def send_back(self, story, notes):
-        attempts = self.article(story["id"])["attempts"] + 1
-        self.keep_article(story["id"], draft=None, checked=False, attempts=attempts, notes=notes)
-        if attempts >= DRAFTS_BEFORE_SPARE and self.by_rules:
-            # A report nobody can write correctly makes room for a spare one.
-            dropped = load(self.dir / "dropped.json") or {}
-            write(self.dir / "dropped.json", dict(dropped, **{story["id"]: "; ".join(notes)[:300]}))
-
-    def check(self, batch):
-        pairs = [(s, self.article(s["id"])["draft"]) for s in batch]
-        found = self.with_notes("check", ed.check_prompt(pairs), ed.CHECK_SCHEMA, lambda a: ed.check_checked(a, [s["id"] for s in batch]))
-        for s, _ in pairs:
-            if found[s["id"]]["ok"]:
-                self.keep_article(s["id"], checked=True, notes=[], finished_at=dk.stamp(now()))
-            else:
-                self.send_back(s, found[s["id"]]["problems"] or ["The article does not match its source"])
-
-    def script(self, film, pairs, file):
-        write(file, self.with_notes(f"film {film}", ed.film_prompt(film, pairs), ed.FILM_SCHEMA, lambda a: ed.check_film(a, pairs)))
-
     # ------------------------------------------------------------ list, pictures, Listen, hand-over
 
-    def next_round(self, why):
-        """The usable reports cannot fill the paper: replace what failed, look for more, and choose again."""
-        if not self.by_rules:
-            bad = self.rejected() & set(self.listed)
-            if not bad:
-                raise Stuck(f"The owner's list cannot make a complete paper: {why}.")
-            daily_prepare.flag_sources(self.date, bad, now(), "The source review found reports that cannot be used.")
-            daily_prepare.run(self.date)
-            if set(load(self.base / "editorial-input.json")["ranked_ids"]) & bad:
-                raise RuntimeError("Waiting for replacement reports")
-            return
+    def more_file(self):
+        return self.dir / f"more-{key_of(sorted(self.dropped))}.json"
+
+    def more_reports(self):
+        """Codex turned some reports down: look once more for others."""
         daily_prepare.widen_pool(self.date, now(), exclude=self.rejected())
-        write(self.dir / "round.json", dict(round=self.round() + 1, why=why))
+        write(self.more_file(), dict(at=dk.stamp(now())))
+
+    def replace_reports(self):
+        """The same for a list the owner chose. Daily preparation replaces only the reports that failed."""
+        bad = self.rejected() & set(self.listed)
+        daily_prepare.flag_sources(self.date, bad, now(), "The source review found reports that cannot be used.")
+        daily_prepare.run(self.date)
+        if set(load(self.base / "editorial-input.json")["ranked_ids"]) & bad:
+            raise RuntimeError("Waiting for replacement reports")
 
     def save_list(self, ids):
         daily_prepare.choose_selection(self.date, ids, now(), rejected=self.rejected())
@@ -369,7 +310,7 @@ class Edition:
             review = [dict(id=i, kind=paper["stories"][i]["kind"], source_url=stories[i]["source_url"], reason=paper["stories"][i]["reason"]) for i in paper["films"][film]]
             episodes.append(dict(title=ed.TITLES[film], bucket=film, video=done["video"], timeline=done["timeline"], selection_review=review,
                                  distinct_themes=min(5, len(self.kit[1]["themes"][film]))))
-        plan = dict(plan, english_reviewed=True, reviewed_by="Bought production worker: every article checked against its source text",
+        plan = dict(plan, english_reviewed=True, reviewed_by=", ".join(sorted({a["reviewed_by"] for a in final.values()})),
                     episodes=episodes, intake_stats=self.inputs["intake_stats"],
                     front_figures=ed.front_figures([final[i] for i in paper["ranked_ids"]]), ranking_method="Editorial ranking of the scraped source pool")
         old = load(self.base / "editorial-plan.json")
@@ -421,22 +362,23 @@ def cpu_wait(path="/var/lib/bought/cpu_state.json"):
     return "the server's CPU allowance is low" if state.get("level") == "STOP" else None
 
 
-def run(date, *, ask=access.ask, env=None, access_problem=access.problem, cpu=cpu_wait, limit=PASS_LIMIT, patience=90, say=print):
+def run(date, *, cpu=cpu_wait, limit=PASS_LIMIT, patience=90, say=print):
     """Work on one edition until it is ready or nothing can move. Returns the saved state."""
-    e = Edition(date, ask=ask, env=env)
+    e = Edition(date)
     if not e.inputs or date < STRICT_FROM:
         return dict(issue=date, status="waiting", detail="Waiting for the collected and checked reports")
-    lanes = dict(ai=int(os.environ.get("BOUGHT_EDITOR_PARALLEL") or 1), net=4, cpu=1)
+    lanes = dict(net=4, cpu=1)
     failures, started, asked = Failures(e.dir / "failures.json"), time.monotonic(), set()
     e.log.add("worker", "worker", unit=unit(), invocation=os.environ.get("INVOCATION_ID"))
-    e.progress = {}
-    running, stop, spent, open_ids = {}, None, None, {AI_LANE}
+    if not any(r["event"] == "queued" and r["name"] == "Codex" for r in timing.read(e.base)):
+        e.log.add("queued", "source_review", "Codex")       # from here on the reports wait for Codex
+    running, stop, open_ids = {}, None, set()
 
     def trouble():                                          # a failure counts only while its step is still to be done
         return {n: f for n, f in failures.all().items() if n in open_ids}
 
     def save(status, detail):
-        state = dict(issue=date, status=status, detail=detail, checked_at=dk.stamp(now()), progress=e.progress, ai=e.usage.total(), missing=e.missing,
+        state = dict(issue=date, status=status, detail=detail, checked_at=dk.stamp(now()), progress=e.progress, needed=e.need, missing=e.missing,
                      working_on=[s.id for s in running.values()],
                      problems=trouble(), unit=unit())
         write(e.dir / "state.json", state)
@@ -454,20 +396,12 @@ def run(date, *, ask=access.ask, env=None, access_problem=access.problem, cpu=cp
             held = bool(row and row["held"]) or dk.is_live_on_site(date)
             if daily_release.pending(date) or held:
                 stop = "ready" if daily_release.pending(date) else "held"
-            blocked = {}
             if not stop:
-                try:
-                    steps = e.steps()
-                    open_ids = {AI_LANE, *(s.id for s in steps), *(s.id for s in running.values())}
-                except Stuck as exc:
-                    steps, blocked = [], {"list": str(exc)}
-                why_ai, why_cpu = access_problem(env) or spent, cpu()
-                if not why_ai and failures.waiting(AI_LANE, time.time()):
-                    why_ai = f"The AI client is not answering; trying again soon. {failures.all()[AI_LANE]['error']}"
-                for lane, why in (("ai", why_ai), ("cpu", why_cpu)):
-                    e.missing.pop(lane, None)
-                    if why and any(s.lane == lane for s in steps):
-                        e.missing[lane] = why
+                steps = e.steps()
+                open_ids = {*(s.id for s in steps), *(s.id for s in running.values())}
+                e.missing.pop("cpu", None)
+                if (why := cpu()) and any(s.lane == "cpu" for s in steps):
+                    e.missing["cpu"] = why
                 busy = {u for s in running.values() for u in s.uses}
                 for step in steps:
                     if busy & step.uses:
@@ -495,15 +429,6 @@ def run(date, *, ask=access.ask, env=None, access_problem=access.problem, cpu=cp
                 step, exc = running.pop(future), future.exception()
                 if exc is None:
                     failures.clear(step.id)
-                    if step.lane == "ai":
-                        failures.clear(AI_LANE)
-                elif isinstance(exc, access.AccessNeeded):
-                    pass                                    # nothing failed; the lane closes above
-                elif isinstance(exc, access.BudgetReached):
-                    spent = str(exc)
-                elif isinstance(exc, access.EditorError):   # the client's trouble, not this step's: rest the whole lane
-                    failures.add(AI_LANE, exc, time.time())
-                    say(f"{dk.stamp(now())} AI client: {str(exc)[:300]}", flush=True)
                 else:
                     failures.add(step.id, f"{type(exc).__name__}: {exc}", time.time())
                     say(f"{dk.stamp(now())} failed: {step.id}: {type(exc).__name__}: {str(exc)[:300]}", flush=True)
@@ -511,11 +436,23 @@ def run(date, *, ask=access.ask, env=None, access_problem=access.problem, cpu=cp
         return save("held", "On hold or already live")
     if stop == "ready":
         return save("ready", "Complete and waiting for the release time")
-    if blocked:
-        return save("needs_you", blocked["list"])
     if e.missing:
-        return save("needs_access" if "ai" in e.missing or "studio" in e.missing else "waiting", " ".join(e.missing.values()))
+        return save("needs_access" if "studio" in e.missing else "waiting", " ".join(filter(None, [*e.missing.values(), wanted(e.need)])))
+    if e.need and not trouble():
+        return save("needs_text", wanted(e.need))
     return save("retrying", "; ".join(f"{n}: {f['error']}" for n, f in trouble().items())[:500] or "Nothing to do")
+
+
+def wanted(need):
+    """What Codex still has to hand in, in one sentence."""
+    parts = []
+    if "choice" in need:
+        parts.append(f"the choice of stories ({need['choice']})")
+    if "articles" in need:
+        parts.append(f"{len(need['articles'])} articles")
+    if "films" in need:
+        parts.append(f"the scripts of the {' and '.join(need['films'])} film{'s' if len(need['films']) > 1 else ''}")
+    return f"Waiting for Codex: {', '.join(parts)}." if parts else ""
 
 
 def unit():

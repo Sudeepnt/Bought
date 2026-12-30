@@ -16,8 +16,8 @@ from pathlib import Path
 NAME = "production-events.jsonl"
 PROCESS = uuid.uuid4().hex[:10]
 GROUPS = {                       # shown in this order
-    "scraping": "Scraping", "source_checks": "Source page checks", "source_review": "Source review (AI)",
-    "writing": "Writing articles (AI)", "article_review": "Checking articles (AI)", "film_scripts": "Film scripts (AI)",
+    "scraping": "Scraping", "source_checks": "Source page checks", "source_review": "Choosing stories (Codex)",
+    "writing": "Writing articles (Codex)", "film_scripts": "Film scripts (Codex)",
     "narration": "Narration", "captions": "Caption timing", "rendering": "Rendering films", "encoding": "Encoding for playback",
     "listen": "Listen audio", "assembly": "Assembling the paper", "validation": "Validation",
 }
@@ -134,7 +134,8 @@ def alive(row):
 
 def runs(events, now):
     """[(group, name, start, end, outcome)]. A start without an end is still going on while its process lives.
-    Otherwise it was interrupted, and it counts up to the last thing that process recorded."""
+    Otherwise it was interrupted, and it counts up to the last thing that process recorded.
+    Work done outside this server (Codex) is still going on until it is handed in."""
     ends = {r["run"]: r for r in events if r["event"] in ("done", "failed") and r.get("run")}
     last = {}
     for r in events:
@@ -146,6 +147,8 @@ def runs(events, now):
         end = ends.get(r["run"])
         if end:
             out.append((r["group"], r["name"], parse(r["at"]), parse(end["at"]), end["event"]))
+        elif r.get("outside"):
+            out.append((r["group"], r["name"], parse(r["at"]), max(last.values()), "running"))
         elif not alive(r):
             out.append((r["group"], r["name"], parse(r["at"]), max(parse(r["at"]), last[r["process"]]), "interrupted"))
         else:
