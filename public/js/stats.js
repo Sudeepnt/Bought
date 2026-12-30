@@ -17,12 +17,85 @@ const Stats={
  start(id){Stats.stop();const s=S[id];if(!s||!s.uid)return;Stats.open={uid:s.uid,t:Date.now()};Stats.send("read",{s:s.uid})},
  stop(){const o=Stats.open;if(!o)return;Stats.open=null;const d=Math.round((Date.now()-o.t)/1000);if(d>=1)Stats.send("time",{s:o.uid,d})}
 };
+/* the paper itself: which story cards were on screen, for how long, which were scrolled past, and how far down the reader got.
+   The browser watches the cards (IntersectionObserver), so scrolling costs nothing. What changed goes in one small message a
+   minute at most, and when the reader leaves. Seen = half the card (or half the screen) for a second. The clock stops when
+   the tab is hidden, a story or a sheet is open, or nothing has moved for a minute. */
+const Front={
+ cards:new Map(),els:new WeakMap(),io:null,issue:"",deep:-1,moved:0,running:false,IDLE:60000,
+ watch(){
+  if(!("IntersectionObserver" in window))return;
+  Front.sync(false);
+  if(Front.issue!==ISSUE_DAY){Front.flush();Front.cards.clear();Front.deep=-1;Front.issue=ISSUE_DAY}
+  Front.io?.disconnect();Front.els=new WeakMap();
+  Front.io=new IntersectionObserver(Front.change,{threshold:[0,.1,.2,.3,.4,.5,.6]});
+  const seen=new Set();let p=0;
+  $$("#pages #lead,#pages .card,#pages .inbrief li[data-id]").forEach(el=>{
+   const s=S[el.id==="lead"?0:+el.dataset.id];
+   if(!s?.uid||seen.has(s.uid)||p>=250)return;
+   seen.add(s.uid);
+   const c=Front.cards.get(s.uid)||{uid:s.uid,state:0,sent:0,ms:0};
+   c.p=p++;c.page=+(el.closest(".page")?.dataset.page||0);c.vis=false;c.on=null;
+   Front.cards.set(s.uid,c);Front.els.set(el,c);Front.io.observe(el);
+  });
+  Front.sync();
+ },
+ change(entries){
+  const t=performance.now();
+  for(const e of entries){
+   const c=Front.els.get(e.target),vis=e.isIntersecting&&(e.intersectionRatio>=.5||e.intersectionRect.height>=innerHeight/2);
+   if(!c||vis===c.vis)continue;
+   c.vis=vis;
+   if(vis){if(Front.running)Front.begin(c,t)}
+   else if(c.on!==null){Front.settle(c,t);c.on=null;if(!c.state)c.state=1}
+  }
+ },
+ begin(c,t){c.on=c.from=t;if(c.p>Front.deep)Front.deep=c.p},
+ settle(c,t){
+  if(c.on===null)return;
+  const end=Math.min(t,Front.moved+Front.IDLE);
+  if(end>c.from)c.ms+=end-c.from;
+  if(end-c.on>=1000)c.state=2;
+  c.from=t;
+ },
+ /* start or stop every clock, whichever the page now calls for */
+ sync(on=VIEW==="paper"&&READER_ID===null&&!document.hidden&&$("ov").hidden&&$("sheetwrap").hidden){
+  if(on===Front.running)return;
+  Front.running=on;const t=performance.now();if(on)Front.moved=t;
+  for(const c of Front.cards.values())if(on){if(c.vis)Front.begin(c,t)}else{Front.settle(c,t);c.on=null}
+ },
+ move(){const t=performance.now();if(t-Front.moved>Front.IDLE)for(const c of Front.cards.values())Front.settle(c,t);Front.moved=t},
+ opened(id){const c=Front.cards.get(S[id]?.uid);if(c?.vis)c.state=2},
+ flush(){
+  const t=performance.now(),rows=[];
+  for(const c of Front.cards.values()){
+   Front.settle(c,t);
+   if(c.state>c.sent||c.ms>=500){rows.push([c.uid,c.p,c.page,c.state,Math.round(c.ms/100)/10]);c.sent=c.state;c.ms=0}
+  }
+  while(rows.length)Stats.send("front",{i:Front.issue,p:Front.deep,c:rows.splice(0,40)});
+ }
+};
+(()=>{
+ const after=(o,k,f)=>{const was=o[k];o[k]=function(){const r=was.apply(this,arguments);f(arguments);return r}};
+ after(Paper,"render",()=>Front.watch());
+ for(const [o,k] of [[Reader,"close"],[Ov,"open"],[Ov,"close"],[Sheet,"open"],[Sheet,"close"]])after(o,k,()=>Front.sync());
+ after(Reader,"open",a=>{Front.opened(a[0]);Front.sync()});
+ /* comments opened: the comment button, or a tap into the discussion under a story. Scrolling past it is not opening it. */
+ const comments=id=>{const s=S[id];if(s?.uid)Stats.once("comments:"+ISSUE_DAY+s.uid,"comments",{s:s.uid})};
+ after(Discuss,"open",a=>{if(a[0]!=="issue")comments(+a[0])});
+ document.addEventListener("focusin",e=>{if(READER_ID!==null&&e.target.closest?.("#reader .thr"))comments(READER_ID)});
+ for(const k of ["scroll","pointerdown","pointermove","keydown"])addEventListener(k,Front.move,{passive:true});
+ document.addEventListener("visibilitychange",()=>{Front.sync();if(document.hidden)Front.flush()});
+ addEventListener("pagehide",()=>{Front.sync(false);Front.flush()});
+ addEventListener("pageshow",()=>Front.sync());
+ setInterval(()=>{if(Front.running)Front.flush()},60000);
+})();
 (()=>{
  const open=Reader.open,close=Reader.close;
  Reader.open=function(id){Stats.start(id);return open.apply(this,arguments)};
  Reader.close=function(){Stats.stop();return close.apply(this,arguments)};
  const goTo=go;
- go=function(v){if(typeof BOOTED!=="undefined"&&BOOTED&&VIEW!==v)Stats.once("view:"+v,"view",{v});return goTo.apply(this,arguments)};
+ go=function(v){if(typeof BOOTED!=="undefined"&&BOOTED&&VIEW!==v)Stats.once("view:"+v,"view",{v});const r=goTo.apply(this,arguments);Front.sync();return r};
  document.addEventListener("visibilitychange",()=>{if(document.hidden)Stats.stop();else if(READER_ID!==null&&S[READER_ID])Stats.open={uid:S[READER_ID].uid,t:Date.now()}});
  addEventListener("pagehide",()=>Stats.stop());
  document.addEventListener("play",e=>{if(Radio.audio&&e.target===Radio.audio)Stats.once("listen:"+ISSUE_DAY,"listen")},true);

@@ -87,6 +87,8 @@ The desk opens on Dashboard (`/admin/dashboard`, 7/30/90 days): alerts (failing 
 
 Reader numbers come from `public/js/stats.js` posting to `/api/hit`, counted by `pipeline/analytics.py` into `pipeline/data/stats.db`: no cookie, no id, no IP stored; a visitor is a daily-salted hash forgotten the next day; the page keeps only its first-visit date to tell new readers from returning ones. Days are IST. Only daily totals are kept long term.
 
+Reader interest (`/admin/interest`, 7/30/90 days) is the heat map: each category against what readers did per reader who saw its stories, how far down the paper they get, where they slow down, and the top stories. `Front` in `stats.js` watches the story cards: seen (half the card, or half the screen, for a second), passed over, seconds on screen, place and page, deepest card reached; it reports in one batch a minute at most and on leaving. The `front_*` tables count a visitor once per story, day and action, cap one visitor's time (120 s on a card, 1800 s inside a story, per day) and take at most 40 browsers per internet address a day. `pipeline/interest_data.py` (`story_facts`) joins that with likes, comments and the published issue for anything that learns from readers; a number nobody measured is `None`. Stories told only in a film have no card, so nothing says whether they were seen. HTML: `pipeline/interest_page.py`. After editing `stats.js`, put its new hash (first 12 of SHA-256) in `public/index.html`.
+
 ## Keep a copy (export and import everything)
 
 Dashboard → "Keep a copy" downloads one zip of everything the server holds: every database in `pipeline/data` (SQLite's own snapshot, integrity-checked), pictures, podcasts, translations, logs, all of `pipeline/out`, and `public/issues`, `public/s`, `public/share`, with `manifest.json` listing each file's size and SHA-256 and each table's row count. Not in it: `admin_password.txt`, `admin_session_key` (they stay with the machine, so an import never signs you out) and the keys in `bought.env`. "Import a copy" uploads it, checks every file first and changes nothing until you confirm; then databases are written in place by SQLite's backup (the server keeps running) and the folders are swapped. Paths from another machine are rewritten to this one. What was there before goes to `restore-points/` (one kept), so the import can be undone from the dashboard. No import while a job runs; the clock, new jobs and the reader counter pause during it. Code: `pipeline/copies.py`, routes `/admin/copy/*` in `server.py`, tests `pipeline/tests/test_copies.py`.
@@ -101,6 +103,41 @@ Every 100 points used brings 100 more free ones, repeating: `bought_ad_reward` (
 
 - Bought began as a separate Vinext/React app (video broadcast marketplace with a magazine). On 2026-11-05 its non-UI code moved into `backend/`; on 2026-11-06 its pages were deleted (commit 9b937f1) and the newspaper repo (Bt-Newspaper) was merged into this one with its history. The old app is in git history before 9b937f1 if anything needs looking up.
 - Bt-Newspaper on GitHub is the newspaper's old repo; this repo replaces it.
+
+## Planned: the Bought engine (designed with the owner 2026-12-30, not built)
+
+One engine decides, by the same score, what we collect, what goes in the paper and what we post. Plain statistics on the VPS, no AI model.
+
+Owner's rules
+- One newspaper for everyone. No personal papers until there are about 10,000 to 15,000 readers. It learns from all readers together.
+- Every category is always in the paper, with at least a few stories. Engagement decides how many above that minimum.
+- About 1,500 usable stories -> a bucket of 200 (source trust, keywords, date, as now) -> 65 -> 50 in the paper, up to 15 ready spares for a picture or video that can't be used.
+- The same learning decides social posts: today three videos a day, later pictures with text as well.
+- The owner says when building starts.
+
+What we take from others (ideas and small formulas rewritten for one shared paper; none of their models fit our size)
+- X, xai-org/x-algorithm, Apache-2.0: score = sum of weight x predicted chance of each action; seen-but-skipped counts against a story; each further story from the same
+  source or topic counts a little less, down to a floor; new sources get a small lift. Weights scale predicted chances, not raw counts. (The 2023 twitter/the-algorithm is AGPL: do not copy.)
+- TikTok and Instagram, published descriptions only: time spent is a main signal; a funnel from many to few; variety rules at the end.
+- Yahoo, LinUCB, arXiv 1003.0146: predict a brand-new story from its features, with a lift for what we know little about, so it keeps learning.
+- Small samples pulled to the average and position correction: ours (pipeline/social/learn.py already does the first).
+
+Parts
+1. Listen: per story seen, skipped, opened, read time, liked, commented, shared; totals only, no reader ids. Own social posts' numbers from the social part.
+2. Learn, once a day: how each category, topic, company, source and headline shape does against normal.
+3. Pick stories: score the 200, category minimums first, then the best of the rest, then variety; 50 + spares.
+4. Set category sizes: moves a little each day within a minimum and a maximum.
+5. Pick posts: which stories, which format (video, picture with text), which network and hour. Posting rules, budgets and the Start/Stop switch stay in charge.
+6. Tell the collector which topics and sources to check more often. It never adds or drops a source by itself.
+7. Admin page: heat map, and why each story was picked.
+
+Safety: trust, date, duplicate and evidence checks always come before the score; clicks alone never win; one reader counts once per story per day; the engine starts beside today's
+ranking (shows what it would have picked) and takes over only when the owner says so.
+
+Still remaining
+- [ ] Owner: say when to start, and the minimum per category.
+- [ ] Social analytics: the numbers of our own posts, per network. Codex is doing the connections; feed them in once they are there.
+- [ ] Parts 1 to 7 above, in that order.
 
 ## Planned: engagement stats and badges (requested, not built)
 
