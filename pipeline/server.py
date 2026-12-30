@@ -1495,6 +1495,9 @@ class Handler(RangeHandler):
         if not self._same_origin():
             self._body()
             return self._json({"error": "refused"}, 403)
+        if (ROOT / ".deploying").exists():
+            self._body()
+            return self._json({"error": "A deployment is in progress. Try again shortly."}, 503)
         if url.path == "/admin/import":
             return self._import_upload()
         if url.path == "/admin/email/import":

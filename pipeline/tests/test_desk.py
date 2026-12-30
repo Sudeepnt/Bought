@@ -385,6 +385,16 @@ def test_the_sign_in_page_can_run_its_show_and_paste_buttons(web):
     assert server.sec.script_hash(script) in r.headers["Content-Security-Policy"]
 
 
+def test_admin_writes_wait_during_deployment(web, monkeypatch):
+    cookie = web.login()
+    monkeypatch.setattr(server, "ROOT", web.env.tmp)
+    (web.env.tmp / ".deploying").touch()
+    r = web.call("POST", "/admin/publish-now", "date=" + D, cookie=cookie)
+    assert r.status == 503 and "deployment" in r.text
+    assert dk.stage(web.env.desk, D) == "review"
+    assert web.call("GET", "/admin/login").status == 200
+
+
 def test_another_site_cannot_press_the_buttons(web):
     cookie = web.login()
     assert web.call("POST", "/admin/finalize", "date=" + D, cookie=cookie, origin=False).status == 403
