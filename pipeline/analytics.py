@@ -9,7 +9,8 @@ almost nothing. Only daily totals are kept long term; the per-visitor rows that 
 two days.
 
 What readers do with each story on the paper (seen, passed over, time on the card, comments opened...) goes to the front_*
-tables, where a visitor counts once per story, day and action and the time from one visitor is capped. interest_data.py
+tables, where a visitor counts once per story, day and action and the time from one visitor is capped. The parts of the
+paper (the films, the numbers, a page...) are counted the same way, under their name with an @ before it. interest_data.py
 reads them. The older `stories` totals keep counting every open, share and click, as the dashboard always has.
 """
 from __future__ import annotations
@@ -26,7 +27,7 @@ from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 IST = ZoneInfo("Asia/Kolkata")
-KINDS = {"visit", "view", "read", "time", "listen", "share", "source", "front", "comments"}
+KINDS = {"visit", "view", "read", "time", "listen", "share", "source", "front", "boxes", "comments"}
 VIEWS = {"paper", "radio", "advertise", "spec"}
 BOT = re.compile(r"bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|wget|python|httpclient|java/|go-http|facebookexternalhit|embedly|whatsapp|telegram", re.I)
 STORY = re.compile(r"[0-9a-f]{6,40}")
@@ -41,7 +42,9 @@ FRONT_COLUMN = {SEEN: "seen", SKIPPED: "skipped", COMMENTS: "comments_opened", S
 FRONT_CARDS = 40                        # cards in one message from the page
 POSITIONS, SECTIONS = 250, 8
 DWELL_CAP, READ_CAP = 120.0, 1800.0     # seconds one visitor can add to one story in a day: on its card, and inside it
-STORIES_CAP = 300                       # stories one visitor can count for in a day (an issue has 50)
+STORIES_CAP = 400                       # stories and parts of the paper one visitor can count for in a day (an issue has about 90)
+BOX = re.compile(r"p[0-7](\.([123]|more|brief))?|lead|brief|tops|films|pulse|numbers|talk|index|thread|join")      # parts of the paper, named by stats.js
+BOXES, BOX_CAP = 60, 900.0              # parts in one message; seconds one visitor can add to one part in a day (the films last minutes)
 BROWSERS_CAP = 40                       # visitors one internet address can add in a day (a home, an office; not a script)
 
 SCHEMA = """
@@ -121,6 +124,21 @@ def _cards(rows) -> list | None:
     return out
 
 
+def _boxes(rows) -> list | None:
+    """[[part of the paper, 1 seen, 1 tapped, seconds on screen], ...], or None if anything is off."""
+    if not isinstance(rows, list) or not 1 <= len(rows) <= BOXES:
+        return None
+    out = []
+    for row in rows:
+        if not isinstance(row, list) or len(row) != 4 or not isinstance(row[0], str) or not BOX.fullmatch(row[0]):
+            return None
+        name, seen, tapped, secs = row
+        if None in (_whole(seen, 2), _whole(tapped, 2)) or type(secs) not in (int, float) or not 0 <= secs <= 3600:
+            return None
+        out.append((name, seen or tapped, tapped, min(float(secs), BOX_CAP)))
+    return out
+
+
 def clean(hit: dict) -> dict | None:
     """Only known fields, in known shapes. Anything else is dropped, so the page can't be used to write text into the desk."""
     kind = hit.get("k")
@@ -133,6 +151,10 @@ def clean(hit: dict) -> dict | None:
     if kind == "front":
         out["c"], out["p"] = _cards(hit.get("c")), _whole(hit.get("p"), POSITIONS)
         if not out["i"] or out["c"] is None or out["p"] is None:
+            return None
+    if kind == "boxes":
+        out["b"] = _boxes(hit.get("b"))
+        if not out["i"] or out["b"] is None:
             return None
     if kind in ("read", "time", "share", "source", "comments"):
         if not STORY.fullmatch(story) or not out["i"]:
@@ -230,9 +252,12 @@ class Collector:
             "INSERT INTO dims VALUES (?,?,?,1) ON CONFLICT(day, dim, value) DO UPDATE SET n=n+1", (day, name, value))
         kind = hit["k"]
         did = {"read": OPENED, "time": TIMED, "comments": COMMENTS, "share": SHARED, "source": SOURCE}.get(kind)
-        if (did or kind == "front") and self._counts(conn, day, visitor, hit["ip"], salts):
+        if (did or kind in ("front", "boxes")) and self._counts(conn, day, visitor, hit["ip"], salts):
             if did:
                 self._interest(conn, day, visitor, hit["i"], hit["s"], did, read=hit.get("d", 0.0))
+            elif kind == "boxes":
+                for name, seen, tapped, secs in hit["b"]:
+                    self._interest(conn, day, visitor, hit["i"], f"@{name}", SEEN * seen | OPENED * tapped, dwell=secs, most=BOX_CAP)
             else:
                 for uid, pos, section, state, secs in hit["c"]:
                     self._interest(conn, day, visitor, hit["i"], uid, (0, SKIPPED, SEEN)[state], dwell=secs, place=(pos, section))
@@ -281,7 +306,7 @@ class Collector:
         conn.execute("INSERT INTO front_net VALUES (?,?,?)", (day, net, visitor))
         return True
 
-    def _interest(self, conn, day, visitor, issue, uid, action, dwell=0.0, read=0.0, place=None) -> None:
+    def _interest(self, conn, day, visitor, issue, uid, action, dwell=0.0, read=0.0, place=None, most=DWELL_CAP) -> None:
         """Adds what is new since this visitor's last message about this story today, so nothing is counted twice."""
         key = (day, visitor, issue, uid)
         row = conn.execute("SELECT did, dwell, read_secs FROM front_visitor WHERE day=? AND visitor=? AND issue=? AND story=?", key).fetchone()
@@ -293,7 +318,7 @@ class Collector:
         now = had | action
         if now & (SEEN | OPENED):
             now &= ~SKIPPED                     # passed over at first, then came back to it
-        dwell, read = min(dwell, DWELL_CAP - dwelt), min(read, READ_CAP - was_read)
+        dwell, read = min(dwell, most - dwelt), min(read, READ_CAP - was_read)
         cols = {name: bool(now & bit) - bool(had & bit) for bit, name in FRONT_COLUMN.items()}
         both = SEEN | OPENED
         cols.update(seen_open=(now & both == both) - (had & both == both), dwell=dwell, read_secs=read)

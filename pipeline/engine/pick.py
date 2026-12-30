@@ -49,7 +49,7 @@ def sizes(previous, model, minimum: int = T.MIN_PER_CATEGORY, total: int = T.PAP
     """How many places each category gets. Starts even; reader interest moves it, at most SIZE_STEP an issue, within the limits."""
     now = dict(previous) if previous and set(previous) == set(ORDER) and sum(previous.values()) == total else even(total)
     model, least = model or {}, floors(minimum)
-    learned = {c: (model.get("features", {}).get(f"cat:{c}") or {}).get("effect", 0.0) for c in ORDER}
+    learned = {c: model.get("categories", {}).get(c, (model.get("features", {}).get(f"cat:{c}") or {}).get("effect", 0.0)) for c in ORDER}
     pull = {c: max(0.2, 1 + model.get("trust", 0.0) * T.SIZE_GAIN * learned[c]) for c in ORDER}
     low, high = 0.0, total / min(pull.values())
     for _ in range(40):                                       # the scale at which the goals, within their limits, fill the paper
@@ -157,11 +157,11 @@ def arrange(main: list) -> list:
 def reason(s: dict, kept: bool = True) -> str:
     """Why, in a few words, from the numbers that decided."""
     from .features import words
-    good = [k for k, v in sorted(s.get("parts", {}).items(), key=lambda kv: -kv[1]) if v > 0.02 and not k.startswith("shape:")][:2]
+    good = [k for k, v in sorted(s.get("parts", {}).items(), key=lambda kv: -kv[1]) if v > 0.15 and not k.startswith("shape:")][:2]
     if kept and s.get("interest_points", 0) >= 0.5 and good:
         return "Readers like " + " and ".join(words(k) for k in good)
     if s.get("interest_points", 0) <= -0.5:
-        bad = [k for k, v in sorted(s.get("parts", {}).items(), key=lambda kv: kv[1]) if v < -0.02 and not k.startswith("shape:")][:2]
+        bad = [k for k, v in sorted(s.get("parts", {}).items(), key=lambda kv: kv[1]) if v < -0.15 and not k.startswith("shape:")][:2]
         if bad:
             return "Readers do less with " + " and ".join(words(k) for k in bad)
     if not kept:

@@ -40,6 +40,8 @@ holds and published issues do not trigger this recovery.
 
 This applies when `editorial-input.json` has a `spares` list, which happens only
 after the owner sets `engine_mode` to `on`. Without that list, nothing here applies.
+It describes an edition Codex assembles itself. When the server makes the edition, follow the brief instead
+(PRODUCTION.md, What Codex does each day).
 
 - `ranked_ids` and `stories` remain the 50 stories of the paper. `spares` holds up
   to 15 more that passed the same source checks. Fewer is normal, and none is
@@ -244,6 +246,10 @@ profile, so its existing queue remains manual until that integration is complete
 ## Reliability requirements — owner correction, 26 December 2026
 
 Collection starts on the VPS at 18:00 UTC; retries run every ten minutes.
+The server worker that takes over narration, films, Listen and assembly is in
+[PRODUCTION.md](PRODUCTION.md). It starts after its private run has passed.
+Codex then only writes the text and hands it in.
+
 The existing Codex editorial/video automation retries hourly at :45 local time,
 consuming the frozen handoff and resuming live jobs rather than restarting them.
 It requires the Mac awake with Codex running; this is still a dependency for

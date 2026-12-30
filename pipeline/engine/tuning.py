@@ -14,7 +14,7 @@ FILM_STORIES = 10
 FILM_FLOORS = {"Geopolitics": 7, "Business": 6, "Founders": 6}   # while the films are fixed to these subjects: six real geopolitics
                              # stories, ten company stories, and one of each left for the text sections. Empty it when the films change.
 SIZE_STEP = 1                # a category's size moves by at most this much from one issue to the next
-SIZE_GAIN = 3.0              # how strongly a category's interest pulls its size (interest 0.2 = up to 60% more than an even share)
+SIZE_GAIN = 0.6              # how strongly a category's interest pulls its size (one step of interest = up to 60% more than an even share)
 
 # ---------- what readers do: how much each action says ----------
 # Each action is compared with what is normal for that place in that issue (1.0 = normal), so the weights compare directly.
@@ -35,11 +35,15 @@ RIDGE = 6.0                  # pulls every feature toward "no difference": it ta
 MIN_STORIES = 3              # a topic, name or source is learned only from this many stories
 MAX_FEATURES = 160
 SHOW_STORIES = 5             # shown on the page only from this many stories
-HALF_TRUST = 250.0           # evidence (well-seen recent stories) at which the engine has half its full say
+HALF_TRUST = 80.0            # evidence (well-seen recent stories, about 25 an issue) at which the engine has half its full say
+FOLDS = 4                    # to test itself it keeps a quarter of the issues aside, four times
+MIN_PROOF = 40               # fewer stories than this prove nothing
+HALF_PROOF = 3.0             # its guesses must beat chance this clearly (in standard errors) for half its say
 
 # ---------- the score ----------
 # today's score (source trust x 2 + freshness 0..5 + trend 0..1) + trust x (interest + exploring)
-INTEREST_POINTS = 10.0       # predicted interest 1.0 = 10 points; for scale, one step of source trust is 2
+INTEREST_POINTS = 2.0        # one step of interest = 2 points, about as much as one step of source trust and as today's scores
+                             # differ between stories. It was 10 on a much smaller scale until 30 December: that moved nothing
 INTEREST_CAP = 6.0           # never more than this either way
 EXPLORE_POINTS = 1.5         # the most a completely unknown kind of story gains
 REPEAT_DECAY = 0.88          # each further story from the same source or on the same subject counts a little less ...

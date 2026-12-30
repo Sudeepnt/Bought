@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from pipeline import analytics, discussion, interest_data, interest_page, reader_activity
+from pipeline import analytics, discussion, interest_data, interest_page, paper_map, reader_activity
 from pipeline import desk as dk
 from pipeline.tests.test_dashboard import MAC, PHONE, collector
 from pipeline.tests.test_desk import env, public, web          # noqa: F401  (fixtures)
@@ -238,3 +238,49 @@ def test_the_page_loads_the_script_it_was_stamped_with():
     import hashlib
     js = (dk.ROOT / "public/js/stats.js").read_bytes()
     assert f"js/stats.js?v={hashlib.sha256(js).hexdigest()[:12]}" in (dk.ROOT / "public/index.html").read_text()
+
+
+# ------------------------------------------------------------------ the map of the paper
+
+def boxes(c, *rows, ip="1.1.1.1", issue=DAY, at=NOW):
+    return c.add({"k": "boxes", "i": issue, "b": [list(r) for r in rows]}, ip, PHONE, at)
+
+
+def test_a_part_of_the_paper_counts_each_reader_once_and_only_known_names(paper):
+    for _ in range(20):
+        boxes(paper, ("films", 1, 1, 100), ("p1", 1, 0, 2))
+    boxes(paper, ("films", 0, 0, .5), ip="2.2.2.2")
+    for bad in ([], [["films", 1, 1]], [["<b>", 1, 1, 1]], [["p8", 1, 1, 1]], [["films", 2, 0, 1]], [["films", 1, 0, -1]], [["films", 1, 0, "3"]], [["films", 1, 0, 1]] * (analytics.BOXES + 1)):
+        assert not boxes(paper, *bad), bad
+    front(paper, (A, 0, 0, 2, 3))
+    front(paper, (A, 0, 0, 2, 3), ip="2.2.2.2")
+    paper.flush()
+    d = interest_data.paper(now=NOW)
+    assert d["parts"]["films"] == {"readers": 2, "seen": 1, "secs": analytics.BOX_CAP + .5, "tapped": 1}
+    assert d["parts"]["join"] == {"readers": 2, "seen": 0, "secs": 0.0, "tapped": 0} and "tops" not in d["parts"]      # nobody got there; not in that paper
+    assert facts()[DAY, A]["seen"] == 2 and len(facts()) == 6                                                          # the story numbers stay apart
+
+
+def test_the_drawing_follows_the_real_paper():
+    story = lambda n, cat, sz: {"uid": f"{n:06}", "cat": cat, "sz": sz}
+    stories = [story(0, "AI", "lead"), story(1, "AI", "xl"), story(2, "AI", "m"), *(story(n, "Technology", "m") for n in range(3, 8)), story(8, "Technology", "b"), story(9, "Business", "xl")]
+    lay = interest_data.layout({"stories": stories, "brief": [1], "nums": [1], "polls": {}, "videos": [{"chapters": [{"id": "000009"}]}]}, "2026-12-30")
+    assert lay["front"] == ["lead", "brief", "numbers", "index"] and lay["films"] == 1 and lay["films_on"] == 2          # the films follow the fifth story
+    assert lay["pages"][:3] == [(1, "AI", 2, 0), (2, "Technology", 5, 1), (3, "Business", 0, 0)]
+    assert {"p2.3", "p2.more", "p2.brief", "films", "join"} <= set(interest_data.parts_of(lay)) and "p1.3" not in interest_data.parts_of(lay)
+    parts = {k: {"readers": 100, "seen": 80, "secs": 160.0, "tapped": n} for n, k in enumerate(interest_data.parts_of(lay))}
+    parts["p2"].update(tapped=60)
+    parts["p1.1"]["readers"] = 5
+    page = paper_map.card({"issue": "2026-12-30", "layout": lay, "issues": 3, "parts": parts})
+    assert "Most tapped: Technology." in page and "60% of readers tapped" in page and "All its stories are in the films." in page
+    assert "only 5 readers so far" in page and page.index("More stories (2)") < page.index("The films (1)") < page.index("Page 4 · Business")
+    assert "tm-sp" not in page and "Bid" not in page                                                                    # no ad spots
+
+
+def test_the_map_is_on_home_before_anyone_has_read_anything(web, public):              # noqa: F811
+    folder = dk.public_dir() / "issues" / web.app.clock().date().isoformat()
+    folder.mkdir(parents=True)
+    (folder / "issue.json").write_text(json.dumps({"stories": [{"id": 0, "uid": A, "cat": "AI", "sz": "lead", "t": "x"}]}))
+    (folder.parent / "index.json").write_text(json.dumps({"dates": [folder.name]}))
+    page = web.call("GET", "/admin/dashboard", cookie=web.login()).text
+    assert page.count('id="map"') == 1 and "No numbers yet. They start with the first issue" in page

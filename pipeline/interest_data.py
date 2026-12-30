@@ -128,6 +128,58 @@ def story_facts(days: int = 60, now: datetime | None = None) -> list[dict]:
     return out
 
 
+def layout(page: dict, date: str) -> dict:
+    """What stands where in one issue, as public/js/issue.js and paper.js lay it out. Parts that issue doesn't have are left out.
+    {"front": [names], "pages": [(page number, name, cards, in brief)], "films": how many, "films_on": the page they stand on}"""
+    stories, videos = [s for s in page.get("stories") or [] if s.get("uid")], page.get("videos") or []
+    in_film = {c.get("id") for v in videos for c in v.get("chapters") or []} if date >= FILM_ONLY_FROM else set()
+    top = sum(s.get("sz") == "top" for s in stories[1:4])
+    front = ["lead"] + ["brief"] * bool(page.get("brief")) + ["tops"] * bool(top) + ["pulse"] * ("pulse" in (page.get("polls") or {}))
+    front += ["numbers"] * bool(page.get("nums")) + ["index"]
+    pages, before, films_on = [], 1 + top, 0
+    for n, name in enumerate(SECTION_NAMES[1:7], 1):
+        mine = [s for s in stories if s.get("cat") == name and s.get("sz") not in ("lead", "top") and s["uid"] not in in_film]
+        briefs = sum(s.get("sz") == "b" for s in mine)
+        pages.append((n, name, len(mine) - briefs, briefs))
+        films_on = n if before < 5 <= before + len(mine) else films_on          # Shots.place: after the fifth story
+        before += len(mine)
+    return {"front": front, "pages": pages, "films": len(videos), "films_on": films_on}
+
+
+def parts_of(lay: dict) -> list[str]:
+    """The names stats.js gives to the parts that a layout has."""
+    out = [*lay["front"], *["films"] * bool(lay["films"]), "p0", "p7", "thread", "join"]
+    for n, _, cards, briefs in lay["pages"]:
+        out += [f"p{n}", *(f"p{n}.{k}" for k in range(1, min(cards, 3) + 1)), *[f"p{n}.more"] * (cards > 3), *[f"p{n}.brief"] * bool(briefs)]
+    return out
+
+
+def paper(days: int = 60, now: datetime | None = None) -> dict | None:
+    """The paper's parts and what readers did with each: {"issue", "layout" (of the newest issue), "issues" (counted), "parts"}.
+    parts: {name: {readers, seen, secs, tapped}}. readers = everyone who opened the issues that had this part,
+    counted per day: a part nobody got to is a zero, a part that was never counted is missing.
+    Names are the ones in public/js/stats.js: lead, films, p1 (the whole AI page), p1.1 (its first card), p1.more, p1.brief ..."""
+    dates = issue_dates(days, now)
+    newest, page = next(((d, p) for d in dates if (p := _issue(d))), (None, None))
+    if not newest:
+        return None
+    here = f"issue IN ({','.join('?' * len(dates))})"
+    came = dict(_rows("stats.db", f"SELECT issue, SUM(n) FROM front_depth WHERE {here} GROUP BY issue", dates) or [])
+    rows = _rows("stats.db", f"SELECT issue, substr(story, 2), SUM(seen), SUM(seen_open), SUM(dwell) FROM front WHERE story LIKE '@%' AND {here} GROUP BY issue, story", dates) or []
+    parts, done, counted = {}, defaultdict(dict), {r[0] for r in rows}
+    for issue, name, *did in rows:
+        done[issue][name] = did
+    for issue in counted:
+        there = parts_of(layout(p, issue)) if (p := _issue(issue)) else []
+        for name in {*there, *done[issue]}:
+            done[issue].setdefault(name, (0, 0, 0.0))
+    for issue, name, seen, tapped, secs in ((i, n, *v) for i, ps in done.items() for n, v in ps.items()):
+        p = parts.setdefault(name, {"readers": 0, "seen": 0, "secs": 0.0, "tapped": 0})
+        for k, v in (("readers", max(came.get(issue, 0), seen)), ("seen", seen), ("secs", secs), ("tapped", tapped)):
+            p[k] += v
+    return {"issue": newest, "layout": layout(page, newest), "issues": len(counted), "parts": parts}
+
+
 def depth(days: int = 60, now: datetime | None = None) -> list[tuple[int, int]]:
     """[(position, readers who got at least that far)] from 1 down to the deepest anyone went, over the same issues."""
     dates = issue_dates(days, now)

@@ -12,6 +12,7 @@ from .config import load_config,load_sources
 from . import sourcelist
 from .funnel import publish as fp
 from .editorial.source_dates import STRICT_FROM, require_dates
+from .production import timing
 
 
 LISTEN_REQUIRED='2026-12-10'   # from this edition on: no Listen audio = not ready, not released
@@ -129,7 +130,8 @@ def prepare_grouped(date, root, now=None):
         stage = Path(tmp)
         for url, source in media:
             target = stage/url;target.parent.mkdir(parents=True, exist_ok=True);shutil.copy2(source,target)
-        page['videos'] = prepare_delivery(stage/'issues'/date, date, page['videos'])
+        with timing.Log(base).stage('encoding', 'playback packages'):
+            page['videos'] = prepare_delivery(stage/'issues'/date, date, page['videos'])
         page.update(review_only=False, subscriber_email_authorized=True)
         page.pop('review_label',None)
         done = now or clock()

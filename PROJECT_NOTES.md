@@ -142,8 +142,13 @@ Built in `pipeline/engine/` (parts 2, 3, 4, 6 and the ranking for 5)
 - In shadow, only `data/engine/` is written: `model.json` (what was learned) and `issues/DATE.json` (what it would have picked, and why). When on, `daily_prepare` also
   uses it to pick, writes `spares.json` beside the private issue, adds `spares` to the editor's input and checks the collector's sources in order of interest.
 - The learning reads `interest_data.story_facts()`. Without it, or without readers, the score is today's score.
+- It tests itself every day: it keeps a quarter of the issues aside, guesses what readers liked there and compares (`learn.proven`). Its say in the score and in the
+  section sizes grows only as far as those guesses come true, so readers without a clear taste change nothing. One step of interest is worth 2 points, like a step of source trust.
+- When on, Codex's brief holds the 65: it must use the 50 or name a report unusable, spares only fill gaps, and every section keeps the minimum (`production/editor.py`).
 - Geopolitics keeps at least 7 stories and Business and Founders 6 each, because the three films need them (`FILM_FLOORS`).
 - What one visitor alone could have caused never lifts a story. Comments are counted as messages today; a `commenters` number per story would be better.
+- Home's map of the paper is `paper_map.py`: the Advertise page's newspaper drawing without ad spots, laid out like the newest issue and coloured by taps, time or reach.
+  `stats.js` counts the parts (films, numbers, a page's first card...) as `boxes`; `interest_data.paper()` reads them. The Advertise page itself stays hidden.
 - `engine/page.py section(desk)` is the part for Home. `engine/outside.py rank_for_social()` is not connected to anything.
 
 Still remaining
@@ -190,8 +195,13 @@ processes the video. It skips stale slots and previous editions.
   trigger a lookup. It checks after 3, 15 and 60 minutes, then every 4 hours
   while due. The desk’s Test button can check immediately. The first verified
   channel ID stays pinned. Use an explicit ID for a reviewed replacement.
-  No browser permission is granted by discovery and no direct API is used
-  for a network with a Buffer route.
+  Discovery can only read existing grants. A Buffer route never falls back
+  to direct posting. For Pinterest, keep Bought's read grant active as well.
+  Buffer can return the account handle or numeric ID. The publisher checks
+  the board ID and owner URL in Buffer, then reads the board from Pinterest
+  to verify it is public and belongs to Bought before each submission.
+  If the board is missing in Buffer, refresh the board list in its composer
+  and run Test on the desk before trying to send.
 - Direct X reads and posts stay off while `allow_paid_x=0`. A Buffer route
   uses its own free allowance. Direct Pinterest roundups stay blocked until
   the app actually has Standard access and `BOUGHT_PINTEREST_STANDARD_ACCESS=1`.
@@ -266,3 +276,11 @@ Signup is immediate (2026-12-10); former pending readers are activated on startu
 `POST /api/mail-events/<BOUGHT_SES_WEBHOOK_SECRET>`. Set `BOUGHT_SES_TOPIC_ARN` to the exact SNS topic before subscribing it. Bought verifies each SNS signature against a certificate fetched over HTTPS from that region's SNS host before confirming a subscription or suppressing a reader. Keep the SES path secret separate from `BOUGHT_MAIL_WEBHOOK_SECRET`, which is the Resend Svix signing secret used at `/api/mail-events`. Hard bounces and complaints become status bounced / complained and are never mailed or re-subscribed.
 New SES accounts are in a sandbox until production access is granted (owner requests it). A postal address for the footer (`mail_address` desk setting) is still needed by law. Newsletter design stays in Python
 (no React Email: it would add a Node build step for no gain).
+
+## Production on the VPS from Codex's text (2026-12-30)
+
+`pipeline/production/`, `deploy/bought-production.*`, [PRODUCTION.md](PRODUCTION.md). `daily_prepare` now screens up to 100 reports instead of
+stopping at 50, so Codex has a choice and spares, and shares its lock, list commit and timings with the worker. `review_edition` builds
+the publisher's records and Listen through two functions the worker also uses. Render benchmark in a cloud container with software drawing at
+full size (1440x2560, one core): 0.24 s per frame for light scenes, 0.95 s for heavy ones, so 0.7 to 2.7 hours for three films. Not yet
+measured on the VPS or with the approved renderer.

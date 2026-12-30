@@ -70,6 +70,21 @@ def test_unknown_is_not_zero_and_film_stories_are_compared_with_each_other():
     assert abs(y["film0"] - y["2027-01-01-5"]) < 0.25
 
 
+def test_stories_few_people_reach_are_not_marked_down_for_it():
+    rnd, facts = random.Random(5), []
+    for d in range(30):
+        day = (date(2027, 1, 1) + timedelta(days=d)).isoformat()
+        for i in range(48):                                          # everyone behaves the same; far down there are only fewer people
+            seen = max(3, round(60 * .95 ** i))
+            did = lambda chance: sum(rnd.random() < chance for _ in range(seen))
+            opens = did(.1)
+            facts.append(fact(day, f"{day}-{i}", i + 1, seen=seen, seen_open=opens, open_readers=opens, timed=opens, read_secs=opens * 60, shares=did(.01), likes=None, comments=0,
+                              dwell_secs=seen * 4, skipped=did(.3), source_clicks=0))
+    y = [(int(k.rsplit("-", 1)[1]), v) for k, v in reward(facts).items()]
+    mean = lambda low, high: sum(v for i, v in y if low <= i < high) / sum(low <= i < high for i, _ in y)
+    assert abs(mean(0, 16) - mean(32, 48)) < 0.01
+
+
 def world(topic_bias, readers=400, issues=25, seed=3):
     rnd, rows = random.Random(seed), []
     for d in range(issues):
@@ -80,7 +95,7 @@ def world(topic_bias, readers=400, issues=25, seed=3):
             x = {f"cat:{cat}": 1.0, f"topic:{topic}": 1.0, f"src:S{rnd.randrange(20)}": 1.0}
             facts.append(fact(day, f"{day}-{i}", i + 1, seen=readers, q=topic_bias.get(topic, 1) * topic_bias.get(cat, 1) * rnd.uniform(.7, 1.3)))
             feats[f"{day}-{i}"] = x
-        rows += [dict(x=feats[r["story"]], y=r["y"], w=learn.weight(r, date(2027, 1, 26))) for r in learn.rewards(facts)]
+        rows += [dict(issue=r["issue"], x=feats[r["story"]], y=r["y"], w=learn.weight(r, date(2027, 1, 26))) for r in learn.rewards(facts)]
     return learn.fit(rows)
 
 
@@ -91,6 +106,19 @@ def test_it_learns_a_planted_preference_and_forgets_old_ones():
     assert e("cat:Launches") < min(e(f"cat:{c}") for c in ORDER if c != "Launches")
     row = dict(issue="2027-01-01", seen=100)
     assert learn.weight(row, date(2027, 1, 15)) == pytest.approx(learn.weight(row, date(2027, 1, 1)) / 2)
+
+
+def test_it_only_has_a_say_when_its_guesses_come_true():
+    liked, nothing = world({"fusion": 1.8, "Launches": 0.6}), world({})
+    assert liked["proven"] > 0.8 and nothing["proven"] < 0.2
+    stories = lambda: [dict(id=t, category="AI", source="s", base=8.0, x={"cat:AI": 1.0, f"topic:{t}": 1.0}) for t in ("chips", "fusion")]
+    first, second = pick.score(stories(), liked)
+    assert first["id"] == "fusion" and first["score"] - second["score"] > 1.5             # as much as a step of source trust: enough to change the paper
+    assert max(abs(s["interest_points"]) for s in pick.score(stories(), nothing)) < 0.5
+    grown = None
+    for _ in range(10):
+        grown = pick.sizes(grown, liked)
+    assert grown["Launches"] < pick.even()["Launches"] and min(grown.values()) >= T.MIN_PER_CATEGORY
 
 
 def test_without_readers_the_score_is_exactly_todays_score():
@@ -199,7 +227,7 @@ def two_runs(newsroom, monkeypatch, second):
             if fake:
                 m.setattr(prep.engine, "shadow", fake)
             result = prep.run(DAY, now=NOW)
-        files = {p.relative_to(base).as_posix(): p.read_bytes() for p in base.rglob("*") if p.is_file()}
+        files = {p.relative_to(base).as_posix(): p.read_bytes() for p in base.rglob("*") if p.is_file() and p.name != "production-events.jsonl"}      # that one holds the times
         out.append((result, dk.final_list(desk, DAY), files))
         shutil.rmtree(base)
         desk.execute("DELETE FROM issues")

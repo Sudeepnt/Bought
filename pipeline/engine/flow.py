@@ -117,7 +117,7 @@ def refresh(news, now: datetime, facts=None, brief=None, force=False) -> dict:
     rows = []
     for r in learn.rewards(facts):
         w = learn.weight(r, today)
-        rows.append({"x": _past_features(news, r["fact"], saved, brief), "y": r["y"], "w": w})
+        rows.append({"issue": r["issue"], "x": _past_features(news, r["fact"], saved, brief), "y": r["y"], "w": w})
     counted = learn.exposed(facts)
     model = {"day": today.isoformat(), "at": dk.stamp(now), "stories": len(rows), "issues": len({f["issue"] for f in counted}),
              "views": sum(f.get("seen") or 0 for f in facts if f.get("tracked")), "not_counted": len(facts) - len(counted), **learn.fit(rows)}

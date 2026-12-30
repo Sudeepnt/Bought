@@ -11,8 +11,8 @@ from .features import words
 def _learned(model: dict) -> tuple:
     rows = [(k, f["effect"]) for k, f in (model.get("features") or {}).items()
             if f["stories"] >= T.SHOW_STORIES and k.partition(":")[0] in ("cat", "topic", "name", "src")]
-    more = [k for k, v in sorted(rows, key=lambda r: -r[1]) if v >= 0.05][:6]
-    less = [k for k, v in sorted(rows, key=lambda r: r[1]) if v <= -0.05][:6]
+    more = [k for k, v in sorted(rows, key=lambda r: -r[1]) if v >= 0.3][:6]
+    less = [k for k, v in sorted(rows, key=lambda r: r[1]) if v <= -0.3][:6]
     name = lambda ks: ", ".join(dict.fromkeys(e(words(k)) for k in ks))
     return name(more), name(less)
 
@@ -30,7 +30,7 @@ def section(desk) -> str:
         return out + '<p class="hint">Nothing yet. It learns from stories that readers saw on the front page, and none have been counted so far.</p></div>'
     more, less = _learned(model)
     out += (f'<p>From {model["stories"]:,} stories in {model["issues"]:,} issue{"s" if model["issues"] != 1 else ""}, seen {model["views"]:,} times. '
-            f'With this much evidence, reader interest has {round(100 * model["trust"])}% of its full say.</p>')
+            f'It keeps some papers aside and guesses what readers liked there. From how often that came true, reader interest now has {round(100 * model["trust"] * model.get("proven", 0))}% of its full say.</p>')
     out += f"<p><b>Readers do more with:</b> {more}</p>" if more else ""
     out += f"<p><b>Readers do less with:</b> {less}</p>" if less else ""
     out += "" if more or less else '<p class="hint">No clear favourites yet.</p>'

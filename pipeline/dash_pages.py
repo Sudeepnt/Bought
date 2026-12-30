@@ -201,7 +201,7 @@ def paper_card(date: str, stage: str, prep: dict, settings: dict, now: datetime)
 
 
 def dashboard(r: dict, flow: dict, subs: dict, ads: dict, warnings: list, days: int, publish_hour: int, now: datetime, date: str,
-              paper: str = "", interest: tuple = ("", ""), learned: str = "", message: str = "", error: str = "") -> str:
+              paper: str = "", paper_map: str = "", interest: tuple = ("", ""), learned: str = "", production: str = "", message: str = "", error: str = "") -> str:
     """Home: what needs you, the next paper, the main numbers, what readers like. Everything else waits under "More numbers"."""
     series = r["series"]
     rng = "".join(f'<a href="/admin/dashboard?days={d}" class="{"on" if d == days else ""}">{d} days</a>' for d in (7, 30, 90))
@@ -226,6 +226,7 @@ def dashboard(r: dict, flow: dict, subs: dict, ads: dict, warnings: list, days: 
 <div style="height:14px"></div>{pages.notes(message, error)}{alerts(warnings)}
 {paper}
 <div class="kpis">{kpis}</div>
+{paper_map}
 {interest[0]}
 <div class="gap"></div>{learned}
 <details class="more"><summary>More numbers</summary>
@@ -233,6 +234,7 @@ def dashboard(r: dict, flow: dict, subs: dict, ads: dict, warnings: list, days: 
 <div class="two"><div class="card"><h2>When readers come <small>visits by hour, India time; the line is when the paper goes online</small></h2>{hours_chart}</div>
 <div class="card"><h2>Where they come from</h2>{ch.bars(dims.get("from", []))}</div></div>
 <div class="three"><div class="card"><h2>Device</h2>{ch.bars(dims.get("device", []))}</div><div class="card"><h2>Reading language</h2>{ch.bars(named("lang", lang_names))}</div><div class="card"><h2>Time zones</h2>{ch.bars(dims.get("zone", []))}</div></div>
+{production}
 <div class="card"><div class="facts" style="margin:0">{facts}</div></div></details>"""
     return _tip_page("Home", "dash", body, date)
 

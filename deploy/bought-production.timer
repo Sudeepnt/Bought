@@ -1,0 +1,11 @@
+[Unit]
+Description=Start/resume Bought newspaper production on this server
+
+[Timer]
+# Between the passes of bought-prepare.timer. A pass that is still working is never started twice.
+OnCalendar=*-*-* *:2/5:00 UTC
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -2,7 +2,7 @@
 
 rewards(): per story, each action's rate among the readers who SAW it, against what is normal for that place in that issue;
 then the weighted sum (tuning.WEIGHTS). What one visitor alone could have caused never lifts a story. 0 = a typical story, above 0 = more interesting than its place explains.
-fit(): ridge regression of those rewards on the story's features. predict(): the expected reward of a new story, and how
+fit(): ridge regression of those rewards on the story's features, scaled by how often its guesses came true (proven()). predict(): the expected reward of a new story, and how
 unknown its features are (the LinUCB width, 1.0 = nothing known).
 """
 from __future__ import annotations
@@ -89,7 +89,8 @@ def rewards(facts: list) -> list:
         for n, (f, v) in enumerate(zip(rows, vs)):
             if v:
                 expected = v[1] * rate[_place(f.get("position"))] * factor[f["issue"]]
-                got = max(min(v[0], expected), v[0] - T.ONE_VISITOR.get(a, 1.0))
+                one = T.ONE_VISITOR.get(a, 1.0)                       # the same margin both ways, or stories few people see always look worse
+                got = v[0] - one if v[0] > expected + one else v[0] + one if v[0] < expected - one else expected
                 lifts.setdefault(n, {})[a] = min(T.LIFT_CAP, (got + prior) / (expected + prior))
     out = []
     for n, f in enumerate(rows):
@@ -127,8 +128,8 @@ def _inverse(a: list) -> list:
     return [row[n:] for row in m]
 
 
-def fit(rows: list) -> dict:
-    """rows: [{x: features, y: reward, w: weight}] -> {features: {name: {effect, stories}}, names, inverse, evidence, trust}."""
+def _solve(rows: list) -> tuple:
+    """Ridge regression: (names, inverse, raw effects, how many stories had each feature)."""
     support, mass = {}, {}
     for r in rows:
         for k in r["x"]:
@@ -144,11 +145,54 @@ def fit(rows: list) -> dict:
             for j, u in x:
                 a[i][j] += r["w"] * v * u
     inverse = _inverse(a)
-    effect = [sum(p * q for p, q in zip(row, b)) for row in inverse]
+    return names, inverse, [sum(p * q for p, q in zip(row, b)) for row in inverse], support
+
+
+def _guess(rows: list, names: list, effect: list) -> list:
+    known = dict(zip(names, effect))
+    return [sum(v * known.get(k, 0.0) for k, v in r["x"].items()) for r in rows]
+
+
+def proven(rows: list) -> float:
+    """0..1: do its guesses come true? It learns from most issues, guesses the ones kept aside, and compares with what readers
+    really did there. Guesses no better than chance give about 0, so a crowd without a clear taste changes nothing."""
+    order = {k: n % T.FOLDS for n, k in enumerate(sorted({r.get("issue", n) for n, r in enumerate(rows)}, key=str))}
+    fold = [order[r.get("issue", n)] for n, r in enumerate(rows)]
+    pairs = []
+    for f in set(fold) if len(order) > 1 else ():
+        names, _, effect, _ = _solve([r for r, k in zip(rows, fold) if k != f])
+        aside = [r for r, k in zip(rows, fold) if k == f]
+        pairs += [(g, r["y"], r["w"]) for g, r in zip(_guess(aside, names, effect), aside)]
+    total = sum(w for *_, w in pairs)
+    if not total:
+        return 0.0
+    n = total ** 2 / sum(w * w for *_, w in pairs)
+    mg, my = sum(g * w for g, _, w in pairs) / total, sum(y * w for _, y, w in pairs) / total
+    gg, yy, gy = (sum(f(g - mg, y - my) * w for g, y, w in pairs) for f in (lambda g, y: g * g, lambda g, y: y * y, lambda g, y: g * y))
+    if n < T.MIN_PROOF or gy <= 0 or not gg * yy:
+        return 0.0
+    r = min(0.999, gy / math.sqrt(gg * yy))
+    clear = max(0.0, r * math.sqrt((n - 2) / (1 - r * r)) - 1) ** 2         # beyond the one standard error that luck often gives
+    return clear / (clear + T.HALF_PROOF ** 2)
+
+
+def fit(rows: list) -> dict:
+    """rows: [{x: features, y: reward, w: weight, issue}] -> {features: {name: {effect, stories}}, names, inverse, evidence, trust, proven}.
+    An effect of 1 is one ordinary step between a story readers like and a typical one, times how far the guesses have come true."""
+    names, inverse, effect, support = _solve(rows)
     evidence = sum(r["w"] for r in rows)
+    guesses = _guess(rows, names, effect)
+    step = math.sqrt(sum(r["w"] * g * g for r, g in zip(rows, guesses)) / evidence) if evidence else 0.0
+    sure, whole = proven(rows), {}
+    for r, g in zip(rows, guesses):                           # a category as a whole: its name and what its stories are about
+        for k in r["x"]:
+            if k.startswith("cat:"):
+                whole.setdefault(k[4:], []).append((g, r["w"]))
+    mean = lambda v: sum(g * w for g, w in v) / (sum(w for _, w in v) or 1.0)
     return {"names": names, "inverse": [[round(v, 6) for v in row] for row in inverse], "evidence": round(evidence, 2),
-            "trust": round(evidence / (evidence + T.HALF_TRUST), 4),
-            "features": {k: {"effect": round(effect[i], 5), "stories": support[k]} for k, i in at.items()}}
+            "trust": round(evidence / (evidence + T.HALF_TRUST), 4), "proven": round(sure, 4),
+            "categories": {c: round(mean(v) * sure / step, 4) if step > 1e-9 else 0.0 for c, v in whole.items()},
+            "features": {k: {"effect": round(v * sure / step, 5) if step > 1e-9 else 0.0, "stories": support[k]} for k, v in zip(names, effect)}}
 
 
 def predict(model, x: dict) -> tuple:

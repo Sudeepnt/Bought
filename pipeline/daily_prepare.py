@@ -15,6 +15,8 @@ import json
 import logging
 import shutil
 import tempfile
+import time
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -30,9 +32,13 @@ from .funnel import issue as funnel
 from .funnel.publish import unique_items
 from .ingest import LiveFetcher
 from .output import write_feed
+from .production import timing
 from .urls import canonicalize_url
 
 log = logging.getLogger(__name__)
+
+
+EDITOR_POOL = 100       # checked reports the editor may choose from; fifty are enough to continue
 
 
 def target_date(now, settings=None):
@@ -118,7 +124,7 @@ def select_ids(news, desk, date, now, limit=50):
     return [s['id'] for s in selected]
 
 
-def source_backed_selection(news, desk, cfg, sources, date, now, *, exclude=(), keep=(), needed=50, preferred=()):
+def source_backed_selection(news, desk, cfg, sources, date, now, *, exclude=(), keep=(), needed=50, preferred=(), wanted=None):
     """Check a wider ranked pool before freezing; snippets aren't article evidence."""
     if date >= STRICT_FROM:
         base = daily_release.root_for(date)
@@ -129,7 +135,7 @@ def source_backed_selection(news, desk, cfg, sources, date, now, *, exclude=(), 
         fetcher = LiveFetcher(cfg)
         try:
             valid = source_pool.screen(fetcher, candidates, base, date, now,
-                                       dk.due_at(date, dk.get_settings(desk)), needed=needed, already=keep,
+                                       dk.due_at(date, dk.get_settings(desk)), needed=max(needed, wanted or 0), already=keep,
                                        recent=report_overlap.recent_reports(dk.public_dir(), date),
                                        preferred=preferred)
             if len(valid) < needed:
@@ -190,14 +196,14 @@ def store_context(news, cfg, sources, date, now, ids, valid):
 def engine_selection(news, desk, cfg, sources, date, now):
     """The engine's 50 (pipeline/engine/) plus its spares. Same eligibility, original-page, date and duplicate checks as
     source_backed_selection: its bucket of 200 is only checked first. Fewer than 65 passing means fewer spares; fewer
-    than 50 keeps the issue private, as always."""
+    than 50 keeps the issue private, as always. Returns the 50 and the record of the choice."""
     candidates = list(ranked_pool(news, desk, date, now))
     try:
         plan = engine.plan_for(news, desk, candidates, date, now)
     except Exception:                           # a fault in the learning must not cost an issue: pick the usual way
         log.exception('engine: could not plan %s, using the usual selection', date)
         engine.save_spares(daily_release.root_for(date), date, now, [])
-        return source_backed_selection(news, desk, cfg, sources, date, now)
+        return source_backed_selection(news, desk, cfg, sources, date, now, wanted=EDITOR_POOL), dict(chosen_by='rules')
     save_state(desk, date, 'checking_sources',
                f'Checking original timestamps and full text across {len(candidates)} candidates', now)
 
@@ -214,7 +220,10 @@ def engine_selection(news, desk, cfg, sources, date, now):
                          'Continuing collection on the next intake.')
     store_context(news, cfg, sources, date, now, ids + [s['id'] for s in spares], valid)
     engine.save_spares(daily_release.root_for(date), date, now, spares)
-    return ids
+    # What the editor may choose from, best first: the paper, its spares, then whatever else passed the same checks.
+    first = [*ids, *(s['id'] for s in spares)]
+    return ids, dict(chosen_by='engine', spares=first[len(ids):], least=engine.minimum(desk),
+                     order=[*first, *(s['id'] for s in plan['ranked'] if s['id'] in valid and s['id'] not in first)])
 
 
 def swap_from_spares(news, desk, cfg, sources, date, now, bad, inputs, keep, exclude):
@@ -318,7 +327,8 @@ def collect_if_due(news, desk, cfg, sources, date, now):
         save_state(desk, date, 'collecting', 'Collecting and ranking configured sources on the VPS', now)
         if engine.on(desk):
             sources = engine.order_sources(sources)
-        result = funnel.intake(news, cfg, sources, now, settings=dk.get_settings(desk), desk=desk)
+        with timing.Log(daily_release.root_for(date)).stage('scraping', 'collect'):
+            result = funnel.intake(news, cfg, sources, now, settings=dk.get_settings(desk), desk=desk)
         dk.record_run(desk, result['ingest'], datetime.now(timezone.utc))
 
 
@@ -339,12 +349,15 @@ def freeze(news, desk, cfg, sources, date, now):
     elif not ids:
         # Rules only: routine intake/ranking has no model or desktop dependency.
         collect_if_due(news, desk, cfg, sources, date, now)
-        if date >= STRICT_FROM and engine.on(desk):
-            ids = engine_selection(news, desk, cfg, sources, date, now)
-        else:
-            ids = source_backed_selection(news, desk, cfg, sources, date, now)
-            if date >= STRICT_FROM:
-                engine.shadow(news, desk, list(ranked_pool(news, desk, date, now)), ids, base, date, now)
+        # A wider checked pool than fifty lets the editor choose, and gives spares for a report that fails its review.
+        with timing.Log(base).stage('source_checks', 'screen'):
+            if date >= STRICT_FROM and engine.on(desk):
+                ids, chosen = engine_selection(news, desk, cfg, sources, date, now)
+            else:
+                ids, chosen = source_backed_selection(news, desk, cfg, sources, date, now, wanted=EDITOR_POOL), dict(chosen_by='rules')
+                if date >= STRICT_FROM:
+                    engine.shadow(news, desk, list(ranked_pool(news, desk, date, now)), ids, base, date, now)
+        write_feed(dict(issue=date, ids=ids, **chosen), base/'intake-selection.json')
     rows = {r['id']: dict(r) for r in news.execute('SELECT * FROM articles')}
     items = [rows[i] for i in ids]
     require_count(items, key='id')
@@ -377,7 +390,8 @@ def prepare_inputs(news, desk, cfg, sources, date, ids, now, *, revision=None):
     save_state(desk, date, 'fetching_context', f'Fetching original-page context for {len(ids)} frozen articles', now)
     fetcher = LiveFetcher(cfg)
     try:
-        context.ensure_context(news, fetcher, ids, sources, date, now=now)
+        with timing.Log(base).stage('source_checks', 'context'):
+            context.ensure_context(news, fetcher, ids, sources, date, now=now)
     finally:
         fetcher.close()
     previous = {s['id']: {k: v for k, v in s.items() if k != 'picture'}
@@ -492,6 +506,16 @@ def replace_invalid_sources(news, desk, cfg, sources, date, now):
                    'sources, text, category fit, affected film chapters and Listen before staging.')
     if unchanged:
         pending['kept_as_text_ids'] = unchanged
+    commit_list(news, desk, cfg, sources, date, revised, now, was=ids, inputs=inputs, frozen=frozen, prior_review=prior_review,
+                handoff=handoff, review=pending,
+                spares=[s for s in spares if s['id'] not in from_spares] if from_spares else None)
+
+
+def commit_list(news, desk, cfg, sources, date, revised, now, *, was, inputs, frozen, prior_review, handoff, review, spares=None):
+    """Swap the private list, its draft and its editorial input together, or not at all."""
+    base = daily_release.root_for(date)
+    def load(name):
+        return json.loads((base/name).read_text())
     # Never run cut_list on an existing issue: it clears translations and cached audio.
     with tempfile.TemporaryDirectory(dir=base) as tmp:
         fresh = funnel.cut_list(news, cfg, date, revised, now, sources, out_root=tmp)
@@ -503,7 +527,7 @@ def replace_invalid_sources(news, desk, cfg, sources, date, now):
         row = dk.issue_row(desk, date)
         current_review = load('editorial-source-review.json') if (base/'editorial-source-review.json').exists() else {}
         if (row['held'] or row['state'] != 'finalized' or dk.is_live_on_site(date)
-                or daily_release.pending(date) or dk.final_list(desk, date) != ids
+                or daily_release.pending(date) or dk.final_list(desk, date) != was
                 or load('editorial-input.json') != inputs or load('issue.json') != frozen
                 or current_review != prior_review):
             raise ValueError('Desk or issue changed while finding alternatives. Recheck the private draft.')
@@ -512,15 +536,15 @@ def replace_invalid_sources(news, desk, cfg, sources, date, now):
         for name in ('issue.json', 'editorial-input.json', 'editorial-source-review.json', 'intake-stats.json', 'spares.json'):
             if (base/name).is_file():
                 shutil.copy2(base/name, backup/name)
-        write_feed(pending, backup/'replacement-record.json')
+        write_feed(review, backup/'replacement-record.json')
         try:
             # Old editorial and media inputs remain intact for reuse and inspection.
             # Their list cannot be staged until it matches the revised handoff.
-            write_feed(pending, base/'editorial-source-review.json')
+            write_feed(review, base/'editorial-source-review.json')
             write_feed(fresh, base/'issue.json')
             write_feed(handoff, base/'editorial-input.json')
-            if from_spares:
-                engine.save_spares(base, date, now, [s for s in spares if s['id'] not in from_spares])
+            if spares is not None:
+                engine.save_spares(base, date, now, spares)
             dk.set_issue(desk, date, list=json.dumps(revised))
         except BaseException:
             for name in ('issue.json', 'editorial-input.json', 'editorial-source-review.json', 'spares.json'):
@@ -529,6 +553,95 @@ def replace_invalid_sources(news, desk, cfg, sources, date, now):
                 else:
                     (base/name).unlink(missing_ok=True)
             raise
+
+
+@contextmanager
+def preparation_lock(wait=0):
+    """One process at a time changes a private issue. wait: seconds to try before giving up with BlockingIOError."""
+    dk.data_dir().mkdir(parents=True, exist_ok=True)
+    with (dk.data_dir()/'.daily-preparation.lock').open('a') as lock:
+        end = time.monotonic() + wait
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= end:
+                    raise
+                time.sleep(1)
+        yield
+
+
+def choose_selection(date, ids, now, *, rejected=(), detail='Chosen and reviewed by the editor'):
+    """Put the editor's reviewed fifty in the place of the rules' draft, in the editor's order.
+
+    Every story must come from the checked pool. A list the owner chose may be put in order but never exchanged.
+    """
+    with preparation_lock(wait=900):
+        desk, base = dk.connect(), daily_release.root_for(date)
+        def load(name, default=None):
+            return json.loads((base/name).read_text()) if (base/name).exists() else default
+        was, inputs, frozen = dk.final_list(desk, date), load('editorial-input.json'), load('issue.json')
+        prior = load('editorial-source-review.json', {})
+        if was == ids and inputs['ranked_ids'] == ids and not prior.get('publication_blocked'):
+            return False
+        if not was or not inputs or inputs['ranked_ids'] != was:
+            raise ValueError('The private list and its editorial input differ')
+        if len(ids) != len(set(ids)) or len(ids) < 50:
+            raise ValueError('The editor must choose at least 50 different stories')
+        marker = load('intake-selection.json', {})
+        if marker.get('chosen_by') not in ('rules', 'engine') and set(ids) != set(was):
+            raise ValueError('The owner chose this list; the editor may only put it in order')
+        pool = set(load('candidate-check.json', {}).get('dated_candidate_ids', [])) | set(marker.get('order', [])) | set(was)
+        if not set(ids) <= pool:
+            raise ValueError('The editor chose a story outside the checked pool')
+        cfg = dataclasses.replace(load_config(), funnel_evaluator_command=())
+        sources, news = sourcelist.effective(desk), db.connect(dk.data_dir()/'news.db')
+        due = dk.due_at(date, dk.get_settings(desk))
+        used_ids, used_urls, used_titles = occupied(desk, date)
+        checked = {}
+        for uid in ids:
+            row = dict(news.execute('SELECT * FROM articles WHERE id=?', (uid,)).fetchone())
+            _, url, title = identity(row)
+            if uid in used_ids or url in used_urls or title in used_titles or not eligible(row, date, now, due):
+                raise ValueError(f'A chosen story is no longer current or already used: {uid}')
+            saved = load(f'source-screen/{uid}.json', {})
+            if uid not in was and saved.get('article'):
+                checked[uid] = saved['article']
+        if checked:
+            fetcher = LiveFetcher(cfg)
+            try:
+                context.ensure_context(news, fetcher, list(checked), sources, date, now=now, checked_articles=checked)
+            finally:
+                fetcher.close()
+        handoff = prepare_inputs(news, desk, cfg, sources, date, ids, now, revision=inputs)
+        review = dict(issue=date, ranked_ids=ids, original_ranked_ids=was, checked_at=dk.stamp(now), publication_blocked=False,
+                      previously_rejected_ids=sorted(set(prior.get('previously_rejected_ids', [])).union(rejected)), detail=detail)
+        commit_list(news, desk, cfg, sources, date, ids, now, was=was, inputs=inputs, frozen=frozen, prior_review=prior,
+                    handoff=handoff, review=review)
+        return True
+
+
+def widen_pool(date, now, *, exclude=()):
+    """Look for more checked reports when the pool cannot fill the paper. The list and its draft stay as they are."""
+    with preparation_lock(wait=900):
+        desk = dk.connect()
+        cfg = dataclasses.replace(load_config(), funnel_evaluator_command=())
+        sources, news = sourcelist.effective(desk), db.connect(dk.data_dir()/'news.db')
+        collect_if_due(news, desk, cfg, sources, date, now)
+        with timing.Log(daily_release.root_for(date)).stage('source_checks', 'more reports'):
+            source_backed_selection(news, desk, cfg, sources, date, now, exclude=exclude, needed=1, wanted=EDITOR_POOL)
+
+
+def flag_sources(date, bad, now, detail):
+    """Tell daily preparation which reports of an owner-chosen list failed. It replaces only those (replace_invalid_sources)."""
+    with preparation_lock(wait=900):
+        desk, base = dk.connect(), daily_release.root_for(date)
+        path = base/'editorial-source-review.json'
+        prior = json.loads(path.read_text()) if path.exists() else {}
+        write_feed(dict(issue=date, ranked_ids=dk.final_list(desk, date), publication_blocked=True, detail=detail,
+                        checked_at=dk.stamp(now), invalid_source_ids=sorted(bad),
+                        previously_rejected_ids=prior.get('previously_rejected_ids', [])), path)
 
 
 def recover_expired_release(desk, date, now):
@@ -642,16 +755,19 @@ def run(date=None, *, now=None):
                 if authored.get('issue') != date or authored.get('edition_type') != 'daily' or [s['id'] for s in authored['stories']] != ids:
                     raise ValueError('Editorial plan must preserve the frozen dated ranking')
                 save_state(desk, date, 'assembling', 'Building newspaper and full Listen from editorial/video outputs', current())
-                build(plan, grouped)
+                with timing.Log(base).stage('assembly', 'paper'):
+                    build(plan, grouped)
             if (grouped/'issues'/date/'issue.json').exists():
                 save_state(desk, date, 'validating', 'Checking the complete paper, Listen, roundups and compressed delivery', current())
-                daily_release.prepare(date, grouped_root=grouped)
+                with timing.Log(base).stage('validation', 'release checks'):
+                    daily_release.prepare(date, grouped_root=grouped)
+                timing.Log(base).milestone('ready')
                 return save_state(desk, date, 'ready', 'Validated private manifest staged for the release clock', current())
             thin = sum(s['source_words'] < 120 for s in inputs['stories'])
             return save_state(desk, date, 'awaiting_editorial',
                               f'{len(ids)} articles frozen; {len(ids)-thin} have substantial original-page context. '
                               'Editorial paraphrasing, original-date verification and rendered roundups are pending. '
-                              'No server editorial/video worker is configured.', current(),
+                              'The production worker (bought-production) continues from here.', current(),
                               selected_count=len(ids), thin_sources=thin,
                               **({'spares': len(inputs['spares'])} if inputs.get('spares') else {}), editorial_input=str(base/'editorial-input.json'))
         except IntakeInProgress as pending:
