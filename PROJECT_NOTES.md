@@ -25,6 +25,7 @@ Coming, planned by the user: a business-development module that brings readers b
 | `public/js/live.js`, `public/js/live/` | The Advertise page talking to `backend/`; `js/live/` is built from `backend/client/` (`npm run build:client`), never edited by hand |
 | `pipeline/` | Python: sources, funnel, audio, translations, the admin desk, mail, the publish clock, and `server.py` that ties them together. `pipeline/funnel/README.md` |
 | `pipeline/explainer/` | The explainer engine: story videos drawn by code from a reusable library (drawings, scene templates, 20 themes, portraits); Claude Haiku plans, code checks, Kokoro speaks, Chromium renders. `pipeline/explainer/README.md` |
+| `pipeline/engine/` | The Bought engine: learns from all readers and picks 65 stories (50 and up to 15 spares). Watches only until the setting `engine_mode` is `on`. Every number is in `tuning.py` |
 | `backend/` | Node: Bought's Supabase, Stripe, Razorpay and Upstash code with no pages, plus ad videos on Cloudflare R2: the ad auction, wallet and ad delivery. `backend/README.md` |
 | `deploy/` | Caddy, systemd, backups, `setup.sh` for the VPS |
 
@@ -102,7 +103,7 @@ Every 100 points used brings 100 more free ones, repeating: `bought_ad_reward` (
 - Bought began as a separate Vinext/React app (video broadcast marketplace with a magazine). On 2026-11-05 its non-UI code moved into `backend/`; on 2026-11-06 its pages were deleted (commit 9b937f1) and the newspaper repo (Bt-Newspaper) was merged into this one with its history. The old app is in git history before 9b937f1 if anything needs looking up.
 - Bt-Newspaper on GitHub is the newspaper's old repo; this repo replaces it.
 
-## Planned: the Bought engine (designed with the owner 2026-12-30, not built)
+## The Bought engine (designed with the owner 2026-12-30; it only watches until the owner turns it on)
 
 One engine decides, by the same score, what we collect, what goes in the paper and what we post. Plain statistics on the VPS, no AI model.
 
@@ -132,10 +133,19 @@ Parts
 Safety: trust, date, duplicate and evidence checks always come before the score; clicks alone never win; one reader counts once per story per day; the engine starts beside today's
 ranking (shows what it would have picked) and takes over only when the owner says so.
 
+Built in `pipeline/engine/` (parts 2, 3, 4, 6 and the ranking for 5)
+- Desk settings `engine_mode` (`shadow` by default, or `on`) and `engine_min_per_category` (4). There is no switch on the Settings page yet.
+- In shadow, only `data/engine/` is written: `model.json` (what was learned) and `issues/DATE.json` (what it would have picked, and why). When on, `daily_prepare` also
+  uses it to pick, writes `spares.json` beside the private issue, adds `spares` to the editor's input and checks the collector's sources in order of interest.
+- The learning reads `interest_data.story_facts()`. Without it, or without readers, the score is today's score.
+- Geopolitics keeps at least 7 stories and Business and Founders 6 each, because the three films need them (`FILM_FLOORS`).
+- What one visitor alone could have caused never lifts a story. Comments are counted as messages today; a `commenters` number per story would be better.
+- `engine/page.py section(desk)` is the part for the Reader interest page. `engine/outside.py rank_for_social()` is not connected to anything.
+
 Still remaining
-- [ ] Owner: say when to start, and the minimum per category.
+- [ ] Owner: compare its picks with the paper for some days, then turn it on. Confirm the minimum per category.
 - [ ] Social analytics: the numbers of our own posts, per network. Codex is doing the connections; feed them in once they are there.
-- [ ] Parts 1 to 7 above, in that order.
+- [ ] Parts 1, 5 (choosing the format, network and hour) and 7.
 
 ## Planned: engagement stats and badges (requested, not built)
 

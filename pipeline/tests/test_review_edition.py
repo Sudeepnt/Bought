@@ -53,6 +53,8 @@ class ReviewTests(unittest.TestCase):
             for i, chunk in enumerate(timeline['chunks']):
                 chunk['start'] = i*10
             path.write_text(json.dumps(timeline))
+        self.plan['spare_stories'] = [dict(self.plan['stories'][0], id='spare-1', title='Reserve Corp waits its turn',
+                                           source_url='https://example.com/news/spare-1')]
         plan = self.root/'plan.json'
         plan.write_text(json.dumps(self.plan))
 
@@ -76,6 +78,11 @@ class ReviewTests(unittest.TestCase):
                          {s['id']:s['source_date'] for s in self.plan['stories']})
         self.assertEqual(set(evidence['source_evidence']),
                          {s['id'] for s in self.plan['stories']})
+        written = [p for p in output.rglob('*') if p.is_file()]
+        self.assertTrue(written)
+        for path in written:                                  # prepared spares stay in the plan: no page, feed or report names them
+            self.assertNotIn(b'spare-1', path.read_bytes(), path)
+            self.assertNotIn(b'Reserve Corp', path.read_bytes(), path)
 
     def test_intake_snapshot_keeps_pool_counts_but_uses_actual_preview_outputs(self):
         self.plan['intake_stats'] = dict(read=100, sources=10, duplicates=5, unique=95,
