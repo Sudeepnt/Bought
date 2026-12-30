@@ -6,12 +6,13 @@ import logging
 import fcntl
 from datetime import datetime, timedelta
 
-from . import compose, learn, platforms as pf, session, store
+from . import accounts, brand, compose, learn, platforms as pf, session, store
 
 log = logging.getLogger("bought.social")
 STALE_HOURS = 12                      # a post that missed its slot by this long is dropped, not posted late
 METRIC_AGES_H = (1, 6, 24, 72, 168)   # when each post's numbers are read
 PER_TICK = 3
+RECHECK_MINUTES = (1, 2, 5, 10, 30, 60)
 
 
 def plan_issue(desk, issue: dict, site: str, live_at: datetime, now: datetime) -> int:
@@ -35,7 +36,7 @@ def plan_live(desk, now: datetime, site: str, public_dir) -> int:
 
 
 def post_one(desk, post, now: datetime, nets: dict) -> str:
-    """Send one post. Returns 'posted', 'failed', 'waiting' (the network is not connected) or 'manual' (a person posts it)."""
+    """Return posted, failed, waiting (blocked or pending delivery), or manual."""
     net = nets.get(post["platform"])
     if net is not None and net.manual:
         return "manual"
@@ -45,43 +46,98 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
         return 'waiting'
     if post['platform']=='x' and isinstance(net,pf.X) and store.settings(desk)['allow_paid_x']!='1':
         return 'waiting'
+    if post["kind"] == "roundup":
+        stale = store.parse(post["scheduled_at"]) < now - timedelta(hours=STALE_HOURS)
+        if desk.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='issues'").fetchone():
+            live = desk.execute("SELECT date FROM issues WHERE state='live' AND live_at IS NOT NULL ORDER BY live_at DESC LIMIT 1").fetchone()
+            stale = stale or not live or live["date"] != post["issue"]
+        if stale:
+            desk.execute("UPDATE social_posts SET status='skipped',error='Outside the current public edition or posting window.' WHERE id=? AND status IN ('planned','failed')", (post["id"],))
+            return "waiting"
+        if isinstance(net, pf.Pinterest) and pf.env("BOUGHT_PINTEREST_STANDARD_ACCESS") != "1":
+            return "waiting"
     claimed = desk.execute("UPDATE social_posts SET status='sending',error=NULL WHERE id=? AND status IN ('planned','failed')", (post['id'],)).rowcount
     if not claimed:
         return 'waiting'
-    item = {"id": post["id"], "text": post["text"], "link": post["link"], "media": json.loads(post["media"]), "now": store.stamp(now).replace("Z", ".000Z")}
+    item = {"id": post["id"], "kind": post["kind"], "text": post["text"], "link": post["link"], "media": json.loads(post["media"]), "now": store.stamp(now).replace("Z", ".000Z")}
     try:
+        if isinstance(net, pf.Net):
+            if net.name != post["platform"]:
+                raise pf.PostError("The queued network does not match the publishing account.")
+            net.require_brand()
+        if post["kind"] == "roundup" and not pf.media.pick_video(post["platform"], item["media"]):
+            raise pf.PostError("No native video is attached to this roundup.")
         res = net.post(item)
+        if not res.get("id"):
+            raise pf.PostError("No provider ID returned. Check delivery before retrying.")
     except (pf.PostError, KeyError, ValueError) as e:
         desk.execute("UPDATE social_posts SET status='failed', error=? WHERE id=?", (str(e)[:300], post["id"]))
         log.warning("social post %s failed: %s", post["id"], str(e)[:200])
         return "failed"
-    if res.get("pending"):
-        desk.execute("UPDATE social_posts SET status='submitted', external_id=?, url=?, error=NULL WHERE id=?",
-                     (res.get("id"), res.get("url"), post["id"]))
+    if res.get("pending") or res.get("restricted"):
+        state = "restricted" if res.get("restricted") else "submitted"
+        reason = "The provider has not confirmed a public video. Do not resend." if state == "restricted" else None
+        features = json.loads(post["features"])
+        features["provider"] = "buffer" if getattr(net, "via_buffer", False) else post["platform"]
+        for k in ("checks", "next_check", "asset_id", "channel_id"):
+            features.pop(k, None)
+        if features["provider"] == "buffer":
+            features.update(channel_id=net.channel, asset_id=res.get("asset_id"))
+        desk.execute("UPDATE social_posts SET status=?, external_id=?, url=?, features=?, error=? WHERE id=?",
+                     (state, res["id"], res.get("url"), json.dumps(features), reason, post["id"]))
         return "waiting"
     desk.execute("UPDATE social_posts SET status='posted', posted_at=?, external_id=?, url=?, error=NULL WHERE id=?", (store.stamp(now), res.get("id"), res.get("url"), post["id"]))
     return "posted"
 
 
 def reconcile_submitted(desk, now: datetime, nets: dict, limit: int = 12) -> dict:
-    """Confirm Buffer actually delivered a queued video before calling it posted."""
+    """Check the original provider's receipt. Never upload a second copy while waiting."""
     result = {"posted": 0, "failed": 0}
-    for p in desk.execute("SELECT * FROM social_posts WHERE status='submitted' AND external_id IS NOT NULL ORDER BY scheduled_at LIMIT ?", (limit,)).fetchall():
+    checked = 0
+    for p in desk.execute("SELECT * FROM social_posts WHERE status='submitted' AND external_id IS NOT NULL ORDER BY scheduled_at").fetchall():
+        if checked >= limit:
+            break
         net = nets.get(p["platform"])
-        if not net or not getattr(net, "via_buffer", False) or not net.configured():
+        features = json.loads(p["features"])
+        provider = features.get("provider", "buffer")
+        if features.get("next_check", "") > store.stamp(now):
             continue
+        if not net or not hasattr(net, "poll") or not net.configured():
+            continue
+        if provider != ("buffer" if getattr(net, "via_buffer", False) else p["platform"]):
+            continue
+        if provider == "buffer" and features.get("channel_id", net.channel) != net.channel:
+            continue
+        if isinstance(net, pf.YouTube) and not brand.matches("youtube", accounts.get(desk, "youtube")):
+            continue
+        # Limit the cost of delayed or unavailable providers. Keep the original receipt.
+        n = features.get("checks", 0)
+        if n >= len(RECHECK_MINUTES):
+            desk.execute("UPDATE social_posts SET status='restricted',error='Delivery unconfirmed. Check the existing post before retrying.' WHERE id=? AND status='submitted'", (p["id"],))
+            continue
+        features.update(checks=n + 1, next_check=store.stamp(now + timedelta(minutes=RECHECK_MINUTES[n])))
+        desk.execute("UPDATE social_posts SET features=? WHERE id=? AND status='submitted'", (json.dumps(features), p["id"]))
+        checked += 1
         try:
             remote = net.poll(p["external_id"])
         except (pf.PostError, KeyError, ValueError) as e:
-            log.warning("Buffer delivery check %s failed: %s", p["id"], str(e)[:160])
+            log.warning("Delivery check %s failed: %s", p["id"], str(e)[:160])
             continue
+        if provider == "buffer" and remote.get("status") == "sent":
+            if features.get("asset_id") and not any(a.get("type") == "video" and a.get("id") == features["asset_id"] for a in remote.get("assets", [])):
+                remote = {"status": "restricted", "detail": "The published video does not match the submitted film. Check the existing post."}
+            elif not remote.get("externalLink"):
+                continue
         if remote.get("status") == "sent":
-            desk.execute("UPDATE social_posts SET status='posted', posted_at=?, url=?, error=NULL WHERE id=?",
+            desk.execute("UPDATE social_posts SET status='posted', posted_at=?, url=COALESCE(?,url), error=NULL WHERE id=? AND status='submitted'",
                          (store.stamp(now), remote.get("externalLink"), p["id"]))
             result["posted"] += 1
+        elif remote.get("status") in ("restricted", "needs_approval", "draft"):
+            desk.execute("UPDATE social_posts SET status='restricted', error=? WHERE id=? AND status='submitted'",
+                         (remote.get("detail") or "Provider review required. Check the existing post before any retry.", p["id"]))
         elif remote.get("status") == "error":
-            desk.execute("UPDATE social_posts SET status='failed', error=? WHERE id=?",
-                         ("Buffer could not publish the video; check the channel in Buffer.", p["id"]))
+            desk.execute("UPDATE social_posts SET status='failed', error=? WHERE id=? AND status='submitted'",
+                         (remote.get("detail") or "The network could not publish the video. Check the channel.", p["id"]))
             result["failed"] += 1
     return result
 
@@ -99,12 +155,16 @@ def post_due(desk, now: datetime, nets: dict | None = None, limit: int = PER_TIC
     stale = store.stamp(now - timedelta(hours=STALE_HOURS))
     retryable = "(status='failed' AND ((platform='pinterest' AND error='Pinterest is still processing the video') OR (platform='bluesky' AND error LIKE 'Bluesky video%')))"
     out["skipped"] = desk.execute(f"UPDATE social_posts SET status='skipped', error='Missed its time by more than 12 hours.' WHERE (status='planned' OR {retryable}) AND scheduled_at<? AND platform!='snapchat'", (stale,)).rowcount
+    attempted = 0
     for p in desk.execute(f"SELECT * FROM social_posts WHERE (status='planned' OR {retryable}) AND scheduled_at BETWEEN ? AND ? AND platform!='snapchat' ORDER BY scheduled_at LIMIT 40", (stale, store.stamp(now))).fetchall():
-        if out["posted"] + out["failed"] >= limit:
+        if attempted >= limit:
             break
         r = post_one(desk, p, now, nets)
         if r in out:
             out[r] += 1
+            attempted += 1
+        elif r == "waiting" and desk.execute("SELECT status FROM social_posts WHERE id=?", (p["id"],)).fetchone()[0] in ("submitted", "restricted"):
+            attempted += 1
     return out
 
 
@@ -113,12 +173,19 @@ def refresh_metrics(desk, now: datetime, nets: dict | None = None, limit: int = 
     store.migrate(desk)
     nets = nets or pf.all_platforms(desk=desk, now=now)
     taken = 0
+    paid_x = store.settings(desk).get("allow_paid_x") == "1"
     for p in desk.execute("SELECT * FROM social_posts WHERE status='posted' AND external_id IS NOT NULL AND posted_at IS NOT NULL ORDER BY posted_at DESC LIMIT 300").fetchall():
         if taken >= limit:
             break
         net = nets.get(p["platform"])
         if not net or not net.configured():
             continue
+        if isinstance(net, pf.X) and not paid_x:
+            continue
+        if isinstance(net, pf.Net) and net.login and not brand.matches(net.name, accounts.get(desk, net.name) or net.env_account()):
+            continue
+        if json.loads(p["features"]).get("provider") == "buffer" or getattr(net, "via_buffer", False):
+            continue  # This key has no analytics grant. Never send a Buffer ID to a different API.
         n = desk.execute("SELECT COUNT(*) c FROM social_metrics WHERE post_id=?", (p["id"],)).fetchone()["c"]
         if not force and (n >= len(METRIC_AGES_H) or now < store.parse(p["posted_at"]) + timedelta(hours=METRIC_AGES_H[n])):
             continue

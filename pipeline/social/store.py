@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS social_accounts (
     platform TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'connected', name TEXT, external_id TEXT, access_token TEXT, refresh_token TEXT, expires_at TEXT,
     refresh_expires_at TEXT, scopes TEXT, settings TEXT NOT NULL DEFAULT '{}', connected_at TEXT, updated_at TEXT, tried_at TEXT, error TEXT);
 CREATE TABLE IF NOT EXISTS social_oauth (state TEXT PRIMARY KEY, platform TEXT NOT NULL, verifier TEXT, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS social_buffer_assets (
+    organization TEXT NOT NULL, source TEXT NOT NULL, asset_id TEXT NOT NULL, ready_at TEXT NOT NULL,
+    PRIMARY KEY (organization, source));
 """
 # Telegram is deferred (the owner's call, 2026-12-05): its adapter is kept in platforms.py but it is not planned, posted or shown.
 PLATFORMS = ("discord", "bluesky", "x", "youtube", "pinterest", "linkedin", "instagram", "threads", "facebook", "reddit", "tiktok", "snapchat")
@@ -55,6 +58,17 @@ def save_settings(desk, values: dict) -> None:
     for k, v in values.items():
         if k in DEFAULTS:
             desk.execute("INSERT INTO social_settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (k, str(v)))
+
+
+def buffer_asset(desk, organization, url):
+    """The same immutable playback file can be reused across all channels in one workspace."""
+    row = desk.execute("SELECT asset_id FROM social_buffer_assets WHERE organization=? AND source=?", (organization, url)).fetchone()
+    return row[0] if row else None
+
+
+def save_buffer_asset(desk, organization, url, asset_id, now):
+    desk.execute("INSERT OR REPLACE INTO social_buffer_assets (organization, source, asset_id, ready_at) VALUES (?,?,?,?)",
+                 (organization, url, asset_id, stamp(now)))
 
 
 def add_post(desk, now: datetime, site: str, issue: str, platform: str, kind: str, story: str, text: str, target: str, media: dict, features: dict, when: datetime):

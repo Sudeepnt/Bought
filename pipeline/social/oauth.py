@@ -13,7 +13,7 @@ import secrets
 import urllib.parse
 from dataclasses import dataclass
 
-from . import accounts
+from . import accounts, brand
 from .platforms import PostError, env, http
 
 GRAPH = (env("BOUGHT_META_GRAPH_VERSION") or "v23.0")
@@ -45,16 +45,16 @@ LOGINS = {l.key: l for l in (
     Login("x", "X", "https://x.com/i/oauth2/authorize", "https://api.x.com/2/oauth2/token", ("tweet.read", "tweet.write", "media", "users.read", "offline.access"),
           "BOUGHT_X_CLIENT_ID", "BOUGHT_X_CLIENT_SECRET", pkce=True, basic=True, networks=("x",),
           note="Paid per post. Callback must be saved in the X developer console exactly."),
-    Login("linkedin", "LinkedIn", "https://www.linkedin.com/oauth/v2/authorization", "https://www.linkedin.com/oauth/v2/accessToken", ("openid", "profile", "w_member_social"),
+    Login("linkedin", "LinkedIn", "https://www.linkedin.com/oauth/v2/authorization", "https://www.linkedin.com/oauth/v2/accessToken", ("w_organization_social",),
           "BOUGHT_LINKEDIN_CLIENT_ID", "BOUGHT_LINKEDIN_CLIENT_SECRET", networks=("linkedin",),
-          note="Personal profile. The token lasts about 60 days and cannot be refreshed: reconnect before it ends."),
+          note="Bought Media company Page only. LinkedIn requires an individual administrator. Personal sign-in is disabled."),
     Login("youtube", "YouTube", "https://accounts.google.com/o/oauth2/v2/auth", "https://oauth2.googleapis.com/token",
           ("https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"),
           "BOUGHT_GOOGLE_CLIENT_ID", "BOUGHT_GOOGLE_CLIENT_SECRET", extra=(("access_type", "offline"), ("prompt", "consent")), networks=("youtube",),
-          note="In testing mode Google ends the sign-in after 7 days; uploads from an unverified project may be forced private."),
+          note="Connect only @Bought.media.global. Google testing grants can expire after seven days."),
     Login("pinterest", "Pinterest", "https://www.pinterest.com/oauth/", "https://api.pinterest.com/v5/oauth/token", ("boards:read", "boards:write", "pins:read", "pins:write", "user_accounts:read"),
           "BOUGHT_PINTEREST_APP_ID", "BOUGHT_PINTEREST_APP_SECRET", sep=",", basic=True, networks=("pinterest",),
-          note="Trial access only shows pins to the owner until Pinterest upgrades the app."),
+          note="Use the Bought Daily board. Public posting through the direct app requires Standard access."),
     Login("meta", "Facebook and Instagram", f"https://www.facebook.com/{GRAPH}/dialog/oauth", f"https://graph.facebook.com/{GRAPH}/oauth/access_token",
           FACEBOOK_PAGE_SCOPES + ("instagram_basic", "instagram_content_publish", "instagram_manage_insights", "business_management"),
           "BOUGHT_META_APP_ID", "BOUGHT_META_APP_SECRET", sep=",", networks=("facebook", "instagram"),
@@ -68,10 +68,10 @@ LOGINS = {l.key: l for l in (
           "BOUGHT_THREADS_APP_ID", "BOUGHT_THREADS_APP_SECRET", sep=",", networks=("threads",)),
     Login("reddit", "Reddit", "https://www.reddit.com/api/v1/authorize", "https://www.reddit.com/api/v1/access_token", ("identity", "submit", "read"),
           "BOUGHT_REDDIT_CLIENT_ID", "BOUGHT_REDDIT_CLIENT_SECRET", basic=True, extra=(("duration", "permanent"),), networks=("reddit",),
-          note="Posts a link to one subreddit (your own profile by default). Reddit needs approval for new API use and dislikes self-promotion."),
+          note="Reddit requires approval. Link submissions cannot deliver the three native videos."),
     Login("tiktok", "TikTok", "https://www.tiktok.com/v2/auth/authorize/", "https://open.tiktokapis.com/v2/oauth/token/", ("user.info.basic", "video.publish", "video.list"),
           "BOUGHT_TIKTOK_CLIENT_KEY", "BOUGHT_TIKTOK_CLIENT_SECRET", sep=",", id_param="client_key", networks=("tiktok",),
-          note="Until TikTok audits the app, every post is private to the account."),
+          note="An approved partner and verified Bought channel are required for automatic public videos."),
 )}
 NETWORK_LOGIN = {n: l.key for l in LOGINS.values() for n in l.networks}
 APPS = {l.key: (l.id_env, l.secret_env) for l in LOGINS.values()}
@@ -84,6 +84,8 @@ def creds(login: str) -> tuple[str, str]:
 
 
 def app_ready(login: str) -> bool:
+    if login == "linkedin":  # Browser authorization is always via an individual member.
+        return False
     return all(env(key) for key in APPS[login])
 
 
@@ -201,17 +203,23 @@ def discover(login: str, tokens: dict, request=http) -> list[dict]:
         d = _get(request, "https://api.x.com/2/users/me", t, "X account")["data"]
         return [{"platform": "x", "name": "@" + d["username"], "external_id": d["id"], "settings": {}}]
     if login == "linkedin":
-        d = _get(request, "https://api.linkedin.com/v2/userinfo", t, "LinkedIn account")
-        return [{"platform": "linkedin", "name": d.get("name") or "LinkedIn member", "external_id": f"urn:li:person:{d['sub']}", "settings": {}}]
+        raise PostError("LinkedIn personal sign-in is disabled. Use a verified Bought Media organization grant.")
     if login == "youtube":
         items = _get(request, "https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", t, "YouTube channel").get("items") or []
         if not items:
             raise PostError("That Google account has no YouTube channel. Create the channel first, then connect again.")
+        if len(items) != 1 or items[0].get("id") != brand.IDS["youtube"]:
+            raise PostError(brand.reason("youtube"))
         return [{"platform": "youtube", "name": items[0]["snippet"]["title"], "external_id": items[0]["id"], "settings": {}}]
     if login == "pinterest":
         u = _get(request, "https://api.pinterest.com/v5/user_account", t, "Pinterest account")
+        if (brand.handle(u.get("username")) != brand.HANDLES["pinterest"]
+                or str(u.get("id")) != brand.PINTEREST_ACCOUNT):
+            raise PostError(brand.reason("pinterest"))
         boards = _get(request, "https://api.pinterest.com/v5/boards?page_size=100", t, "Pinterest boards").get("items") or []
-        choices = [{"id": b["id"], "name": b.get("name", b["id"])} for b in boards]
+        choices = [{"id": b["id"], "name": b.get("name", b["id"])} for b in boards
+                   if b["id"] == brand.PINTEREST_BOARD and b.get("privacy") == "PUBLIC"
+                   and brand.handle((b.get("owner") or {}).get("username")) == brand.HANDLES["pinterest"]]
         return [{"platform": "pinterest", "name": "@" + u.get("username", ""), "external_id": u.get("username"), "settings": {"choices": choices, "choice": choices[0]["id"] if choices else ""}}]
     if login == "instagram":
         expected = env("BOUGHT_INSTAGRAM_USERNAME").lstrip("@").casefold()
@@ -240,12 +248,9 @@ def discover(login: str, tokens: dict, request=http) -> list[dict]:
         fields = "id,name,access_token" if facebook_only else "id,name,access_token,instagram_business_account{id,username}"
         query = urllib.parse.urlencode({"fields": fields, "limit": 25}, safe=",")
         pages = _get(request, f"https://graph.facebook.com/{GRAPH}/me/accounts?{query}", t, "Facebook Pages").get("data") or []
-        if facebook_only and (page_id := env("BOUGHT_META_FACEBOOK_PAGE_ID")):
-            pages = [p for p in pages if p["id"] == page_id]
-            if not pages:
-                raise PostError("Allow access to the Bought Media Page, then connect again.")
+        pages = [p for p in pages if p["id"] == brand.IDS["facebook"]]
         if not pages:
-            raise PostError("No Facebook Page found for that login. Create a Page (or get a role on one) first.")
+            raise PostError("Allow access to the Bought Media Page, then connect again.")
         fb = [{"id": p["id"], "name": p["name"], "token": p["access_token"]} for p in pages]
         ig = [{"id": p["instagram_business_account"]["id"], "name": "@" + p["instagram_business_account"].get("username", ""), "token": p["access_token"], "page_id": p["id"]}
               for p in pages if p.get("instagram_business_account")]
@@ -258,8 +263,14 @@ def discover(login: str, tokens: dict, request=http) -> list[dict]:
 
 def connect(desk, now, login: str, site: str, code: str, verifier: str | None, request=http) -> list[str]:
     """The whole callback: code to tokens, who signed in, save. Returns the networks now connected."""
+    if login == "linkedin":
+        raise PostError("Personal LinkedIn sign-in is disabled.")
     tokens = exchange(login, site, code, verifier, request)
     found = discover(login, tokens, request)
+    # Check the entire grant before replacing any working account.
+    for f in found:
+        if not brand.matches(f["platform"], f):
+            raise PostError(brand.reason(f["platform"]))
     scopes = FACEBOOK_PAGE_SCOPES if login == "meta" and env("BOUGHT_META_FACEBOOK_CONFIG_ID") else LOGINS[login].scopes
     scope = str(tokens.get("scope") or " ".join(scopes))
     for f in found:
@@ -271,6 +282,8 @@ def connect(desk, now, login: str, site: str, code: str, verifier: str | None, r
 
 def start(desk, now, login: str, site: str) -> str:
     """The address to send the owner to. Raises PostError when the app id and secret are not on the server yet."""
+    if login == "linkedin":
+        raise PostError("Personal LinkedIn sign-in is disabled.")
     if not app_ready(login):
         raise PostError(f"{LOGINS[login].label} app keys are not on the server yet ({', '.join(APPS[login])}).")
     verifier, challenge = pkce_pair() if LOGINS[login].pkce else (None, None)

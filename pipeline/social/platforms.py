@@ -13,7 +13,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from . import accounts, discord_video, media
+from . import accounts, brand, discord_video, media, store
 
 TIMEOUT = 30
 
@@ -123,6 +123,11 @@ class Net:
         return {"Authorization": "Bearer " + self.token()}
 
     # ---- the interface
+    def require_brand(self):
+        """Used by both automatic delivery and the desk's Post now action."""
+        if not brand.matches(self.name, self.account()):
+            raise PostError(brand.reason(self.name))
+
     def check(self) -> str:
         raise NotImplementedError
 
@@ -160,7 +165,12 @@ class Discord(Net):
     def check(self) -> str:
         s, b, _ = self.http("GET", self.hook())
         _ok(s, b, "Discord webhook")
+        if b.get("guild_id") != brand.DISCORD_SERVER or b.get("channel_id") != brand.DISCORD_NEWS:
+            raise PostError(brand.reason(self.name))
         return b.get("name") or "Discord webhook"
+
+    def require_brand(self):
+        self.check()
 
     def post(self, post: dict) -> dict:
         text = with_link(post["text"], post["link"])
@@ -214,7 +224,15 @@ class Bluesky(Net):
         return self._session
 
     def check(self) -> str:
-        return "@" + self._login()["handle"]
+        if brand.handle(self.handle) != brand.HANDLES["bluesky"]:
+            raise PostError(brand.reason(self.name))
+        session = self._login()
+        if session.get("did") != brand.BLUESKY_DID or brand.handle(session.get("handle")) != brand.HANDLES["bluesky"]:
+            raise PostError(brand.reason(self.name))
+        return "@" + session["handle"]
+
+    def require_brand(self):
+        self.check()
 
     def _video_blob(self, ses, auth, data: bytes):
         """Wait for the native video blob; never publish a film as a link card."""
@@ -293,6 +311,8 @@ class X(Net):
         return "@" + self.call("GET", "https://api.x.com/2/users/me", "X account", headers=self.auth())["data"]["username"]
 
     def post(self, post: dict) -> dict:
+        if float(post["media"].get("duration_s", 0)) > 140 and env("BOUGHT_X_LONG_VIDEO") != "1":
+            raise PostError("X requires confirmed long-video access for videos over 140 seconds. No media uploaded.")
         vurl, _ = self.video(post)
         data = self.fetch(vurl, 200_000_000) if vurl else None
         if not data:
@@ -337,16 +357,22 @@ class LinkedIn(Net):
     login = "linkedin"
 
     def env_account(self):
-        t, a = env("BOUGHT_LINKEDIN_ACCESS_TOKEN"), env("BOUGHT_LINKEDIN_AUTHOR")
-        return {"access_token": t, "external_id": a, "settings": {}, "name": "LinkedIn (token from settings)"} if t and re.fullmatch(r"urn:li:(person|organization):[\w-]+", a) else None
+        t, a = env("BOUGHT_LINKEDIN_ACCESS_TOKEN"), brand.linkedin_organization()
+        return {"access_token": t, "external_id": a, "settings": {}, "name": "Bought Media company Page"} if t and a else None
 
     def _h(self):
         return {**self.auth(), "Linkedin-Version": env("BOUGHT_LINKEDIN_API_VERSION") or "202611", "X-Restli-Protocol-Version": "2.0.0"}
 
     def check(self) -> str:
-        return self.call("GET", "https://api.linkedin.com/v2/userinfo", "LinkedIn account", headers=self.auth()).get("name", "LinkedIn member")
+        self.require_brand()
+        oid = brand.linkedin_organization().rsplit(":", 1)[1]
+        result = self.call("GET", "https://api.linkedin.com/rest/organizations/" + oid, "LinkedIn Page", headers=self._h())
+        if str(result.get("id")) != oid or brand.handle(result.get("localizedName")) != "bought media":
+            raise PostError(brand.reason(self.name))
+        return result["localizedName"]
 
     def post(self, post: dict) -> dict:
+        self.require_brand()
         vurl, _ = self.video(post)
         data = self.fetch(vurl, 200_000_000) if vurl else None
         if not data:
@@ -387,7 +413,9 @@ class LinkedIn(Net):
         s, b, h = self.http("POST", "https://api.linkedin.com/rest/posts", headers=self._h(), body=body)
         _ok(s, b, "LinkedIn post")
         urn = header(h, "x-restli-id")
-        return {"id": urn, "url": f"https://www.linkedin.com/feed/update/{urn}/" if urn else None}
+        if not urn:
+            raise PostError("LinkedIn did not return a post ID. Check the Page before retrying.")
+        return {"id": urn, "url": f"https://www.linkedin.com/feed/update/{urn}/"}
 
     def metrics(self, external_id: str):
         b = self.call("GET", "https://api.linkedin.com/rest/socialActions/" + urllib.parse.quote(external_id, safe=""), "LinkedIn numbers", headers=self._h())
@@ -400,7 +428,13 @@ class YouTube(Net):
 
     def check(self) -> str:
         items = self.call("GET", "https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", "YouTube channel", headers=self.auth()).get("items") or []
-        return items[0]["snippet"]["title"] if items else "no channel"
+        if len(items) != 1 or items[0].get("id") != brand.IDS["youtube"]:
+            raise PostError(brand.reason(self.name))
+        return items[0]["snippet"]["title"]
+
+    def require_brand(self):
+        super().require_brand()
+        self.check()
 
     def post(self, post: dict) -> dict:
         vurl, vertical = self.video(post)
@@ -419,7 +453,25 @@ class YouTube(Net):
         if not loc:
             raise PostError("YouTube: no upload address came back")
         b = self.call("PUT", loc, "YouTube upload", headers={**self.auth(), "Content-Type": "video/mp4"}, raw=data, timeout=300)
-        return {"id": b["id"], "url": (f"https://youtube.com/shorts/{b['id']}" if short else f"https://youtu.be/{b['id']}")}
+        return {"id": b["id"], "url": (f"https://youtube.com/shorts/{b['id']}" if short else f"https://youtu.be/{b['id']}"), "pending": True}
+
+    def poll(self, post_id):
+        items = self.call("GET", "https://www.googleapis.com/youtube/v3/videos?" + urllib.parse.urlencode(
+            {"part": "snippet,status", "id": post_id}), "YouTube delivery", headers=self.auth()).get("items") or []
+        if not items:
+            return {"status": "sending"}
+        item = items[0]
+        if item.get("id") != post_id or item.get("snippet", {}).get("channelId") != brand.IDS["youtube"]:
+            raise PostError(brand.reason(self.name))
+        status = item.get("status") or {}
+        state = status.get("uploadStatus")
+        if state in ("failed", "rejected", "deleted"):
+            return {"status": "error", "detail": "YouTube reported the upload as " + state}
+        if state != "processed":
+            return {"status": "sending"}
+        if status.get("privacyStatus") != "public":
+            return {"status": "restricted", "detail": "YouTube video exists but is not public. Review its visibility in Studio."}
+        return {"status": "sent"}
 
     def metrics(self, external_id: str):
         items = self.call("GET", f"https://www.googleapis.com/youtube/v3/videos?part=statistics&id={external_id}", "YouTube numbers", headers=self.auth()).get("items") or []
@@ -628,6 +680,8 @@ class Reddit(Net):
         return "u/" + self.call("GET", "https://oauth.reddit.com/api/v1/me", "Reddit account", headers=self._h())["name"]
 
     def post(self, post: dict) -> dict:
+        if post.get("kind") == "roundup" or self.video(post)[0]:
+            raise PostError("Reddit needs approved native video publishing. No link was sent.")
         sub = (self.account()["settings"].get("subreddit") or "").strip().removeprefix("r/")
         if not sub:
             raise PostError("Reddit: set a subreddit on the desk first")
@@ -658,6 +712,8 @@ class TikTok(Net):
         return d.get("display_name") or d.get("username") or "TikTok account"
 
     def post(self, post: dict) -> dict:
+        if post.get("kind") == "roundup":
+            raise PostError("TikTok daily publishing needs an approved partner. No private test was sent.")
         vurl, _ = self.video(post)
         data = self.fetch(vurl, 200_000_000) if vurl else None
         if not data:
@@ -682,7 +738,9 @@ class TikTok(Net):
             if st.get("status") == "FAILED":
                 raise PostError("TikTok refused the film: " + str(st.get("fail_reason", ""))[:100])
             self.sleep(3)
-        return {"id": post_id or pid, "url": None}
+        if not post_id or privacy != "PUBLIC_TO_EVERYONE":
+            return {"id": pid, "url": None, "restricted": True}
+        return {"id": post_id, "url": None}
 
     def metrics(self, external_id: str):
         if not external_id.isdigit():
@@ -756,14 +814,31 @@ class Buffer(Net):
         return body.get("data") or {}
 
     def check(self) -> str:
-        data = self.gql("query($input: ChannelInput!) { channel(input: $input) { id name service } }", {"input": {"id": self.channel}})
+        data = self.gql("query($input: ChannelInput!) { channel(input: $input) { id name organizationId service serviceId isDisconnected isLocked isQueuePaused } }", {"input": {"id": self.channel}})
         channel = data.get("channel") or {}
         want = "twitter" if self.name == "x" else self.name
-        if channel.get("service") != want:
-            raise PostError(f"Buffer channel is not Bought's {self.name} account")
+        if (channel.get("service") != want or channel.get("id") != self.channel
+                or channel.get("organizationId") != self.organization):
+            raise PostError(brand.reason(self.name))
+        if any(channel.get(key) for key in ("isDisconnected", "isLocked", "isQueuePaused")):
+            raise PostError(f"Buffer's {self.name} channel is disconnected, locked or paused.")
+        if self.name == "pinterest":
+            if (str(channel.get("serviceId")) != brand.PINTEREST_ACCOUNT
+                    or env("CONNECT_BUFFER_PINTEREST_BOARD_ID") != brand.PINTEREST_BOARD):
+                raise PostError(brand.reason(self.name))
+        elif self.name in ("x", "youtube"):
+            if channel.get("serviceId") != brand.IDS[self.name]:
+                raise PostError(brand.reason(self.name))
+        elif self.name != "bluesky" or channel.get("serviceId") != brand.BLUESKY_DID:
+            raise PostError(brand.reason(self.name))
         return channel.get("name") or f"{self.name} via Buffer"
 
+    def require_brand(self):
+        self.check()
+
     def _asset(self, url: str) -> str:
+        if self.desk is not None and (saved := store.buffer_asset(self.desk, self.organization, url)):
+            return saved
         s, body, _ = self.http("POST", "https://uploads.buffer.com/uploads/url",
             headers={"Authorization": "Bearer " + self.key, "Prefer": "wait=30"},
             body={"url": url, "metadata": {"filename": "bought-daily.mp4", "organizationId": self.organization}}, timeout=65)
@@ -771,44 +846,69 @@ class Buffer(Net):
         asset_id = body.get("id")
         if not asset_id:
             raise PostError("Buffer video upload returned no asset ID")
-        for pause in (0, 5, 10, 20, 40):
-            if body.get("status") == "ready":
-                return asset_id
-            if body.get("status") == "failed":
-                raise PostError("Buffer could not process the video")
-            if pause:
-                self.sleep(pause)
-            data = self.gql("query($input: AssetsInput!) { assets(input: $input) { edges { node { id status } } } }",
+        for pause in (2, 5, 15, 30, 45):
+            if body.get("status") in ("ready", "failed"):
+                break
+            self.sleep(pause)
+            data = self.gql("query($input: AssetsInput!) { assets(input: $input) { edges { node { id status type } } } }",
                             {"input": {"organizationId": self.organization, "ids": [asset_id]}})
             found = [e["node"] for e in (data.get("assets") or {}).get("edges", []) if e.get("node", {}).get("id") == asset_id]
-            body = found[0] if found else {"status": "failed"}
-        raise PostError("Buffer is still processing the video; retry later")
+            body = found[0] if found else {}
+        if body.get("status") == "failed" or body.get("type") not in (None, "video"):
+            raise PostError("Buffer could not process the video")
+        if body.get("status") != "ready":
+            raise PostError("Buffer is still processing the video. Check the asset before retrying.")
+        if self.desk is not None:
+            store.save_buffer_asset(self.desk, self.organization, url, asset_id, self.now)
+        return asset_id
 
     def _existing(self, text: str) -> dict | None:
         # Recover a post if Bought lost the API response before saving its ID.
-        data = self.gql("query($input: PostsInput!) { posts(first: 30, input: $input) { edges { node { id text status externalLink } } } }",
+        data = self.gql("query($input: PostsInput!) { posts(first: 30, input: $input) { edges { node { id text status externalLink channelId assets { id type } } } } }",
                         {"input": {"organizationId": self.organization, "filter": {"channelIds": [self.channel]}, "sort": [{"field": "createdAt", "direction": "desc"}]}})
-        return next((e["node"] for e in (data.get("posts") or {}).get("edges", []) if e.get("node", {}).get("text") == text and e["node"].get("status") != "error"), None)
+        return next((e["node"] for e in (data.get("posts") or {}).get("edges", [])
+                     if e.get("node", {}).get("text") == text and e["node"].get("channelId") == self.channel
+                     and e["node"].get("status") != "error" and self.has_video(e["node"])), None)
+
+    @staticmethod
+    def has_video(item):
+        return any(a.get("type") == "video" for a in (item.get("assets") or []))
 
     def poll(self, post_id: str) -> dict:
-        data = self.gql("query($input: PostInput!) { post(input: $input) { id status externalLink } }", {"input": {"id": post_id}})
-        return data.get("post") or {}
+        data = self.gql("query($input: PostInput!) { post(input: $input) { id status externalLink channelId assets { id type } error { message } } }", {"input": {"id": post_id}})
+        remote = data.get("post") or {}
+        if remote.get("id") != post_id or remote.get("channelId") != self.channel:
+            raise PostError("Buffer did not confirm this post on the selected channel.")
+        if remote.get("status") == "sent" and not self.has_video(remote):
+            return {"status": "restricted", "detail": "Buffer did not confirm a video attachment. Check the destination."}
+        if remote.get("status") == "error":
+            remote["detail"] = str((remote.get("error") or {}).get("message") or "Buffer rejected this post. Review the channel.")[:250]
+        return remote
 
     def post(self, post: dict) -> dict:
-        url, _ = self.video(post)
+        url, vertical = self.video(post)
         if not url or not url.startswith("https://bought.media/"):
             raise PostError("Buffer requires a public Bought film URL")
         board = env("CONNECT_BUFFER_PINTEREST_BOARD_ID") if self.name == "pinterest" else ""
         if self.name == "pinterest" and not board:
             raise PostError("Buffer Pinterest board ID is missing")
+        if self.name == "pinterest" and board != brand.PINTEREST_BOARD:
+            raise PostError(brand.reason(self.name))
         text = with_link(post["text"], post["link"])
         found = self._existing(text)
         if found:
-            return {"id": found["id"], "url": found.get("externalLink"), "pending": found.get("status") != "sent"}
+            return {"id": found["id"], "url": found.get("externalLink"), "pending": True,
+                    "asset_id": next((a.get("id") for a in found["assets"] if a.get("type") == "video"), None)}
         asset_id = self._asset(url)
         metadata = {"twitter": {"isAiGenerated": True}} if self.name == "x" else {}
         if self.name == "pinterest":
             metadata = {"pinterest": {"boardServiceId": board, "title": self.title(post, 100), "url": post["link"]}}
+        if self.name == "youtube":
+            duration = float(post["media"].get("duration_s") or 0)
+            short = vertical and 0 < duration <= 180
+            metadata = {"youtube": {"categoryId": "25", "title": self.title(post, 100),
+                                    "type": "short" if short else "regularVideo", "privacy": "public",
+                                    "isAiGenerated": True, "madeForKids": False}}
         data = self.gql("mutation($input: CreatePostInput!) { createPost(input: $input) { ... on PostActionSuccess { post { id status externalLink } } ... on MutationError { message } } }",
                         {"input": {"text": text, "channelId": self.channel, "schedulingType": "automatic", "mode": "shareNow",
                                    "assets": [{"video": {"id": asset_id}}], **({"metadata": metadata} if metadata else {})}})
@@ -818,16 +918,29 @@ class Buffer(Net):
         sent = result.get("post") or {}
         if not sent.get("id"):
             raise PostError("Buffer returned no post ID")
-        return {"id": sent["id"], "url": sent.get("externalLink"), "pending": sent.get("status") != "sent"}
+        return {"id": sent["id"], "url": sent.get("externalLink"), "pending": True, "asset_id": asset_id}
 
 
 ALL = (Discord, Bluesky, X, YouTube, Pinterest, LinkedIn, Instagram, Threads, Facebook, Reddit, TikTok, Snapchat)
 
 
+def check_account(net):
+    """Use the same account and spending checks from the dashboard and CLI."""
+    if not net.configured():
+        raise PostError("This channel is not configured.")
+    if isinstance(net, X) and (net.desk is None or store.settings(net.desk)["allow_paid_x"] != "1"):
+        raise PostError("The paid X API is disabled. No request was made.")
+    if net.login:
+        saved = accounts.get(net.desk, net.name) if net.desk is not None else None
+        if not brand.matches(net.name, saved or net.env_account()):
+            raise PostError(brand.reason(net.name))
+    return net.check()
+
+
 def all_platforms(request=http, desk=None, now=None, fetch=media.fetch, sleep=time.sleep) -> dict:
     out = {c.name: c(request, desk, now, fetch, sleep) for c in ALL}
-    if env("CONNECT_BUFFER_API_KEY") and env("CONNECT_BUFFER_ORGANIZATION_ID"):
-        for name in ("x", "pinterest", "bluesky"):
-            if env(f"CONNECT_BUFFER_{name.upper()}_CHANNEL_ID"):
-                out[name] = Buffer(name, request, desk, now, fetch, sleep)
+    for name in ("x", "pinterest", "youtube", "bluesky"):
+        if env(f"CONNECT_BUFFER_{name.upper()}_CHANNEL_ID"):
+            # An incomplete Buffer configuration must never fall back to another API.
+            out[name] = Buffer(name, request, desk, now, fetch, sleep)
     return out

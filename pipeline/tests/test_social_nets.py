@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from pipeline.social import accounts, oauth, platforms as pf, session, status, store
+from pipeline.social import accounts, brand, oauth, platforms as pf, session, status, store
 
 NOW = datetime(2026, 12, 5, 6, 30, tzinfo=timezone.utc)
 SITE = "https://bought.media"
@@ -48,6 +48,13 @@ def desk():
 
 @pytest.fixture(autouse=True)
 def apps(monkeypatch):
+    # Fake provider IDs correspond only to the brand fixtures in these tests.
+    for network, key in {"x": "9", "facebook": "P1", "instagram": "I1", "threads": "T1"}.items():
+        monkeypatch.setitem(brand.IDS, network, key)
+    monkeypatch.setattr(brand, "PINTEREST_BOARD", "B1")
+    monkeypatch.setenv("BOUGHT_REDDIT_USERNAME", "bought_media")
+    monkeypatch.setenv("BOUGHT_TIKTOK_OPEN_ID", "TT1")
+    monkeypatch.setenv("BOUGHT_LINKEDIN_AUTHOR", "urn:li:organization:123")
     for l in oauth.LOGINS.values():
         if l.key == "instagram":  # Shares Facebook's app credentials.
             continue
@@ -62,7 +69,8 @@ def nets(r, desk, **kw):
 
 
 def connect(desk, platform, **kw):
-    accounts.save(desk, NOW, platform, name=kw.get("name", platform), external_id=kw.get("external_id", "ext1"), access_token="tok", refresh_token=kw.get("refresh"),
+    test_ids = {**brand.IDS, "linkedin": "urn:li:organization:123", "tiktok": "TT1", "reddit": "bought_media"}
+    accounts.save(desk, NOW, platform, name=kw.get("name", brand.HANDLES.get(platform, platform)), external_id=kw.get("external_id", test_ids[platform]), access_token="tok", refresh_token=kw.get("refresh"),
                   expires_in=kw.get("expires_in"), settings=kw.get("settings"))
 
 
@@ -116,13 +124,13 @@ def test_meta_sign_in_connects_the_page_and_its_instagram_account(desk, monkeypa
     # Legacy configuration, before the dedicated Instagram login was enabled.
     monkeypatch.delenv("BOUGHT_META_INSTAGRAM_CONFIG_ID")
     r = Router(("GET", "oauth/access_token", lambda c: (200, {"access_token": "LONG" if "fb_exchange_token" in c["url"] else "SHORT", "expires_in": 5000000})),
-               ("GET", "/me/accounts", (200, {"data": [{"id": "P1", "name": "Bought Page", "access_token": "PT1", "instagram_business_account": {"id": "I1", "username": "boughtmedia"}},
+               ("GET", "/me/accounts", (200, {"data": [{"id": "P1", "name": "Bought Page", "access_token": "PT1", "instagram_business_account": {"id": "I1", "username": "boughtmediahq"}},
                                                       {"id": "P2", "name": "Other", "access_token": "PT2"}]})))
     assert oauth.connect(desk, NOW, "meta", SITE, "CODE", None, r) == ["facebook", "instagram"]
     fb, ig = accounts.get(desk, "facebook"), accounts.get(desk, "instagram")
-    assert fb["name"] == "Bought Page" and [c["id"] for c in fb["settings"]["choices"]] == ["P1", "P2"]
+    assert fb["name"] == "Bought Page" and [c["id"] for c in fb["settings"]["choices"]] == ["P1"]
     assert accounts.selected(fb) == {"id": "P1", "name": "Bought Page", "token": "PT1"}
-    assert ig["name"] == "@boughtmedia" and accounts.selected(ig)["token"] == "PT1" and accounts.selected(ig)["page_id"] == "P1"
+    assert ig["name"] == "@boughtmediahq" and accounts.selected(ig)["token"] == "PT1" and accounts.selected(ig)["page_id"] == "P1"
     pages = r.find("/me/accounts")[0]
     assert "access_token" not in q(pages["url"])
     assert pages["headers"]["Authorization"] == "Bearer LONG"
@@ -196,11 +204,13 @@ def test_threads_refresh_uses_current_api_and_preserves_identity(desk):
 def test_threads_swaps_for_a_long_lived_token_and_pinterest_lists_boards(desk):
     r = Router(("POST", "graph.threads.com/oauth/access_token", (200, {"access_token": "SHORT"})),
                ("GET", "graph.threads.com/access_token", (200, {"access_token": "LONG", "expires_in": 5184000})),
-               ("GET", "threads.com/v1.0/me", (200, {"id": "T1", "username": "bought"})))
+               ("GET", "threads.com/v1.0/me", (200, {"id": "T1", "username": "boughtmediahq"})))
     assert oauth.connect(desk, NOW, "threads", SITE, "C", None, r) == ["threads"]
     assert accounts.get(desk, "threads")["access_token"] == "LONG"
     r = Router(("POST", "pinterest.com/v5/oauth/token", (200, {"access_token": "A", "refresh_token": "R", "expires_in": 2592000, "refresh_token_expires_in": 31536000})),
-               ("GET", "/v5/user_account", (200, {"username": "bought"})), ("GET", "/v5/boards", (200, {"items": [{"id": "B1", "name": "News"}, {"id": "B2", "name": "AI"}]})))
+               ("GET", "/v5/user_account", (200, {"username": "boughtmediaglobal", "id": brand.PINTEREST_ACCOUNT})),
+               ("GET", "/v5/boards", (200, {"items": [{"id": "B2", "name": "AI"},
+                    {"id": "B1", "name": "News", "privacy": "PUBLIC", "owner": {"username": "boughtmediaglobal"}}]})))
     oauth.connect(desk, NOW, "pinterest", SITE, "C", None, r)
     assert accounts.selected(accounts.get(desk, "pinterest"))["id"] == "B1"
     assert accounts.get(desk, "pinterest")["refresh_expires_at"]
@@ -244,11 +254,13 @@ def test_a_failed_refresh_is_remembered_and_a_linkedin_expiry_asks_for_a_reconne
         session.fresh(desk, "linkedin", NOW + timedelta(hours=2), Router())
 
 
-def test_sweep_refreshes_what_ends_within_a_day(desk):
-    connect(desk, "youtube", refresh="R", expires_in=3600 * 5)
+def test_sweep_renews_short_grants_without_repeating_every_minute(desk):
+    connect(desk, "youtube", refresh="R", expires_in=300)
     connect(desk, "pinterest", refresh="R", expires_in=86400 * 20)
     r = Router(("POST", "oauth2.googleapis.com/token", (200, {"access_token": "NEW", "expires_in": 3600})))
     assert session.sweep(desk, NOW, r) == ["youtube"]
+    assert session.sweep(desk, NOW + timedelta(minutes=1), r) == []
+    assert len(r.calls) == 1
     assert accounts.get(desk, "youtube")["refresh_token"] == "R"                 # Google does not rotate it
 
 
@@ -314,7 +326,7 @@ def test_x_and_linkedin_upload_the_film_before_posting(desk):
     assert r.find("/media/upload/123/append")[0]["body"]["segment_index"] == 0
     assert r.find("api.x.com/2/tweets", "POST")[0]["body"] == {"text": "Headline here\n\n" + POST["link"], "media": {"media_ids": ["123"]}}
     assert n.metrics("77") == {"views": 900, "likes": 4, "shares": 2, "replies": 2}
-    connect(desk, "linkedin", external_id="urn:li:person:abc")
+    connect(desk, "linkedin", external_id="urn:li:organization:123")
     r = Router(("POST", "videos?action=initializeUpload", (200, {"value": {"video": "urn:li:video:V", "uploadToken": "", "uploadInstructions": [
         {"firstByte": 0, "lastByte": 19, "uploadUrl": "https://www.linkedin.com/upload/1"},
         {"firstByte": 20, "lastByte": 39, "uploadUrl": "https://www.linkedin.com/upload/2"}]}})),
@@ -327,7 +339,7 @@ def test_x_and_linkedin_upload_the_film_before_posting(desk):
     assert r.find("/upload/2")[0]["raw"] == (b"FILM" * 10)[20:40]
     assert r.find("videos?action=finalizeUpload")[0]["body"]["finalizeUploadRequest"]["uploadedPartIds"] == ["one", "two"]
     body = r.find("api.linkedin.com/rest/posts")[0]["body"]
-    assert body["author"] == "urn:li:person:abc" and body["content"]["media"]["id"] == "urn:li:video:V"
+    assert body["author"] == "urn:li:organization:123" and body["content"]["media"]["id"] == "urn:li:video:V"
     assert POST["link"] in body["commentary"]
 
 
@@ -337,7 +349,7 @@ def test_youtube_uploads_the_vertical_film_as_a_short(desk):
                ("GET", "videos?part=statistics", (200, {"items": [{"statistics": {"viewCount": "120", "likeCount": "7", "commentCount": "2"}}]})))
     n = nets(r, desk)["youtube"]
     out = n.post(POST)
-    assert out == {"id": "VID", "url": "https://youtube.com/shorts/VID"}
+    assert out == {"id": "VID", "url": "https://youtube.com/shorts/VID", "pending": True}
     start = r.calls[0]
     assert start["body"]["snippet"]["title"].endswith("#Shorts") and start["body"]["status"]["privacyStatus"] == "unlisted" and POST["link"] in start["body"]["snippet"]["description"]
     assert r.calls[1]["raw"] == b"FILM" * 10
@@ -474,13 +486,17 @@ def test_reddit_submits_a_link_and_reports_refusals(desk):
     r = Router(("POST", "api/submit", (200, {"json": {"errors": [], "data": {"id": "abc", "name": "t3_abc", "url": "https://reddit.com/r/x/abc"}}})),
                ("GET", "api/info", (200, {"data": {"children": [{"data": {"score": 12, "num_comments": 3}}]}})))
     n = nets(r, desk)["reddit"]
-    assert n.post(POST)["id"] == "t3_abc"
+    with pytest.raises(pf.PostError, match="No link"):
+        n.post(POST)
+    assert not r.calls
+    link_only = {**POST, "media": {"title": "Text announcement"}}
+    assert n.post(link_only)["id"] == "t3_abc"
     f = formdata(r.calls[0])
     assert f["sr"] == "u_bought" and f["kind"] == "link" and f["url"] == POST["link"] and "User-Agent" in r.calls[0]["headers"]
     assert n.metrics("t3_abc") == {"views": None, "likes": 12, "shares": 0, "replies": 3}
     r = Router(("POST", "api/submit", (200, {"json": {"errors": [["SUBREDDIT_NOTALLOWED", "you aren't allowed to post there.", "sr"]]}})))
     with pytest.raises(pf.PostError, match="aren't allowed"):
-        nets(r, desk)["reddit"].post(POST)
+        nets(r, desk)["reddit"].post(link_only)
 
 
 def test_tiktok_uploads_the_film_privately_until_audited(desk):
@@ -489,7 +505,7 @@ def test_tiktok_uploads_the_film_privately_until_audited(desk):
                ("POST", "post/publish/status/fetch", (200, {"data": {"status": "PUBLISH_COMPLETE", "publicaly_available_post_id": [7123]}})),
                ("POST", "video/query", (200, {"data": {"videos": [{"view_count": 500, "like_count": 40, "comment_count": 3, "share_count": 6}]}})))
     n = nets(r, desk)["tiktok"]
-    assert n.post(POST)["id"] == "7123"
+    assert n.post(POST)["restricted"] is True
     init = r.calls[0]["body"]
     assert init["post_info"]["privacy_level"] == "SELF_ONLY" and init["source_info"] == {"source": "FILE_UPLOAD", "video_size": 40, "chunk_size": 40, "total_chunk_count": 1}
     assert r.find("up.tiktok.example")[0]["headers"]["Content-Range"] == "bytes 0-39/40"

@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 from .admin_pages import e, ist, notes, safe_link, shell
-from .social import learn, status as sstat, store
+from .social import brand, learn, status as sstat, store
 
 CSS = """<style>
 .sp td{font-size:13px}.sp .tx{max-width:380px;white-space:pre-line}.pill{display:inline-block;padding:0 7px;border-radius:99px;font-size:11.5px;background:#e6e0d2}
@@ -15,6 +15,11 @@ form.inline{display:inline}form.inline button{border:1px solid #bdb5a4;backgroun
 .conn small{display:block;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.conn .row{margin-top:8px}.conn select,.conn input[type=text]{max-width:100%;width:100%;margin-top:6px}code{font-size:11.5px;background:#eee7d9;padding:0 4px;border-radius:4px;overflow-wrap:anywhere}
 .pill.connected{background:#d7e8dc;color:#215a39}.pill.expiring,.pill.reconnect,.pill.app_missing,.pill.keys_missing{background:#f6dcd6;color:#7c2b1b}.pill.not_connected,.pill.submitted{background:#efe3c4;color:#6a4d05}.pill.manual{background:#dfe6ef;color:#2c4160}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}textarea.dg{width:100%;min-height:130px;font:12.5px/1.45 ui-monospace,Menlo,monospace;border:1px solid #bdb5a4;border-radius:7px;padding:8px;background:#fff}
+.daily-networks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 26px}
+.daily-networks h3{font-size:16px;margin:10px 0 4px}.daily-networks ul{list-style:none;padding:0;margin:0}
+.daily-networks li{display:grid;grid-template-columns:90px 40px 1fr;align-items:baseline;gap:8px;border-top:1px solid var(--rule);padding:8px 0;font-size:13px}
+.daily-networks .pill{text-align:center}.daily-networks small{overflow-wrap:anywhere;color:var(--muted);font-size:13px}
+.pill.blocked,.pill.restricted{background:#f6dcd6;color:#7c2b1b}.pill.configured,.pill.sending{background:#efe3c4;color:#6a4d05}
 </style>"""
 NAMES = sstat.LABELS
 FEATURE_NAMES = {"style": "text style", "category": "section", "hour": "hour (UTC)", "weekday": "weekday (0 = Monday)", "has_video": "has a video", "has_number": "number in the headline",
@@ -25,12 +30,26 @@ def _n(v) -> str:
     return "–" if v is None else f"{v:,}"
 
 
-def page(rows, conns, cfg, analysis, totals, message="", error="", community=None) -> str:
+def _readiness(rows, conns, cfg, latest=None):
+    report = sstat.delivery_summary([r["p"] for r in rows], conns, cfg, latest)
+    def group(title, items):
+        lines = "".join(
+            f'<li><b>{e(NAMES[p])}</b><span class="pill {"posted" if count == 3 else "planned"}">{count}/3</span>'
+            f'<small>{e(detail)}</small></li>' for p, count, detail in items)
+        return f'<section><h3>{title} ({len(items)})</h3><ul>{lines}</ul></section>'
+    return (f'<div class="card" id="social-readiness"><h2>Daily videos · {e(report["issue"] or "No edition yet")}</h2>'
+            f'<p>{report["queued"]} video posts in the queue including manual drafts · {report["total"]} posted across '
+            f'{len(sstat.DAILY_CHANNELS)} automatic destinations.</p><div class="daily-networks">'
+            f'{group("Delivered all three", report["delivered"])}{group("Still to deliver", report["remaining"])}</div>'
+            '<p class="hint">Only distinct video uploads with delivery receipts count. Manual Snapchat drafts are listed separately below.</p></div>')
+
+
+def page(rows, conns, cfg, analysis, totals, message="", error="", community=None, latest=None) -> str:
     on = cfg["auto_post"] == "1"
     switch = (f'<form method="post" action="/admin/social/settings" class="row"><input type="hidden" name="auto_post" value="{"0" if on else "1"}">'
               f'<button class="b {"r" if on else ""}">{"Stop posting" if on else "Start posting"}</button> '
               f'<span class="hint">{"Posting is ON for enabled networks with working publishing access." if on else "Posting is OFF: posts are planned and shown here, nothing is sent."}</span></form>')
-    STATE = {"connected": "connected", "expiring": "ends soon", "reconnect": "connect again", "app_missing": "needs app keys", "keys_missing": "needs keys", "not_connected": "not connected", "manual": "by hand"}
+    STATE = {"connected": "connected", "expiring": "ends soon", "reconnect": "connect again", "app_missing": "needs app keys", "keys_missing": "needs keys", "not_connected": "not connected", "manual": "by hand", "blocked": "blocked", "configured": "Buffer configured"}
 
     def conn(c):
         p, st = c["platform"], c["state"]
@@ -41,7 +60,7 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
         btns = ""
         if c["login"] and c["can_connect"]:
             btns += f'<a class="b g" href="/admin/social/connect/{e(c["login"])}">{"Connect again" if st in ("connected", "expiring", "reconnect") else "Connect"}</a> '
-        if c["can_check"] and st in ("connected", "expiring"):
+        if c["can_check"] and st in ("connected", "expiring", "configured"):
             btns += f'<form class="inline" method="post" action="/admin/social/check"><input type="hidden" name="platform" value="{p}"><button>Test</button></form> '
         if c["name"] and st in ('connected','expiring','reconnect'):
             btns += f'<form class="inline" method="post" action="/admin/social/disconnect"><input type="hidden" name="platform" value="{p}"><button>Disconnect</button></form>'
@@ -62,14 +81,7 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
             extra += f'<form method="post" action="/admin/social/account" class="row"><input type="hidden" name="platform" value="{p}"><label style="margin:0">Who can see it</label><select name="privacy">{opts}</select><button class="b g">Save</button></form>'
         return f'<div class="conn"><b>{e(c["label"])}</b> <span class="pill {st}">{STATE[st]}</span>{who}{detail}{needs}{cb}<div class="row">{btns}</div>{extra}</div>'
     nets = "".join(conn(c) for c in conns)
-    connected=sum(c['state'] in ('connected','expiring') for c in conns)
-    latest=max((r['p']['issue'] for r in rows),default='')
-    daily=[r['p'] for r in rows if r['p']['issue']==latest and r['p']['kind']=='roundup']
-    paused = [NAMES[p] for p in store.PLATFORMS if cfg.get(f"enabled_{p}") != "1"]
-    if cfg.get("allow_paid_x") != "1" and "X" not in paused and not any(c["platform"] == "x" and c.get("via_buffer") for c in conns):
-        paused.append("X (paid API off)")
-    paused_note = f' Paused: {e(", ".join(paused))}.' if paused else ""
-    ready=f'<div class="card" id="social-readiness"><h2>{connected} connected accounts</h2><p>Connections do not guarantee publishing access. Latest queue: {e(latest or "no edition")} · {len(daily)} video posts · {sum(p["status"]=="posted" for p in daily)} posted.{paused_note}</p><p class="hint">Bought tries three native film uploads per enabled network when its permissions and provider access allow them. A provider can still reject an upload after connection. Reddit shares a link and Snapchat is manual. YouTube videos over three minutes are ordinary vertical uploads, not Shorts. Paid X posting stays disabled until a posting budget is approved.</p></div>'
+    ready = _readiness(rows, conns, cfg, latest)
     community_name=community['name'] if community else 'Not connected'
     community_panel=f'''<div class="card" id="community-setup"><h2>Discord community · {e(community_name)}</h2>
 <p>Owned server: welcome, rules, news or daily-videos, ai-and-technology, business-and-founders, geopolitics and feedback. New welcome/video channels are read-only for members; existing channels keep their permissions. New discussion channels have 30-second slow mode.</p>
@@ -79,7 +91,10 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
     def row(r):
         p, m, (clicks, bots) = r["p"], r["m"], r["clicks"]
         first = e(p["text"].replace("{link}", "").strip())
-        link = f'<a href="{safe_link(p["url"])}" target="_blank" rel="noopener noreferrer">open</a>' if p["url"] else ""
+        url = p["url"]
+        if not url and p["platform"] == "discord" and p["status"] == "posted" and str(p["external_id"]).isdigit():
+            url = f'https://discord.com/channels/{brand.DISCORD_SERVER}/{brand.DISCORD_NEWS}/{p["external_id"]}'
+        link = f'<a href="{safe_link(url)}" target="_blank" rel="noopener noreferrer">open</a>' if url else ""
         acts = ""
         if p["platform"] == "snapchat" and p["status"] == "planned":
             media = json.loads(p["media"])

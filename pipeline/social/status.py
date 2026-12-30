@@ -1,9 +1,10 @@
 """What the desk shows for each network: connected as whom, what is missing, what to do next."""
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta
 
-from . import accounts, oauth, store
+from . import accounts, brand, media, oauth, store
 from .platforms import env
 
 LABELS = {"discord": "Discord", "bluesky": "Bluesky", "x": "X", "youtube": "YouTube", "pinterest": "Pinterest", "linkedin": "LinkedIn", "instagram": "Instagram",
@@ -11,12 +12,65 @@ LABELS = {"discord": "Discord", "bluesky": "Bluesky", "x": "X", "youtube": "YouT
 KEYS = {"discord": ("CONNECT_DISCORD_WEBHOOK_URL",), "bluesky": ("CONNECT_BLUESKY_HANDLE", "CONNECT_BLUESKY_APP_PASSWORD")}
 NOTES = {
     "discord": "A webhook for the news channel. Uploads the 1080p playback file; Discord upload limits may require a server upgrade.",
-    "bluesky": "Handle plus an app password. Posts the film natively when Bluesky's video service accepts it, otherwise a link card with the picture.",
+    "bluesky": "The Bought Media handle and app password are required. Daily videos must upload natively.",
     "x": "Uploads the video natively with the dated briefing link. Paid posting is blocked until the owner sets a budget; videos over 140 seconds may require an eligible X subscription.",
     "snapchat": "Bought currently prepares a manual Spotlight post. Snapchat has a partner Public Profile API, but Bought has no approved app or connected profile for it yet.",
 }
 PRIVACY = {"youtube": ("public", "unlisted", "private"), "tiktok": ("SELF_ONLY", "PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR")}
 DAYS_WARNING = 10
+DAILY_CHANNELS = ("discord", "bluesky", "facebook", "instagram", "threads", "pinterest", "x",
+                  "youtube", "linkedin", "tiktok", "reddit")
+
+
+def delivery_summary(posts, connections, cfg, latest=None):
+    """Count distinct videos and receipts for one public edition, with no network calls."""
+    latest = latest or max((p["issue"] for p in posts), default="")
+    daily = [p for p in posts if p["issue"] == latest and p["kind"] == "roundup"]
+    by_name = {c["platform"]: c for c in connections}
+    result = {"issue": latest, "queued": len(daily), "delivered": [], "remaining": [], "total": 0}
+    for platform in DAILY_CHANNELS:
+        c = by_name.get(platform, {})
+        items = [p for p in daily if p["platform"] == platform]
+        videos, receipts = set(), set()
+        for p in items:
+            if p["status"] != "posted" or not p["external_id"] or platform in ("reddit", "tiktok"):
+                continue
+            flags = json.loads(p["features"])
+            if flags.get("delivery_mode") == "manual" or flags.get("has_video") != "1":
+                continue
+            if platform == "youtube" and flags.get("provider") not in ("youtube", "buffer"):
+                continue  # Older uploads did not confirm public visibility.
+            video = media.pick_video(platform, json.loads(p["media"]))
+            if video and video not in videos and p["external_id"] not in receipts:
+                videos.add(video)
+                receipts.add(p["external_id"])
+        count = len(videos)
+        result["total"] += count
+        states = {p["status"] for p in items}
+        if count == 3:
+            why = "Delivered through Buffer" if any(json.loads(p["features"]).get("provider") == "buffer" for p in items) else "Delivered"
+        elif "restricted" in states:
+            why = "Check visibility or approval on the existing upload."
+        elif "failed" in states:
+            why = "Check the upload error in Posts."
+        elif states.intersection(("sending", "submitted")):
+            why = "Awaiting delivery confirmation."
+        elif cfg.get("enabled_" + platform) != "1":
+            why = "Publishing paused."
+        elif platform == "x" and cfg.get("allow_paid_x") != "1" and not c.get("via_buffer"):
+            why = "Paid API off. Connect the Bought X channel in Buffer."
+        elif platform in ("linkedin", "reddit", "tiktok") or c.get("state") in ("blocked", "reconnect"):
+            why = c.get("detail") or "Check publishing access."
+        elif c.get("state") not in ("connected", "configured", "expiring"):
+            why = "Connect the Bought Media channel."
+        elif cfg.get("auto_post") != "1":
+            why = "Automatic posting paused."
+        elif "skipped" in states:
+            why = "A delivery slot was missed or skipped."
+        else:
+            why = "Scheduled" if items else "No videos queued yet."
+        result["delivered" if count == 3 else "remaining"].append((platform, count, why))
+    return result
 
 
 def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
@@ -31,16 +85,35 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
     if platform == "snapchat":
         out.update(state="manual", can_check=False)
         return out
+    if getattr(nets[platform], "via_buffer", False) and not out["via_buffer"]:
+        out.update(state="blocked", callback=None, can_check=False,
+                   detail="Complete the Buffer workspace settings. Direct posting is disabled for this route.")
+        return out
+    if out["via_buffer"]:
+        out.update(state="configured", callback=None, name="@" + brand.HANDLES[platform],
+                   detail="Buffer checks the Bought Media destination before upload. Test checks the live channel.")
+        return out
     if not login:
         ok = nets[platform].configured()
+        if ok and platform == "bluesky" and brand.handle(nets[platform].handle) != brand.HANDLES["bluesky"]:
+            out.update(state="blocked", detail=brand.reason(platform), can_check=False)
+            return out
         saved=accounts.get(desk,platform)
         out.update(state="connected" if ok else "keys_missing", needs=[] if ok else list(KEYS[platform]), can_check=ok,name=saved['name'] if saved else None)
         return out
     a = accounts.get(desk, platform)
+    if (platform == "linkedin" and not a and not nets[platform].configured()) or (a and not brand.matches(platform, a)):
+        out.update(state="blocked", callback=None, can_check=False,
+                   detail=oauth.LOGINS[login].note if platform == "linkedin" else brand.reason(platform))
+        return out
     if a:
-        out.update(name=a["name"], expires=a["expires_at"], choices=[{"id": c["id"], "name": c["name"]} for c in a["settings"].get("choices", [])], choice=a["settings"].get("choice", ""),
-                   fields=a["settings"], can_connect=oauth.app_ready(login))
+        settings = a["settings"]
+        choices = [{"id": c["id"], "name": c["name"]} for c in settings.get("choices", []) if c["id"] == settings.get("choice")]
+        out.update(name=a["name"], expires=a["expires_at"], choices=choices, choice=settings.get("choice", ""),
+                   fields={k: settings[k] for k in ("privacy", "subreddit") if k in settings}, can_connect=oauth.app_ready(login))
         out["state"] = "reconnect" if a["status"] == "reconnect" else "connected"
+        if platform == "x" and store.settings(desk)["allow_paid_x"] != "1":
+            out.update(can_check=False, detail=NOTES["x"])
         if a["status"] == "reconnect":
             out["detail"] = a.get("error") or "The sign-in ended."
         elif a["expires_at"] and not oauth.can_refresh(login) and store.parse(a["expires_at"]) - now < timedelta(days=DAYS_WARNING):
@@ -48,14 +121,13 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
             out["detail"] = f"This sign-in ends {a['expires_at'][:10]} and cannot be renewed automatically: connect again before then."
         elif a.get("error"):
             out["detail"] = "Last problem: " + a["error"]
-        if out["via_buffer"]:
-            out["state"] = "connected"
-            out["detail"] = "Publishing through Buffer's official API. Test a film and check its delivery before treating this channel as live."
         return out
     if nets[platform].configured():                      # a token pasted into the server's settings file
-        out.update(state="connected", name=(nets[platform].env_account() or {}).get("name"))
-        if out["via_buffer"]:
-            out["detail"] = "Publishing through Buffer's official API. Test a film and check its delivery before treating this channel as live."
+        account = nets[platform].env_account()
+        if brand.matches(platform, account):
+            out.update(state="connected", name=account.get("name"))
+        else:
+            out.update(state="blocked", detail=brand.reason(platform), can_check=False)
         return out
     if oauth.app_ready(login):
         out.update(state="not_connected", can_connect=True)

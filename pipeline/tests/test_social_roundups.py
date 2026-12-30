@@ -1,7 +1,7 @@
 import json,sqlite3
 from datetime import datetime,timezone,timedelta
 import pytest
-from pipeline.social import compose,store,run,platforms
+from pipeline.social import brand,compose,store,run,platforms
 from pipeline.community import CHANNELS, DiscordCommunity
 
 NOW=datetime(2026,12,26,6,tzinfo=timezone.utc)
@@ -67,6 +67,8 @@ def test_buffer_native_video_waits_for_confirmed_delivery(desk,monkeypatch):
    assert body['url'].endswith('1080p.mp4')
    return 200,{'id':'asset-1','status':'ready'},{}
   query=body['query']
+  if 'channel(input:' in query:
+   return 200,{'data':{'channel':{'id':'channel-x','organizationId':'org','name':'BoughtMediaHQ','service':'twitter','serviceId':brand.IDS['x']}}},{}
   if 'posts(first: 30' in query:return 200,{'data':{'posts':{'edges':[]}}},{}
   if 'createPost' in query:
    assert body['variables']['input']['assets']==[{'video':{'id':'asset-1'}}]
@@ -74,7 +76,7 @@ def test_buffer_native_video_waits_for_confirmed_delivery(desk,monkeypatch):
    assert body['variables']['input']['metadata']=={'twitter':{'isAiGenerated':True}}
    return 200,{'data':{'createPost':{'post':{'id':'buffer-1','status':'scheduled','externalLink':None}}}},{}
   if 'post(input:' in query:
-   return 200,{'data':{'post':{'id':'buffer-1','status':'sent','externalLink':'https://x.com/BoughtMediaHQ/status/1'}}},{}
+   return 200,{'data':{'post':{'id':'buffer-1','channelId':'channel-x','status':'sent','assets':[{'type':'video','id':'asset-1'}],'externalLink':'https://x.com/BoughtMediaHQ/status/1'}}},{}
   raise AssertionError(query)
  compose.plan(desk,paper(),'https://bought.media',NOW,NOW)
  row=desk.execute("SELECT * FROM social_posts WHERE platform='x' ORDER BY id LIMIT 1").fetchone()

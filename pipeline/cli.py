@@ -305,14 +305,18 @@ def cmd_social(args) -> int:
     if args.step == "status":
         from .social import oauth as soauth, status as sstat
         nets = spf.all_platforms(desk=desk, now=now)
-        print(_json.dumps({"auto_post": sst.settings(desk)["auto_post"], "networks": {r["platform"]: r["state"] for r in sstat.rows(desk, now, dk.get_settings(desk)["site_url"], nets)},
+        connections = sstat.rows(desk, now, dk.get_settings(desk)["site_url"], nets)
+        latest = desk.execute("SELECT date FROM issues WHERE state='live' ORDER BY live_at DESC LIMIT 1").fetchone()
+        settings = sst.settings(desk)
+        print(_json.dumps({"auto_post": settings["auto_post"], "networks": {r["platform"]: r["state"] for r in connections},
+                           "daily": sstat.delivery_summary(sst.posts(desk), connections, settings, latest["date"] if latest else None),
                            "posts": {r["status"]: r["n"] for r in desk.execute("SELECT status, COUNT(*) n FROM social_posts GROUP BY status")}}))
     elif args.step == "check":
         net = spf.all_platforms(desk=desk, now=now).get(args.platform or "")
         if not net:
             raise ConfigError("check needs --platform: " + ", ".join(sst.PLATFORMS))
         try:
-            print(f"{net.name}: {net.check()}")
+            print(f"{net.name}: {spf.check_account(net)}")
         except (spf.PostError, KeyError, ValueError) as e:
             print(f"{net.name}: {e}")
             return 1

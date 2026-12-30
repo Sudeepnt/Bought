@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from . import accounts, oauth, store
+from . import accounts, brand, oauth, store
 from .platforms import PostError, http
 
 RETRY_AFTER = timedelta(minutes=5)
@@ -21,6 +21,8 @@ def fresh(desk, platform: str, now, request=http) -> dict | None:
         raise PostError(f"{platform} needs to be connected again on the desk: {a.get('error') or 'its sign-in ended'}")
     if not due(a, now):
         return a
+    if not brand.matches(platform, a):
+        raise PostError(brand.reason(platform))
     login = oauth.NETWORK_LOGIN[platform]
     if not oauth.can_refresh(login):
         accounts.mark_error(desk, now, platform, "The sign-in ended. Connect it again.", needs_reconnect=True)
@@ -37,13 +39,21 @@ def fresh(desk, platform: str, now, request=http) -> dict | None:
 
 
 def sweep(desk, now, request=http) -> list[str]:
-    """Refresh every account that ends within a day, so a quiet week does not let a sign-in lapse."""
+    """Renew short grants shortly before expiry, and long grants within a day."""
     done = []
-    for r in desk.execute("SELECT platform, expires_at, status FROM social_accounts WHERE expires_at IS NOT NULL AND status='connected'").fetchall():
-        if now >= store.parse(r["expires_at"]) - timedelta(days=1) and oauth.can_refresh(oauth.NETWORK_LOGIN[r["platform"]]):
+    for r in desk.execute("SELECT platform, expires_at, status, tried_at, error FROM social_accounts WHERE expires_at IS NOT NULL AND status='connected'").fetchall():
+        login = oauth.NETWORK_LOGIN.get(r["platform"])
+        if not login or not oauth.can_refresh(login):
+            continue
+        if r["tried_at"] and r["error"] and now - store.parse(r["tried_at"]) < RETRY_AFTER:
+            continue
+        window = accounts.REFRESH_BEFORE if login in ("youtube", "x", "tiktok") else timedelta(days=1)
+        if now >= store.parse(r["expires_at"]) - window:
             try:
                 a = accounts.get(desk, r["platform"])
-                accounts.update_tokens(desk, now, r["platform"], oauth.refresh(oauth.NETWORK_LOGIN[r["platform"]], a.get("refresh_token"), a.get("access_token"), request))
+                if not brand.matches(r["platform"], a):
+                    continue
+                accounts.update_tokens(desk, now, r["platform"], oauth.refresh(login, a.get("refresh_token"), a.get("access_token"), request))
                 done.append(r["platform"])
             except PostError as e:
                 accounts.mark_error(desk, now, r["platform"], str(e))

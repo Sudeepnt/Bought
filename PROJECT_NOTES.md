@@ -113,35 +113,43 @@ old issue pages; `funnel_video_count: 0` keeps new ones from being made. The lib
 
 The old video system (a still picture plus headline plus voice in 20 reel themes, `prime_render.cjs`, and the older presenter/avatar videos) was deleted. Every story video is now an explainer drawn by code: `pipeline/explainer/` (README there). The library is built once and reused: 44 drawings with named parts, 18 scene templates with real 9:16 and 16:9 layouts, the 20 approved themes as data, and traced line portraits (`python -m pipeline explainer portrait add`). The only AI is one Claude Haiku Batch API call per story (the scene plan, ids limited to the library) and the local Kokoro voice. Code checks every quote, number, date and name against the sources before rendering; a plan that fails twice waits on the desk (`/admin/explainers`) with no video. Rendering is deterministic (every animation set to the frame's time), runs at the lowest priority and waits out the reader hours. Tests: `pipeline/tests/test_explainer.py`.
 
-## Social posting and what works (2026-12-05)
+## Daily social publishing (30 December 2026)
 
-`pipeline/social/` plans the live issue's posts (one "today's issue" post plus the video stories, headline/dek as published, four text styles tried on purpose),
-posts them on Bluesky, Telegram, Discord, X and LinkedIn, reads each post's numbers at 1 h, 6 h, 1 d, 3 d, 7 d, and learns which styles, sections, hours and
-headline shapes do better than a typical post on the same network (`learn.py`, plain statistics; lifts shrunk toward 1.0). The composer reads those lifts to
-order stories and pick styles; 25% of choices explore. Desk page **Social** (`/admin/social`): the Start/Stop posting switch (default OFF), key status per
-network, every post with its numbers and clicks, what works, the same in words to paste to the editor's AI, caps and slot times.
+Use **Bought Media identities only**, including for sign-in and authorization.
+The verified destinations are in `pipeline/social/brand.py`. Never select a
+personal profile as a backup. The desktop Social page and
+`python -m pipeline social status` report the latest edition's three native
+video deliveries per network. Check the delivery record and platform before
+retrying an ambiguous upload. The worker keeps its receipt while the provider
+processes the video. It skips stale slots and previous editions.
 
-Every post links to `/go/<token>` (Caddy sends `/go/*` to Python): it counts people and link-preview robots apart, then redirects to the story's `/s/<uid>/`
-share page. Keys (names from `~/bought-gtm-keys`): `CONNECT_BLUESKY_HANDLE`, `CONNECT_BLUESKY_APP_PASSWORD`, `CONNECT_TELEGRAM_BOT_TOKEN`, `CONNECT_TELEGRAM_CHANNEL`,
-`CONNECT_DISCORD_WEBHOOK_URL`, `BOUGHT_X_ACCESS_TOKEN` (OAuth 2 user token, tweet.write), `BOUGHT_LINKEDIN_ACCESS_TOKEN` + `BOUGHT_LINKEDIN_AUTHOR` (urn:li:person:...).
-No key: the network's posts stay "planned". Numbers: X gives views; Bluesky likes/reposts/replies; LinkedIn likes/comments; Telegram and Discord none (clicks only).
-Automated tests use fake requests. See the dated publishing checks below for live results.
-CLI: `python -m pipeline social plan|post|metrics|learn|status`. Tests: `pipeline/tests/test_social.py`.
+- Discord delivers to Bought Media's news channel. Bluesky checks the handle
+  and DID. The Meta destinations are the Bought Media Page and the
+  `@boughtmediahq` Instagram and Threads accounts. These five networks each
+  returned three verified native posts for 30 December.
+- The optional Buffer route uses `CONNECT_BUFFER_API_KEY`,
+  `CONNECT_BUFFER_ORGANIZATION_ID` and one `CONNECT_BUFFER_<NETWORK>_CHANNEL_ID`
+  per approved X, Pinterest or YouTube channel. Pinterest also needs
+  `CONNECT_BUFFER_PINTEREST_BOARD_ID` for the public Bought Daily board.
+  Keep secrets outside Git. The scoped key needs account read, posts read
+  and write, and assets read and write. It cannot read messages or analytics.
+  Use one upload per dated playback URL and workspace. Check the channel
+  before each submission, then confirm the post, video ID and network link.
+  A configured channel, ready asset or accepted queue entry is still pending.
+- Direct X reads and posts stay off while `allow_paid_x=0`. A Buffer route
+  uses its own free allowance. Direct Pinterest roundups stay blocked until
+  the app actually has Standard access and `BOUGHT_PINTEREST_STANDARD_ACCESS=1`.
+- LinkedIn member login is disabled. Only a verified Bought Media organization
+  grant with a pinned `urn:li:organization:` identifier can target a Page.
+  Reddit needs approved native video access and TikTok needs an approved
+  posting partner. Snapchat is a separate manual draft. Telegram is deferred.
 
-### Twelve networks and how they connect (2026-12-05, later)
-
-Networks: Discord, Bluesky, X, YouTube, Pinterest, LinkedIn, Instagram, Threads, Facebook Page, Reddit, TikTok, Snapchat. Telegram is deferred (adapter kept, not
-registered or shown). Code: `pipeline/social/` (`platforms.py` adapters, `oauth.py` sign-in, `accounts.py` token store in the desk db, `session.py` token refresh,
-`status.py` desk cards, `media.py`). Sign-in starts from the private desk (Social page, Connect), the network sends the owner back to
-`https://bought.media/oauth/<login>/callback` (public, Caddy `/oauth/*`; needs a one-use state issued in the last 15 minutes). Logins: x, linkedin, youtube,
-pinterest, meta (Facebook Page), instagram (Unified Login), threads, reddit, tiktok. App keys (server settings file): `BOUGHT_X_CLIENT_ID/SECRET`,
-`BOUGHT_LINKEDIN_CLIENT_ID/SECRET`, `BOUGHT_GOOGLE_CLIENT_ID/SECRET`, `BOUGHT_PINTEREST_APP_ID/SECRET`, `BOUGHT_META_APP_ID/SECRET`, `BOUGHT_THREADS_APP_ID/SECRET`,
-`BOUGHT_REDDIT_CLIENT_ID/SECRET`, `BOUGHT_TIKTOK_CLIENT_KEY/SECRET`; plain: `CONNECT_BLUESKY_HANDLE/APP_PASSWORD`, `CONNECT_DISCORD_WEBHOOK_URL`; X and LinkedIn also accept a
-pasted token (`BOUGHT_X_ACCESS_TOKEN`, `BOUGHT_LINKEDIN_ACCESS_TOKEN` + `BOUGHT_LINKEDIN_AUTHOR`). Tokens refresh by themselves for X, YouTube, Pinterest, Threads, Reddit and TikTok.
-The desk warns 10 days before a sign-in that needs manual renewal expires, including LinkedIn's 60-day grant. Check Facebook and Instagram separately. The desk "Test" button and `python -m pipeline social check --platform x`
-only read who the account is and post nothing. Films: 9:16 for YouTube, Instagram, TikTok, Threads, Pinterest (picture), Snapchat; 16:9 for the rest. Snapchat has no
-posting API: posts are prepared, someone posts them by hand and clicks Mark as posted. TikTok posts are private until audited; YouTube uploads from an unverified project may be forced
-private; Pinterest trial pins are visible to the owner only; X is paid per post.
+The existing social worker uses the configured slots after release. Review
+`/admin/social` for each delivery and `python -m pipeline social check --platform youtube`
+for a read-only channel check. Use the private desk to initiate direct OAuth.
+Callback URLs follow `https://bought.media/oauth/<login>/callback`.
+The small test suite uses mocked providers and runs with
+`python -m pytest pipeline/tests/test_social*.py -q`.
 
 ### Independent Meta publishing logins (2026-12-30)
 

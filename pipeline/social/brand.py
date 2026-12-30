@@ -1,0 +1,62 @@
+"""Public destination identifiers for Bought Media. Never infer ownership from a display name."""
+from __future__ import annotations
+
+import os
+import re
+
+from . import accounts
+
+
+# Confirmed against the publishing accounts and the channel owner's Studio URL.
+# These are fixed destinations, independent of the credentials provided at login.
+IDS = {
+    "x": "2129054915268104192",
+    "youtube": "UCPiVQgkZoDUtwDV0ojK9Gvw",
+    "facebook": "1585985107930078",
+    "instagram": "17841459465370730",
+    "threads": "42061582713441024",
+    "pinterest": "boughtmediaglobal",
+}
+HANDLES = {"x": "boughtmediahq", "instagram": "boughtmediahq", "threads": "boughtmediahq",
+           "youtube": "bought.media.global", "pinterest": "boughtmediaglobal", "bluesky": "boughtmedia.bsky.social"}
+PINTEREST_ACCOUNT = "267119959057997893"
+PINTEREST_BOARD = "267119890338202538"
+DISCORD_SERVER = "1578457168485814505"
+DISCORD_NEWS = "1578648630485721128"
+BLUESKY_DID = "did:plc:pkjwitiodnv2kfw2m5n44g74"
+
+
+def handle(value):
+    return str(value or "").strip().removeprefix("@").casefold()
+
+
+def linkedin_organization():
+    author = os.environ.get("BOUGHT_LINKEDIN_AUTHOR", "").strip()
+    return author if re.fullmatch(r"urn:li:organization:[1-9][0-9]*", author) else ""
+
+
+def matches(platform, account):
+    """Check the account AND any selected sub-destination before accepting credentials or uploading."""
+    if not account:
+        return False
+    key = str(account.get("external_id") or "")
+    settings = account.get("settings") or {}
+    if platform == "linkedin":
+        return bool(key and key == linkedin_organization())
+    if platform == "reddit":
+        user = os.environ.get("BOUGHT_REDDIT_USERNAME", "").strip().casefold()
+        return bool(user and key.casefold() == user and settings.get("subreddit", "").casefold() == "u_" + user)
+    if platform == "tiktok":
+        return bool(key and key == os.environ.get("BOUGHT_TIKTOK_OPEN_ID", "").strip())
+    if platform not in IDS or (key.casefold() if platform == "pinterest" else key) != IDS[platform]:
+        return False
+    if platform in ("x", "instagram", "threads", "pinterest") and handle(account.get("name")) != HANDLES[platform]:
+        return False
+    if platform in ("facebook", "instagram", "pinterest"):
+        target = PINTEREST_BOARD if platform == "pinterest" else IDS[platform]
+        return settings.get("choice") == target and accounts.selected(account)["id"] == target
+    return True
+
+
+def reason(platform):
+    return f"{platform} requires the verified Bought Media destination. Other accounts are blocked."

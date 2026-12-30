@@ -917,7 +917,9 @@ class Handler(RangeHandler):
         analysis = slearn.analyse(desk, now)
         from .social import accounts as social_accounts
         community = social_accounts.get(desk,'discord_bot')
-        return self._send(social_pages.page(rows, conns, sst.settings(desk), analysis, totals, common["message"], common["error"],community=community))
+        latest = desk.execute("SELECT date FROM issues WHERE state='live' ORDER BY live_at DESC LIMIT 1").fetchone()
+        return self._send(social_pages.page(rows, conns, sst.settings(desk), analysis, totals, common["message"], common["error"],
+                                           community=community, latest=latest["date"] if latest else None))
 
     # ---------- X as a source (adapters/x.py): paid, so off until the owner adds a key and a budget ----------
     def _x_state(self, app, on, settings, now) -> dict:
@@ -1559,8 +1561,11 @@ def _social_post_impl(self, path, form, desk, now):
         else:raise ValueError('Unknown credential connection')
         return go(f'{platform} connected and checked.')
     if path == '/admin/social/community':
+        from .social import brand
         from .community import DiscordCommunity
         token=form.get('bot_token','').strip();guild=form.get('guild_id','').strip()
+        if guild != brand.DISCORD_SERVER:
+            raise ValueError("Only the Bought Media Discord server is allowed.")
         previous=saccounts.get(desk,'discord_bot')
         prior=dict(previous['settings']) if previous and previous['external_id']==guild else {}
         delivery=saccounts.get(desk,'discord')
@@ -1601,13 +1606,22 @@ def _social_post_impl(self, path, form, desk, now):
             desk.execute("UPDATE social_posts SET status='skipped', error='Skipped on the desk.' WHERE id=?", (p["id"],))
             return go("Skipped.")
         r = srun.post_one(desk, p, now, spf.all_platforms(desk=desk, now=now))
-        return go({"posted": "Posted.", "waiting": "That network is not connected yet.", "manual": "Snapchat posts are made by hand: use Mark as posted afterwards.", "failed": "It failed. The reason is in the Status column."}[r])
+        if r == "waiting":
+            state = desk.execute("SELECT status FROM social_posts WHERE id=?", (p["id"],)).fetchone()[0]
+            if state in ("sending", "submitted"):
+                return go("The upload is awaiting confirmation. No further action is needed.")
+            if state == "restricted":
+                return go("Check the existing upload on the network before any retry.")
+            if state == "skipped":
+                return go("This video is outside the current public edition or posting window.")
+            return go("Check the channel, account and posting settings. No new post was sent.")
+        return go({"posted": "Posted.", "manual": "Use Mark as posted after sharing the Snapchat draft.", "failed": "It failed. The reason is in the Status column."}[r])
     if path == "/admin/social/check":
         net = spf.all_platforms(desk=desk, now=now).get(form.get("platform", ""))
         if not net:
             raise ValueError("Unknown network.")
         try:
-            return go(f"{net.name}: connected as {net.check()}.")
+            return go(f"{net.name}: connected as {spf.check_account(net)}.")
         except (spf.PostError, KeyError, ValueError) as e:
             raise ValueError(str(e)) from None
     if path == "/admin/social/disconnect":
@@ -1634,6 +1648,9 @@ def _social_post_impl(self, path, form, desk, now):
             if form["privacy"] not in sstat.PRIVACY.get(plat, ()):
                 raise ValueError("That privacy setting does not exist for this network.")
             patch["privacy"] = form["privacy"]
+        from .social import brand
+        if not brand.matches(plat, {**a, "settings": {**a["settings"], **patch}}):
+            raise ValueError(brand.reason(plat))
         saccounts.set_settings(desk, plat, patch)
         return go("Saved.")
     if path == "/admin/social/mark":

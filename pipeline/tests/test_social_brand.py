@@ -1,0 +1,302 @@
+"""Offline regression checks for Bought-only publishing and native video receipts."""
+import json
+import sqlite3
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from pipeline.social import accounts, brand, oauth, platforms as pf, run, session, status, store
+
+
+NOW = datetime(2026, 12, 30, 10, 0, tzinfo=timezone.utc)
+SITE = "https://bought.media"
+DAY = "2026-12-30"
+
+
+@pytest.fixture
+def desk(monkeypatch):
+    for p in status.DAILY_CHANNELS:
+        monkeypatch.delenv("CONNECT_BUFFER_" + p.upper() + "_CHANNEL_ID", raising=False)
+    monkeypatch.delenv("BOUGHT_X_LONG_VIDEO", raising=False)
+    monkeypatch.delenv("BOUGHT_PINTEREST_STANDARD_ACCESS", raising=False)
+    d = sqlite3.connect(":memory:")
+    d.row_factory = sqlite3.Row
+    store.migrate(d)
+    d.execute("CREATE TABLE issues (date TEXT PRIMARY KEY, state TEXT, live_at TEXT)")
+    d.execute("INSERT INTO issues VALUES (?, 'live', ?)", (DAY, store.stamp(NOW - timedelta(hours=1))))
+    return d
+
+
+def post(d, network, number=1, *, duration=142, day=DAY):
+    url = f"{SITE}/issues/{day}/shot-{number}.mp4"
+    store.add_post(d, NOW, SITE, day, network, "roundup", str(number), f"Film {number} {{link}}", SITE,
+                   {"title": f"Film {number}", "video": url, "portrait": True, "duration_s": duration},
+                   {"has_video": "1", "delivery_mode": "scheduled"}, NOW)
+    return d.execute("SELECT * FROM social_posts WHERE issue=? AND platform=? AND story=?", (day, network, str(number))).fetchone()
+
+
+def never(*args, **kwargs):
+    pytest.fail("Unverified account or duplicate reached the provider")
+
+
+def test_linkedin_member_is_blocked_before_authorization_or_upload(desk, monkeypatch):
+    monkeypatch.setenv("BOUGHT_LINKEDIN_AUTHOR", "urn:li:person:123")
+    monkeypatch.setenv("BOUGHT_LINKEDIN_ACCESS_TOKEN", "fixture")
+    assert not oauth.app_ready("linkedin")
+    assert not pf.LinkedIn().configured()
+    with pytest.raises(pf.PostError, match="Personal LinkedIn"):
+        oauth.start(desk, NOW, "linkedin", SITE)
+    with pytest.raises(pf.PostError, match="Personal LinkedIn"):
+        oauth.connect(desk, NOW, "linkedin", SITE, "code", None, never)
+    accounts.save(desk, NOW, "linkedin", name="Bought Media", external_id="urn:li:person:123", access_token="fixture")
+    net = pf.LinkedIn(never, desk, NOW, fetch=never)
+    assert run.post_one(desk, post(desk, "linkedin"), NOW, {"linkedin": net}) == "failed"
+
+
+def test_wrong_brand_cannot_replace_existing_connection_or_leak_its_grants(desk, monkeypatch):
+    page = brand.IDS["facebook"]
+    accounts.save(desk, NOW, "facebook", name="Bought Media", external_id=page, access_token="original",
+                  settings={"choice": page, "choices": [{"id": page, "name": "Bought Media", "token": "private-test-token"},
+                            {"id": "another", "name": "An unrelated account"}]})
+    monkeypatch.setattr(oauth, "exchange", lambda *args: {"access_token": "changed"})
+    monkeypatch.setattr(oauth, "discover", lambda *args: [
+        accounts.get(desk, "facebook"),
+        {"platform": "instagram", "name": "@boughtmediahq", "external_id": "other", "settings": {}},
+    ])
+    with pytest.raises(pf.PostError, match="verified Bought Media"):
+        oauth.connect(desk, NOW, "meta", SITE, "code", None, never)
+    assert accounts.get(desk, "facebook")["access_token"] == "original"
+    assert not accounts.get(desk, "instagram")
+    row = status.row(desk, "facebook", NOW, SITE, pf.all_platforms(never, desk, NOW))
+    assert "private-test-token" not in json.dumps(row) and "unrelated" not in json.dumps(row)
+    accounts.set_settings(desk, "facebook", {"choice": "another"})
+    nets = pf.all_platforms(never, desk, NOW)
+    assert status.row(desk, "facebook", NOW, SITE, nets)["state"] == "blocked"
+    assert run.post_one(desk, post(desk, "facebook"), NOW, nets) == "failed"
+
+
+def test_discord_server_and_channel_and_bluesky_did_must_match(desk, monkeypatch):
+    monkeypatch.setenv("CONNECT_DISCORD_WEBHOOK_URL", "https://discord.com/api/webhooks/1/fixture")
+    for g, c in [(brand.DISCORD_SERVER, "unrelated"), ("other", brand.DISCORD_NEWS)]:
+        with pytest.raises(pf.PostError, match="verified Bought Media"):
+            pf.Discord(lambda *a: (200, {"guild_id": g, "channel_id": c}, {})).check()
+    n = pf.Bluesky(never)
+    n.handle = "other.bsky.social"
+    with pytest.raises(pf.PostError):
+        n.require_brand()
+    n.handle = brand.HANDLES["bluesky"]
+    n._session = {"handle": n.handle, "did": "did:plc:other"}
+    with pytest.raises(pf.PostError):
+        n.require_brand()
+
+
+def test_wrong_google_channel_cannot_be_saved_polled_or_refreshed(desk):
+    bad = {"id": "other-channel", "snippet": {"title": "Bought Media", "channelId": "other-channel"}}
+    def wrong(*args, **kwargs):
+        return 200, {"items": [bad]}, {}
+    with pytest.raises(pf.PostError):
+        oauth.discover("youtube", {"access_token": "fixture"}, wrong)
+    accounts.save(desk, NOW, "youtube", name="Bought Media", external_id=bad["id"], access_token="fixture",
+                  refresh_token="fixture", expires_in=60)
+    assert session.sweep(desk, NOW, never) == []
+    with pytest.raises(pf.PostError):
+        session.fresh(desk, "youtube", NOW, never)
+    assert run.post_one(desk, post(desk, "youtube"), NOW, pf.all_platforms(never, desk, NOW)) == "failed"
+
+
+@pytest.mark.parametrize("phase,privacy,expected", [
+    ("uploaded", "public", "sending"), ("processed", "private", "restricted"), ("processed", "unlisted", "restricted"),
+    ("rejected", "public", "error"), ("failed", "public", "error"), ("processed", "public", "sent")])
+def test_youtube_only_counts_public_processed_uploads_on_bought(desk, phase, privacy, expected):
+    accounts.save(desk, NOW, "youtube", external_id=brand.IDS["youtube"], access_token="fixture")
+    x = {"id": "film", "snippet": {"channelId": brand.IDS["youtube"]},
+         "status": {"uploadStatus": phase, "privacyStatus": privacy}}
+    net = pf.YouTube(lambda *a, **k: (200, {"items": [x]}, {}), desk, NOW)
+    assert net.poll("film")["status"] == expected
+    x["snippet"]["channelId"] = "not-bought"
+    with pytest.raises(pf.PostError):
+        net.poll("film")
+
+
+def test_direct_x_cannot_spend_on_reads_or_posts_or_upload_long_video(desk):
+    accounts.save(desk, NOW, "x", external_id=brand.IDS["x"], name="@BoughtMediaHQ", access_token="fixture")
+    net = pf.X(never, desk, NOW, fetch=never)
+    p = post(desk, "x")
+    assert run.post_one(desk, p, NOW, {"x": net}) == "waiting"
+    with pytest.raises(pf.PostError, match="paid X API is disabled"):
+        pf.check_account(net)
+    with pytest.raises(pf.PostError, match="140 seconds"):
+        net.post({"media": json.loads(p["media"])})
+    desk.execute("UPDATE social_posts SET status='posted',posted_at=?,external_id='old-id'", (store.stamp(NOW),))
+    assert run.refresh_metrics(desk, NOW, {"x": net}, force=True) == 0
+    assert store.settings(desk)["allow_paid_x"] == "0"
+
+
+def test_trial_pinterest_cannot_send_and_reddit_or_tiktok_cannot_substitute(desk):
+    b = brand.PINTEREST_BOARD
+    accounts.save(desk, NOW, "pinterest", name="@boughtmediaglobal", external_id=brand.IDS["pinterest"],
+                  settings={"choice": b, "choices": [{"id": b}]}, access_token="fixture")
+    nets = pf.all_platforms(never, desk, NOW, fetch=never)
+    assert run.post_one(desk, post(desk, "pinterest"), NOW, nets) == "waiting"
+    for platform in ("reddit", "tiktok"):
+        with pytest.raises(pf.PostError):
+            nets[platform].post({"kind": "roundup", "media": {"video": SITE + "/film.mp4"}})
+
+
+def test_latest_edition_only_and_no_old_manual_replays(desk):
+    accounts.save(desk, NOW, "youtube", external_id=brand.IDS["youtube"], access_token="fixture")
+    nets = pf.all_platforms(never, desk, NOW, fetch=never)
+    for d, t in [("2026-12-29", NOW), ("2026-12-31", NOW), (DAY, NOW + timedelta(hours=13))]:
+        entry = post(desk, "youtube", day=d)
+        assert run.post_one(desk, entry, t, nets) == "waiting"
+        assert desk.execute("SELECT status FROM social_posts WHERE id=?", (entry["id"],)).fetchone()[0] == "skipped"
+
+
+def test_summary_counts_only_distinct_receipts_for_the_current_edition(desk):
+    for name in ("discord", "facebook", "youtube", "x", "instagram", "tiktok", "reddit", "snapchat"):
+        for i in range(1, 4):
+            p = post(desk, name, i)
+            desk.execute("UPDATE social_posts SET status='posted',external_id=? WHERE id=?", ("same" if name == "x" else str(i), p["id"]))
+    desk.execute("UPDATE social_posts SET status='submitted' WHERE platform='facebook' AND story='2'")
+    desk.execute("UPDATE social_posts SET media='{}' WHERE platform='instagram' AND story='1'")
+    report = status.delivery_summary(store.posts(desk), [], store.settings(desk))
+    assert len(report["delivered"]) == 1 and report["delivered"][0][0] == "discord"
+    assert len(report["remaining"]) == 10
+    assert report["total"] == 8
+    assert not status.delivery_summary(store.posts(desk), [], store.settings(desk), "2026-12-31")["total"]
+
+
+class BufferFixture:
+    """No real network. Keep the channel, upload and post receipts separate."""
+    def __init__(self):
+        self.uploads = []
+        self.creates = []
+        self.checks = []
+        self.channel_override = {}
+        self.status = "sent"
+        self.asset = {"id": "video-one", "type": "video"}
+        self.url = "https://www.youtube.com/shorts/bought"
+        self.existing = []
+
+    def __call__(self, method, url, headers=None, body=None, **kwargs):
+        assert headers["Authorization"] == "Bearer fixture"
+        if url.endswith("/uploads/url"):
+            self.uploads.append(body["url"])
+            return 200, {**self.asset, "status": "ready"}, {}
+        assert method == "POST" and url == pf.Buffer.API
+        data = body["variables"]["input"]
+        query = body["query"]
+        if "channel(input:" in query:
+            network = data["id"].split("-")[-1]
+            account = brand.PINTEREST_ACCOUNT if network == "pinterest" else brand.IDS[network]
+            result = {"channel": {"id": data["id"], "service": "twitter" if network == "x" else network,
+                                  "organizationId": "org", "name": "Bought Media", "serviceId": account,
+                                  **self.channel_override}}
+        elif "posts(first:" in query:
+            result = {"posts": {"edges": [{"node": item} for item in self.existing]}}
+        elif "createPost" in query:
+            self.creates.append(data)
+            result = {"createPost": {"post": {"id": data["channelId"].replace("channel", "post"), "status": "scheduled"}}}
+        elif "post(input:" in query:
+            self.checks.append(data["id"])
+            result = {"post": {"id": data["id"], "channelId": data["id"].replace("post", "channel"),
+                               "status": self.status, "assets": [self.asset], "externalLink": self.url}}
+        else:
+            raise AssertionError("Unexpected API request")
+        return 200, {"data": result}, {}
+
+
+@pytest.fixture
+def buffered(desk, monkeypatch):
+    monkeypatch.setenv("CONNECT_BUFFER_API_KEY", "fixture")
+    monkeypatch.setenv("CONNECT_BUFFER_ORGANIZATION_ID", "org")
+    monkeypatch.setenv("CONNECT_BUFFER_PINTEREST_BOARD_ID", brand.PINTEREST_BOARD)
+    for name in ("x", "youtube", "pinterest"):
+        monkeypatch.setenv("CONNECT_BUFFER_" + name.upper() + "_CHANNEL_ID", "channel-" + name)
+    api = BufferFixture()
+    return api, pf.all_platforms(api, desk, NOW, fetch=never, sleep=never)
+
+
+@pytest.mark.parametrize("override", [
+    {"service": "other"}, {"serviceId": "wrong"}, {"organizationId": "different"},
+    {"id": "wrong"}, {"isDisconnected": True}, {"isLocked": True}, {"isQueuePaused": True},
+])
+def test_buffer_rejects_wrong_or_disabled_channels_before_any_upload(desk, buffered, override):
+    api, nets = buffered
+    api.channel_override = override
+    for name in ("pinterest", "x", "youtube"):
+        assert run.post_one(desk, post(desk, name), NOW, nets) == "failed"
+    assert not api.uploads and not api.creates
+
+
+def test_three_channels_share_one_asset_and_verify_brand_metadata(desk, buffered):
+    api, nets = buffered
+    for name in ("x", "pinterest", "youtube"):
+        p = post(desk, name)
+        assert run.post_one(desk, p, NOW, nets) == "waiting"
+        assert run.post_one(desk, p, NOW, nets) == "waiting"
+        assert status.row(desk, name, NOW, SITE, nets)["state"] == "configured"
+    assert len(api.uploads) == 1 and len(api.creates) == 3
+    x, pin, yt = api.creates
+    assert x["metadata"]["twitter"]["isAiGenerated"] is True
+    assert pin["metadata"]["pinterest"]["boardServiceId"] == brand.PINTEREST_BOARD
+    assert pin["metadata"]["pinterest"]["url"].startswith(SITE + "/go/")
+    assert yt["metadata"]["youtube"] == {"title": "Film 1", "categoryId": "25", "privacy": "public",
+                                       "type": "short", "isAiGenerated": True, "madeForKids": False}
+    assert all(item["assets"] == [{"video": {"id": "video-one"}}] for item in api.creates)
+    assert store.buffer_asset(desk, "other", api.uploads[0]) is None
+    assert all(p["status"] == "submitted" for p in store.posts(desk))
+    assert store.settings(desk)["allow_paid_x"] == "0"
+    assert run.reconcile_submitted(desk, NOW, nets)["posted"] == 3
+    assert run.reconcile_submitted(desk, NOW, nets)["posted"] == 0
+    assert len(api.checks) == 3
+
+
+def test_buffer_does_not_fall_back_to_direct_or_change_channel_when_credentials_are_lost(desk, buffered, monkeypatch):
+    api, nets = buffered
+    run.post_one(desk, post(desk, "youtube"), NOW, nets)
+    monkeypatch.setenv("CONNECT_BUFFER_YOUTUBE_CHANNEL_ID", "changed-channel")
+    run.reconcile_submitted(desk, NOW, pf.all_platforms(never, desk, NOW))
+    monkeypatch.delenv("CONNECT_BUFFER_API_KEY")
+    assert not pf.all_platforms(never, desk, NOW)["youtube"].configured()
+    run.reconcile_submitted(desk, NOW, {"youtube": pf.YouTube(never, desk, NOW)})
+    assert store.posts(desk)[0]["status"] == "submitted" and not api.checks
+
+
+@pytest.mark.parametrize("state,kind,asset_id,expected", [
+    ("sent", "image", "video-one", "restricted"), ("sent", "video", "other", "restricted"),
+    ("error", "video", "video-one", "failed"), ("needs_approval", "video", "video-one", "restricted"),
+    ("draft", "video", "video-one", "restricted"), ("sending", "video", "video-one", "submitted"),
+])
+def test_buffer_rejection_or_wrong_attachment_is_not_publication(desk, buffered, state, kind, asset_id, expected):
+    api, nets = buffered
+    run.post_one(desk, post(desk, "youtube", duration=201), NOW, nets)
+    assert api.creates[0]["metadata"]["youtube"]["type"] == "regularVideo"
+    api.status = state
+    api.asset = {"type": kind, "id": asset_id}
+    assert not run.reconcile_submitted(desk, NOW, nets)["posted"]
+    assert store.posts(desk)[0]["status"] == expected
+
+
+def test_buffer_no_external_receipt_limits_polls_and_never_duplicates(desk, buffered):
+    api, nets = buffered
+    api.url = None
+    p = post(desk, "youtube")
+    run.post_one(desk, p, NOW, nets)
+    for minute in range(150):
+        r = run.reconcile_submitted(desk, NOW + timedelta(minutes=minute), nets)
+        assert r == {"posted": 0, "failed": 0}
+    assert store.posts(desk)[0]["status"] == "restricted"
+    assert len(api.checks) == len(run.RECHECK_MINUTES)
+    assert run.post_one(desk, p, NOW, nets) == "waiting"
+    assert len(api.creates) == len(api.uploads) == 1
+
+
+def test_recover_matching_remote_upload_without_a_second_submission(desk, buffered):
+    api, nets = buffered
+    p = post(desk, "youtube")
+    api.existing = [{"text": pf.with_link(p["text"], p["link"]), "id": "post-youtube", "assets": [api.asset],
+                     "channelId": "channel-youtube", "status": "sending"}]
+    assert run.post_one(desk, p, NOW, nets) == "waiting"
+    assert not api.creates and not api.uploads
+    assert run.reconcile_submitted(desk, NOW, nets)["posted"] == 1

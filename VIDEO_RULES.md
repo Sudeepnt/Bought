@@ -1,3 +1,12 @@
+## Bought Media accounts only — 30 December 2026
+
+Use only Bought Media identities for social setup, authorization and video
+distribution. Never use an owner's personal profile, including as a fallback
+when a browser or provider chooses a default account. Verify the destination
+before connecting and sending. Leave channels that require a personal login
+blocked. Report completed native video posts separately from pending, private,
+link-only, failed and manual destinations.
+
 ## Discord file size — owner correction, 30 December 2026
 
 Use the website's 1080p MP4 when it fits. If Discord rejects it for size,
