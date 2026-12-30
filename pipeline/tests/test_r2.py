@@ -6,11 +6,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from pipeline import r2
+from pipeline import imagelib, r2
 from pipeline import security as sec
 from pipeline import share_pages
 from pipeline.funnel import publish as fp
 from pipeline.tests.test_publish import explainer_files, item
+from pipeline.tests.test_source_images import photo
 
 PUB = "https://media.bought.test"
 
@@ -82,6 +83,8 @@ def run(tmp_path, bucket):
 
 def test_publish_puts_videos_posters_and_podcast_on_r2_and_points_readers_there(tmp_path, monkeypatch, small_paper_media_unit_test):
     monkeypatch.setenv("R2_PUBLIC_URL", PUB + "/")
+    monkeypatch.setattr(imagelib, "folder", lambda: tmp_path / "library")
+    monkeypatch.setattr(imagelib, "download", lambda url, ua: photo())
     issue(tmp_path)
     pub = tmp_path / "public" / "issues" / "2026-11-05"
     (pub / "explainers" / "id1").mkdir(parents=True)
@@ -97,7 +100,9 @@ def test_publish_puts_videos_posters_and_podcast_on_r2_and_points_readers_there(
     assert lead["reel"].startswith(f"{PUB}/{ex}/9x16.mp4?v=") and lead["reel_poster"].startswith(f"{PUB}/{ex}/9x16.jpg?v=")
     assert page["podcast"]["audio_url"].startswith(PUB + "/issues/2026-11-05/media/podcast.mp3?v=")
     assert not (pub / "explainers" / "id1" / "16x9.mp4").exists(), "the site's copy goes: readers get it from R2"
-    assert page["stories"][1]["picture"] == "https://x.test/2.jpg" and not (pub / "media" / "id2.jpg").exists(), "card pictures come from the source"
+    card = page["stories"][1]
+    assert card["picture_source"] == "https://x.test/2.jpg" and card["picture"].startswith("issues/2026-11-05/images/")
+    assert (tmp_path / "public" / card["picture"]).read_bytes() == photo(), "card pictures are the site's own checked copy of the source's"
     # a rerun uploads nothing that did not change; a changed file goes up again
     bucket.puts.clear()
     run(tmp_path, bucket)
