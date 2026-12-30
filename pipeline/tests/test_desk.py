@@ -1,5 +1,6 @@
 import http.client
 import json
+import re
 import socket
 import socketserver
 import threading
@@ -363,6 +364,13 @@ def test_the_session_cookie_is_locked_down(web):
     r = web.call("POST", "/admin/login", "password=correct+horse")
     cookie = r.headers["Set-Cookie"]
     assert "HttpOnly" in cookie and "SameSite=Strict" in cookie and "Path=/admin" in cookie
+
+
+def test_the_sign_in_page_can_run_its_show_and_paste_buttons(web):
+    r = web.call("GET", "/admin/login")
+    assert 'id="pw-eye"' in r.text and 'id="pw-paste"' in r.text
+    script = re.search(r"<script>(.*?)</script>", r.text, re.S).group(1)
+    assert server.sec.script_hash(script) in r.headers["Content-Security-Policy"]
 
 
 def test_another_site_cannot_press_the_buttons(web):

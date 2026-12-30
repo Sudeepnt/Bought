@@ -63,7 +63,7 @@ button.g,a.g{background:none;color:var(--ink);border:1px solid #bdb5a4;font-weig
 .bar{position:sticky;top:0;z-index:5;background:var(--desk);padding:8px 0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}.secs{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px}.secs span{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:3px 7px}.secs b{font-weight:600}.secs .over{color:var(--red)}.secs .under{color:var(--amber)}
 label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}input,select{font:inherit;padding:8px 10px;border:1px solid #bdb5a4;border-radius:7px;background:#fff;max-width:100%}input[type=text],input[type=email],input[type=url],input[type=password]{width:100%;max-width:420px}.hint{font-size:12.5px;color:var(--muted);margin:3px 0 0}
 pre{white-space:pre-wrap;word-break:break-word;font:12px/1.5 ui-monospace,Menlo,monospace;background:#1d1b18;color:#e8e2d4;padding:14px;border-radius:8px;max-height:70vh;overflow:auto}
-.login{max-width:360px;margin:10vh auto;padding:0 16px}.empty{color:var(--muted);padding:18px 2px}
+.empty{color:var(--muted);padding:18px 2px}
 @media (max-width:640px){.story{grid-template-columns:minmax(0,1fr)}.acts{justify-content:flex-start}main{padding:12px 12px 50px}}
 """
 
@@ -89,9 +89,32 @@ def date_links(date: str, page: str) -> str:
     return f'<span class="row"><a class="b g" href="/admin{page}?date={dk.add_days(date, -1)}">‹ {day(dk.add_days(date, -1))}</a><a class="b g" href="/admin{page}?date={dk.add_days(date, 1)}">{day(dk.add_days(date, 1))} ›</a></span>'
 
 
+LOGIN_CSS = """
+.login{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:16px}.login .card{width:100%;max-width:360px;margin:0;padding:24px}
+.login h1{margin:0 0 18px;text-align:center}.login label{margin-top:0}.login input{font-size:16px}.login button.b{width:100%;margin-top:16px}
+.pw{position:relative}.pw input{padding-right:88px}.pw .tools{position:absolute;inset:0 4px 0 auto;display:flex;align-items:center}.pw .tools[hidden],.pw button[hidden],.pw svg[hidden]{display:none}
+.pw button{display:grid;place-items:center;width:40px;height:36px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer}.pw button:hover{color:var(--ink);background:var(--desk)}.pw button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.pw svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.login .hint:empty{display:none}
+"""
+
+LOGIN_JS = r"""
+(function(){const p=document.getElementById("p"),eye=document.getElementById("pw-eye"),paste=document.getElementById("pw-paste"),hint=document.getElementById("pw-hint");
+function show(on){p.type=on?"text":"password";eye.setAttribute("aria-label",on?"Hide password":"Show password");eye.title=on?"Hide password":"Show password";eye.children[0].toggleAttribute("hidden",on);eye.children[1].toggleAttribute("hidden",!on)}
+eye.addEventListener("click",()=>show(p.type==="password"));
+paste.hidden=!(navigator.clipboard&&navigator.clipboard.readText);
+paste.addEventListener("click",async()=>{try{const t=(await navigator.clipboard.readText()).trim();if(t){p.value=t;hint.textContent=""}else hint.textContent="There is no text to paste."}catch(e){hint.textContent="Your browser blocked pasting. Allow clipboard access, or paste into the field."}p.focus()});
+p.form.addEventListener("submit",()=>show(false));
+document.getElementById("pw-tools").hidden=false})();
+"""
+
+
 def login(error="", code=False) -> str:
     code_field = '<label for="c" style="margin-top:12px">Code from your authenticator app</label><input id="c" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" autocomplete="one-time-code" required>' if code else ""
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sign in · Bought. desk</title><style>{CSS}</style></head><body><div class="login"><h1>Bought. desk</h1>{notes("", error)}<form method="post" action="/admin/login" class="card"><label for="p">Password</label><input id="p" type="password" name="password" autofocus autocomplete="current-password" required>{code_field}<p style="margin:14px 0 0"><button class="b">Sign in</button></p></form></div></body></html>"""
+    tools = ('<span class="tools" id="pw-tools" hidden>'
+             '<button type="button" id="pw-paste" aria-label="Paste password" title="Paste password"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 6.5h6v-2A1.5 1.5 0 0 0 13.5 3h-3A1.5 1.5 0 0 0 9 4.5zM12 10.5v6M9.5 14l2.5 2.5 2.5-2.5"/></svg></button>'
+             '<button type="button" id="pw-eye" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+             '<svg viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM4 4l16 16"/><circle cx="12" cy="12" r="3"/></svg></button></span>')
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sign in · Bought. desk</title><style>{CSS}{LOGIN_CSS}</style></head><body><div class="login"><form method="post" action="/admin/login" class="card"><h1>Bought. desk</h1>{notes("", error)}<label for="p">Password</label><div class="pw"><input id="p" type="password" name="password" autofocus autocomplete="current-password" autocapitalize="off" spellcheck="false" required>{tools}</div><p class="hint" id="pw-hint" role="status"></p>{code_field}<button class="b">Sign in</button></form></div><script>{LOGIN_JS}</script></body></html>"""
 
 
 def production_schedule(date, settings, preparation):
