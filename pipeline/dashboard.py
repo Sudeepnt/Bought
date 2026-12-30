@@ -9,6 +9,8 @@ import shutil
 from datetime import date as Date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from deploy.backup import snapshots
+
 from . import desk as dk
 from .funnel import publish as fp
 
@@ -119,9 +121,9 @@ def server(desk, now: datetime) -> dict:
     """What the alerts watch: the disk, the last backup and the jobs that failed this week."""
     disk = shutil.disk_usage(dk.data_dir())
     root = dk.ROOT / "backups"
-    backup = max((p.stat().st_mtime for p in root.glob("*") if p.is_dir()), default=None) if root.exists() else None
+    backup = max((stamp for stamp, _ in snapshots(root)), default=None)
     failed = desk.execute("SELECT COUNT(*) n, MAX(id) last FROM jobs WHERE status IN ('failed','stopped') AND started_at >= ?", (dk.stamp(now - timedelta(days=7)),)).fetchone()
-    return {"disk_used": disk.used, "disk_total": disk.total, "backup_at": datetime.fromtimestamp(backup).astimezone(IST) if backup else None,
+    return {"disk_used": disk.used, "disk_total": disk.total, "backup_at": backup.astimezone(IST) if backup else None,
             "failed_week": failed["n"], "failed_last": failed["last"]}
 
 
