@@ -47,7 +47,7 @@ Without keys in `backend/.env` the Advertise page runs its local simulation. Com
 
 ## The editor file (2026-11-25, Step 1 of 3)
 
-**The desk pages for this flow (Publish, import, Video toggles, pictures) were removed on 2026-12-30; the code in `pipeline/editorial/` stays.**
+**The desk pages for this flow (Review, Publish, import, Video toggles, pictures) were removed on 2026-12-30; the code in `pipeline/editorial/` stays.**
 It was: Review, Finalize (it starts a job fetching each story's article text, pictures and names), tick Video on up
 to 10 stories, **Export bundle**, give it to Claude in a chat (`bought-editorial-kit/DAILY-PROMPT.txt`), **Import paper file**,
 check the report, Publish. Publish needs an imported file or the owner's "Publish without editor file". The checks are one

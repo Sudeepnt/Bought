@@ -177,7 +177,7 @@ def test_the_dashboard_warns_when_an_issue_is_close_and_not_ready(env, web, monk
     monkeypatch.setattr(web.app, "backend_call", lambda *a, **k: (0, {}))
     web.app.clock = lambda: datetime(2026, 11, 6, 0, 30, tzinfo=timezone.utc)        # 06:00 IST, an hour before 07:00 IST
     r = web.call("GET", f"/admin/dashboard", cookie=web.login())
-    assert "goes live in 1h 0m and is still at <b>review</b>" in r.text
+    assert "goes live in 1h 0m and is still at <b>review</b>." in r.text
 
 
 def test_the_dashboard_says_what_blocks_the_next_issue_and_what_failed(env, web, monkeypatch):

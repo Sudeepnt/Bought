@@ -125,7 +125,7 @@ def set_status(desk, group_key: str, status: str) -> None:
 
 
 def to_candidate(desk, news, group_key: str, now: datetime, brief=None) -> str:
-    """The owner's call: the tip's story becomes a candidate on the Review page (origin tip, confidence developing)."""
+    """The owner's call: the tip's story becomes a candidate (origin tip, confidence developing)."""
     migrate(desk)
     r = desk.execute("SELECT * FROM tips WHERE group_key=? ORDER BY id LIMIT 1", (group_key,)).fetchone()
     if not r:

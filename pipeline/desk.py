@@ -22,7 +22,7 @@ from .funnel import publish as fp
 PKG = Path(__file__).resolve().parent
 ROOT = PKG.parent
 ZONES = {"IST": "Asia/Kolkata", "UTC": "UTC", "NZ-CHAT": "Pacific/Chatham"}
-DEFAULTS = {"publish_time": "06:00", "publish_zone": "UTC", "reader_hours": "4", "auto_fetch_minutes": "0", "site_url": os.environ.get("SITE_URL", ""), "mail_address": "", "mail_mode": "morning", "mail_morning": "07:00", "target_stories": "50",
+DEFAULTS = {"publish_time": "06:00", "publish_zone": "UTC", "reader_hours": "4", "auto_fetch_minutes": "0", "site_url": os.environ.get("SITE_URL", ""), "mail_address": "", "mail_mode": "morning", "mail_morning": "07:00",
             "fast_lane": "1", "fast_lane_in_reader_hours": "0", "x_monthly_budget_usd": "0", "x_daily_cap_usd": "0", "reddit_approved": "0"}
 STAGES = ("review", "finalized", "building", "ready", "live")
 
@@ -100,8 +100,6 @@ def save_settings(desk, values: dict) -> dict:
         if not 0 <= n <= 20:
             raise ValueError("reader hours must be between 0 and 20")
         clean["reader_hours"] = str(n)
-    if "target_stories" in values:
-        clean["target_stories"] = str(max(1, int(values["target_stories"])))
     if "site_url" in values:
         url = values["site_url"].strip().rstrip("/")
         if url and not url.startswith(("https://", "http://")):
@@ -268,11 +266,6 @@ def finalize(news, desk, date: str, now: datetime) -> list:
 def final_list(desk, date: str) -> list:
     row = issue_row(desk, date)
     return json.loads(row["list"]) if row and row["list"] else []
-
-
-def final_stories(news, desk, date: str) -> list:
-    rows = {r["id"]: r for r in news.execute("SELECT * FROM articles")}
-    return [_story(rows[i]) for i in final_list(desk, date) if i in rows]
 
 
 def back_to_review(news, desk, date: str) -> None:

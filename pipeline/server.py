@@ -68,7 +68,7 @@ SITE_HEADERS = {
     "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
 }
 from .editorial import desk_pages as ed_pages                                   # noqa: E402
-DESK_CSP = sec.desk_csp([sec.script_hash(pages.LOGIN_JS), sec.script_hash(pages.REVIEW_JS), sec.script_hash(dash_pages.TIP_JS), sec.script_hash(dash_pages.COPY_JS), sec.script_hash(pages.LIST_JS), sec.script_hash(pages.READERS_JS), sec.script_hash(ed_pages.COPY_JS)])
+DESK_CSP = sec.desk_csp([sec.script_hash(pages.LOGIN_JS), sec.script_hash(dash_pages.TIP_JS), sec.script_hash(dash_pages.COPY_JS), sec.script_hash(pages.LIST_JS), sec.script_hash(pages.READERS_JS), sec.script_hash(ed_pages.COPY_JS)])
 DESK_PORT = int(os.environ.get("BOUGHT_DESK_PORT", "8100"))
 
 
@@ -818,11 +818,7 @@ class Handler(RangeHandler):
         common = dict(date=date, stage=dk.stage(desk, date), settings=s, row=dk.issue_row(desk, date), job=app.running_job(desk), now=now, message=q.get("m", ""), error=q.get("e", ""))
         if path in ("/admin", "/admin/"):
             return self._redirect("/admin/dashboard")
-        if path == "/admin/review":
-            if common["stage"] != "review":
-                return self._send(pages.closed(stories=dk.final_stories(news, desk, date), **common))
-            return self._send(pages.review(board=dk.board(news, desk, date), **common))
-        if path in ("/admin/library-requests", "/admin/entities", "/admin/picker/zip"):
+        if path in ("/admin/library-requests", "/admin/entities"):
             return self._editorial_get(path, q, desk, news, date, common)
         if path == "/admin/email":
             delivery = readers.delivery_listing(desk, date, q.get('q', ''), q.get('page', 1))
@@ -906,13 +902,6 @@ class Handler(RangeHandler):
         if path == "/admin/entities":
             rows = news.execute("SELECT * FROM entities ORDER BY seen DESC, name LIMIT 400").fetchall()
             return self._send(ed_pages.entities_page(rows, common["message"], common["error"]))
-        if path == "/admin/picker/zip":
-            from .editorial import picker
-            try:
-                name, data = picker.bundle(news, desk, self.app.cfg(), date)
-            except ValueError as err:
-                return self._redirect(f"/admin/review?date={date}&e=" + pages.quote(str(err)))
-            return self._file(data, "application/zip", name)
         return self._send("Not found", 404, "text/plain")
 
     def _file(self, body: bytes, ctype: str, download: str = ""):
@@ -1012,7 +1001,7 @@ class Handler(RangeHandler):
         due = dk.due_at(common["date"], s)
         left = (due - now).total_seconds()
         if common["stage"] in ("review", "finalized", "failed") and 0 < left < 12 * 3600:
-            warnings.append(("serious" if left < 3 * 3600 else "warning", f'The issue of {pages.day(common["date"])} goes live in {int(left // 3600)}h {int(left % 3600 // 60)}m and is still at <b>{pages.e(common["stage"])}</b>. <a href="/admin/review?date={common["date"]}">Open it</a>'))
+            warnings.append(("serious" if left < 3 * 3600 else "warning", f'The issue of {pages.day(common["date"])} goes live in {int(left // 3600)}h {int(left % 3600 // 60)}m and is still at <b>{pages.e(common["stage"])}</b>.'))
         state_file = daily_release.root_for(common["date"]) / "preparation.json"
         prep = json.loads(state_file.read_text()) if state_file.exists() and common["stage"] != "live" else {}
         if prep and (prep.get("release_missed") or prep.get("deadline_missed") or str(prep.get("status", "")).startswith(("blocked", "held"))):
@@ -1543,9 +1532,6 @@ class Handler(RangeHandler):
         back = lambda page, **kw: self._redirect(f"/admin{page}?date={date}" + "".join(f"&{k}={pages.quote(v)}" for k, v in kw.items()))
         try:
             datetime.strptime(date, "%Y-%m-%d")
-            if path == "/admin/api/decide":
-                dk.decide(news, desk, form.get("id", ""), form.get("action", ""), date, now)
-                return self._json({"ok": True})
             if path in ("/admin/readers/block", "/admin/readers/unblock"):
                 return self._readers_post(path.rsplit("/", 1)[1], form, desk, now)
             if path == "/admin/copy/import":
@@ -1554,23 +1540,6 @@ class Handler(RangeHandler):
                 return self._copy_undo()
             if path == "/admin/logout":
                 return self._redirect("/admin/login", [self._session_cookie("", 0)])
-            if path == "/admin/finalize":
-                dk.finalize(news, desk, date, now)
-                started = app.start_job("context", date)         # the article text the editor's briefing needs
-                return back("/review", m="Finalized." + (" Fetching the article text and pictures." if started else ""))
-            if path == "/admin/picker/apply":
-                from .editorial import picker
-                try:
-                    ids, vids = picker.apply(news, desk, app.cfg(), date, form.get("picks", ""), now)
-                except ValueError as err:
-                    return back("/review", e=f"AI picks not applied: {err}.")
-                started = app.start_job("context", date)
-                return back("/review", m=f"Applied: {len(ids)} stories, {len(vids)} with a video." + (" Fetching the article text and pictures." if started else ""))
-            if path == "/admin/reopen":
-                from .editorial import paper as ep
-                dk.back_to_review(news, desk, date)
-                ep.clear(desk, date)
-                return back("/review")
             if path == "/admin/entity-note":
                 from .editorial import store as es
                 es.migrate(news)
@@ -1601,11 +1570,9 @@ class Handler(RangeHandler):
             if path.startswith("/admin/social/"):
                 return self._social_post(path, form, desk, now)
         except (ValueError, PermissionError, KeyError, OSError) as e:
-            if path == "/admin/api/decide":
-                return self._json({"error": str(e)}, 400)
             if path.startswith("/admin/social/"):
                 return self._redirect(f"/admin/social?e={pages.quote(str(e))}")
-            target = {"/admin/settings": "/settings", "/admin/email/test": "/email", "/admin/email/retry": "/email"}.get(path, "/review")
+            target = {"/admin/settings": "/settings", "/admin/email/test": "/email", "/admin/email/retry": "/email"}.get(path, "/dashboard")
             return back(target, e=str(e))
         return self._send("Not found", 404, "text/plain")
 

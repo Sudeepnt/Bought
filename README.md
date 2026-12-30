@@ -17,7 +17,7 @@ npm install && npm --prefix backend install          # once
 - Site: http://localhost:8000/
 - Desk (admin): http://localhost:8100/admin, a separate private port. The password is `BOUGHT_ADMIN_PASSWORD`, or the file `pipeline/data/admin_password.txt`, created with a random one on first start. Set `BOUGHT_ADMIN_TOTP` to also ask for an authenticator code.
 
-The daily flow runs by itself (`DAILY_EDITION.md`): the news is collected, the edition prepared and checked, and it goes live and is emailed at the time set in Settings (06:00 UTC unless changed). In the desk, Review shows the list and lets you change it (Ignore, Use today, Use tomorrow, Finalize), and the Dashboard's alerts say what blocks the next issue. For `reader_hours` after that, automatic work waits so readers get the server. `funnel run` still does it all at once with no review.
+The daily flow runs by itself (`DAILY_EDITION.md`): the news is collected, the edition prepared and checked, and it goes live and is emailed at the time set in Settings (06:00 UTC unless changed). The desk's Dashboard alerts say what blocks the next issue. For `reader_hours` after that, automatic work waits so readers get the server. `funnel run` still does it all at once with no review.
 
 Email needs `BOUGHT_SMTP_HOST` and `BOUGHT_SMTP_FROM` (plus `BOUGHT_SMTP_USER`, `BOUGHT_SMTP_PASS`, `BOUGHT_SMTP_PORT` if your mail service asks for them). See `pipeline/mailer.py`.
 

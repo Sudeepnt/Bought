@@ -8,11 +8,6 @@ from zoneinfo import ZoneInfo
 
 from . import desk as dk
 
-STEPS = (("review", "Review"), ("finalized", "Finalized"), ("building", "Making videos"), ("ready", "Waiting for time"), ("live", "Live"))
-SECTIONS = ("AI", "Technology", "Business", "Founders", "Launches", "Geopolitics")
-SIZES = {"AI": 10, "Technology": 10, "Business": 10, "Founders": 10, "Launches": 5, "Geopolitics": 5}
-
-
 def quote(v) -> str:
     return _quote(str(v), safe="")
 
@@ -48,39 +43,27 @@ main{max-width:1120px;margin:0 auto;padding:18px 20px 60px}h1{font:600 26px Geor
 .sub{color:var(--muted);margin:0 0 14px}.card{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:16px;margin-bottom:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.stat{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:12px}
 .stat b{display:block;font:600 28px/1.1 Georgia,serif}.stat span{font-size:12.5px;color:var(--muted)}
-.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 12px;padding:0}.steps li{padding:5px 11px;border-radius:99px;background:#e6e0d2;color:var(--muted);font-size:13px}
-.steps li.done{background:#d7e8dc;color:#215a39}.steps li.now{background:var(--ink);color:#fff}
 table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font-weight:600;font-size:12px;color:var(--muted);border-bottom:1px solid var(--rule);padding:6px 8px}td{padding:7px 8px;border-bottom:1px solid #eee7d9;vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.wrap{overflow-x:auto}
 button.b,a.b{display:inline-block;background:var(--ink);color:#fff;border:0;border-radius:7px;padding:9px 15px;font:600 14px inherit;font-family:inherit;cursor:pointer;text-decoration:none}
 button.g,a.g{background:none;color:var(--ink);border:1px solid #bdb5a4;font-weight:500}button.r{background:var(--red)}button:disabled{opacity:.5;cursor:default}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .note{padding:10px 13px;border-radius:8px;margin-bottom:14px}.ok{background:#dcebe0;color:#1f5535}.bad{background:#f6dcd6;color:#7c2b1b}.warn{background:#f5e9c9;color:#6a4d05}
-.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}.tabs button{background:#e6e0d2;border:0;border-radius:7px;padding:8px 13px;font:inherit;font-weight:600;cursor:pointer}.tabs button.on{background:var(--ink);color:#fff}.tabs i{font-style:normal;opacity:.7;margin-left:4px;font-weight:400}
-.story{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:11px 2px;border-bottom:1px solid #eee7d9}.story h3{font:500 16px/1.3 Georgia,serif;margin:0}.story h3 a{text-decoration:none}.story h3 a:hover{text-decoration:underline}
-.story p{margin:3px 0 0;color:var(--muted);font-size:13.5px}.meta{font-size:12px;color:var(--muted);margin-top:4px}.tag{display:inline-block;padding:0 6px;border-radius:4px;background:#e6e0d2;color:#4a453c;font-size:11.5px;margin-right:5px}.tag.me{background:#d7e8dc;color:#215a39}.tag.dev{background:#f6dcd6;color:#7c2b1b}
-.acts{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;align-items:flex-start}.acts button{border:1px solid #bdb5a4;background:none;border-radius:6px;padding:5px 9px;font:500 12.5px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}.acts .today{background:var(--green);border-color:var(--green);color:#fff}.acts .tom{border-color:var(--amber);color:var(--amber)}.acts .ign{color:var(--red);border-color:#d8a89e}
-.bar{position:sticky;top:0;z-index:5;background:var(--desk);padding:8px 0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}.secs{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px}.secs span{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:3px 7px}.secs b{font-weight:600}.secs .over{color:var(--red)}.secs .under{color:var(--amber)}
+.tag{display:inline-block;padding:0 6px;border-radius:4px;background:#e6e0d2;color:#4a453c;font-size:11.5px;margin-right:5px}.tag.me{background:#d7e8dc;color:#215a39}.tag.dev{background:#f6dcd6;color:#7c2b1b}
+.acts{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;align-items:flex-start}.acts button{border:1px solid #bdb5a4;background:none;border-radius:6px;padding:5px 9px;font:500 12.5px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
 label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}input,select{font:inherit;padding:8px 10px;border:1px solid #bdb5a4;border-radius:7px;background:#fff;max-width:100%}input[type=text],input[type=email],input[type=url],input[type=password]{width:100%;max-width:420px}.hint{font-size:12.5px;color:var(--muted);margin:3px 0 0}
 pre{white-space:pre-wrap;word-break:break-word;font:12px/1.5 ui-monospace,Menlo,monospace;background:#1d1b18;color:#e8e2d4;padding:14px;border-radius:8px;max-height:70vh;overflow:auto}
 .empty{color:var(--muted);padding:18px 2px}
-@media (max-width:640px){.story{grid-template-columns:minmax(0,1fr)}.acts{justify-content:flex-start}main{padding:12px 12px 50px}}
+@media (max-width:640px){.acts{justify-content:flex-start}main{padding:12px 12px 50px}}
 """
 
 
 def shell(title: str, active: str, body: str, date="", refresh=False) -> str:
-    nav = "".join(f'<a href="/admin{p}{"?date=" + date if date and p not in ("/settings", "/dashboard", "/readers", "/news", "/sources", "/social") else ""}" class="{"on" if active == k else ""}">{t}</a>' for k, p, t in (("dash", "/dashboard", "Dashboard"), ("review", "/review", "Review"), ("news", "/news", "All news"), ("sources", "/sources", "Sources"), ("social", "/social", "Social"), ("explainers", "/explainers", "Explainers"), ("readers", "/readers", "Readers"), ("email", "/email", "Email"), ("ads", "/ads", "Ads"), ("settings", "/settings", "Settings")))
+    nav = "".join(f'<a href="/admin{p}{"?date=" + date if date and p not in ("/settings", "/dashboard", "/readers", "/news", "/sources", "/social") else ""}" class="{"on" if active == k else ""}">{t}</a>' for k, p, t in (("dash", "/dashboard", "Dashboard"), ("news", "/news", "All news"), ("sources", "/sources", "Sources"), ("social", "/social", "Social"), ("explainers", "/explainers", "Explainers"), ("readers", "/readers", "Readers"), ("email", "/email", "Email"), ("ads", "/ads", "Ads"), ("settings", "/settings", "Settings")))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{e(title)} · Bought. admin</title>{'<meta http-equiv="refresh" content="10">' if refresh else ''}<style>{CSS}</style></head><body>
 <header class="top"><b>Bought<i>.</i> admin</b><nav>{nav}</nav><form method="post" action="/admin/logout"><button>Sign out</button></form></header><main>{body}</main></body></html>"""
 
 
 def notes(message="", error="") -> str:
     return (f'<div class="note ok">{e(message)}</div>' if message else "") + (f'<div class="note bad">{e(error)}</div>' if error else "")
-
-
-def steps(stage: str) -> str:
-    current = "building" if stage == "failed" else stage
-    order = [k for k, _ in STEPS]
-    at = order.index(current) if current in order else 0
-    return '<ol class="steps">' + "".join(f'<li class="{"now" if i == at else "done" if i < at else ""}">{t}</li>' for i, (_, t) in enumerate(STEPS)) + "</ol>"
 
 
 def date_links(date: str, page: str) -> str:
@@ -113,83 +96,6 @@ def login(error="", code=False) -> str:
              '<button type="button" id="pw-eye" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
              '<svg viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM4 4l16 16"/><circle cx="12" cy="12" r="3"/></svg></button></span>')
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sign in · Bought. desk</title><style>{CSS}{LOGIN_CSS}</style></head><body><div class="login"><form method="post" action="/admin/login" class="card"><h1>Bought. desk</h1>{notes("", error)}<label for="p">Password</label><div class="pw"><input id="p" type="password" name="password" autofocus autocomplete="current-password" autocapitalize="off" spellcheck="false" required>{tools}</div><p class="hint" id="pw-hint" role="status"></p>{code_field}<button class="b">Sign in</button></form></div><script>{LOGIN_JS}</script></body></html>"""
-
-
-REVIEW_JS = r"""
-const date=document.body.dataset.date;
-const ACTS={chosen:[["ignore","Ignore","ign"],["tomorrow","Use tomorrow","tom"]],left:[["today","Use today","today"],["tomorrow","Use tomorrow","tom"],["ignore","Ignore","ign"]],tomorrow:[["today","Use today","today"],["ignore","Ignore","ign"]],ignored:[["today","Use today","today"],["tomorrow","Use tomorrow","tom"]]};
-const MOVE={today:"chosen",tomorrow:"tomorrow",ignore:"ignored"};
-const list=n=>document.getElementById("list-"+n);
-function paint(row,where){row.dataset.list=where;row.querySelector(".acts").innerHTML=ACTS[where].map(([a,t,c])=>`<button type="button" class="${c}" data-act="${a}">${t}</button>`).join("")}
-function counts(){
- for(const n of Object.keys(ACTS)){const c=list(n).querySelectorAll(".story").length;document.getElementById("n-"+n).textContent=c;list(n).querySelector(".empty").hidden=c>0}
- const total=list("chosen").querySelectorAll(".story").length,target=+document.body.dataset.target;
- const t=document.getElementById("total");t.textContent=`${total} of ${target} chosen`;t.className=total>target?"over":total<target?"under":"";
- document.querySelectorAll("[data-sec-count]").forEach(el=>{const name=el.dataset.secCount,size=+el.dataset.size,n=list("chosen").querySelectorAll(`.story[data-sec="${name}"]`).length;el.querySelector("b").textContent=n;el.className=n>size?"over":n<size?"under":""});
- document.getElementById("finalize").disabled=!total;
-}
-document.querySelectorAll(".story").forEach(r=>paint(r,r.closest("[data-name]").dataset.name));
-document.addEventListener("click",async ev=>{
- const tab=ev.target.closest("[data-tab]");
- if(tab){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on",b===tab));document.querySelectorAll("[data-name]").forEach(l=>l.hidden=l.dataset.name!==tab.dataset.tab);return}
- const b=ev.target.closest("[data-act]");if(!b)return;
- const row=b.closest(".story"),action=b.dataset.act;b.disabled=true;
- const r=await fetch("/admin/api/decide",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:row.dataset.id,action,date})}).catch(()=>null);
- const res=r&&await r.json().catch(()=>null);
- if(!r||!r.ok||!res||!res.ok){b.disabled=false;alert((res&&res.error)||"That didn't save. Check the connection and try again.");return}
- paint(row,MOVE[action]);list(MOVE[action]).prepend(row);counts();
-});
-document.getElementById("sec").addEventListener("change",e=>{const v=e.target.value;document.querySelectorAll(".story").forEach(r=>r.hidden=!!v&&r.dataset.sec!==v)});
-counts();
-"""
-
-
-def _row(s: dict) -> str:
-    conf = s.get("confidence")
-    badge = '<span class="tag dev">Developing</span>' if conf == "developing" else '<span class="tag me">Confirmed</span>' if conf == "confirmed" else ""
-    tags = (f'{badge}<span class="tag">{e(s["section"])}</span><span class="tag">{e(s["source"])}</span>' + ('<span class="tag me">Your pick</span>' if s.get("mine") else "") + (f'<span class="tag me">For {day(s["held_for"])}</span>' if s.get("held_for") else ""))
-    return f'<article class="story" data-id="{e(s["id"])}" data-sec="{e(s["section"])}"><div><h3><a href="{safe_link(s["link"])}" target="_blank" rel="noopener noreferrer">{e(s["title"])}</a></h3>{f"""<p>{e(s["summary"])}</p>""" if s["summary"] else ""}<div class="meta">{tags} {ist(s["published_at"])}</div></div><div class="acts"></div></article>'
-
-
-def ai_card(date) -> str:
-    return (f'<details class="card"><summary><b>Let AI pick the issue</b> (about 100 stories in, about 50 out, and which ones get a video)</summary>'
-            f'<p class="sub">1. Download the candidates and give the zip to Claude in a chat. 2. Paste Claude\'s answer here. Applying it finalizes the list and sets the Video toggles. Nothing is sent anywhere by the desk.</p>'
-            f'<p><a class="b g" href="/admin/picker/zip?date={e(date)}">Download candidates (zip)</a></p>'
-            f'<form method="post" action="/admin/picker/apply"><input type="hidden" name="date" value="{e(date)}">'
-            f'<textarea name="picks" rows="6" style="width:100%" placeholder=\'{{"date": "{e(date)}", "final": [...], "video": [...]}}\'></textarea>'
-            f'<p><button class="b" onclick="return confirm(\'Finalize the list with the AI picks?\')">Apply AI picks</button></p></form></details>')
-
-
-def review(board, date, stage, settings, row, job, now, message, error) -> str:
-    labels = (("chosen", "Chosen"), ("left", "Left over"), ("tomorrow", "Held for later"), ("ignored", "Ignored"))
-    tabs = "".join(f'<button type="button" data-tab="{k}" class="{"on" if k == "chosen" else ""}">{t}<i id="n-{k}">{len(board[k])}</i></button>' for k, t in labels)
-    blank = {"chosen": "Nothing chosen yet. Fetch the news, or pick from Left over.", "left": "Nothing left over.", "tomorrow": "Nothing held.", "ignored": "Nothing ignored in this issue."}
-    lists = "".join(f'<section id="list-{k}" data-name="{k}"{"" if k == "chosen" else " hidden"} class="card">{"".join(_row(s) for s in board[k])}<p class="empty">{blank[k]}</p></section>' for k, _ in labels)
-    secs = "".join(f'<span data-sec-count="{n}" data-size="{SIZES[n]}">{n} <b>0</b>/{SIZES[n]}</span>' for n in SECTIONS)
-    options = '<option value="">All sections</option>' + "".join(f"<option>{n}</option>" for n in SECTIONS)
-    body = f"""{notes(message, error)}<div class="row" style="justify-content:space-between"><div><h1>Review: {day(date)}</h1><p class="sub">The rules chose these. Change anything; your choices stay even when more news comes in. Left-over stories you don't touch can still come up tomorrow.</p></div>{date_links(date, "/review")}</div>
-<div class="bar"><div class="secs"><span id="total"></span>{secs}</div><form method="post" action="/admin/finalize" class="row"><input type="hidden" name="date" value="{date}"><select id="sec" aria-label="Section">{options}</select><button class="b" id="finalize">Finalize this list</button></form></div>
-<div class="tabs">{tabs}</div>{lists}<script>{REVIEW_JS}</script>"""
-    body = body.replace('<div class="tabs">', ai_card(date) + '<div class="tabs">', 1)
-    return shell("Review", "review", body, date).replace("<body>", f'<body data-date="{date}" data-target="{e(settings["target_stories"])}">')
-
-
-def closed(stories, date, stage, row, message, error, **_) -> str:
-    """Review once the list is closed: where the issue is, its stories, and the way back while it can still change."""
-    info = {"finalized": '<div class="note ok">This list is final. The rest of the work is made from exactly these stories.</div>',
-            "building": '<div class="note warn">The videos and audio are being made. The list can no longer change.</div>',
-            "failed": f'<div class="note bad">{e((row["error"] if row else "") or "Something failed.")}</div>',
-            "ready": '<div class="note ok">Ready. It goes live at the publish time.</div>',
-            "live": '<div class="note ok">This issue is live.</div>'}[stage]
-    if row and row["held"] and stage != "live":
-        info += '<div class="note warn">This issue is on hold. Reopening the list releases it.</div>'
-    button = (f'<form method="post" action="/admin/reopen" style="margin-bottom:14px"><input type="hidden" name="date" value="{date}"><button class="b g">Reopen the list</button></form>'
-              if stage in ("finalized", "failed", "ready") else "")
-    items = "".join(f'<tr><td class="n">{n}</td><td><a href="{safe_link(s["link"])}" target="_blank" rel="noopener noreferrer">{e(s["title"])}</a></td><td>{e(s["section"])}</td><td>{e(s["source"])}</td></tr>'
-                    for n, s in enumerate(stories, 1)) or '<tr><td colspan="4" class="empty">No list for this date.</td></tr>'
-    body = f"""{notes(message, error)}<div class="row" style="justify-content:space-between"><div><h1>Review: {day(date)}</h1><p class="sub">{len(stories)} stories</p></div>{date_links(date, "/review")}</div>{steps(stage)}{info}{button}
-<div class="card wrap"><table><tr><th class="n">#</th><th>Story</th><th>Section</th><th>Source</th></tr>{items}</table></div>"""
-    return shell("Review", "review", body, date)
 
 
 LIST_JS = r"""(function(){const f=document.getElementById("list-in"),o=document.getElementById("list-out");f.addEventListener("change",function(){const x=f.files[0];if(!x)return;o.hidden=false;o.textContent="Reading "+x.name+"…";
@@ -327,7 +233,6 @@ def settings_page(date, stage, settings, row, job, now, message, error) -> str:
     zone = "".join(f'<option{" selected" if z == settings["publish_zone"] else ""}>{z}</option>' for z in dk.ZONES)
     body = f"""{notes(message, error)}<h1>Settings</h1><form method="post" action="/admin/settings" class="card"><input type="hidden" name="date" value="{date}">
 <label for="t">Publish time</label><div class="row"><input id="t" type="time" name="publish_time" value="{e(settings["publish_time"])}" required><select name="publish_zone" aria-label="Time zone">{zone}</select></div><p class="hint">Each issue goes live at this time in the selected time zone. Newsletter delivery follows the email schedule.</p>
-<label for="n">Stories per issue</label><input id="n" type="number" min="1" name="target_stories" value="{e(settings["target_stories"])}"><p class="hint">The count you aim for on the Review page. The rules' section sizes are in pipeline/brief.yaml.</p>
 <label for="rh">Reader hours after publishing</label><input id="rh" type="number" min="0" max="20" name="reader_hours" value="{e(settings["reader_hours"])}"><p class="hint">For this many hours after the paper goes out, the server keeps its power for readers: automatic fetching and translating wait, and start once it is quiet. Your own clicks still run at once, at low priority.</p>
 <label for="f">Fetch news every (minutes)</label><input id="f" type="number" min="0" name="auto_fetch_minutes" value="{e(settings["auto_fetch_minutes"])}"><p class="hint">0 is off: only the daily collection before each issue runs. At least 15 otherwise.</p>
 <label for="s">Site address</label><input id="s" type="url" name="site_url" value="{e(settings["site_url"])}" placeholder="https://yourdomain.com"><p class="hint">Used in email links and share links.</p>

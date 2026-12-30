@@ -81,11 +81,11 @@ article (`card_pictures`). To stop one publisher's pictures add `image_rights: l
 
 ## The desk (admin page)
 
-`python -m pipeline serve` runs the site and `/admin`. Code: `pipeline/desk.py` (choices and stages), `pipeline/server.py` (web and clock), `pipeline/admin_pages.py`, `pipeline/mailer.py`. The editor's choices live in `data/desk.db`, so an intake can't undo them.
+`python -m pipeline serve` runs the site and `/admin`. Code: `pipeline/desk.py` (choices and stages), `pipeline/server.py` (web and clock), `pipeline/admin_pages.py`, `pipeline/mailer.py`. The list and its choices live in `data/desk.db`, so an intake can't undo them.
 
 ```
- review      the rules' ~50 are chosen; everything else on brief is left over. Ignore, Use today, Use tomorrow
- finalized   the list is fixed and Review shows it. It can be reopened until the videos are being made
+ review      the rules' ~50 are chosen; everything else on brief is left over
+ finalized   the list is fixed (`pipeline/daily_prepare.py` does it; the desk has no Review page since 2026-12-30)
  building    `funnel prepare` makes videos and audio from exactly that list, then languages
  ready       waits for the publish time in Settings
  live        on the site; the email goes to subscribers, each logged so nobody gets it twice
