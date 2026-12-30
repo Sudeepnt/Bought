@@ -260,7 +260,7 @@ def cmd_stream(args) -> int:
 
 
 def cmd_explainer(args) -> int:
-    """The explainer engine: the library, portraits, and re-rendering one story. See pipeline/explainer/README.md."""
+    """The explainer engine: the library, portraits and samples. See pipeline/explainer/README.md."""
     import json
     from .explainer import library
     if args.action == "catalogue":
@@ -288,12 +288,6 @@ def cmd_explainer(args) -> int:
             raise ConfigError(str(e)) from None
         print(f"library image {meta['id']}: {meta['about']} ({meta['license']})")
         return 0
-    if args.action == "rerender":
-        from . import desk as dk
-        from .explainer import rerender
-        res = rerender.run(load_config(args.config), args.issue, args.story, theme=args.theme, rules=args.rules, sources=load_sources(args.sources or ROOT / "sources.live.yaml"))
-        print(json.dumps(res), flush=True)
-        return 0 if res.get("ok") else 1
     if args.action == "sample":
         from .explainer import sample
         print(json.dumps(sample.run(load_config(args.config), args.theme, args.out, real_voice=not args.silent)), flush=True)
@@ -334,6 +328,19 @@ def cmd_social(args) -> int:
         print("snapshots", srun.refresh_metrics(desk, now))
     else:
         print(learn.words(learn.write(desk, now)))
+    return 0
+
+
+def cmd_remove_story_videos(args) -> int:
+    """Once: delete the old per-story videos from R2, this server and the published pages (story_videos.py)."""
+    import json as _json
+    from . import desk as dk, r2, story_videos
+    try:
+        res = story_videos.run(dk.connect(), db.connect(dk.data_dir() / "news.db"), dk.out_dir(), dk.public_dir(), r2.store(), dk.stamp(datetime.now(timezone.utc)))
+    except (r2.R2Error, RuntimeError, OSError, ValueError) as e:
+        print(f"not finished, nothing on the pages changed: {e}", file=sys.stderr)
+        return 1
+    print(_json.dumps(res), flush=True)
     return 0
 
 
@@ -425,8 +432,8 @@ def main(argv=None) -> int:
     pf.add_argument("--langs", help="translate only these picker locales, comma separated, e.g. hi-IN,kn")
     pf.add_argument("--no-audio", action="store_true", help="prepare: skip the audio episode")
     _add_common(pf)
-    pe = sub.add_parser("explainer", help="the explainer engine: catalogue, portrait add, rerender, sample")
-    pe.add_argument("action", choices=["catalogue", "portrait", "image", "rerender", "sample"])
+    pe = sub.add_parser("explainer", help="the explainer engine: catalogue, portrait add, sample")
+    pe.add_argument("action", choices=["catalogue", "portrait", "image", "sample"])
     pe.add_argument("what", nargs="?", help="portrait or image: add")
     pe.add_argument("image", nargs="?", help="portrait add: the photo; image add: the picture")
     pe.add_argument("--about", help="image: one plain sentence saying what the picture shows (required)")
@@ -439,10 +446,7 @@ def main(argv=None) -> int:
     pe.add_argument("--author", help="portrait: who took the photo")
     pe.add_argument("--license", help="portrait: e.g. CC BY-SA 4.0, CC0, public domain")
     pe.add_argument("--license-url", help="portrait: link to the licence")
-    pe.add_argument("--issue", help="rerender: issue date")
-    pe.add_argument("--story", help="rerender: story id")
-    pe.add_argument("--theme", help="rerender / sample: theme id")
-    pe.add_argument("--rules", action="store_true", help="rerender: use the plan made by rules instead of the AI's")
+    pe.add_argument("--theme", help="sample: theme id")
     pe.add_argument("--out", help="sample: folder for the sample video")
     pe.add_argument("--silent", action="store_true", help="sample: no voice (no Kokoro needed)")
     _add_common(pe)
@@ -454,6 +458,7 @@ def main(argv=None) -> int:
     _add_common(pso)
     pm = sub.add_parser("mail-morning", help="email the live issue to every reader whose morning has come (the VPS timer runs this every 10 minutes)")
     pm.add_argument("--pause", type=float, default=0.2, help="seconds between mails")
+    sub.add_parser("remove-story-videos", help="once: delete the old per-story videos everywhere (story_videos.py)")
     pb = sub.add_parser("supabase-backup", help="save every Supabase table and sign-in account into pipeline/data/supabase (the nightly backup and Keep a copy carry it)")
     pr = sub.add_parser("supabase-restore", help="put saved sign-in accounts back into the Supabase in the environment, then load restore.sql")
     pr.add_argument("folder", nargs="?", help="a pipeline/data/supabase folder (default: this machine's)")
@@ -479,7 +484,7 @@ def main(argv=None) -> int:
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     try:
         return {"run": cmd_run, "show": cmd_show, "podcast": cmd_podcast, "badges": cmd_badges, "translate": cmd_translate, "funnel": cmd_funnel, "explainer": cmd_explainer, "serve": cmd_serve,
-                "stream": cmd_stream, "social": cmd_social, "mail-morning": cmd_mail_morning, "supabase-backup": cmd_supabase_backup, "supabase-restore": cmd_supabase_restore, "repair-links": cmd_repair_links}[args.cmd](args)
+                "stream": cmd_stream, "social": cmd_social, "mail-morning": cmd_mail_morning, "supabase-backup": cmd_supabase_backup, "remove-story-videos": cmd_remove_story_videos, "supabase-restore": cmd_supabase_restore, "repair-links": cmd_repair_links}[args.cmd](args)
     except ConfigError as e:
         print(f"config error: {e}", file=sys.stderr)
         return 2

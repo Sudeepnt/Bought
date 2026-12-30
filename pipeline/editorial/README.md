@@ -30,7 +30,6 @@ word of it before anything reaches a reader.
 | `paper.py` | The desk side: Video toggles, export, import and merge, holds, the publish gate, applying the file to the issue, pictures for videos. |
 | `store.py` | The context store (migrations safe to run twice): `story_context`, `story_images`, `entities`, `story_entities`, `theme_recipes`, `themes_used`; history and related past stories; the brand block read from `public/`. |
 | `brief.md` | The editor's instructions, copied into every briefing. Edit it to change how the paper is written. |
-| `desk_pages.py` | `/admin/library-requests`, `/admin/entities` and the recipe themes on Explainers. |
 | `schemas/briefing.schema.json` | The briefing's shape (a test validates every exported briefing). |
 
 Hard errors (they hold that story, never the issue): unknown or missing ids; a section outside its range, not one lead and

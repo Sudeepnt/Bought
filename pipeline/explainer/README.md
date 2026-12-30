@@ -86,22 +86,13 @@ python -m pipeline explainer portrait add photo.jpg --name "Jane Doe" --alias "J
 potrace (not AI) traces the photo at three darkness levels into a 2-3 tone drawing coloured by the theme. NC and ND
 licences are refused (tracing is a change; the paper is a business), and so is anything not public domain or CC. Never
 trace press or agency photos. Clean the SVG up by hand if needed. A person named in a story with no portrait gets an
-initials avatar and goes on the desk's "Portraits needed" list.
-
-## The desk
-
-- `/admin/explainers`: this issue's explainers (plan source, theme, status, length, render time), portraits needed, and
-  the gallery: every template (short and long text), every theme and every drawing, in either ratio and any theme.
-- `/admin/explainers/story`: the plan, what the checks said, the videos, a live preview of every scene in both ratios,
-  "Re-render with this theme", "Make it with the rules' plan", Approve and Hold. Re-rendering runs as a desk job at low
-  priority; a live issue is published again.
+initials avatar.
 
 ## Commands
 
 ```sh
 python -m pipeline explainer catalogue                       # counts
 python -m pipeline explainer sample --theme map-room --out /tmp/x   # a sample video without the AI (timing a machine)
-python -m pipeline explainer rerender --issue 2026-11-15 --story ID --theme orbit
 ```
 
 ## Keys and cost

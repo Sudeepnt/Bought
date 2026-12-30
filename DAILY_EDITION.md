@@ -169,8 +169,15 @@ proxy, with the existing password and authenticator code, secure cookies,
 same-origin request checks, login throttling and host allowlist. The Admin
 backend stays bound to loopback. Email/subscriber lists remain behind login;
 never expose them as public files or put credentials in links. This replaces
-the earlier tunnel-only access requirement. Owner requests /admin/email for
-the subscriber and per-edition delivery lists from any device.
+the earlier tunnel-only access requirement. The subscriber list is at
+/admin/readers; the owner removed the separate Email page on 30 December 2026.
+
+## Per-story videos deleted — owner instruction, 30 December 2026
+
+The owner asked for the Explainers page and every per-story video to be removed
+from the server and Cloudflare R2. `pipeline/story_videos.py` does it once. Old
+issues keep their text, pictures and Listen audio. The three daily films are not
+part of this. Do not make per-story videos again unless the owner asks.
 
 ## Footer totals — owner correction, 26 December 2026
 

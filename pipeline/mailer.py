@@ -202,6 +202,20 @@ def block(desk, email: str, now: datetime) -> str:
     return "blocked"
 
 
+def delete(desk, email: str) -> bool:
+    """Take an address off the list for good, with its log of issues sent. Nothing stops them signing up again: that is what block is for."""
+    email = clean_email(email)
+    desk.execute("BEGIN IMMEDIATE")
+    try:
+        found = desk.execute("DELETE FROM subscribers WHERE email=?", (email,)).rowcount > 0
+        desk.execute("DELETE FROM email_log WHERE email=?", (email,))
+        desk.execute("COMMIT")
+    except BaseException:
+        desk.execute("ROLLBACK")
+        raise
+    return found
+
+
 def unblock(desk, email: str) -> bool:
     """Lifts a block. They go back to unsubscribed and must sign up again themselves."""
     return desk.execute("UPDATE subscribers SET status='unsubscribed' WHERE email=? AND status='blocked'", (clean_email(email),)).rowcount > 0

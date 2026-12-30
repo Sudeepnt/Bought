@@ -1,7 +1,6 @@
 """The editor file (pipeline/editorial/): the context store, the bundle, the checks, the import, applying it to the paper,
 and the theme kit. One full run at the end: finalize -> import -> cut -> voice -> render -> R2 stand-in -> the paper plays it."""
 import colorsys
-import re
 import io
 import json
 import os
@@ -24,7 +23,7 @@ from pipeline.funnel import issue as fi, publish as fp
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 FIX = HERE / "fixtures" / "editorial"
-CFG = load_config()
+CFG = replace(load_config(), funnel_video_count=5)      # the kept video code, as it ran; the server itself makes none (test_story_videos.py)
 STORIES = json.loads((FIX / "stories.json").read_text())
 DATE = "2026-11-26"
 SECTION = {"Technology": "technology", "AI": "ai", "Tech business": "business", "Founders & startups": "founders", "Product launches": "launches", "Tech geopolitics": "geopolitics"}
@@ -606,17 +605,3 @@ def test_one_full_run_with_a_paper_file(world, monkeypatch, small_paper_media_un
     finally:
         srv.shutdown()
     assert got["played"] >= 0.5 and (got["width"], got["height"]) == (1920, 1080) and got["errors"] == []
-
-# ---------------------------------------------------------------- the desk, over HTTP
-
-from test_desk import D, env, web  # noqa: E402,F401  (pytest fixtures)
-
-
-def test_the_editor_pages_kept_for_explainers(web):
-    env, cookie = web.env, web.login()
-    store.migrate(env.news)
-    env.news.execute("INSERT INTO entities (name, kind, note, seen, last_seen) VALUES ('Priya Raman', 'person', '', 3, '2026-11-05')")
-    assert "Priya Raman" in web.call("GET", "/admin/entities", cookie=cookie).text
-    assert web.call("POST", "/admin/entity-note", "name=Priya+Raman&note=Runs+Lumen+Labs&kind=person", cookie=cookie).status == 303
-    assert "Runs Lumen Labs" in web.call("GET", "/admin/entities", cookie=cookie).text
-    assert web.call("GET", "/admin/library-requests", cookie=cookie).status == 200

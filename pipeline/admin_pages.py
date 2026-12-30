@@ -57,17 +57,13 @@ pre{white-space:pre-wrap;word-break:break-word;font:12px/1.5 ui-monospace,Menlo,
 
 
 def shell(title: str, active: str, body: str, date="", refresh=False) -> str:
-    nav = "".join(f'<a href="/admin{p}{"?date=" + date if date and p not in ("/settings", "/dashboard", "/readers", "/news", "/sources", "/social") else ""}" class="{"on" if active == k else ""}">{t}</a>' for k, p, t in (("dash", "/dashboard", "Dashboard"), ("news", "/news", "All news"), ("sources", "/sources", "Sources"), ("social", "/social", "Social"), ("explainers", "/explainers", "Explainers"), ("readers", "/readers", "Readers"), ("email", "/email", "Email"), ("ads", "/ads", "Ads"), ("settings", "/settings", "Settings")))
+    nav = "".join(f'<a href="/admin{p}{"?date=" + date if date and p not in ("/settings", "/dashboard", "/readers", "/news", "/sources", "/social") else ""}" class="{"on" if active == k else ""}">{t}</a>' for k, p, t in (("dash", "/dashboard", "Dashboard"), ("news", "/news", "All news"), ("sources", "/sources", "Sources"), ("social", "/social", "Social"), ("readers", "/readers", "Readers"), ("ads", "/ads", "Ads"), ("settings", "/settings", "Settings")))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{e(title)} · Bought. admin</title>{'<meta http-equiv="refresh" content="10">' if refresh else ''}<style>{CSS}</style></head><body>
 <header class="top"><b>Bought<i>.</i> admin</b><nav>{nav}</nav><form method="post" action="/admin/logout"><button>Sign out</button></form></header><main>{body}</main></body></html>"""
 
 
 def notes(message="", error="") -> str:
     return (f'<div class="note ok">{e(message)}</div>' if message else "") + (f'<div class="note bad">{e(error)}</div>' if error else "")
-
-
-def date_links(date: str, page: str) -> str:
-    return f'<span class="row"><a class="b g" href="/admin{page}?date={dk.add_days(date, -1)}">‹ {day(dk.add_days(date, -1))}</a><a class="b g" href="/admin{page}?date={dk.add_days(date, 1)}">{day(dk.add_days(date, 1))} ›</a></span>'
 
 
 LOGIN_CSS = """
@@ -99,21 +95,30 @@ def login(error="", code=False) -> str:
 
 
 LIST_JS = r"""(function(){const f=document.getElementById("list-in"),o=document.getElementById("list-out");f.addEventListener("change",function(){const x=f.files[0];if(!x)return;o.hidden=false;o.textContent="Reading "+x.name+"…";
-fetch("/admin/email/import",{method:"POST",headers:{"Content-Type":"text/csv"},body:x}).then(function(r){return r.json().catch(function(){return{error:"The server answered "+r.status+"."}})}).then(function(a){o.textContent=a.message||a.error||"That did not work.";f.value="";if(a.ok)setTimeout(function(){location.reload()},2500)}).catch(function(){o.textContent="Could not reach the server."})})})()"""
+fetch("/admin/readers/import",{method:"POST",headers:{"Content-Type":"text/csv"},body:x}).then(function(r){return r.json().catch(function(){return{error:"The server answered "+r.status+"."}})}).then(function(a){o.textContent=a.message||a.error||"That did not work.";f.value="";if(a.ok)setTimeout(function(){location.reload()},2500)}).catch(function(){o.textContent="Could not reach the server."})})})()"""
 
 
 READERS_JS = r"""(function(){var dn=null;try{dn=new Intl.DisplayNames(["en"],{type:"region"})}catch(e){}
 document.querySelectorAll("[data-cc]").forEach(function(el){var c=el.getAttribute("data-cc");if(!c)return;var n=c;try{n=(dn&&dn.of(c))||c}catch(e){}
-var f=String.fromCodePoint.apply(null,c.split("").map(function(x){return 127397+x.charCodeAt(0)}));el.textContent=f+" "+n});
+var f=String.fromCodePoint.apply(null,c.split("").map(function(x){return 127397+x.charCodeAt(0)}));el.textContent=f+" "+n+(el.dataset.n?" ("+el.dataset.n+")":"")});
+var pick=document.getElementById("rd-country"),said=document.getElementById("rd-count");
+function count(){var o=pick.selectedOptions[0];said.textContent=(pick.value?o.textContent.replace(/ \([\d,]+\)$/,""):"All countries")+": "+o.dataset.n+" signed up, "+o.dataset.on+" subscribed"}
+pick.addEventListener("change",count);count();
+var dlg=document.getElementById("rd-delete");
+document.querySelectorAll("[data-del]").forEach(function(b){b.addEventListener("click",function(){dlg.querySelector("form").reset();dlg.querySelector("[name=email]").value=b.dataset.del;dlg.querySelector("b").textContent=b.dataset.del;dlg.showModal();dlg.querySelector("[name=password]").focus()})});
+dlg.querySelector("[data-close]").addEventListener("click",function(){dlg.close()});
 document.querySelectorAll("form[data-confirm]").forEach(function(f){f.addEventListener("submit",function(ev){if(!confirm(f.getAttribute("data-confirm")))ev.preventDefault()})})})()"""
+
+
+BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5"/></svg>'
 
 
 def _flag(code: str, empty: str = "Not known") -> str:
     return f'<span data-cc="{e(code)}">{e(code)}</span>' if code else f'<span class="hint">{e(empty)}</span>'
 
 
-def readers_page(over: dict, lst: dict, mail_ready: bool, date: str, message: str, error: str, **_) -> str:
-    """Everyone who signed up: counts by status and by country, a searchable list, and block / unblock."""
+def readers_page(over: dict, lst: dict, mail_ready: bool, delete_ready: bool, date: str, message: str, error: str, **_) -> str:
+    """Everyone who signed up: the list as a file, counts by status, a searchable list, and delete / block / unblock."""
     from .readers import LABEL, STATUS_ORDER
     cur = {"status": lst["status"], "country": lst["country"], "q": lst["q"]}
     link = lambda **kw: "/admin/readers?" + "&".join(f"{k}={_quote(str(v))}" for k, v in {**cur, **kw}.items() if v not in ("", None))
@@ -121,16 +126,16 @@ def readers_page(over: dict, lst: dict, mail_ready: bool, date: str, message: st
     note = ""
     if not mail_ready:
         note = '<div class="note warn"><b>Mail is not set up on this server.</b> New readers are subscribed immediately, but daily emails cannot go out until SMTP is configured.</div>'
-    by_country = "".join(
-        f'<tr><td><a href="{link(country=c["c"] or "none", page=1)}">{_flag(c["c"], "No country given")}</a></td><td class="n">{c["confirmed"]:,}</td><td class="n">{c["total"]:,}</td></tr>' for c in over["countries"]
-    ) or '<tr><td colspan="3" class="empty">Nobody has signed up yet.</td></tr>'
+    files = """<div class="card" id="list-file"><h2>Mailing list file</h2><div class="row"><a class="b" href="/admin/readers/subscribers.csv">Download subscribers.csv</a><a class="b g" href="/admin/readers/send-log.csv">Download send-log.csv</a></div>
+<label for="list-in">Import a file</label><input type="file" id="list-in" accept=".csv,text/csv"><p class="hint" id="list-out" role="status" style="margin-top:8px" hidden></p>
+<p class="hint" style="margin-top:8px">Importing only adds people. Anyone already here, or who unsubscribed or was blocked, stays as they are.</p></div>"""
     hidden = "".join(f'<input type="hidden" name="{k}" value="{e(str(v))}">' for k, v in {**cur, "page": lst["page"]}.items() if v not in ("", None))
 
     def acts(r) -> str:
         def form(action, label, cls, ask=""):
             return (f'<form method="post" action="/admin/readers/{action}" class="inl"{f" data-confirm={chr(34)}{e(ask)}{chr(34)}" if ask else ""}>'
                     f'<input type="hidden" name="email" value="{e(r["email"])}">{hidden}<button class="b {cls}">{label}</button></form>')
-        out = []
+        out = [f'<button type="button" class="del" data-del="{e(r["email"])}" aria-label="Delete {e(r["email"])}" title="Delete">{BIN}</button>']
         if r["status"] in ("confirmed", "unsubscribed"):
             out.append(form("block", "Block", "danger", f"Block {r['email']}? They will never be emailed and cannot sign up again."))
         if r["status"] == "blocked":
@@ -141,66 +146,33 @@ def readers_page(over: dict, lst: dict, mail_ready: bool, date: str, message: st
         f'<tr><td>{e(r["email"])}</td><td>{_flag(r["country"] or "")}</td><td>{e(r["timezone"] or "")}</td><td><span class="tag st-{e(r["status"])}">{e(LABEL.get(r["status"], r["status"]))}</span></td>'
         f'<td>{ist(r["created_at"])}</td><td>{ist(r["confirmed_at"])}</td><td class="n">{r["sent"] or 0}</td><td class="acts">{acts(r)}</td></tr>' for r in lst["rows"]
     ) or '<tr><td colspan="8" class="empty">No one matches.</td></tr>'
-    options = '<option value="">Any country</option><option value="none"' + (" selected" if lst["country"] == "none" else "") + ">No country given</option>" + "".join(
-        f'<option value="{e(c["c"])}"{" selected" if lst["country"] == c["c"] else ""} data-cc="{e(c["c"])}">{e(c["c"])}</option>' for c in over["countries"] if c["c"])
+    nums = lambda total, on: f' data-n="{total:,}" data-on="{on:,}"'
+    unknown = next((c for c in over["countries"] if not c["c"]), {"total": 0, "confirmed": 0})
+    options = (f'<option value=""{nums(over["total"], over["status"]["confirmed"])}>Any country ({over["total"]:,})</option>'
+               f'<option value="none"{" selected" if lst["country"] == "none" else ""}{nums(unknown["total"], unknown["confirmed"])}>No country given ({unknown["total"]:,})</option>' + "".join(
+        f'<option value="{e(c["c"])}"{" selected" if lst["country"] == c["c"] else ""} data-cc="{e(c["c"])}"{nums(c["total"], c["confirmed"])}>{e(c["c"])} ({c["total"]:,})</option>' for c in over["countries"] if c["c"]))
     pager = ""
     if lst["pages"] > 1:
         pager = (f'<p class="hint" style="margin-top:10px">Page {lst["page"]} of {lst["pages"]} · {lst["total"]:,} readers ' +
                  (f'<a href="{link(page=lst["page"] - 1)}">Previous</a> ' if lst["page"] > 1 else "") + (f'<a href="{link(page=lst["page"] + 1)}">Next</a>' if lst["page"] < lst["pages"] else "") + "</p>")
     filt = (f'<form method="get" action="/admin/readers" class="row"><input type="text" name="q" value="{e(lst["q"])}" placeholder="Search an email address" style="max-width:260px">'
             f'<select name="status"><option value="">Any status</option>' + "".join(f'<option value="{k}"{" selected" if lst["status"] == k else ""}>{e(LABEL[k])}</option>' for k in STATUS_ORDER) +
-            f'</select><select name="country" id="rd-country">{options}</select><button class="b g">Show</button><a class="hint" href="/admin/readers">Clear</a></form>')
+            f'</select><select name="country" id="rd-country">{options}</select><button class="b g">Show</button><a class="hint" href="/admin/readers">Clear</a></form><p class="hint" id="rd-count" role="status" style="margin:8px 0 10px;font-size:14px"></p>')
+    ask = ('<label for="del-p">Delete password</label><input id="del-p" type="password" name="password" autocomplete="off" required>' if delete_ready else
+           '<p class="hint" style="font-size:13.5px">First time: choose the delete password. It will be asked for every time.</p><label for="del-p">New delete password</label>'
+           '<input id="del-p" type="password" name="password" autocomplete="new-password" minlength="8" required><label for="del-a">Type it again</label><input id="del-a" type="password" name="again" autocomplete="new-password" minlength="8" required>')
+    delete = (f'<dialog id="rd-delete" aria-labelledby="del-h"><h2 id="del-h">Delete this email?</h2><p><b></b> goes off the list for good, with its record of issues sent. They could sign up again; to stop that, use Block instead.</p>'
+              f'<form method="post" action="/admin/readers/delete"><input type="hidden" name="email" value="">{hidden}{ask}<div class="row" style="margin-top:16px"><button class="b danger">Delete</button><button type="button" class="b g" data-close>Cancel</button></div></form></dialog>')
     body = f"""{notes(message, error)}<h1>Readers</h1><p class="sub">Everyone who signed up for the daily email: {over["total"]:,} in all. <b>Subscribed</b> readers are emailed in their own morning. Anyone who clicks Unsubscribe in an email stops at once, and a blocked address is never emailed and can never sign up again.</p>{note}
+{files}
 <div class="stats">{stats}</div>
 <div class="card"><h2>Readers</h2>{filt}<div class="wrap"><table><tr><th>Email</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Active since</th><th class="n">Issues sent</th><th></th></tr>{rows}</table></div>{pager}</div>
 <div class="card"><h2>Block an address</h2><p class="hint" style="font-size:13.5px;margin-bottom:8px">For an address that caused a problem, or one you never want on the list. It does not need to be on the list already.</p>
 <form method="post" action="/admin/readers/block" class="row" data-confirm="Block this address? It will never be emailed and cannot sign up again."><input type="email" name="email" required placeholder="name@example.com" style="max-width:300px"><button class="b danger">Block</button></form></div>
-<div class="card"><h2>By country</h2><div class="wrap"><table><tr><th>Country</th><th class="n">Subscribed</th><th class="n">Signed up</th></tr>{by_country}</table></div><p class="hint">{over["no_zone"]:,} reader{"s" if over["no_zone"] != 1 else ""} without a saved time zone are emailed in their country's time zone, or the publish time zone when no country is known.</p></div>
-<div class="card"><h2>Take the list with you</h2><div class="row"><a class="b" href="/admin/email/subscribers.csv">Download subscribers.csv</a><a class="b g" href="/admin/email/send-log.csv">Download send-log.csv</a><a class="hint" href="/admin/email#list-file">Import a file</a></div></div>
-<script>{READERS_JS}</script>"""
-    css = "<style>.stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.stat{display:block;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;text-decoration:none;color:inherit;min-width:120px}.stat span{display:block;font-size:12px;color:var(--muted)}.stat b{font:600 20px Georgia,serif}.stat.on{border-color:#1d1b18;box-shadow:0 0 0 1px #1d1b18}form.inl{display:inline}.b.danger{background:#9b3a26;color:#fff}.tag.st-confirmed{background:#d7e8dc;color:#215a39}.tag.st-blocked,.tag.st-complained,.tag.st-bounced{background:#f6dcd6;color:#7c2b1b}.tag.st-pending{background:#f5e8c8;color:#7a5a12}td.acts{white-space:nowrap}</style>"
+{delete}
+<script>{LIST_JS}</script><script>{READERS_JS}</script>"""
+    css = "<style>.acts .del{border:0;padding:4px 6px;color:#9b3a26;line-height:0}.acts .del:hover{background:#f6dcd6}.del svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}dialog{border:1px solid var(--rule);border-radius:10px;background:var(--paper);color:var(--ink);width:min(400px,calc(100vw - 32px));padding:20px}dialog::backdrop{background:rgba(29,27,24,.45)}dialog b{word-break:break-all}dialog input{width:100%}.stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.stat{display:block;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;text-decoration:none;color:inherit;min-width:120px}.stat span{display:block;font-size:12px;color:var(--muted)}.stat b{font:600 20px Georgia,serif}.stat.on{border-color:#1d1b18;box-shadow:0 0 0 1px #1d1b18}form.inl{display:inline}.b.danger{background:#9b3a26;color:#fff}.tag.st-confirmed{background:#d7e8dc;color:#215a39}.tag.st-blocked,.tag.st-complained,.tag.st-bounced{background:#f6dcd6;color:#7c2b1b}.tag.st-pending{background:#f5e8c8;color:#7a5a12}td.acts{white-space:nowrap}</style>"
     return shell("Readers", "readers", css + body, date)
-
-
-def email(subs, sends, failures, mail_ready, has_issue, date, stage, settings, row, job, now, message, error, delivery=None) -> str:
-    status = '<div class="note ok">Mail is set up.</div>' if mail_ready else """<div class="note warn"><b>Mail is not set up, so nothing can be sent.</b> On the server set BOUGHT_SMTP_HOST and BOUGHT_SMTP_FROM, plus BOUGHT_SMTP_USER, BOUGHT_SMTP_PASS and BOUGHT_SMTP_PORT if your service needs them, then restart. People can still subscribe immediately.</div>"""
-    site = "" if settings["site_url"] else '<div class="note warn">Set the site address in <a href="/admin/settings">Settings</a> too: email links need it.</div>'
-    send_rows = "".join(f'<tr><td><a href="/admin/email?date={quote(s["issue"])}">{e(s["issue"])}</a></td><td class="n">{s["sent"] or 0}</td><td class="n">{s["failed"] or 0}</td></tr>' for s in sends) or '<tr><td colspan="3" class="empty">No issue emailed yet.</td></tr>'
-    fail_rows = "".join(f'<tr><td>{e(f["issue"])}</td><td>{e(f["email"])}</td><td>{e(f["error"] or "")}</td></tr>' for f in failures)
-    from .readers import LABEL
-    sub_rows = "".join(f'<tr><td>{e(s["email"])}</td><td>{e(s["country"] or "")}</td><td>{e(s["timezone"] or "")}</td><td>{e(LABEL.get(s["status"], s["status"]))}</td><td>{ist(s["created_at"])}</td><td>{ist(s["confirmed_at"])}</td></tr>' for s in subs) or '<tr><td colspan="6" class="empty">No subscribers yet.</td></tr>'
-    recipient_panel = ''
-    if delivery is not None:
-        states = {'sent': 'Sent', 'sending': 'Sending', 'failed': 'Failed', 'waiting': 'Waiting', 'excluded': 'Not subscribed'}
-        recipient_rows = []
-        for s in delivery['rows']:
-            state = s['delivery_status'] or ('waiting' if s['status'] == 'confirmed' else 'excluded')
-            recipient_rows.append(f'<tr><td>{e(s["email"])}</td><td>{e(LABEL.get(s["status"], s["status"]))}</td><td>{e(states.get(state, state))}</td><td>{ist(s["delivery_at"])}</td><td>{e(s["delivery_error"] or "")}</td></tr>')
-        summary = ' · '.join(f'{label}: {delivery["counts"].get(state, 0):,}' for state, label in states.items())
-        link = lambda n: f'/admin/email?date={quote(date)}&amp;q={quote(delivery["q"])}&amp;page={n}'
-        pager = (f'<a href="{link(delivery["page"]-1)}">Previous</a> ' if delivery['page'] > 1 else '')
-        pager += f'Page {delivery["page"]} of {delivery["pages"]} · {delivery["total"]:,} matching addresses'
-        if delivery['page'] < delivery['pages']:
-            pager += f' <a href="{link(delivery["page"]+1)}">Next</a>'
-        recipient_panel = f'''<div class="card" id="issue-recipients"><h2>Newsletter delivery · {e(date)}</h2><p>{summary}</p>
-<p class="hint">Sent means accepted by the mail service, not a confirmed inbox delivery. Every subscribed address is eligible; unsubscribed, blocked, bounced and spam-reporting addresses are excluded. Failed sends retry automatically without resending successful mail.</p>
-<form method="get" action="/admin/email" class="row"><label>Issue <input type="date" name="date" value="{e(date)}" required></label><label>Find email <input type="search" name="q" value="{e(delivery['q'])}"></label><button class="b g">Show recipients</button></form>
-<div class="wrap"><table><tr><th>Address</th><th>Subscription</th><th>This issue</th><th>Last attempt</th><th>Error</th></tr>{''.join(recipient_rows) or '<tr><td colspan="5">No matching addresses.</td></tr>'}</table></div><p>{pager}</p></div>'''
-    schedule = ('Every subscribed address gets the newsletter when the newspaper is published.' if settings['mail_mode'] == 'at_publish'
-                else "Each subscriber gets the issue in their own morning (their time zone, else their country's).")
-    tools = f"""<div class="card"><h2>The email</h2><div class="row"><a class="b g" href="/admin/email/preview" target="_blank" rel="noopener">Preview the latest issue's email</a></div>
-<form method="post" action="/admin/email/test" style="margin-top:12px"><input type="hidden" name="date" value="{date}"><label for="to">Send a test to</label><div class="row"><input id="to" type="email" name="to" required placeholder="you@company.com"><button class="b g"{"" if mail_ready else " disabled"}>Send test</button></div></form>
-<form method="post" action="/admin/email/retry" style="margin-top:12px"><input type="hidden" name="date" value="{date}"><button class="b g"{"" if mail_ready and stage == "live" else " disabled"}>Send {day(date)} to anyone not sent yet</button><p class="hint">Never sends the same issue to the same person twice.</p></form></div>""" if has_issue else ""
-    backup = f"""<div class="card" id="list-file"><h2>Mailing list file <small>download it, keep it, import it back</small></h2>
-<p class="hint" style="font-size:13.5px;margin-bottom:12px">Every subscriber with everything we know about them (address, status, country, time zone, signup date, unsubscribe token), and the log of who got which issue. Keep a copy off this server: if it is lost, import these two files into a new one and the list comes back, without anyone getting an old issue again. Importing only adds people: someone already here, or who unsubscribed, bounced or complained, is never changed back. The whole server (every database, issues, videos) is under <a href="/admin/dashboard#copy">Keep a copy</a> on the dashboard.</p>
-<div class="row"><a class="b" href="/admin/email/subscribers.csv">Download subscribers.csv</a><a class="b g" href="/admin/email/send-log.csv">Download send-log.csv</a></div>
-<h3 class="h3" style="margin-top:18px">Import a file</h3>
-<div class="row"><input type="file" id="list-in" accept=".csv,text/csv"></div><p class="hint" id="list-out" style="margin-top:8px" hidden></p>
-<script>{LIST_JS}</script></div>"""
-    body = f"""{notes(message, error)}<h1>Email</h1><p class="sub">{schedule}</p>{status}{site}{recipient_panel}{tools}{backup}
-<div class="card"><h2>Sent</h2><div class="wrap"><table><tr><th>Issue</th><th class="n">Sent</th><th class="n">Failed</th></tr>{send_rows}</table></div>{f'<h2 style="margin-top:16px">Failures</h2><div class="wrap"><table><tr><th>Issue</th><th>Address</th><th>Why</th></tr>{fail_rows}</table></div>' if fail_rows else ""}</div>
-<div class="card"><h2>Subscribers <small><a href="/admin/readers">open the Readers page for everyone, by country, with block</a></small></h2><div class="wrap"><table><tr><th>Address</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Active since</th></tr>{sub_rows}</table></div></div>"""
-    return shell("Email", "email", body, date)
 
 
 def money(minor) -> str:

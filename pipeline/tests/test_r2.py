@@ -143,17 +143,3 @@ def test_csp_allows_the_bucket_and_nothing_that_is_not_a_plain_origin():
     # until advertising is connected (Supabase), the account's storage address is not published at all
     quiet = sec.site_csp(None, True, r2=(pub, store))
     assert store[0] not in quiet and PUB in quiet
-
-
-def test_a_held_explainer_goes_out_without_its_video(tmp_path, monkeypatch, small_paper_media_unit_test):
-    import sqlite3
-    monkeypatch.setenv("R2_PUBLIC_URL", PUB)
-    issue(tmp_path)
-    conn = sqlite3.connect(":memory:")
-    conn.execute("CREATE TABLE explainers (issue TEXT, article_id TEXT, decision TEXT)")
-    conn.execute("CREATE TABLE articles (id TEXT, status TEXT, reject_reason TEXT)")
-    conn.execute("INSERT INTO explainers VALUES ('2026-11-05', 'id1', 'hold')")
-    bucket = FakeBucket()
-    fp.publish(SimpleNamespace(user_agent="t"), "2026-11-05", conn, 2, out_root=tmp_path / "out", public_root=tmp_path / "public", keep=keep_picture, build_share=False, media=bucket)
-    page = json.loads((tmp_path / "public/issues/2026-11-05/issue.json").read_text())
-    assert not page["stories"][0].get("video") and not page["clips"] and not any("explainers" in k for k in bucket.puts)

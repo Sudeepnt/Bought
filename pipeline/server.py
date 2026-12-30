@@ -38,7 +38,7 @@ from urllib.parse import parse_qs, urlparse
 from . import admin_pages as pages
 from . import analytics, copies, readers, subscriber_file, supabase_backup, dashboard as dash, dash_pages
 from . import db, desk as dk, discussion, geo, mailer, daily_release, reader_activity
-from . import security as sec
+from . import security as sec, story_videos
 from .config import load_config, load_sources
 from .funnel import publish as fp
 from . import r2
@@ -67,8 +67,7 @@ SITE_HEADERS = {
     "Permissions-Policy": "camera=(self), microphone=(self), geolocation=(), payment=(self \"https://api.razorpay.com\"), interest-cohort=()",
     "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
 }
-from .editorial import desk_pages as ed_pages                                   # noqa: E402
-DESK_CSP = sec.desk_csp([sec.script_hash(pages.LOGIN_JS), sec.script_hash(dash_pages.TIP_JS), sec.script_hash(dash_pages.COPY_JS), sec.script_hash(pages.LIST_JS), sec.script_hash(pages.READERS_JS), sec.script_hash(ed_pages.COPY_JS)])
+DESK_CSP = sec.desk_csp([sec.script_hash(pages.LOGIN_JS), sec.script_hash(dash_pages.TIP_JS), sec.script_hash(dash_pages.COPY_JS), sec.script_hash(pages.LIST_JS), sec.script_hash(pages.READERS_JS)])
 DESK_PORT = int(os.environ.get("BOUGHT_DESK_PORT", "8100"))
 
 
@@ -124,6 +123,13 @@ def read_secret(name: str, make) -> str:
     return value
 
 
+DELETE_PASSWORD = "delete_password.txt"
+
+
+def _delete_hash(value: str, salt: bytes) -> bytes:
+    return hashlib.scrypt(value.encode(), salt=salt, n=2 ** 15, r=8, p=1, maxmem=64 * 1024 * 1024)
+
+
 class Throttle:
     """At most `limit` tries per key in `window` seconds."""
 
@@ -151,6 +157,8 @@ class App:
         # runner get no fast lane unless they pass one.
         self.fast_runner = fast_runner or (self._spawn_fast if runner is None else None)
         self.fast, self.fast_started = None, 0.0
+        self.remove_videos = runner is None                           # tests with their own runner get no extra job
+        self.delete_tries, self.delete_lock = [], threading.Lock()    # wrong delete passwords, last 15 minutes
         self.tips = Throttle(5, 3600)                                 # reader tips: a few an hour from one (hashed) address
         self._tip_salt = ("", b"")
         self.box = box
@@ -313,6 +321,33 @@ class App:
         except ValueError:
             return False
 
+    # ---------- the delete password (Readers): chosen by the owner on first use, stored only as a salted hash on this server ----------
+    def has_delete_password(self) -> bool:
+        return (dk.data_dir() / DELETE_PASSWORD).exists()
+
+    def check_delete_password(self, value: str, again: str | None = None) -> str:
+        """"" when the address may be deleted, else what is wrong. The first use sets the password (typed twice)."""
+        with self.delete_lock:
+            path, now = dk.data_dir() / DELETE_PASSWORD, time.time()
+            self.delete_tries = [t for t in self.delete_tries if t > now - 900]
+            if len(self.delete_tries) >= 5:
+                return "Too many wrong delete passwords. Wait 15 minutes. Nothing was deleted."
+            if not path.exists():
+                if len(value) < 8:
+                    return "Choose a delete password of at least 8 characters. Nothing was deleted."
+                if value != again:
+                    return "The two delete passwords are not the same. Nothing was deleted."
+                salt = secrets.token_bytes(16)
+                fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(fd, "w") as f:
+                    f.write(f"{salt.hex()}${_delete_hash(value, salt).hex()}\n")
+                return ""
+            salt, want = path.read_text().strip().split("$")
+            if hmac.compare_digest(_delete_hash(value, bytes.fromhex(salt)), bytes.fromhex(want)):
+                return ""
+            self.delete_tries.append(now)
+            return "The delete password is wrong. Nothing was deleted."
+
     def password_ok(self, value: str) -> bool:
         return hmac.compare_digest(hashlib.sha256((value or "").encode()).digest(), hashlib.sha256(self.password.encode()).digest())
 
@@ -324,9 +359,8 @@ class App:
         desk.execute("UPDATE issues SET state='failed', error='The server restarted during this step. Retry carries on where it stopped.' WHERE state='building'")
 
     def _spawn(self, kind: str, issue, log_path: Path):
-        if kind == "explainer":                       # the desk re-rendering one story: issue carries "date story theme|rules"
-            date, story, how = (issue.split(" ") + ["", ""])[:3]
-            args = ["explainer", "rerender", "--issue", date, "--story", story] + (["--rules"] if how == "rules" else ["--theme", how] if how else [])
+        if kind == story_videos.KIND:                 # once: delete the old per-story videos everywhere
+            args = ["remove-story-videos"]
         else:
             args = ["funnel", *{"intake": ["intake"], "prepare": ["prepare", "--issue", issue], "languages": ["languages", "--issue", issue], "context": ["context", "--issue", issue]}[kind]]
         out = open(log_path, "ab")
@@ -448,12 +482,12 @@ class App:
     def issue_page(self, date: str) -> dict:
         return json.loads((dk.public_dir() / "issues" / date / "issue.json").read_text())
 
-    def send_emails(self, desk, date: str, manual: bool = False) -> dict:
+    def send_emails(self, desk, date: str) -> dict:
         """Skips quietly, with the reason on the dashboard, until mail and the site address are set. In morning mode (the default) going live
         sends nothing: the timer on the server (`python -m pipeline mail-morning`) sends to each reader in their own morning. The desk's
         Send button (manual) still sends to everyone who has not had this issue."""
         settings = dk.get_settings(desk)
-        if settings["mail_mode"] == "morning" and not manual:
+        if settings["mail_mode"] == "morning":
             return {"sent": 0, "failed": 0, "deferred": True}
         if not (self.box or mailer.can_send()) or not settings["site_url"]:
             return {"sent": 0, "failed": 0, "skipped": True}
@@ -494,6 +528,9 @@ class App:
                     self.start_job("languages", wait["date"])
                 elif wait:
                     dk.set_issue(desk, wait["date"], languages="none")
+            if self.remove_videos and quiet and not self.running_job(desk):
+                if story_videos.wanted(desk, dk.stamp(now - timedelta(hours=2))):
+                    self.start_job(story_videos.KIND)
             every = int(settings["auto_fetch_minutes"])
             if every and quiet and not self.running_job(desk):
                 last = desk.execute("SELECT MAX(started_at) m FROM jobs WHERE kind='intake'").fetchone()["m"]
@@ -813,27 +850,16 @@ class Handler(RangeHandler):
         except ValueError:
             return self._send("Bad date", 400, "text/plain")
         now = app.clock()
-        news = app.news()
+        news = app.news() if path in ("/admin/dashboard", "/admin/news", "/admin/news.csv") else None      # the other pages do not read the stories
         s = dk.get_settings(desk)
         common = dict(date=date, stage=dk.stage(desk, date), settings=s, row=dk.issue_row(desk, date), job=app.running_job(desk), now=now, message=q.get("m", ""), error=q.get("e", ""))
         if path in ("/admin", "/admin/"):
             return self._redirect("/admin/dashboard")
-        if path in ("/admin/library-requests", "/admin/entities"):
-            return self._editorial_get(path, q, desk, news, date, common)
-        if path == "/admin/email":
-            delivery = readers.delivery_listing(desk, date, q.get('q', ''), q.get('page', 1))
-            subs = delivery['rows']
-            sends = desk.execute("SELECT issue, SUM(status='sent') sent, SUM(status='failed') failed FROM email_log GROUP BY issue ORDER BY issue DESC LIMIT 14").fetchall()
-            failures = desk.execute("SELECT * FROM email_log WHERE status='failed' ORDER BY at DESC LIMIT 20").fetchall()
-            latest = (dk.public_dir() / "issues" / "index.json")
-            return self._send(pages.email(subs=subs, sends=sends, failures=failures, delivery=delivery, mail_ready=mailer.can_send(), has_issue=latest.exists(), **common))
         if path == "/admin/readers":
             lst = readers.listing(desk, q.get("status", ""), q.get("country", ""), q.get("q", ""), q.get("page") or 1)
-            return self._send(pages.readers_page(over=readers.overview(desk), lst=lst, mail_ready=mailer.can_send(), **common))
-        if path in ("/admin/email/subscribers.csv", "/admin/email/send-log.csv"):
+            return self._send(pages.readers_page(over=readers.overview(desk), lst=lst, mail_ready=mailer.can_send(), delete_ready=app.has_delete_password(), **common))
+        if path in ("/admin/readers/subscribers.csv", "/admin/readers/send-log.csv"):
             return self._mail_csv(desk, path)
-        if path == "/admin/email/preview":
-            return self._preview(desk, s)
         if path == "/admin/settings":
             return self._send(pages.settings_page(**common))
         if path == "/admin/ads":
@@ -850,8 +876,6 @@ class Handler(RangeHandler):
             return self._news_csv(news, q)
         if path == "/admin/copy/export":
             return self._copy_export(desk, q)
-        if path.startswith("/admin/explainers"):
-            return self._explainers_get(path, q, news, date, common)
         if path == "/admin/sources":
             from . import watchlists
             on = [x for x in app.sources() if x.enabled]
@@ -889,97 +913,6 @@ class Handler(RangeHandler):
         community = social_accounts.get(desk,'discord_bot')
         return self._send(social_pages.page(rows, conns, sst.settings(desk), analysis, totals, common["message"], common["error"],community=community))
 
-    # ---------- the editor file (pipeline/editorial/) ----------
-    def _editorial_get(self, path, q, desk, news, date, common):
-        from .editorial import paper as ep, store as es
-        es.migrate(news)
-        ep.connect(desk)
-        if path == "/admin/library-requests":
-            reqs = []
-            for r in desk.execute("SELECT date, paper_json FROM editorial WHERE paper_json IS NOT NULL ORDER BY date DESC"):
-                reqs += [dict(x, date=r["date"]) for x in (json.loads(r["paper_json"]).get("library_requests") or []) if isinstance(x, dict)]
-            return self._send(ed_pages.library_requests_page(reqs, ed_pages.build_prompt(reqs)))
-        if path == "/admin/entities":
-            rows = news.execute("SELECT * FROM entities ORDER BY seen DESC, name LIMIT 400").fetchall()
-            return self._send(ed_pages.entities_page(rows, common["message"], common["error"]))
-        return self._send("Not found", 404, "text/plain")
-
-    def _file(self, body: bytes, ctype: str, download: str = ""):
-        self.send_response(200)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        if download:
-            self.send_header("Content-Disposition", f'attachment; filename="{download}"')
-        self.end_headers()
-        self.wfile.write(body)
-        return None
-
-    def _recipe_gallery(self, news) -> str:
-        """The recipe themes used so far, with their names, the dates they ran and a poster in both ratios."""
-        from .editorial import store as es
-        from .explainer import library
-        es.migrate(news)
-        rows = [dict(r) for r in news.execute("SELECT t.hash, t.name, t.recipe_json, group_concat(u.date, ', ') AS dates FROM theme_recipes t "
-                                               "LEFT JOIN themes_used u ON u.recipe_hash=t.hash GROUP BY t.hash ORDER BY max(u.date) DESC LIMIT 40")]
-        posters = ""
-        if rows:
-            try:
-                got = library.posters([{"theme": {"recipe": json.loads(r["recipe_json"])}, "label": r["name"], "sub": r["dates"] or ""} for r in rows])
-                posters = f"<style>{got['css']}</style>{got['html']}"
-            except (RuntimeError, ValueError) as e:
-                posters = f'<div class="note bad">The previews could not be drawn: {pages.e(str(e)[:300])}</div>'
-        return ed_pages.recipes_section([{"name": r["name"], "dates": r["dates"] or "", "hash": r["hash"]} for r in rows], posters)
-
-    # ---------- explainers (pipeline/explainer/) ----------
-    def _explainers_get(self, path, q, news, date, common):
-        from .explainer import build as eb, desk_pages as xp, library
-        eb.connect(news)
-        story_id = q.get("id", "")
-        if path == "/admin/explainers/font":           # the theme kit's own fonts, for the gallery and previews
-            name = q.get("name", "")
-            f = Path(library.LIB) / "fonts" / name
-            if not re.fullmatch(r"[a-z0-9-]+\.woff2", name) or not f.is_file():
-                return self._send("Not found", 404, "text/plain")
-            return self._file(f.read_bytes(), "font/woff2")
-        if path == "/admin/explainers":
-            themes = library.themes()
-            theme = q.get("theme") if q.get("theme") in {t["id"] for t in themes} else themes[0]["id"]
-            ratio = q.get("ratio") if q.get("ratio") in ("9x16", "16x9") else "9x16"
-            rows = news.execute("SELECT * FROM explainers WHERE issue=? ORDER BY rank", (date,)).fetchall()
-            return self._send(xp.index(library.gallery(theme, ratio), rows, eb.portraits_needed(news), themes, theme, ratio, date, common["message"], common["error"],
-                                       recipes=self._recipe_gallery(news)))
-        row = news.execute("SELECT * FROM explainers WHERE issue=? AND article_id=?", (date, story_id)).fetchone()
-        if not row:
-            return self._send("Not found", 404, "text/plain")
-        folder = dk.out_dir() / "issues" / date / "explainers" / row["article_id"]
-        if path == "/admin/explainers/file":
-            name = q.get("name", "")
-            if name not in ("9x16.mp4", "16x9.mp4", "9x16.jpg", "16x9.jpg", "captions.vtt", "plan.json") or not (folder / name).is_file():
-                return self._send("Not found", 404, "text/plain")
-            body = (folder / name).read_bytes()
-            ctype = {"mp4": "video/mp4", "jpg": "image/jpeg", "vtt": "text/vtt", "json": "application/json"}[name.rsplit(".", 1)[1]]
-            self.send_response(200)
-            self.send_header("Content-Type", ctype)
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
-            return None
-        if path == "/admin/explainers/story":
-            r = dict(row)
-            prev = None
-            if r.get("plan"):
-                try:
-                    prev = library.preview(json.loads(r["plan"]), r.get("theme_override") or r.get("theme") or library.theme_ids()[0],
-                                           {"section": r.get("section") or "Technology", "n": (r.get("rank") or 0) + 1, "total": 50})
-                except (RuntimeError, ValueError) as e:
-                    common["error"] = f"The preview could not be drawn: {e}"
-            files = {k: {"video": f"{k}.mp4", "poster": f"{k}.jpg", "bytes": (folder / f"{k}.mp4").stat().st_size} for k in ("16x9", "9x16") if (folder / f"{k}.mp4").exists() and (folder / f"{k}.jpg").exists()}
-            return self._send(xp.story(r, prev, library.themes(), files, date, common["message"], common["error"]))
-        return self._send("Not found", 404, "text/plain")
-
     def _dashboard(self, desk, news, q, common):
         app, now, s = self.app, common["now"], common["settings"]
         days = int(q["days"]) if q.get("days") in ("7", "30", "90") else 30
@@ -1008,7 +941,7 @@ class Handler(RangeHandler):
             missed = "missed its release time" if prep.get("release_missed") else "missed its ready-by time" if prep.get("deadline_missed") else "is not moving"
             warnings.append(("serious", f'The issue of {pages.day(common["date"])} {missed}: <b>{pages.e(str(prep.get("status", "")))}</b>. {pages.e(str(prep.get("detail") or ""))}'))
         if not mailer.can_send():
-            warnings.append(("warning", 'Mail is not set up, so the paper can\'t be emailed. See <a href="/admin/email">Email</a>.'))
+            warnings.append(("warning", 'Mail is not set up, so the paper can\'t be emailed.'))
         if not s["site_url"]:
             warnings.append(("warning", 'The site address is not set. See <a href="/admin/settings">Settings</a>.'))
         if ads.get("live") and int(ads.get("owed_minor") or 0) > 0:
@@ -1033,6 +966,11 @@ class Handler(RangeHandler):
             email = mailer.clean_email(form.get("email", ""))
         except ValueError as ex:
             return go(e=str(ex))
+        if action == "delete":
+            wrong = self.app.check_delete_password(form.get("password", ""), form.get("again"))
+            if wrong:
+                return go(e=wrong)
+            return go(m=f"{email} is deleted from the list." if mailer.delete(desk, email) else f"{email} was not on the list.")
         if action == "block":
             how = mailer.block(desk, email, now)
             return go(m=f"{email} is blocked: it will never be emailed and cannot sign up again." if how == "blocked" else f"{email} was not on the list. It is blocked in advance now.")
@@ -1090,14 +1028,6 @@ class Handler(RangeHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(data)
-
-    def _preview(self, desk, s):
-        index = dk.public_dir() / "issues" / "index.json"
-        if not index.exists():
-            return self._send("No published issue to preview yet.", 404, "text/plain")
-        page = self.app.issue_page(json.loads(index.read_text())["latest"])
-        msg = mailer.issue_message(page, "reader@example.com", s["site_url"] or "https://your-site.example", "#unsubscribe", s["mail_address"])
-        return self._send(msg.get_body(preferencelist=("html",)).get_content())
 
     def _log_page(self, desk, q, common):
         row = desk.execute("SELECT * FROM jobs WHERE id=?", (q.get("job", "0"),)).fetchone()
@@ -1291,7 +1221,7 @@ class Handler(RangeHandler):
         if (ROOT / ".deploying").exists():
             self._body()
             return self._json({"error": "A deployment is in progress. Try again shortly."}, 503)
-        if url.path == "/admin/email/import":
+        if url.path == "/admin/readers/import":
             return self._mail_import()
         if url.path == "/admin/copy/check":
             return self._copy_check()                    # its body is the whole file: read before _form could
@@ -1527,12 +1457,12 @@ class Handler(RangeHandler):
 
     def _admin_post(self, path):
         app, form = self.app, self._form()
-        desk, news, now = app.desk(), app.news(), app.clock()
+        desk, now = app.desk(), app.clock()
         date = form.get("date") or dk.working_date(desk, now)
         back = lambda page, **kw: self._redirect(f"/admin{page}?date={date}" + "".join(f"&{k}={pages.quote(v)}" for k, v in kw.items()))
         try:
             datetime.strptime(date, "%Y-%m-%d")
-            if path in ("/admin/readers/block", "/admin/readers/unblock"):
+            if path in ("/admin/readers/block", "/admin/readers/unblock", "/admin/readers/delete"):
                 return self._readers_post(path.rsplit("/", 1)[1], form, desk, now)
             if path == "/admin/copy/import":
                 return self._copy_import(form)
@@ -1540,11 +1470,6 @@ class Handler(RangeHandler):
                 return self._copy_undo()
             if path == "/admin/logout":
                 return self._redirect("/admin/login", [self._session_cookie("", 0)])
-            if path == "/admin/entity-note":
-                from .editorial import store as es
-                es.migrate(news)
-                es.save_note(news, form.get("name", ""), form.get("note", ""), form.get("kind"))
-                return self._redirect("/admin/entities?m=" + pages.quote("Saved."))
             if path == "/admin/ads/withdrawal":
                 code, res = app.backend_call("POST", "admin/withdrawal", {"id": form.get("id", "")})
                 return self._redirect("/admin/ads?" + (f"m={pages.quote('Marked as paid.')}" if code == 200 else f"e={pages.quote(res.get('error') or 'That did not save. Try again.')}"))
@@ -1552,27 +1477,12 @@ class Handler(RangeHandler):
                 dk.save_settings(desk, form)
                 app.write_label(desk)
                 return back("/settings", m="Saved.")
-            if path == "/admin/email/test":
-                to = mailer.clean_email(form.get("to", ""))
-                index = dk.public_dir() / "issues" / "index.json"
-                s = dk.get_settings(desk)
-                box = app.box or mailer.Mailbox()
-                msg = mailer.issue_message(app.issue_page(json.loads(index.read_text())["latest"]), to, s["site_url"] or "https://your-site.example", "#test", s["mail_address"])
-                box.send(msg)
-                if not app.box:
-                    box.close()
-                return back("/email", m=f"Test sent to {to}.")
-            if path == "/admin/email/retry":
-                res = app.send_emails(desk, date, manual=True)
-                return back("/email", m="Mail or the site address is not set yet." if res.get("skipped") else f"Sent {res['sent']}, failed {res['failed']}.")
-            if path in ("/admin/explainers/decide", "/admin/explainers/rerender"):
-                return self._explainers_post(path, form, news, desk, date)
             if path.startswith("/admin/social/"):
                 return self._social_post(path, form, desk, now)
         except (ValueError, PermissionError, KeyError, OSError) as e:
             if path.startswith("/admin/social/"):
                 return self._redirect(f"/admin/social?e={pages.quote(str(e))}")
-            target = {"/admin/settings": "/settings", "/admin/email/test": "/email", "/admin/email/retry": "/email"}.get(path, "/dashboard")
+            target = {"/admin/settings": "/settings"}.get(path, "/dashboard")
             return back(target, e=str(e))
         return self._send("Not found", 404, "text/plain")
 
@@ -1692,33 +1602,6 @@ def _social_post_impl(self, path, form, desk, now):
     raise ValueError("Unknown action.")
 
 
-def _explainers_post_impl(self, path, form, news, desk, date):
-    from .explainer import build as eb, library
-    eb.connect(news)
-    sid = form.get("id", "")
-    page = lambda **kw: self._redirect(f"/admin/explainers/story?date={date}&id={pages.quote(sid)}" + "".join(f"&{k}={pages.quote(v)}" for k, v in kw.items()))
-    if not news.execute("SELECT 1 FROM explainers WHERE issue=? AND article_id=?", (date, sid)).fetchone():
-        return self._send("Not found", 404, "text/plain")
-    if path == "/admin/explainers/decide":
-        decision = form.get("decision")
-        if decision not in ("approve", "hold", "auto"):
-            raise ValueError("unknown decision")
-        eb._save(news, date, sid, dk.stamp(self.app.clock()), decision=None if decision == "auto" else decision)
-        live = dk.is_live_on_site(date)
-        if live:                                         # an issue already on the site is published again, without (or with) this video
-            self.app.start_job("explainer", f"{date} {sid}") if decision == "approve" else fp.publish(self.app.cfg(), date, news, len(self.app.sources()), media=r2.store())
-        return page(m={"approve": "Approved: the video goes out.", "hold": "Held: the story goes out without its video.", "auto": "Released."}[decision] + (" The live issue was updated." if live and decision != "approve" else ""))
-    theme = form.get("theme", "")
-    rules = form.get("rules") == "1"
-    if theme and theme not in library.theme_ids():
-        raise ValueError("unknown theme")
-    if self.app.running_job(desk):
-        return page(e="Another job is running. Try again when it finishes.")
-    self.app.start_job("explainer", f"{date} {sid} {'rules' if rules else theme}")
-    return page(m="Re-rendering in the background (low priority). Refresh this page in a few minutes.")
-
-
-Handler._explainers_post = _explainers_post_impl
 Handler._social_post = _social_post_impl
 
 

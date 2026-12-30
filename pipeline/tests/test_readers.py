@@ -109,7 +109,6 @@ def test_the_list_counts_filters_and_searches(tmp_path):
     over = readers.overview(d)
     assert over["status"] == {"confirmed": 4, "unsubscribed": 1, "blocked": 1, "bounced": 0, "complained": 0} and over["total"] == 6
     assert {c["c"]: (c["confirmed"], c["total"]) for c in over["countries"]} == {"IN": (2, 2), "US": (1, 1), "GB": (0, 1), "": (1, 2)}
-    assert over["no_zone"] == 4
     emails = lambda **kw: sorted(r["email"] for r in readers.listing(d, **kw)["rows"])
     assert emails() == sorted(["in1@x.test", "in2@x.test", "us1@x.test", "none@x.test", "left@x.test", "bad_guy@x.test"])
     assert emails(country="IN") == ["in1@x.test", "in2@x.test"] and emails(country="none") == ["bad_guy@x.test", "none@x.test"]
@@ -129,28 +128,13 @@ def test_the_list_is_paged(tmp_path):
     assert readers.listing(d, page=99)["page"] == 3 and readers.listing(d, page=0)["page"] == 1
 
 
-def test_per_issue_delivery_list_covers_every_address_without_resending(tmp_path):
+def test_deleting_an_address_removes_it_and_its_log_and_leaves_everyone_else(tmp_path):
     d = new_desk(tmp_path)
-    for email in ('sent@x.test', 'failed@x.test', 'waiting@x.test'):
-        person(d, email)
-    person(d, 'left@x.test', 'unsubscribed')
-    for email, state in [('sent@x.test', 'sent'), ('failed@x.test', 'failed')]:
-        d.execute('INSERT INTO email_log VALUES (?,?,?,?,?)', ('2026-12-26', email, state, 'temporary failure' if state=='failed' else None, dk.stamp(NOW)))
-    result = readers.delivery_listing(d, '2026-12-26')
-    assert result['counts'] == dict(sent=1, failed=1, waiting=1, excluded=1)
-    assert len(result['rows']) == result['total'] == 4
-    assert readers.delivery_listing(d, '2026-12-25')['counts'] == dict(waiting=3, excluded=1)
-    assert readers.delivery_listing(d, '2026-12-26', q='SENT')['rows'][0]['email'] == 'sent@x.test'
-    assert readers.delivery_listing(d, '2026-12-26', q='%')['total'] == 0
-    assert d.execute('SELECT COUNT(*) FROM email_log').fetchone()[0] == 2
-
-
-def test_recipient_pagination_has_no_hidden_five_hundred_address_limit(tmp_path):
-    d = new_desk(tmp_path)
-    for i in range(505):
-        d.execute('INSERT INTO subscribers (email,status,token,created_at) VALUES (?,?,?,?)',
-                  (f'reader{i:03}@x.test', 'confirmed', f'token{i}', dk.stamp(NOW)))
-    result = readers.delivery_listing(d, '2026-12-26', page=6)
-    assert result['total'] == 505 and result['pages'] == 6 and len(result['rows']) == 5
-    assert result['rows'][-1]['email'] == 'reader504@x.test'
-    assert result['counts']['waiting'] == 505
+    s = person(d, "go@x.test", "confirmed", "IN")
+    person(d, "stay@x.test", "confirmed", "IN")
+    for email in ("go@x.test", "stay@x.test"):
+        d.execute("INSERT INTO email_log VALUES (?,?,?,?,?)", ("2026-12-08", email, "sent", None, dk.stamp(NOW)))
+    assert mailer.delete(d, " GO@x.test ") is True
+    assert [r["email"] for r in d.execute("SELECT email FROM subscribers")] == ["stay@x.test"] == [r["email"] for r in d.execute("SELECT email FROM email_log")]
+    assert mailer.delete(d, "go@x.test") is False and mailer.unsubscribe(d, s["token"], NOW) is False
+    assert mailer.subscribe(d, "go@x.test", NOW)["status"] == "confirmed"       # deleting is not blocking

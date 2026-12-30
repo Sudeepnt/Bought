@@ -191,7 +191,7 @@ def build_issue(conn, cfg, date, issue, out_root=None, limit=None, clock="06:30 
     now_iso = iso(datetime.now(timezone.utc))
     deadline = time.monotonic() + cfg.funnel_time_budget_seconds
     built, stats = eb.build(conn, cfg, date, issue, base, _stage, now_iso, limit=limit, deadline=deadline, client=client, speak=speak,
-                            render_fn=render_fn, sleep=sleep, wait_quiet=wait_quiet)
+                            render_fn=render_fn, sleep=sleep, wait_quiet=wait_quiet) if cfg.funnel_video_count else ({}, {"passed": 0, "failed": 0})
     feed = json.loads(json.dumps(issue))
     in_videos = []
     for slot in db.SLOTS:

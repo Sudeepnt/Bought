@@ -1,4 +1,4 @@
-"""Subscribers and the send log as plain CSV files: download them from /admin/email, keep them anywhere, import them back.
+"""Subscribers and the send log as plain CSV files: download them from /admin/readers, keep them anywhere, import them back.
 
 This is the readable backup of the mailing list (the zip under "Keep a copy" on the dashboard holds the databases themselves).
 subscribers.csv has every column of the subscribers table, the unsubscribe token included, so links in mails already sent keep working

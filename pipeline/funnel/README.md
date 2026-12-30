@@ -18,7 +18,7 @@ scenes from the library and writes the words, plain code checks every fact again
    |  describe     for the final list only, opens each article page once: share picture and summary (robots.txt honoured)
    v
  issue.json        FROZEN once per date. Videos show rank, "up next" and a ticker in the picture, so the order cannot change later.
-   |  explainers   the top funnel_video_count stories (pipeline/explainer/): plan (Claude Haiku, Batch API) -> check against
+   |  explainers   off (funnel_video_count: 0). Was: the top stories (pipeline/explainer/): plan (Claude Haiku, Batch API) -> check against
    |               the sources -> theme -> voice (Kokoro, one clip per line) -> render (Chromium + ffmpeg, 9:16 and 16:9,
    |               every frame set exactly) -> gate. A plan that fails its checks twice waits on the desk with no video
    v

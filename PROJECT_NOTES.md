@@ -106,7 +106,10 @@ Every 100 points used brings 100 more free ones, repeating: `bought_ad_reward` (
 
 Measure how long readers spend on each story and show LinkedIn-style signals ("Most viewed", impression counts): impression (card >=50% visible for >=1 s), dwell seconds, video watch seconds. Needs a small collector endpoint plus SQLite and a nightly stage that turns counts into badges. Anonymous random id, no personal data; counts show only once a story has enough views.
 
-## Explainer videos (2026-11-15)
+## Explainer videos (2026-11-15, videos and desk page removed 2026-12-30)
+
+The owner removed the Explainers page and every per-story video. `pipeline/story_videos.py` deletes the files once, from R2 and the server, and takes them off the
+old issue pages; `funnel_video_count: 0` keeps new ones from being made. The library code stays because the editorial briefing uses it. What follows is history.
 
 The old video system (a still picture plus headline plus voice in 20 reel themes, `prime_render.cjs`, and the older presenter/avatar videos) was deleted. Every story video is now an explainer drawn by code: `pipeline/explainer/` (README there). The library is built once and reused: 44 drawings with named parts, 18 scene templates with real 9:16 and 16:9 layouts, the 20 approved themes as data, and traced line portraits (`python -m pipeline explainer portrait add`). The only AI is one Claude Haiku Batch API call per story (the scene plan, ids limited to the library) and the local Kokoro voice. Code checks every quote, number, date and name against the sources before rendering; a plan that fails twice waits on the desk (`/admin/explainers`) with no video. Rendering is deterministic (every animation set to the frame's time), runs at the lowest priority and waits out the reader hours. Tests: `pipeline/tests/test_explainer.py`.
 
@@ -185,11 +188,12 @@ videos and pictures are on Cloudflare R2 and are not backed up here. Backups:
   New table in a migration: add it to `TABLES` (a test fails otherwise). Restore into a NEW project: apply `backend/supabase/migrations`, `python -m pipeline supabase-restore [--db-url postgres://…]` (makes the auth accounts with their old ids,
   then loads `restore.sql` with psql, or run that file in the SQL editor). The SQL part is tested against the real migration in PGlite (`backend/tests/support/restore-check.mjs`); the REST reads and the auth-admin calls are tested against fakes only,
   never against a live Supabase (the VPS has no keys yet): check one real run, and one restore into a scratch project.
-- **Mailing list file**: `/admin/email` > "Mailing list file" downloads `subscribers.csv` and `send-log.csv` and imports them back (`pipeline/subscriber_file.py`: add-only, never undoes an unsubscribe/bounce/complaint,
+- **Mailing list file**: the top of `/admin/readers` downloads `subscribers.csv` and `send-log.csv` and imports them back (`pipeline/subscriber_file.py`: add-only, never undoes an unsubscribe/bounce/complaint,
   keeps tokens so old unsubscribe links work, the send log import stops an old issue being mailed again, formula-looking cells are marked with a leading `'` that import strips).
 - **Keep a copy** (dashboard): one zip with every SQLite database, the Supabase files above, the issues; import with undo.
 - **Nightly** `deploy/backup.py` into `/srv/bought/backups` (14 kept): same disk as the server, so it does not survive losing the VPS. Off-server copy NOT done yet (needs a private bucket).
-- Never in a backup: keys (`/etc/bought/bought.env`, `backend/.env`) and the desk password.
+- Never in a backup: keys (`/etc/bought/bought.env`, `backend/.env`), the desk password, and the delete password for Readers
+  (`pipeline/data/delete_password.txt`, a salted hash; delete that file on the server to choose a new one).
 
 ### Morning email (2026-12-05)
 

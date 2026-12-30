@@ -11,7 +11,6 @@ import sys
 import threading
 import wave
 from dataclasses import replace
-from datetime import datetime, timezone
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -385,40 +384,6 @@ def _free_port():
     port = s.getsockname()[1]
     s.close()
     return port
-
-
-# ---------------------------------------------------------------- the desk
-
-from test_desk import env, web  # noqa: E402,F401  (pytest fixtures)
-
-
-def test_the_desk_shows_the_library_and_a_story_and_takes_decisions(web):
-    cookie = web.login()
-    news = web.env.news
-    eb.connect(news)
-    date = "2026-11-05"
-    plan = good_plan()
-    eb._save(news, date, STORY["id"], "now", rank=0, headline=STORY["headline"], section="Technology", plan=plan, plan_source="ai", checks=[], status="rendered",
-             theme="night-desk", missing=["Nia Chen"], duration_s=41.2, render_s=63.0)
-    eb._save(news, date, "bad1", "now", rank=1, headline="A story whose plan failed", section="AI", plan=plan, plan_source="ai",
-             checks=["scene 3: quote is not word for word in any source: 'x'"], status="needs_review")
-    r = web.call("GET", f"/admin/explainers?date={date}&theme=orbit&ratio=16x9", cookie=cookie)
-    assert r.status == 200 and "Explainers" in r.text and "44 drawings, 18 scene templates, 20 themes" in r.text
-    assert "Portraits needed" in r.text and "Nia Chen" in r.text and "Needs review" in r.text and "t-orbit" in r.text and "v t-orbit tpl-" in r.text
-    assert "<script" not in r.text                                    # the desk's CSP allows no inline script: the gallery needs none
-    r = web.call("GET", f"/admin/explainers/story?date={date}&id=bad1", cookie=cookie)
-    assert r.status == 200 and "The checks failed" in r.text and "not word for word" in r.text and "tpl-timeline" in r.text and "Re-render with this theme" in r.text
-    r = web.call("POST", "/admin/explainers/decide", f"date={date}&id={STORY['id']}&decision=hold", cookie=cookie)
-    assert r.status == 303 and news.execute("SELECT decision FROM explainers WHERE article_id=?", (STORY["id"],)).fetchone()[0] == "hold"
-    r = web.call("POST", "/admin/explainers/decide", f"date={date}&id={STORY['id']}&decision=auto", cookie=cookie)
-    assert news.execute("SELECT decision FROM explainers WHERE article_id=?", (STORY["id"],)).fetchone()[0] is None
-    r = web.call("POST", "/admin/explainers/rerender", f"date={date}&id={STORY['id']}&theme=orbit", cookie=cookie)
-    assert r.status == 303
-    job = web.env.desk.execute("SELECT kind, issue FROM jobs ORDER BY id DESC LIMIT 1").fetchone()
-    assert (job["kind"], job["issue"]) == ("explainer", f"{date} {STORY['id']} orbit")
-    assert web.call("POST", "/admin/explainers/rerender", f"date={date}&id={STORY['id']}&theme=not-a-theme", cookie=cookie).status == 303
-    assert web.call("GET", f"/admin/explainers/file?date={date}&id={STORY['id']}&name=../../news.db", cookie=cookie).status == 404
-    assert web.call("GET", f"/admin/explainers?date={date}").status in (302, 303)          # signed out: no desk
 
 
 def test_low_priority_wraps_heavy_commands():

@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from functools import partial
 from http.server import ThreadingHTTPServer
 from types import SimpleNamespace
+from urllib.parse import unquote, urlencode
 
 import pytest
 
@@ -199,7 +200,7 @@ def test_it_waits_for_the_time_then_goes_live_and_emails_once(env, monkeypatch, 
     assert len(box.sent) == count                                # nobody gets it twice
 
 
-def test_in_morning_mode_going_live_sends_nothing_but_the_desk_button_still_does(env):
+def test_in_morning_mode_going_live_sends_nothing(env):
     app, box = app_for(env, lambda: NOW)
     dk.save_settings(env.desk, {"site_url": "https://bought.test"})
     mailer.subscribe(env.desk, "a@x.test", NOW)
@@ -209,7 +210,6 @@ def test_in_morning_mode_going_live_sends_nothing_but_the_desk_button_still_does
     (index / D / "issue.json").write_text(json.dumps({"issue": D, "stories": [{"uid": "a", "sz": "lead", "cat": "AI", "t": "T", "dek": "", "src": ["S"]}]}))
     assert dk.get_settings(env.desk)["mail_mode"] == "morning"
     assert app.send_emails(env.desk, D) == {"sent": 0, "failed": 0, "deferred": True} and box.sent == []
-    assert app.send_emails(env.desk, D, manual=True)["sent"] == 1
 
 
 def test_a_failed_build_can_be_retried_and_does_not_go_live(env):
@@ -357,10 +357,10 @@ def web(env):
 
 
 def test_nothing_in_admin_opens_without_the_password(web):
-    for path in ("/admin", "/admin/", "/admin/news", "/admin/dashboard", "/admin/sources", "/admin/email", "/admin/settings", "/admin/log?job=1", "/admin/email/preview"):
+    for path in ("/admin", "/admin/", "/admin/news", "/admin/dashboard", "/admin/sources", "/admin/readers", "/admin/settings", "/admin/log?job=1", "/admin/readers/subscribers.csv"):
         r = web.call("GET", path)
         assert r.status == 303 and r.headers["Location"] == "/admin/login", path
-    for path in ("/admin/settings", "/admin/email/retry", "/admin/copy/undo"):
+    for path in ("/admin/settings", "/admin/readers/delete", "/admin/readers/import", "/admin/copy/undo"):
         assert web.call("POST", path, "date=" + D).status == 401, path
     assert web.call("GET", "/admin", cookie="bought_admin=9999999999.forged").status == 303
     assert dk.stage(web.env.desk, D) == "review"
@@ -418,14 +418,17 @@ def test_the_removed_pages_are_gone_and_nothing_links_to_them(web, monkeypatch):
     cookie = web.login()
     home = web.call("GET", "/admin", cookie=cookie)
     assert home.status == 303 and home.headers["Location"] == "/admin/dashboard"
-    gone = ("/admin/review", "/admin/picker/zip", "/admin/final", "/admin/import", "/admin/context", "/admin/editorial/file", "/admin/editorial/thumb", "/admin/signals", "/admin/tips", "/admin/sources/edit")
+    gone = ("/admin/review", "/admin/picker/zip", "/admin/final", "/admin/import", "/admin/context", "/admin/editorial/file", "/admin/editorial/thumb", "/admin/signals", "/admin/tips", "/admin/sources/edit",
+            "/admin/explainers", "/admin/explainers/story", "/admin/explainers/file", "/admin/explainers/font", "/admin/library-requests", "/admin/entities",
+            "/admin/email", "/admin/email/preview", "/admin/email/subscribers.csv", "/admin/email/send-log.csv")
     for path in gone:
         assert web.call("GET", path, cookie=cookie).status == 404, path
     for path in ("/admin/api/decide", "/admin/finalize", "/admin/reopen", "/admin/picker/apply", "/admin/fetch", "/admin/publish", "/admin/publish-now", "/admin/publish-without", "/admin/hold", "/admin/retry", "/admin/video", "/admin/export", "/admin/import",
-                 "/admin/context-fetch", "/admin/image-clear", "/admin/sources/save", "/admin/sources/key", "/admin/sources/settings", "/admin/signals/use", "/admin/tips/status"):
+                 "/admin/context-fetch", "/admin/image-clear", "/admin/sources/save", "/admin/sources/key", "/admin/sources/settings", "/admin/signals/use", "/admin/tips/status",
+                 "/admin/explainers/decide", "/admin/explainers/rerender", "/admin/entity-note", "/admin/email/test", "/admin/email/retry", "/admin/email/import"):
         assert web.call("POST", path, "date=" + D, cookie=cookie).status == 404, path
     assert dk.stage(web.env.desk, D) == "review"
-    for path in ("/dashboard", "/news", "/sources", "/social", "/explainers", "/readers", "/email", "/ads", "/settings", "/library-requests", "/entities"):
+    for path in ("/dashboard", "/news", "/sources", "/social", "/readers", "/ads", "/settings"):
         r = web.call("GET", "/admin" + path, cookie=cookie)
         assert r.status == 200, path
         links = set(re.findall(r'(?:href|action)="(/admin[^"?#]*)', r.text))
@@ -738,20 +741,44 @@ def test_mail_events_from_ses(web, monkeypatch):
     assert desk.execute("SELECT status FROM subscribers").fetchone()[0] == "bounced"
 
 
-def test_email_admin_lists_actual_per_address_delivery_for_selected_issue(web):
+def test_the_readers_page_has_the_file_first_and_a_count_for_every_country(web):
     d = web.env.desk
-    dk.save_settings(d, {'mail_mode': 'at_publish'})
-    mailer.subscribe(d, 'delivered@x.test', NOW)
-    mailer.subscribe(d, 'waiting@x.test', NOW)
-    d.execute('INSERT INTO email_log VALUES (?,?,?,?,?)', (D, 'delivered@x.test', 'sent', None, dk.stamp(NOW)))
-    r = web.call('GET', '/admin/email?date='+D, cookie=web.login())
-    assert r.status == 200
-    assert 'id="issue-recipients"' in r.text
-    assert 'delivered@x.test' in r.text and 'waiting@x.test' in r.text
-    assert 'Sent: 1' in r.text and 'Waiting: 1' in r.text
-    assert 'when the newspaper is published' in r.text
-    assert 'accepted by the mail service' in r.text
-    assert len(web.box.sent) == 0
+    for email, country in (("a@x.test", "IN"), ("b@x.test", "IN"), ("c@x.test", "US"), ("d@x.test", "")):
+        mailer.subscribe(d, email, NOW, country)
+    mailer.block(d, "b@x.test", NOW)
+    html = web.call("GET", "/admin/readers?country=IN", cookie=web.login()).text
+    assert html.index('id="list-file"') < html.index('class="stats"') < html.index('id="rd-country"')
+    assert re.search(r'value="IN" selected data-cc="IN" data-n="2" data-on="1">IN \(2\)<', html)
+    assert "Any country (4)" in html and "No country given (1)" in html
+    assert "By country" not in html and "c@x.test" not in html
+    row = html[html.index("<td>a@x.test</td>"):]
+    assert 0 < row.index('data-del="a@x.test"') < row.index(">Block</button>")
+    for js in re.findall(r"<script>(.*?)</script>", html, re.S):
+        assert server.sec.script_hash(js) in server.DESK_CSP
+
+
+def test_deleting_an_email_needs_the_delete_password(web):
+    d, cookie = web.env.desk, web.login()
+    for n in range(4):
+        mailer.subscribe(d, f"r{n}@x.test", NOW)
+    left = lambda: d.execute("SELECT COUNT(*) FROM subscribers").fetchone()[0]
+    def press(n, **form):
+        r = web.call("POST", "/admin/readers/delete", urlencode({"email": f"r{n}@x.test", "country": "none", **form}), cookie=cookie)
+        assert r.status == 303 and "country=none" in r.headers["Location"]
+        return unquote(r.headers["Location"])
+    assert web.call("POST", "/admin/readers/delete", "email=r0@x.test&password=Test-delete-1", ).status == 401
+    assert 'name="again"' in web.call("GET", "/admin/readers", cookie=cookie).text
+    assert "at least 8" in press(0, password="short", again="short") and "not the same" in press(0, password="Test-delete-1", again="Test-delete-2")
+    assert left() == 4 and not web.app.has_delete_password()
+    assert "is deleted" in press(0, password="Test-delete-1", again="Test-delete-1") and left() == 3
+    saved = dk.data_dir() / server.DELETE_PASSWORD
+    assert "Test-delete-1" not in saved.read_text() and saved.stat().st_mode & 0o777 == 0o600
+    assert 'name="again"' not in web.call("GET", "/admin/readers", cookie=cookie).text
+    assert "is wrong" in press(1) and "is wrong" in press(1, password="new-password-9", again="new-password-9") and left() == 3
+    assert "is deleted" in press(1, password="Test-delete-1") and left() == 2
+    for _ in range(3):
+        assert "is wrong" in press(2, password="nope")
+    assert "Too many" in press(2, password="Test-delete-1") and left() == 2
 
 
 def test_public_newsroom_totals_are_read_only_and_fail_without_partial_counts(web):

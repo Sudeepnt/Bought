@@ -30,7 +30,7 @@ def totals(news, public, now):
         for story in page['stories']:
             article_ids.add(story['uid'])
             # Landscape/portrait versions of one article are one video report.
-            if story.get('video') or story.get('reel'):story_videos.add(story['uid'])
+            if story.get('video') or story.get('reel') or story.get('video_removed'):story_videos.add(story['uid'])
         for video in page.get('videos',[]):
             if video.get('video'):
                 url=urlsplit(video['video'])

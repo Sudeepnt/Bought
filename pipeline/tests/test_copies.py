@@ -327,23 +327,23 @@ def test_the_page_script_is_allowed_by_the_policy():
 
 def test_the_mailing_list_files_over_the_desk(web, env):
     mailer.subscribe(env.desk, "late@example.com", NOW, "IN", "Asia/Kolkata")
-    page = web.call("GET", "/admin/email", cookie=web.cookie).text
-    assert 'id="list-file"' in page and "/admin/email/subscribers.csv" in page and "<th>Time zone</th>" in page and "Asia/Kolkata" in page
+    page = web.call("GET", "/admin/readers", cookie=web.cookie).text
+    assert 'id="list-file"' in page and "/admin/readers/subscribers.csv" in page and "<th>Time zone</th>" in page and "Asia/Kolkata" in page
     assert server.sec.script_hash(server.pages.LIST_JS) in server.DESK_CSP        # the page's script is allowed to run
     assert f"<script>{server.pages.LIST_JS}</script>" in page
-    r = web.call("GET", "/admin/email/subscribers.csv", cookie=web.cookie)
+    r = web.call("GET", "/admin/readers/subscribers.csv", cookie=web.cookie)
     assert r.status == 200 and r.headers["Content-Type"].startswith("text/csv") and "attachment" in r.headers["Content-Disposition"]
     assert "late@example.com" in r.text and "Asia/Kolkata" in r.text
-    assert web.call("GET", "/admin/email/send-log.csv", cookie=web.cookie).status == 200
-    out = web.call("GET", "/admin/email/subscribers.csv")
+    assert web.call("GET", "/admin/readers/send-log.csv", cookie=web.cookie).status == 200
+    out = web.call("GET", "/admin/readers/subscribers.csv")
     assert out.status == 303 and out.headers["Location"].startswith("/admin/login") and out.body == b""      # not without signing in
     env.desk.execute("DELETE FROM subscribers WHERE email='late@example.com'")
-    assert web.call("POST", "/admin/email/import", r.body, cookie=web.cookie, origin=False, ctype="text/csv").status == 403
-    r2 = web.call("POST", "/admin/email/import", r.body, cookie=web.cookie, ctype="text/csv")
+    assert web.call("POST", "/admin/readers/import", r.body, cookie=web.cookie, origin=False, ctype="text/csv").status == 403
+    r2 = web.call("POST", "/admin/readers/import", r.body, cookie=web.cookie, ctype="text/csv")
     got = json.loads(r2.text)
     assert r2.status == 200 and got["ok"] and got["added"] == 1 and "1 added" in got["message"]
     assert env.desk.execute("SELECT timezone FROM subscribers WHERE email='late@example.com'").fetchone()[0] == "Asia/Kolkata"
-    assert web.call("POST", "/admin/email/import", b"hello", cookie=web.cookie, ctype="text/csv").status == 400
+    assert web.call("POST", "/admin/readers/import", b"hello", cookie=web.cookie, ctype="text/csv").status == 400
 
 
 def test_the_ads_database_rides_in_every_copy_and_the_dashboard_says_when_it_does_not(web, env, monkeypatch):

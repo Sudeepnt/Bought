@@ -360,14 +360,6 @@ def _place(src: Path, date: str, target: Path, media, folder: str = "media") -> 
     return _versioned(src, r2.public_url(key))
 
 
-def held(conn, date: str) -> set:
-    """Stories whose explainer the desk held: they go out without a video."""
-    try:
-        return {r[0] for r in conn.execute("SELECT article_id FROM explainers WHERE issue=? AND decision='hold'", (date,))}
-    except Exception:                                  # no explainers table yet
-        return set()
-
-
 def funnel_stats(conn, sources: int, feed: dict) -> dict:
     """The real counts behind the issue, for 'How this issue was made'."""
     count = lambda q, *a: conn.execute(q, a).fetchone()[0]
@@ -494,14 +486,6 @@ def publish(cfg, date: str, conn, sources: int, out_root=None, public_root=None,
     require_explanations([item.get('editor') or {} for item in unique_items(feed)])
     if not unique_items(feed):
         raise ValueError(f"issue {date} has no stories")
-    hold = held(conn, date) if conn is not None else set()
-    for item in unique_items(feed):
-        if item["id"] in hold:
-            for k in ("video_url", "poster_url", "reel_url", "reel_poster_url", "captions_url", "plan_url", "explainer"):
-                item.pop(k, None)
-            item["image_url"] = None if str(item.get("image_url", "")).startswith("explainers/") else item.get("image_url")
-    if "clip_story_ids" in feed:
-        feed["clip_story_ids"] = [uid for uid in feed["clip_story_ids"] if uid not in hold]
     links = source_links or outlinks.SourceLinks(cfg, conn)
     if mend_links(feed, links):
         log.info("issue %s: links mended to point at the articles themselves", date)

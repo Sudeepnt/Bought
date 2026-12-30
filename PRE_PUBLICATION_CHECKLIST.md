@@ -85,7 +85,7 @@ Owner correction, 29 December: release at 08:55 Pacific/Chatham, ready three hou
 - [ ] Full Listen audio is REQUIRED, with a valid chapter for every distinct article. Verify actual audio decoding, duration and all chapter IDs; no silent Listen tab.
 - [ ] At 09:00 in each reader's time zone, normal deduplicated newsletter sending covers eligible subscribed addresses. Respect unsubscribes, suppression, bounces/complaints. Never mail old/private reviews or redate them.
 - [ ] Check subject/date/last-24-hours wording, all article links, configured transport and budget before release. After release verify real per-address send states/retries; “sent” means mail-service acceptance, not guaranteed inbox delivery.
-- [ ] Remote password-protected Admin works from other devices (authenticator removed by owner on December 27); Email lists recipients, issue status, attempt time and failure reasons. Never publish email lists or credentials.
+- [ ] Remote password-protected Admin works from other devices (authenticator removed by owner on December 27); Readers lists every address with its status; send-log.csv there has each issue's sends, times and failure reasons. Never publish email lists or credentials.
 - [ ] After valid public release, server social worker schedules the three actual films on connected/approved platforms. Verify native uploads where supported; a link/poster is not a video upload. Do not claim unconnected/blocked/manual destinations succeeded or duplicate posts.
 - [ ] Respect platform limits, X budget approval and community/moderator permissions. Discord community setup is not established by a webhook alone. Log real outcomes; never post private/unfinished/stale editions.
 
