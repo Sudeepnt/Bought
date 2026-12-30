@@ -42,3 +42,12 @@ public/**/*.br
 /experiments/voice-lab/
 /output/preview-public/
 /output/preview-out/
+
+# Generated editions, private reviews and service state stay outside Git.
+/output/
+/.cache/
+/.env
+/.env.*
+!/.env.example
+.env.local
+._*

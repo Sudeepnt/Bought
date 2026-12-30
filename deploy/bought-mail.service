@@ -1,4 +1,4 @@
-# /etc/systemd/system/bought-mail.service, run every 10 minutes by bought-mail.timer
+# /etc/systemd/system/bought-mail.service, run every minute by bought-mail.timer
 # One pass of the morning send (pipeline/mailer.py run_morning): email the live issue to each confirmed reader whose own morning has come
 # (their browser's time zone, else their country's). Every send is logged in the desk's email_log before it goes out, so nobody gets an issue twice.
 [Unit]
