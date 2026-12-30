@@ -61,7 +61,7 @@ Steps 2 (3D shots) and 3 (a quiz under the news) are planned, not built.
 `pipeline/sources.live.yaml`, each with an `origin` (primary, newsroom, aggregator, social, tip), a `lane` (fast or
 normal) and `enabled`; paid or restricted ones (X, Reddit, feeds whose terms limit use or couldn't be read) ship off. The desk's **Sources** page only lists
 the ones switched on (since 2026-12-30). Edits saved there before (`desk.db`, `pipeline/sourcelist.py`) and keys
-(`data/source_keys.env`, `pipeline/keys.py`) still apply; change sources in the file, the watch lists in `pipeline/watch/`
+(`data/source_keys.env`, `pipeline/keys.py`) still apply. X is the exception: its box on that page takes the key and a monthly limit and turns it on or off; change sources in the file, the watch lists in `pipeline/watch/`
 (GitHub repos, YouTube channels, podcasts, Bluesky/Mastodon/X accounts) and keys in `bought.env`.
 **The fast lane** (`funnel fast`, started by the clock every `fast_lane_minutes`, nice 19, waits out reader hours unless allowed)
 only collects: articles, `signals` and `sightings`. **Bluesky** is an always-on Jetstream listener (`python -m pipeline stream

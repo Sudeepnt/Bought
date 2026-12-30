@@ -134,7 +134,8 @@ class Config:
     hn_early_hours: float = 2
     github_rising_days: int = 3                    # repos created in the last N days ...
     github_rising_stars_per_day: float = 100       # ... gaining at least this many stars a day
-    x_price_per_read_usd: float = 0.005            # X's pay-per-use price per post read (docs.x.com pricing, read 2026-11-27); X dedupes a post within a UTC day
+    x_price_per_read_usd: float = 0.005            # X's pay-per-use price per post read (docs.x.com pricing, checked 2026-12-30); X dedupes a post within a UTC day
+    x_price_per_user_usd: float = 0.010            # and per account looked up (once per account: the id is kept)
 
 
 def expand_arg(arg: str) -> str:

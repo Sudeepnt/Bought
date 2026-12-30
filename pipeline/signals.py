@@ -1,7 +1,7 @@
 """Seeing it first, honestly: social signals, trends, sightings and confidence. Plain code, no model.
 
   signals     a social post (Mastodon, Bluesky, X, Reddit): who, when, a 280-character plain-text snippet, its counts and the
-              article links it points to. Deleted after 7 days. Never a story by itself.
+              article links it points to. Deleted after 7 days (X: 1 day). Never a story by itself.
   resolver    the links in a post, canonicalised, with social sites and link shorteners dropped. A post that points to an
               article makes that article a candidate, "Bluesky via @handle", origin social, confidence developing.
   clusters    signals grouped by the article they share, then by a brief.yaml keyword. A cluster trends only with at least
@@ -110,7 +110,8 @@ def add_signal(conn, cfg, platform: str, post_id: str, author: str, url: str, te
     except ValueError:
         return False
     posted = min(posted_at or now, now)
-    if posted < now - timedelta(days=cfg.signal_keep_days):
+    keep = 1 if platform == "x" else cfg.signal_keep_days      # X asks for removed posts to go within a day
+    if posted < now - timedelta(days=keep):
         return False
     kws = brief_keywords(brief, snippet)
     row = conn.execute("SELECT metrics FROM signals WHERE id=?", (sid,)).fetchone()
@@ -122,7 +123,7 @@ def add_signal(conn, cfg, platform: str, post_id: str, author: str, url: str, te
         conn.execute("INSERT INTO signals (id, platform, author, url, snippet, posted_at, first_seen_at, metrics, links, keywords, expires_at, via)"
                      " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                      (sid, platform, author, url, snippet, _iso(posted), _iso(now), json.dumps(metrics), json.dumps(resolved), json.dumps(kws),
-                      _iso(now + timedelta(days=cfg.signal_keep_days)), via if via in ("allow", "domain", "keyword") else "keyword"))
+                      _iso(now + timedelta(days=keep)), via if via in ("allow", "domain", "keyword") else "keyword"))
     return True
 
 

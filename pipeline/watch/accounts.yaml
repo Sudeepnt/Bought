@@ -34,7 +34,7 @@ mastodon:
   - {name: "@verge", url: "https://mastodon.social/@verge.rss"}
   - {name: "@techcrunch", url: "https://mstdn.social/@techcrunch.rss"}
 x:
-  # read only with X_BEARER_TOKEN, x_monthly_budget_usd above 0 and the X source switched on (off as shipped)
+  # read only once the owner adds a key and a monthly budget in the X box on the desk's Sources page (off as shipped)
   accounts: [OpenAI, AnthropicAI, GoogleDeepMind, GoogleAI, AIatMeta, nvidia, Microsoft, xai, MistralAI, deepseek_ai, huggingface, github]
 reddit:
   # read only with credentials Reddit approved and "Reddit approved our use" ticked (off as shipped)

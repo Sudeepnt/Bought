@@ -100,7 +100,7 @@ sources:
      note: "New repos (3 days) gaining stars fast. Needs a read-only GITHUB_TOKEN (public data); search is 30 requests a minute with one."}
   # Paid or restricted: built, shipped off
   - {name: X, type: x, url: "https://api.x.com/2", weight: 1, category: AI, origin: social, lane: fast, enabled: false, key_env: X_BEARER_TOKEN, key_in: bearer,
-     note: "Pay per post read ($0.005 on 2026-11-27). Reads only the allow-listed accounts in accounts.yaml, with since_id. Needs X_BEARER_TOKEN and a monthly budget above 0 on this page. X's developer agreement could not be read automatically: read it before switching on."}
+     note: "Pay per post read ($0.005 on 2026-12-30). Reads only the allow-listed accounts in accounts.yaml, with since_id. The owner switches it on with a key and a monthly budget in the X box on the desk's Sources page."}
   - {name: Reddit, type: reddit, url: "https://oauth.reddit.com", weight: 1, category: Technology, origin: social, enabled: false, key_env: REDDIT_CLIENT_SECRET,
      note: "Only with credentials Reddit approved for this use, and 'Reddit approved our use' ticked on this page. Reddit's terms could not be read automatically; Reddit asks for an agreement for commercial use."}
 

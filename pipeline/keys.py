@@ -1,4 +1,4 @@
-"""Keys for the sources (API tokens). The desk no longer edits them; the ones saved there before still apply.
+"""Keys for the sources (API tokens). The desk sets only X's (the X box on Sources); others saved there before still apply.
 
 Where a key comes from, in order: the desk's key store (data/source_keys.env, readable by the service user only), then the
 environment (backend/.env on a laptop, /etc/bought/bought.env on the VPS). Keys never go into the repo, a sources file, a log,

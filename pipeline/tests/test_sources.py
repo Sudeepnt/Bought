@@ -13,6 +13,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import unquote, urlencode
 
 import pytest
 
@@ -443,11 +444,55 @@ def test_x_reads_only_allow_listed_accounts_and_never_asks_past_the_cap(news, cf
     api.update({f"https://api.x.com/2/users/{100 + i}/tweets": tweets for i in range(20)})
     settings = {**dk.DEFAULTS, "x_monthly_budget_usd": "0.06", "x_daily_cap_usd": "0.06"}        # 12 reads
     st = run(news, cfg, [s], Fake(api=api), brief, settings=settings)["X"]
-    assert st["error"] is None and xa.spent(news, NOW)["day_reads"] <= 12 and xa.reads_left(news, settings, 0.005, NOW) < 5
-    assert asked[0] == 12 and all(5 <= n <= 12 for n in asked)                          # never more than the money left buys; below 5 it stops
+    assert st["error"] is None and xa.spent(news, NOW)["day_usd"] <= 0.06 and xa.reads_left(news, settings, 0.005, NOW) < 5
+    assert asked[0] == 10 and all(5 <= n <= 10 for n in asked)                          # never more than the money left buys; below 5 it stops
     assert news.execute("SELECT COUNT(*) FROM usage_events").fetchone()[0] >= 1         # the stop is logged for the desk
     assert all(r["url"].startswith("https://x.com/") for r in news.execute("SELECT url FROM signals"))
     assert news.execute("SELECT COUNT(*) FROM articles").fetchone()[0] == 0
+
+
+def test_x_first_reads_a_little_then_only_what_is_new(news, cfg, brief, data, monkeypatch):
+    monkeypatch.setenv("X_BEARER_TOKEN", "x-token-for-tests-123")
+    monkeypatch.setattr(xa, "accounts", lambda: ["OpenAI", "nvidia"])
+    s = src(name="X", type="x", url="https://api.x.com/2", origin="social", key_env="X_BEARER_TOKEN", key_in="bearer")
+    asked = []
+    def tweets(params, headers):
+        asked.append(params)
+        post = {"id": "901", "text": "New model https://t.co/a", "created_at": "2026-11-27T03:00:00.000Z", "entities": {"urls": [{"expanded_url": "https://openai.com/index/new"}]}}
+        return 200, json.dumps({"data": [] if "since_id" in params else [post]}).encode(), {}
+    api = {f"https://api.x.com/2/users/by/username/{h}": json.dumps({"data": {"id": i}}).encode() for h, i in (("OpenAI", "1"), ("nvidia", "2"))}
+    f = Fake(api={**api, "https://api.x.com/2/users/1/tweets": tweets, "https://api.x.com/2/users/2/tweets": tweets}, titles={"https://openai.com/index/new": "Introducing a new model"})
+    settings = {**dk.DEFAULTS, "x_monthly_budget_usd": "30"}
+    assert run(news, cfg, [s], f, brief, settings=settings)["X"]["error"] is None
+    assert [(p["max_results"], p.get("start_time"), p.get("since_id")) for p in asked] == [("10", "2026-11-26T04:00:00Z", None)] * 2
+    assert xa.spent(news, NOW)["month_usd"] == pytest.approx(0.025)                       # two lookups at $0.01, one post at $0.005
+    run(news, cfg, [s], f, brief, settings=settings)
+    assert [p.get("since_id") for p in asked[2:]] == ["901", "901"] and xa.spent(news, NOW)["month_usd"] == pytest.approx(0.025)
+    assert signals.promote(news, cfg, f, NOW)["articles_from_posts"] == 1
+    row = news.execute("SELECT title, source, canonical_url FROM articles").fetchone()
+    assert tuple(row) == ("Introducing a new model", "X via @OpenAI", "https://openai.com/index/new")
+    assert signals.expire(news, NOW + timedelta(days=1, minutes=1)) == 1                  # an X post is gone after a day
+
+
+@pytest.mark.parametrize("code, says", [(401, "refused the key"), (402, "no credit"), (429, "slow down")])
+def test_x_says_why_it_cannot_read(news, cfg, brief, data, monkeypatch, code, says):
+    monkeypatch.setenv("X_BEARER_TOKEN", "x-token-for-tests-123")
+    s = src(name="X", type="x", url="https://api.x.com/2", origin="social", key_env="X_BEARER_TOKEN", key_in="bearer")
+    f = Fake()
+    f.api_get = lambda *a, **k: (code, b"{}", {})
+    assert says in run(news, cfg, [s], f, brief, settings={**dk.DEFAULTS, "x_monthly_budget_usd": "30"})["X"]["error"]
+    assert xa.spent(news, NOW)["month_reads"] == 0
+
+
+def test_x_keeps_what_it_paid_for_when_x_stops_answering_part_way(news, cfg, brief, data, monkeypatch):
+    monkeypatch.setenv("X_BEARER_TOKEN", "x-token-for-tests-123")
+    s = src(name="X", type="x", url="https://api.x.com/2", origin="social", key_env="X_BEARER_TOKEN", key_in="bearer")
+    first = json.dumps({"data": [{"id": "901", "text": "New model", "created_at": "2026-11-27T03:00:00.000Z"}]}).encode()
+    f = Fake()
+    f.api_get = lambda url, **k: (200, b'{"data": {"id": "1"}}', {}) if url.endswith("/OpenAI") else (200, first, {}) if url.endswith("/1/tweets") else (429, b"", {})
+    st = run(news, cfg, [s], f, brief, settings={**dk.DEFAULTS, "x_monthly_budget_usd": "30"})["X"]
+    assert st["error"] is None and news.execute("SELECT COUNT(*) FROM signals").fetchone()[0] == 1
+    assert "slow down" in news.execute("SELECT event FROM usage_events").fetchone()[0]
 
 
 def test_reddit_stays_off_without_approved_credentials(news, cfg, brief, data, monkeypatch):
@@ -668,8 +713,34 @@ def test_the_sources_page_only_lists_what_is_switched_on(web):
     assert "OpenAI News" not in page and "TechCrunch AI" in page and "techcrunch.com" in page          # the desk's stored edits still count
     assert "&lt;b&gt;My&lt;/b&gt; Feed" in page and "<b>My</b>" not in page and "my.example" in page
     assert watchlists.feeds(next(s for s in on if s.name == "YouTube"), desk)[0][0] in page           # a watch list names what it reads
-    assert "9876" not in page and "GITHUB_TOKEN" not in page and "<input" not in page and page.count("<form") == 1      # only Sign out
+    assert "9876" not in page and "GITHUB_TOKEN" not in page and page.count("<form") == 2      # Sign out, and the X box
     assert web.call("public", "GET", "/admin/sources").status == 404
+
+
+def test_the_owner_turns_x_on_and_off_on_the_sources_page(web, monkeypatch):
+    monkeypatch.delenv("X_BEARER_TOKEN", raising=False)
+    ck, token, answer = web.login(), "AAAA-token-for-tests-1234567890", [401]
+    seen = []
+    def api_get(url, params=None, headers=None):
+        seen.append(headers["Authorization"])
+        return answer[0], b'{"data": {"id": "4398626122"}}', {}
+    web.app.x_fetcher = lambda: SimpleNamespace(api_get=api_get, close=lambda: None)
+    page = lambda: web.call("desk", "GET", "/admin/sources", cookie=ck).text
+    is_on = lambda: any(s.type == "x" for s in web.app.sources() if s.enabled)
+    def press(**form):
+        r = web.call("desk", "POST", "/admin/sources/x", urlencode(form), cookie=ck)
+        assert r.status == 303 and token not in r.headers["Location"]
+        return unquote(r.headers["Location"])
+    assert "<b>Off.</b>" in page() and "@OpenAI" in page() and not is_on()
+    assert "monthly limit" in press(do="on", key=token, budget="0") and "bearer token" in press(do="on", key="short", budget="20") and seen == []
+    assert "refused the key" in press(do="on", key=token, budget="20") and not is_on() and keys.get("X_BEARER_TOKEN") == ""
+    answer[0] = 200
+    assert "X is on" in press(do="on", key="Bearer " + token, budget="20") and seen[-1] == f"Bearer {token}"
+    html = page()
+    assert is_on() and keys.get("X_BEARER_TOKEN") == token and token not in html and "of $20.00 used" in html
+    assert "saved" in press(do="budget", budget="35") and dk.get_settings(dk.connect())["x_monthly_budget_usd"] == "35"
+    assert "is off" in press(do="off") and not is_on() and keys.get("X_BEARER_TOKEN") == "" and dk.get_settings(dk.connect())["x_monthly_budget_usd"] == "0"
+    assert web.call("desk", "POST", "/admin/sources/x", "do=off").status == 401
 
 
 def test_the_fast_lane_waits_for_readers_and_its_own_interval(tmp_path, monkeypatch):

@@ -1,13 +1,13 @@
-"""X (Twitter): posts from an allow-list of accounts, read as signals. Built, shipped OFF.
+"""X (Twitter): posts from an allow-list of accounts, read as signals. Off until the owner adds a key and a budget on Sources.
 
 Terms, read 2026-11-27: docs.x.com/x-api/getting-started/pricing says pay-per-usage with no subscription: "$0.005 per
 resource" for a post read, at most 3 million post reads a month, and "All resources are deduplicated within a 24-hour UTC
 day window" (called a soft guarantee). The rate-limit page lists GET /2/users/:id/tweets at 10,000 per 15 minutes per app
-with an app-only bearer token. X's developer agreement (developer.x.com, agreement and policy) could NOT be read: it answered
-402 to an automated read. Read it yourself before switching this on, in particular on commercial use, showing posts off X,
-storing them and deleting removed posts. Until then this adapter stays off.
+with an app-only bearer token. The owner accepts X's developer agreement when they make the key. X's guidelines ask for removed
+posts to go within 24 hours, so an X post is kept for one day only (signals.py) and its text is never shown on the site.
 
 How it spends: only the allow-listed accounts in pipeline/watch/accounts.yaml (x.accounts), each with since_id, never search.
+The first read of an account takes at most its 10 newest posts of the last day.
 Budget guard: x_monthly_budget_usd (0 = off, the default) and x_daily_cap_usd in the desk's settings table; every read is
 counted in `usage` once per post per UTC day, the way X bills; a request never asks for more posts than the money left
 buys, and at the cap it stops, logs it in `usage_events` and the desk shows it.
@@ -15,8 +15,7 @@ buys, and at the cap it stops, logs it in `usage_events` and the desk shows it.
 from __future__ import annotations
 
 import calendar
-import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from .. import keys, watchlists
 from ..db import transaction
@@ -25,6 +24,27 @@ from ..text import untrusted
 from . import json_of
 
 MICRO = 1_000_000
+REFUSED = {401: "X refused the key (401)", 402: "the X account has no credit left (402)", 403: "X does not allow this key to read posts (403)", 429: "X asked us to slow down (429)"}
+
+
+def accounts() -> list:
+    return watchlists.load("accounts")["x"]["accounts"]
+
+
+def _ask(fetcher, url, headers, params=None):
+    """The answer as a dict. A refused key, no credit or a rate limit raises, so the desk can say so; one bad account does not."""
+    got = fetcher.api_get(url, params=params, headers=headers)
+    if got[0] in REFUSED:
+        raise PermissionError(REFUSED[got[0]])
+    data = json_of(got)
+    return data if isinstance(data, dict) else {}
+
+
+def check(conn, fetcher, cfg, url: str, token: str, now: datetime) -> None:
+    """Before a key is saved: look one of our accounts up with it (counted, and its id is kept). Raises with what is wrong."""
+    handle = accounts()[0]
+    if not _look_up(conn, fetcher, url, handle, {"Authorization": f"Bearer {token}"}, cfg.x_price_per_user_usd, now):
+        raise PermissionError(f"X did not answer for @{handle}. Try again")
 
 
 def _micros(usd) -> int:
@@ -83,37 +103,46 @@ def fetch(source, fetcher, cfg, conn, now, state, brief=None, settings=None):
     price = cfg.x_price_per_read_usd
     headers = {"Authorization": f"Bearer {token}"}
     items = []
-    for handle in watchlists.load("accounts")["x"]["accounts"]:
-        left = reads_left(conn, settings, price, now)
-        if left < 5:                                         # the endpoint returns at least 5: asking would pass the cap
-            note(conn, now, f"stopped at the cap: {spent(conn, now)}")
-            break
-        uid = _user_id(conn, fetcher, source, handle, headers, price, now, settings)
-        if not uid:
-            continue
-        key = f"x-since:{handle}"
-        row = conn.execute("SELECT etag FROM fetch_state WHERE source=?", (key,)).fetchone()
-        params = {"max_results": str(min(100, left)), "tweet.fields": "created_at,public_metrics,entities", "exclude": "replies,retweets"}
-        if row and row["etag"]:
-            params["since_id"] = row["etag"]
-        data = json_of(fetcher.api_get(f"{source.url}/users/{uid}/tweets", params=params, headers=headers))
-        posts = [p for p in (data.get("data") if isinstance(data, dict) else None) or [] if isinstance(p, dict) and str(p.get("id", "")).isdigit()]
-        posts = posts[:left]
-        record(conn, [p["id"] for p in posts], price, now)
-        for p in posts:
-            links = [u.get("expanded_url") or u.get("url") for u in ((p.get("entities") or {}).get("urls") or []) if isinstance(u, dict)]
-            m = p.get("public_metrics") or {}
-            try:
-                posted = datetime.strptime(str(p.get("created_at", ""))[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
-            except ValueError:
-                posted = now
-            items.append(Item(title=untrusted(p.get("text"), 280), link=f"https://x.com/{handle}/status/{p['id']}", published=posted, summary=untrusted(p.get("text"), 280),
-                              author=handle, post_id=p["id"], links=[l for l in links if isinstance(l, str)],
-                              metrics={"likes": m.get("like_count", 0), "reposts": m.get("retweet_count", 0), "replies": m.get("reply_count", 0)}))
-        if posts:
-            newest = max(posts, key=lambda p: int(p["id"]))["id"]
-            with transaction(conn):
-                conn.execute("INSERT OR REPLACE INTO fetch_state (source, etag, last_ok_at) VALUES (?,?,?)", (key, newest, now.strftime("%Y-%m-%dT%H:%M:%SZ")))
+    try:
+        for handle in accounts():
+            left = reads_left(conn, settings, price, now)
+            if left < 5:                                         # the endpoint returns at least 5: asking would pass the cap
+                note(conn, now, f"stopped at the cap: {spent(conn, now)}")
+                break
+            uid = _user_id(conn, fetcher, source, handle, headers, cfg.x_price_per_user_usd, now, settings)
+            left = reads_left(conn, settings, price, now)            # the lookup may have used some
+            if not uid or left < 5:
+                continue
+            key = f"x-since:{handle}"
+            row = conn.execute("SELECT etag FROM fetch_state WHERE source=?", (key,)).fetchone()
+            params = {"max_results": str(min(100, left)), "tweet.fields": "created_at,public_metrics,entities", "exclude": "replies,retweets"}
+            if row and row["etag"]:
+                params["since_id"] = row["etag"]
+            else:
+                params["max_results"] = str(min(10, left))
+                params["start_time"] = (now - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            data = _ask(fetcher, f"{source.url}/users/{uid}/tweets", headers, params)
+            posts = [p for p in data.get("data") or [] if isinstance(p, dict) and str(p.get("id", "")).isdigit()]
+            posts = posts[:left]
+            record(conn, [p["id"] for p in posts], price, now)
+            for p in posts:
+                links = [u.get("expanded_url") or u.get("url") for u in ((p.get("entities") or {}).get("urls") or []) if isinstance(u, dict)]
+                m = p.get("public_metrics") or {}
+                try:
+                    posted = datetime.strptime(str(p.get("created_at", ""))[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+                except ValueError:
+                    posted = now
+                items.append(Item(title=untrusted(p.get("text"), 280), link=f"https://x.com/{handle}/status/{p['id']}", published=posted, summary=untrusted(p.get("text"), 280),
+                                  author=handle, post_id=p["id"], links=[l for l in links if isinstance(l, str)],
+                                  metrics={"likes": m.get("like_count", 0), "reposts": m.get("retweet_count", 0), "replies": m.get("reply_count", 0)}))
+            if posts:
+                newest = max(posts, key=lambda p: int(p["id"]))["id"]
+                with transaction(conn):
+                    conn.execute("INSERT OR REPLACE INTO fetch_state (source, etag, last_ok_at) VALUES (?,?,?)", (key, newest, now.strftime("%Y-%m-%dT%H:%M:%SZ")))
+    except PermissionError as ex:                                # X refused part-way: keep what was already read and paid for
+        if not items:
+            raise
+        note(conn, now, f"stopped early: {ex}")
     return items, None
 
 
@@ -124,9 +153,14 @@ def _user_id(conn, fetcher, source, handle, headers, price, now, settings):
         return row["etag"]
     if reads_left(conn, settings, price, now) < 1:
         return None
-    data = json_of(fetcher.api_get(f"{source.url}/users/by/username/{handle}", headers=headers))
-    record(conn, [f"user:{handle}"], price, now)                # counted like a read: we don't know X's price for it, so assume the same
-    uid = ((data or {}).get("data") or {}).get("id") if isinstance(data, dict) else None
+    return _look_up(conn, fetcher, source.url, handle, headers, price, now)
+
+
+def _look_up(conn, fetcher, url, handle, headers, price, now):
+    key = f"x-user:{handle}"
+    data = _ask(fetcher, f"{url}/users/by/username/{handle}", headers)
+    record(conn, [f"user:{handle}"], price, now)
+    uid = (data.get("data") or {}).get("id")
     if uid and str(uid).isdigit():
         with transaction(conn):
             conn.execute("INSERT OR REPLACE INTO fetch_state (source, etag, last_ok_at) VALUES (?,?,?)", (key, str(uid), now.strftime("%Y-%m-%dT%H:%M:%SZ")))

@@ -38,8 +38,9 @@ from urllib.parse import parse_qs, urlparse
 from . import admin_pages as pages
 from . import analytics, copies, readers, subscriber_file, supabase_backup, dashboard as dash, dash_pages
 from . import db, desk as dk, discussion, geo, mailer, daily_release, reader_activity
-from . import security as sec, story_videos
+from . import keys, security as sec, story_videos
 from .config import load_config, load_sources
+from .adapters import x as x_source
 from .funnel import publish as fp
 from . import r2
 from .social import run as social_run, store as social_store
@@ -191,6 +192,10 @@ class App:
 
     def cfg(self):
         return load_config(self.config_path)
+
+    def x_fetcher(self):
+        from .ingest import LiveFetcher
+        return LiveFetcher(self.cfg())
 
     # ---------- the backend (backend/: ad video on R2, Supabase and payments) ----------
     def backend_secret(self) -> str:
@@ -879,7 +884,8 @@ class Handler(RangeHandler):
         if path == "/admin/sources":
             from . import watchlists
             on = [x for x in app.sources() if x.enabled]
-            return self._send(spages.sources_page([(x, [name for name, _ in watchlists.feeds(x, desk)] if x.watch else []) for x in on]))
+            names = lambda x: ["@" + a for a in x_source.accounts()] if x.type == "x" else [name for name, _ in watchlists.feeds(x, desk)] if x.watch else []
+            return self._send(spages.sources_page([(x, names(x)) for x in on], self._x_state(app, on, s, now), common["message"], common["error"]))
         if path == "/admin/social":
             return self._social_get(desk, common)
         if path.startswith("/admin/social/connect/"):
@@ -912,6 +918,48 @@ class Handler(RangeHandler):
         from .social import accounts as social_accounts
         community = social_accounts.get(desk,'discord_bot')
         return self._send(social_pages.page(rows, conns, sst.settings(desk), analysis, totals, common["message"], common["error"],community=community))
+
+    # ---------- X as a source (adapters/x.py): paid, so off until the owner adds a key and a budget ----------
+    def _x_state(self, app, on, settings, now) -> dict:
+        state = {"on": any(x.type == "x" for x in on), "accounts": x_source.accounts(), "budget": settings["x_monthly_budget_usd"]}
+        if state["on"]:
+            news = app.news()
+            row = news.execute("SELECT last_error FROM fetch_state WHERE source='X'").fetchone()
+            state |= {"spent": x_source.spent(news, now), "error": row["last_error"] if row else ""}
+        return state
+
+    def _x_post(self, form, desk, now):
+        app, do = self.app, form.get("do")
+        go = lambda m: self._redirect("/admin/sources?m=" + pages.quote(m))
+        if do == "off":
+            for x in [x for x in sourcelist.effective(desk, app.sources_path) if x.type == "x"]:
+                sourcelist.toggle(desk, x.name, False, dk.stamp(now), app.sources_path)
+            keys.clear("X_BEARER_TOKEN")
+            dk.save_settings(desk, {"x_monthly_budget_usd": "0"})
+            return go("X is off and its key is removed.")
+        if do not in ("on", "budget"):
+            raise ValueError("Unknown action.")
+        budget = form.get("budget", "").strip()
+        if not re.fullmatch(r"\d{1,5}(\.\d{1,2})?", budget) or not 1 <= float(budget) <= 10000:
+            raise ValueError("Set a monthly limit between 1 and 10000 dollars.")
+        if do == "on":
+            key = form.get("key", "").strip().removeprefix("Bearer ").strip()
+            if not re.fullmatch(r"[\x21-\x7e]{20,4096}", key):
+                raise ValueError("That does not look like an X bearer token. Nothing was saved.")
+            if not any(x.type == "x" for x in sourcelist.effective(desk, app.sources_path)):
+                sourcelist.reset(desk, "X")                         # it was removed on the desk once: back to the file's entry
+            fetcher, src = app.x_fetcher(), next(x for x in sourcelist.effective(desk, app.sources_path) if x.type == "x")
+            try:
+                x_source.check(app.news(), fetcher, app.cfg(), src.url, key, now)
+            except PermissionError as ex:
+                raise ValueError(f"X is still off: {ex}.") from None
+            finally:
+                fetcher.close()
+            keys.put("X_BEARER_TOKEN", key)
+        dk.save_settings(desk, {"x_monthly_budget_usd": budget})
+        if do == "on":
+            sourcelist.toggle(desk, src.name, True, dk.stamp(now), app.sources_path)
+        return go("X is on. New posts are read within a few minutes, outside the busy reader hours." if do == "on" else "The X limit is saved.")
 
     def _dashboard(self, desk, news, q, common):
         app, now, s = self.app, common["now"], common["settings"]
@@ -950,7 +998,7 @@ class Handler(RangeHandler):
             warnings.append(("serious", f"The disk is {server['disk_used'] / server['disk_total']:.0%} full."))
         if not server["backup_at"] or (now - server["backup_at"]).total_seconds() > 2 * 86400:
             warnings.append(("warning", "No backup in the last 2 days (deploy/backup.py runs daily on the server)."))
-        stop = news.execute("SELECT at FROM usage_events WHERE platform='x' AND at>=? ORDER BY at DESC LIMIT 1", (dk.stamp(now - timedelta(days=1)),)).fetchone()
+        stop = news.execute("SELECT at FROM usage_events WHERE platform='x' AND event LIKE 'stopped at the cap%' AND at>=? ORDER BY at DESC LIMIT 1", (dk.stamp(now - timedelta(days=1)),)).fetchone()
         if stop:
             warnings.append(("warning", f'X reads stopped at the budget cap ({pages.ist(stop["at"])}).'))
         body = dash_pages.dashboard(
@@ -1477,12 +1525,14 @@ class Handler(RangeHandler):
                 dk.save_settings(desk, form)
                 app.write_label(desk)
                 return back("/settings", m="Saved.")
+            if path == "/admin/sources/x":
+                return self._x_post(form, desk, now)
             if path.startswith("/admin/social/"):
                 return self._social_post(path, form, desk, now)
         except (ValueError, PermissionError, KeyError, OSError) as e:
             if path.startswith("/admin/social/"):
                 return self._redirect(f"/admin/social?e={pages.quote(str(e))}")
-            target = {"/admin/settings": "/settings"}.get(path, "/dashboard")
+            target = {"/admin/settings": "/settings", "/admin/sources/x": "/sources"}.get(path, "/dashboard")
             return back(target, e=str(e))
         return self._send("Not found", 404, "text/plain")
 
