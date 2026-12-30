@@ -1,0 +1,185 @@
+"""What readers do with each story: counting it fairly, keeping the old database, and the facts built from it."""
+import json
+import re
+import sqlite3
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from pipeline import analytics, discussion, interest_data, reader_activity
+from pipeline import desk as dk
+from pipeline.tests.test_dashboard import MAC, PHONE, collector
+
+NOW = datetime(2027, 1, 10, 8, 0, tzinfo=timezone.utc)
+DAY, OLD = "2027-01-10", "2027-01-05"
+A, B, C = "aaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbb", "cccccccccccccccc"
+
+
+def front(c, *cards, ip="1.1.1.1", ua=PHONE, issue=DAY, deepest=None, at=NOW):
+    rows = [list(card) for card in cards]
+    return c.add({"k": "front", "i": issue, "p": max(r[1] for r in rows) if deepest is None else deepest, "c": rows}, ip, ua, at)
+
+
+def act(c, kind, story=A, ip="1.1.1.1", ua=PHONE, issue=DAY, at=NOW, **more):
+    return c.add({"k": kind, "i": issue, "s": story, **more}, ip, ua, at)
+
+
+def one(c, story=A):
+    c.flush()
+    return dict(c.connect().execute("SELECT * FROM front WHERE story=?", (story,)).fetchone())
+
+
+@pytest.fixture
+def paper(tmp_path, monkeypatch):
+    monkeypatch.setenv("BOUGHT_DATA", str(tmp_path / "data"))
+    monkeypatch.setenv("BOUGHT_PUBLIC", str(tmp_path / "public"))
+    stories = [{"id": 0, "uid": A, "cat": "AI", "sz": "lead", "t": "The lead", "src": ["Example", "https://example.org/a"]},
+               {"id": 1, "uid": B, "cat": "Business", "sz": "m", "t": "Second", "src": ["Other", ""]},
+               {"id": 2, "uid": C, "cat": "Launches", "sz": "s", "t": "Told in a film", "src": ["Example", ""]}]
+    for date in (OLD, DAY):
+        (tmp_path / "public/issues" / date).mkdir(parents=True)
+        (tmp_path / "public/issues" / date / "issue.json").write_text(json.dumps(
+            {"stories": stories, "videos": [{"chapters": [{"id": C, "start": 3}, {"id": A, "start": 1}]}], "rx": {"1": [0, 0, 0, 0]}, "polls": {"pulse": {"o": ["x", "y"]}}}))
+    (tmp_path / "public/issues/index.json").write_text(json.dumps({"dates": [DAY, OLD, "2026-06-01"], "latest": DAY}))
+    return collector(tmp_path / "data")
+
+
+def facts(**kw):
+    return {(f["issue"], f["story"]): f for f in interest_data.story_facts(now=NOW, **kw)}
+
+
+def test_one_reader_counts_once_a_day_however_often_the_page_reports(tmp_path):
+    c = collector(tmp_path)
+    for _ in range(50):
+        front(c, (A, 0, 0, 2, 100))
+        for kind in ("read", "comments", "share", "source"):
+            act(c, kind)
+        act(c, "time", d=1800)
+    row = one(c)
+    assert (row["seen"], row["skipped"], row["seen_open"], row["comments_opened"], row["sharers"], row["source_readers"], row["timed"]) == (1, 0, 1, 1, 1, 1, 1)
+    assert row["dwell"] == analytics.DWELL_CAP and row["read_secs"] == analytics.READ_CAP
+    front(c, (A, 0, 0, 2, 5), ip="2.2.2.2")
+    front(c, (A, 0, 0, 2, 5), at=NOW + timedelta(days=1))              # tomorrow the same reader counts again, as everywhere here
+    c.flush()
+    assert c.connect().execute("SELECT SUM(seen) FROM front").fetchone()[0] == 3
+
+
+def test_a_story_passed_over_and_then_read_is_not_a_skip(tmp_path):
+    c = collector(tmp_path)
+    front(c, (A, 0, 0, 1, 0.4), (B, 1, 0, 1, 0.3))
+    assert one(c)["skipped"] == 1
+    front(c, (A, 0, 0, 2, 3))
+    act(c, "read", B)
+    assert (one(c)["seen"], one(c)["skipped"]) == (1, 0)
+    assert (one(c, B)["seen"], one(c, B)["skipped"], one(c, B)["seen_open"]) == (0, 0, 0)
+    front(c, (A, 0, 0, 1, 0))                                           # passing it again later doesn't undo that
+    assert (one(c)["seen"], one(c)["skipped"]) == (1, 0)
+
+
+def test_a_script_at_one_address_cannot_become_a_crowd(tmp_path):
+    c = collector(tmp_path)
+    for i in range(300):
+        front(c, (A, 0, 0, 2, 9), ua=f"{MAC} v{i}")
+        front(c, (B, 1, 0, 2, 9), ip=f"2001:db8:1:2::{i:x}")            # one IPv6 line, a new address each time
+    assert one(c)["seen"] == one(c, B)["seen"] == analytics.BROWSERS_CAP
+    for i in range(500):                                                # made-up stories can't fill the disk either
+        front(c, (f"{i:016x}", 3, 0, 2, 1), ip="9.9.9.9")
+    c.flush()
+    assert c.connect().execute("SELECT MAX(n) FROM (SELECT COUNT(*) n FROM front_visitor GROUP BY visitor)").fetchone()[0] == analytics.STORIES_CAP
+
+
+def test_only_the_exact_shape_is_accepted():
+    good = {"k": "front", "i": DAY, "p": 3, "c": [[A, 0, 0, 2, 1.5]]}
+    assert analytics.clean(good)["c"] == [(A, 0, 0, 2, 1.5)]
+    assert analytics.clean({**good, "c": [[A, 0, 0, 2, 3000]]})["c"][0][4] == analytics.DWELL_CAP
+    for cards in (None, [], {}, "x", [A], [[A, 0, 0, 2]], [[A, 0, 0, 2, 1, 1]], [["<b>", 0, 0, 2, 1]], [[7, 0, 0, 2, 1]], [[A, -1, 0, 2, 1]], [[A, 250, 0, 2, 1]],
+                  [[A, 0, 8, 2, 1]], [[A, 0, 0, 3, 1]], [[A, 0, 0, True, 1]], [[A, 0.5, 0, 2, 1]], [[A, 0, 0, 2, -1]], [[A, 0, 0, 2, "9"]], [[A, 0, 0, 2, float("nan")]],
+                  [[A, 0, 0, 2, 1]] * (analytics.FRONT_CARDS + 1)):
+        assert analytics.clean({**good, "c": cards}) is None, cards
+    for bad in ({"i": ""}, {"i": "today"}, {"p": -1}, {"p": None}, {"p": "3"}, {"p": 9999}):
+        assert analytics.clean({**good, **bad}) is None, bad
+    assert analytics.clean({"k": "comments", "i": DAY}) is None
+    assert analytics.clean({"k": "comments", "i": DAY, "s": A})["s"] == A
+
+
+def test_bots_are_dropped_and_the_visitor_rows_go(tmp_path):
+    c = collector(tmp_path)
+    assert not front(c, (A, 0, 0, 2, 1), ua="Googlebot/2.1")
+    front(c, (A, 0, 0, 2, 1), ip="203.0.113.77")
+    c.flush()
+    front(c, (A, 0, 0, 2, 1), at=NOW + timedelta(days=2))
+    c.flush()
+    db = c.connect()
+    for table in analytics.DAILY_ONLY:
+        assert db.execute(f"SELECT COUNT(*) FROM {table} WHERE day=?", (DAY,)).fetchone()[0] == 0, table
+    assert db.execute("SELECT seen FROM front WHERE day=?", (DAY,)).fetchone()[0] == 1                    # the totals stay
+    assert b"203.0.113.77" not in b"".join(p.read_bytes() for p in tmp_path.glob("stats.db*"))
+
+
+def test_an_existing_database_keeps_its_numbers(tmp_path):
+    old = sqlite3.connect(tmp_path / "stats.db")
+    old.executescript(analytics.SCHEMA.split("CREATE TABLE IF NOT EXISTS front ")[0])
+    old.execute("INSERT INTO stories (issue, story, day, reads, readers, secs, timed, shares, sources) VALUES (?,?,?,9,7,300,6,2,1)", (OLD, A, OLD))
+    old.execute("INSERT INTO daily (day, visitors, visits) VALUES (?,20,30)", (OLD,))
+    old.commit()
+    old.close()
+    c = collector(tmp_path)
+    front(c, (A, 0, 0, 2, 1))
+    act(c, "read")
+    c.flush()
+    db = c.connect()
+    assert tuple(db.execute("SELECT reads, readers, secs FROM stories WHERE issue=?", (OLD,)).fetchone()) == (9, 7, 300)
+    assert db.execute("SELECT visitors FROM daily WHERE day=?", (OLD,)).fetchone()[0] == 20
+    assert db.execute("SELECT seen_open FROM front").fetchone()[0] == 1
+
+
+def test_facts_say_what_is_known_and_none_for_the_rest(paper):
+    act(paper, "read", issue=OLD, at=NOW - timedelta(days=5))
+    act(paper, "time", issue=OLD, d=40, at=NOW - timedelta(days=5))
+    for ip in ("1.1.1.1", "2.2.2.2"):
+        front(paper, (A, 0, 0, 2, 6), (B, 1, 3, 1, 0.4), ip=ip)
+    act(paper, "read")
+    act(paper, "time", d=30)
+    act(paper, "read", C)
+    paper.flush()
+    with discussion.connect(dk.data_dir() / "discussion.db") as talk:
+        for i, gone in enumerate((0, 0, 1)):
+            talk.execute("INSERT INTO comments (id, issue, thread, owner, request_id, name, body, created, deleted) VALUES (?,?,?,?,?,?,?,?,?)", (str(i), DAY, A, "o", str(i), "n", "b", 1, gone))
+    with reader_activity.connect(dk.data_dir() / "reader_activity.db") as taps:
+        taps.execute("INSERT INTO engagement VALUES (?,?,?,?,?)", (DAY, "reaction", B, "r1", 2))
+    f = facts()
+    assert list(f) == [(DAY, A), (DAY, B), (DAY, C), (OLD, A), (OLD, B), (OLD, C)]
+    a, b, film, old = f[DAY, A], f[DAY, B], f[DAY, C], f[OLD, A]
+    assert (a["position"], a["section"], a["category"], a["source"], a["title"]) == (1, "Front page", "AI", "Example", "The lead")
+    assert (a["tracked"], a["seen"], a["skipped"], a["seen_open"], a["dwell_secs"], a["opens"], a["open_readers"], a["read_secs"], a["timed"]) == (True, 2, 0, 1, 12, 1, 1, 30, 1)
+    assert (a["comments"], b["comments"], a["likes"], b["likes"]) == (2, 0, None, 1)          # the lead had nothing to tap
+    assert (b["position"], b["section"], b["seen"], b["skipped"], b["opens"]) == (2, "Business", 0, 2, 0)
+    assert (film["has_card"], film["seen"], film["skipped"], film["position"], film["opens"]) == (False, None, None, None, 1)
+    assert (old["tracked"], old["seen"], old["skipped"], old["dwell_secs"], old["comments_opened"], old["position"]) == (False,) + (None,) * 5
+    assert (old["opens"], old["read_secs"], old["timed"]) == (1, 40, 1)
+    assert interest_data.depth(now=NOW) == [(1, 2), (2, 2)]
+
+
+def test_a_late_reader_of_an_old_issue_does_not_make_it_tracked(paper):
+    act(paper, "read", issue=OLD, at=NOW - timedelta(days=5))
+    paper.flush()
+    front(paper, (A, 0, 0, 2, 6), issue=OLD)
+    front(paper, (A, 0, 0, 2, 6))
+    paper.flush()
+    assert (facts()[OLD, A]["tracked"], facts()[OLD, A]["seen"], facts()[DAY, A]["tracked"]) == (False, None, True)
+
+
+def test_nothing_counted_yet_is_unknown_not_zero(paper):
+    f = facts()[DAY, A]
+    assert {k: f[k] for k in ("seen", "opens", "read_secs", "shares", "comments", "likes")} == dict.fromkeys(("seen", "opens", "read_secs", "shares", "comments", "likes"))
+    assert interest_data.depth(now=NOW) == [] and not (dk.data_dir() / "stats.db").exists()
+
+
+def test_facts_cover_only_the_days_asked_for(paper):
+    assert {k[0] for k in facts(days=3)} == {DAY}
+    assert {k[0] for k in facts(days=6)} == {DAY, OLD}
+
+
+def test_the_film_rule_matches_the_page():
+    rule = re.search(r'videoCovered\.has\(s\.uid\)', js := (dk.ROOT / "public/js/issue.js").read_text())
+    assert rule and f'date<"{interest_data.FILM_ONLY_FROM}"' in js and '!["lead","top"].includes(s.sz)' in js
