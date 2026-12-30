@@ -688,16 +688,20 @@ def test_codes_match_the_published_test_vectors():
 
 
 def test_mail_events_from_ses(web, monkeypatch):
-    monkeypatch.setenv("BOUGHT_MAIL_WEBHOOK_SECRET", "s3cret")
+    monkeypatch.setenv("BOUGHT_MAIL_WEBHOOK_SECRET", "resend-signing-secret")
+    monkeypatch.setenv("BOUGHT_SES_WEBHOOK_SECRET", "s3cret")
+    monkeypatch.setenv("BOUGHT_SES_TOPIC_ARN", "arn:aws:sns:eu-west-1:1:bought")
     desk = web.env.desk
     mailer.subscribe(desk, "a@x.test", web.app.clock())
     token = desk.execute("SELECT token FROM subscribers").fetchone()[0]
     mailer.confirm(desk, token, web.app.clock())
-    note = {"Type": "Notification", "Message": json.dumps({"notificationType": "Bounce", "bounce": {"bounceType": "Permanent", "bouncedRecipients": [{"emailAddress": "a@x.test"}]}})}
+    note = {"Type": "Notification", "TopicArn": "arn:aws:sns:eu-west-1:1:bought", "Message": json.dumps({"notificationType": "Bounce", "bounce": {"bounceType": "Permanent", "bouncedRecipients": [{"emailAddress": "a@x.test"}]}})}
     body = json.dumps(note)
     assert web.call("POST", "/api/mail-events/wrong", body, ctype="text/plain").status == 401
     assert web.call("POST", "/api/mail-events", body, ctype="text/plain").status == 401               # unsigned
     assert desk.execute("SELECT status FROM subscribers").fetchone()[0] == "confirmed"
+    assert web.call("POST", "/api/mail-events/s3cret", body, ctype="text/plain").status == 401        # path secret cannot authenticate SNS
+    monkeypatch.setattr(mailer, "verify_sns", lambda payload, topic: topic == "arn:aws:sns:eu-west-1:1:bought")
     assert web.call("POST", "/api/mail-events/s3cret", body, ctype="text/plain").status == 200
     assert desk.execute("SELECT status FROM subscribers").fetchone()[0] == "bounced"
 
