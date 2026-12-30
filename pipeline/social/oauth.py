@@ -1,7 +1,8 @@
-"""Signing in to the networks that use OAuth. Everything here is written from each network's documentation and tested against fakes only; the first real
-sign-in per network is its real test. App ids and secrets come from the server's settings file (names in APPS); tokens go to accounts.py.
+"""Signing in to the networks that use OAuth. App ids and secrets come from the
+server's settings files (names in APPS). Tokens go to accounts.py.
 
-One sign-in can serve two networks: "meta" gives a Facebook Page and its Instagram account. Reddit, YouTube, X, Pinterest, LinkedIn, Threads and TikTok each have their own.
+The legacy Meta login can serve both networks. A dedicated Instagram configuration
+uses Unified Login independently of the Facebook Page and its credentials.
 Callback addresses (register these exactly): {site}/oauth/<login>/callback, e.g. https://bought.media/oauth/x/callback."""
 from __future__ import annotations
 
@@ -16,6 +17,8 @@ from . import accounts
 from .platforms import PostError, env, http
 
 GRAPH = (env("BOUGHT_META_GRAPH_VERSION") or "v23.0")
+INSTAGRAM_GRAPH = "https://graph.facebook.com/v27.0"
+THREADS_GRAPH = "https://graph.threads.com"
 FACEBOOK_PAGE_SCOPES = ("pages_show_list", "pages_manage_posts", "pages_read_engagement")
 REDDIT_UA = env("BOUGHT_REDDIT_USER_AGENT") or "web:media.bought.publisher:1.0 (by the Bought desk)"
 
@@ -55,8 +58,13 @@ LOGINS = {l.key: l for l in (
     Login("meta", "Facebook and Instagram", f"https://www.facebook.com/{GRAPH}/dialog/oauth", f"https://graph.facebook.com/{GRAPH}/oauth/access_token",
           FACEBOOK_PAGE_SCOPES + ("instagram_basic", "instagram_content_publish", "instagram_manage_insights", "business_management"),
           "BOUGHT_META_APP_ID", "BOUGHT_META_APP_SECRET", sep=",", networks=("facebook", "instagram"),
-          note="One sign-in for the Page and the Instagram account linked to it. Before Meta's app review only people with a role on the app can post."),
-    Login("threads", "Threads", "https://threads.net/oauth/authorize", "https://graph.threads.net/oauth/access_token", ("threads_basic", "threads_content_publish", "threads_manage_insights"),
+          note="Connect the selected Facebook Page." if env("BOUGHT_META_FACEBOOK_CONFIG_ID") else "Connect the Page and its linked Instagram account."),
+    Login("instagram", "Instagram", "https://www.facebook.com/dialog/oauth", INSTAGRAM_GRAPH + "/oauth/access_token",
+          ("instagram_basic", "instagram_content_publish", "instagram_manage_insights"),
+          "BOUGHT_META_APP_ID", "BOUGHT_META_APP_SECRET", sep=",",
+          networks=("instagram",) if env("BOUGHT_META_INSTAGRAM_CONFIG_ID") else (),
+          note="Connect the designated professional Instagram profile through Meta Unified Login."),
+    Login("threads", "Threads", "https://threads.com/oauth/authorize", THREADS_GRAPH + "/oauth/access_token", ("threads_basic", "threads_content_publish", "threads_manage_insights"),
           "BOUGHT_THREADS_APP_ID", "BOUGHT_THREADS_APP_SECRET", sep=",", networks=("threads",)),
     Login("reddit", "Reddit", "https://www.reddit.com/api/v1/authorize", "https://www.reddit.com/api/v1/access_token", ("identity", "submit", "read"),
           "BOUGHT_REDDIT_CLIENT_ID", "BOUGHT_REDDIT_CLIENT_SECRET", basic=True, extra=(("duration", "permanent"),), networks=("reddit",),
@@ -67,6 +75,7 @@ LOGINS = {l.key: l for l in (
 )}
 NETWORK_LOGIN = {n: l.key for l in LOGINS.values() for n in l.networks}
 APPS = {l.key: (l.id_env, l.secret_env) for l in LOGINS.values()}
+APPS["instagram"] += ("BOUGHT_META_INSTAGRAM_CONFIG_ID", "BOUGHT_INSTAGRAM_USERNAME")
 
 
 def creds(login: str) -> tuple[str, str]:
@@ -75,7 +84,7 @@ def creds(login: str) -> tuple[str, str]:
 
 
 def app_ready(login: str) -> bool:
-    return all(creds(login))
+    return all(env(key) for key in APPS[login])
 
 
 def callback_uri(site: str, login: str) -> str:
@@ -102,6 +111,12 @@ def authorize_url(login: str, site: str, state: str, challenge: str | None) -> s
     if login == "meta" and (config_id := env("BOUGHT_META_FACEBOOK_CONFIG_ID")):
         del q["scope"]
         q["config_id"] = config_id
+    if login == "instagram":
+        if not app_ready(login):
+            raise PostError("Instagram Unified Login needs a configuration and the intended profile.")
+        del q["scope"]
+        q.update(config_id=env("BOUGHT_META_INSTAGRAM_CONFIG_ID"), prompt="login",
+                 display="popup", override_default_response_type="true")
     if l.pkce:
         q.update(code_challenge=challenge, code_challenge_method="S256")
     return l.authorize + "?" + urllib.parse.urlencode(q)
@@ -118,9 +133,12 @@ def exchange(login: str, site: str, code: str, verifier: str | None, request=htt
     l = LOGINS[login]
     cid, secret = creds(login)
     ru = callback_uri(site, login)
-    if login == "meta":
+    if login in ("meta", "instagram"):
         q = urllib.parse.urlencode({"client_id": cid, "client_secret": secret, "redirect_uri": ru, "code": code})
         t = _tok(*request("GET", f"{l.token}?{q}")[:2], "Meta sign-in")
+        if login == "instagram":
+            # Unified Login already issued a business integration system user token.
+            return t
         q = urllib.parse.urlencode({"grant_type": "fb_exchange_token", "client_id": cid, "client_secret": secret, "fb_exchange_token": t["access_token"]})
         return _tok(*request("GET", f"{l.token}?{q}")[:2], "Meta long-lived token")
     if login == "threads":
@@ -128,7 +146,7 @@ def exchange(login: str, site: str, code: str, verifier: str | None, request=htt
                           raw=form({"client_id": cid, "client_secret": secret, "grant_type": "authorization_code", "redirect_uri": ru, "code": code}))
         t = _tok(s, b, "Threads sign-in")
         q = urllib.parse.urlencode({"grant_type": "th_exchange_token", "client_secret": secret, "access_token": t["access_token"]})
-        return _tok(*request("GET", f"https://graph.threads.net/access_token?{q}")[:2], "Threads long-lived token")
+        return _tok(*request("GET", f"{THREADS_GRAPH}/access_token?{q}")[:2], "Threads long-lived token")
     body = {"grant_type": "authorization_code", "code": code, "redirect_uri": ru}
     headers = {"Content-Type": "application/x-www-form-urlencoded"}
     if l.basic:
@@ -155,7 +173,7 @@ def refresh(login: str, refresh_token: str | None, access_token: str | None, req
     cid, secret = creds(login)
     if login == "threads":
         q = urllib.parse.urlencode({"grant_type": "th_refresh_token", "access_token": access_token})
-        return _tok(*request("GET", f"https://graph.threads.net/refresh_access_token?{q}")[:2], "Threads refresh")
+        return _tok(*request("GET", f"{THREADS_GRAPH}/refresh_access_token?{q}")[:2], "Threads refresh")
     body = {"grant_type": "refresh_token", "refresh_token": refresh_token}
     headers = {"Content-Type": "application/x-www-form-urlencoded"}
     if l.basic:
@@ -195,8 +213,21 @@ def discover(login: str, tokens: dict, request=http) -> list[dict]:
         boards = _get(request, "https://api.pinterest.com/v5/boards?page_size=100", t, "Pinterest boards").get("items") or []
         choices = [{"id": b["id"], "name": b.get("name", b["id"])} for b in boards]
         return [{"platform": "pinterest", "name": "@" + u.get("username", ""), "external_id": u.get("username"), "settings": {"choices": choices, "choice": choices[0]["id"] if choices else ""}}]
+    if login == "instagram":
+        expected = env("BOUGHT_INSTAGRAM_USERNAME").lstrip("@").casefold()
+        result = _get(request, f"{INSTAGRAM_GRAPH}/me/assigned_instagram_accounts?fields=id,username", t, "Instagram accounts")
+        matches = [a for a in result.get("data") or [] if a.get("id") and (a.get("username") or "").casefold() == expected]
+        if not expected or len(matches) != 1:
+            raise PostError("Grant access to the configured Instagram profile and connect again.")
+        ig = matches[0]
+        choice = {"id": ig["id"], "name": "@" + ig["username"]}
+        return [{"platform": "instagram", "name": choice["name"], "external_id": choice["id"],
+                 "settings": {"choices": [choice], "choice": choice["id"], "unified_login": True}}]
     if login == "threads":
-        d = _get(request, "https://graph.threads.net/v1.0/me?fields=id,username", t, "Threads account")
+        d = _get(request, f"{THREADS_GRAPH}/v1.0/me?fields=id,username", t, "Threads account")
+        expected = env("BOUGHT_THREADS_USERNAME").lstrip("@").casefold()
+        if expected and (d.get("username") or "").casefold() != expected:
+            raise PostError("Sign in with the configured Threads profile and connect again.")
         return [{"platform": "threads", "name": "@" + d.get("username", ""), "external_id": d["id"], "settings": {}}]
     if login == "reddit":
         d = _get(request, "https://oauth.reddit.com/api/v1/me", t, "Reddit account", {"User-Agent": REDDIT_UA})
@@ -219,7 +250,7 @@ def discover(login: str, tokens: dict, request=http) -> list[dict]:
         ig = [{"id": p["instagram_business_account"]["id"], "name": "@" + p["instagram_business_account"].get("username", ""), "token": p["access_token"], "page_id": p["id"]}
               for p in pages if p.get("instagram_business_account")]
         out = [{"platform": "facebook", "name": fb[0]["name"], "external_id": fb[0]["id"], "settings": {"choices": fb, "choice": fb[0]["id"]}}]
-        if ig and not facebook_only:
+        if ig and not facebook_only and not env("BOUGHT_META_INSTAGRAM_CONFIG_ID"):
             out.append({"platform": "instagram", "name": ig[0]["name"], "external_id": ig[0]["id"], "settings": {"choices": ig, "choice": ig[0]["id"]}})
         return out
     raise PostError("Unknown network.")

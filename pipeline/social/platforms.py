@@ -531,8 +531,18 @@ class Instagram(Meta):
     name = "instagram"
     login = "meta"
 
+    def graph(self):
+        if self.account()["settings"].get("unified_login"):
+            from .oauth import INSTAGRAM_GRAPH
+            return INSTAGRAM_GRAPH
+        return super().graph()
+
     def check(self) -> str:
-        return self.sel()["name"] or "Instagram account"
+        s = self.sel()
+        profile = self.gcall("GET", s["id"], "Instagram account", s["token"], {"fields": "id,username"})
+        if profile.get("id") != s["id"] or not profile.get("username"):
+            raise PostError("Instagram could not verify the selected profile.")
+        return "@" + profile["username"]
 
     def post(self, post: dict) -> dict:
         s = self.sel()
@@ -550,7 +560,11 @@ class Instagram(Meta):
         else:
             raise PostError("Instagram is still processing the film; try again later")
         p = self.gcall("POST", f"{s['id']}/media_publish", "Instagram publish", s["token"], {"creation_id": c["id"]})
-        link = self.gcall("GET", p["id"], "Instagram link", s["token"], {"fields": "permalink"}).get("permalink")
+        # A failed link lookup must not turn a published video into a retry.
+        try:
+            link = self.gcall("GET", p["id"], "Instagram link", s["token"], {"fields": "permalink"}).get("permalink")
+        except PostError:
+            link = None
         return {"id": p["id"], "url": link}
 
     def metrics(self, external_id: str):
@@ -562,10 +576,10 @@ class Instagram(Meta):
 class Threads(Net):
     name = "threads"
     login = "threads"
-    API = "https://graph.threads.net/v1.0"
+    API = "https://graph.threads.com/v1.0"
 
     def check(self) -> str:
-        return "@" + self.call("GET", f"{self.API}/me?fields=id,username&access_token={self.token()}", "Threads account").get("username", "")
+        return "@" + self.call("GET", f"{self.API}/me?fields=id,username", "Threads account", headers=self.auth())["username"]
 
     def post(self, post: dict) -> dict:
         uid, tok = self.account()["external_id"], self.token()
@@ -574,18 +588,23 @@ class Threads(Net):
         params = {"media_type": "VIDEO", "video_url": vurl, "text": text} if vurl else {"media_type": "TEXT", "text": post["text"].replace("{link}", "").strip()[:500], "link_attachment": post["link"]}
         c = self.call("POST", f"{self.API}/{uid}/threads", "Threads upload", headers=FORM, raw=form({**params, "access_token": tok}))
         for _ in range(40):
-            st = self.call("GET", f"{self.API}/{c['id']}?fields=status&access_token={tok}", "Threads upload status").get("status")
-            if st in ("FINISHED", None) or not vurl:
+            st = self.call("GET", f"{self.API}/{c['id']}?fields=status", "Threads upload status", headers=self.auth()).get("status")
+            if st == "FINISHED" or not vurl:
                 break
             if st in ("ERROR", "EXPIRED"):
                 raise PostError(f"Threads could not process the film ({st})")
             self.sleep(3)
+        else:
+            raise PostError("Threads is still processing the film. It was not published.")
         p = self.call("POST", f"{self.API}/{uid}/threads_publish", "Threads publish", headers=FORM, raw=form({"creation_id": c["id"], "access_token": tok}))
-        link = self.call("GET", f"{self.API}/{p['id']}?fields=permalink&access_token={tok}", "Threads link").get("permalink")
+        try:
+            link = self.call("GET", f"{self.API}/{p['id']}?fields=permalink", "Threads link", headers=self.auth()).get("permalink")
+        except PostError:
+            link = None
         return {"id": p["id"], "url": link}
 
     def metrics(self, external_id: str):
-        b = self.call("GET", f"{self.API}/{external_id}/insights?metric=views,likes,replies,reposts,quotes&access_token={self.token()}", "Threads numbers")
+        b = self.call("GET", f"{self.API}/{external_id}/insights?metric=views,likes,replies,reposts,quotes", "Threads numbers", headers=self.auth())
         v = {d["name"]: (d.get("values") or [{}])[0].get("value", 0) for d in b.get("data", [])}
         return {"views": v.get("views"), "likes": v.get("likes", 0), "shares": v.get("reposts", 0) + v.get("quotes", 0), "replies": v.get("replies", 0)} if v else None
 
