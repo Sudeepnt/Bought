@@ -50,7 +50,8 @@ LOGINS = {l.key: l for l in (
           note="Bought Media company Page only. LinkedIn requires an individual administrator. Personal sign-in is disabled."),
     Login("youtube", "YouTube", "https://accounts.google.com/o/oauth2/v2/auth", "https://oauth2.googleapis.com/token",
           ("https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"),
-          "BOUGHT_GOOGLE_CLIENT_ID", "BOUGHT_GOOGLE_CLIENT_SECRET", extra=(("access_type", "offline"), ("prompt", "consent")), networks=("youtube",),
+          "BOUGHT_GOOGLE_CLIENT_ID", "BOUGHT_GOOGLE_CLIENT_SECRET",
+          extra=(("access_type", "offline"), ("prompt", "consent"), ("login_hint", brand.YOUTUBE_LOGIN)), networks=("youtube",),
           note="Connect only @Bought.media.global. Google testing grants can expire after seven days."),
     Login("pinterest", "Pinterest", "https://www.pinterest.com/oauth/", "https://api.pinterest.com/v5/oauth/token", ("boards:read", "boards:write", "pins:read", "pins:write", "user_accounts:read"),
           "BOUGHT_PINTEREST_APP_ID", "BOUGHT_PINTEREST_APP_SECRET", sep=",", basic=True, networks=("pinterest",),
@@ -273,6 +274,13 @@ def connect(desk, now, login: str, site: str, code: str, verifier: str | None, r
             raise PostError(brand.reason(f["platform"]))
     scopes = FACEBOOK_PAGE_SCOPES if login == "meta" and env("BOUGHT_META_FACEBOOK_CONFIG_ID") else LOGINS[login].scopes
     scope = str(tokens.get("scope") or " ".join(scopes))
+    if login == "youtube":
+        # Google's granular approval can succeed even with upload unchecked.
+        # Keep the previous grant untouched if daily posting would fail.
+        if not set(scopes).issubset(scope.split()):
+            raise PostError("Allow both YouTube uploads and read access to verify the Bought channel and its videos.")
+        if not tokens.get("refresh_token"):
+            raise PostError("Google did not grant offline access. Reconnect the Bought channel for daily publishing.")
     for f in found:
         accounts.save(desk, now, f["platform"], name=f["name"], external_id=f["external_id"], access_token=tokens["access_token"], refresh_token=tokens.get("refresh_token"),
                       expires_in=tokens.get("expires_in"), refresh_expires_in=tokens.get("refresh_expires_in") or tokens.get("refresh_token_expires_in"),

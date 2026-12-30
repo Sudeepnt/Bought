@@ -796,6 +796,7 @@ class Buffer(Net):
     via_buffer = True
     API = "https://api.buffer.com"
     DISCOVERABLE = ("x", "youtube", "pinterest")
+    BOARD_FIELDS = "metadata { ... on PinterestMetadata { boards { serviceId url } } }"
 
     def __init__(self, platform, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -828,8 +829,16 @@ class Buffer(Net):
         if any(channel.get(key) for key in ("isDisconnected", "isLocked", "isQueuePaused")):
             raise PostError(f"Buffer's {self.name} channel is disconnected, locked or paused.")
         if self.name == "pinterest":
-            if (str(channel.get("serviceId")) != brand.PINTEREST_ACCOUNT
-                    or env("CONNECT_BUFFER_PINTEREST_BOARD_ID") != brand.PINTEREST_BOARD):
+            # Buffer can identify Pinterest by handle. Bind either representation
+            # to the immutable board ID and its owner path, never the profile name.
+            meta = channel.get("metadata")
+            boards = meta.get("boards") if isinstance(meta, dict) else None
+            if not isinstance(boards, list):
+                raise PostError(brand.reason(self.name))
+            matches = [b for b in boards if isinstance(b, dict) and b.get("serviceId") == brand.PINTEREST_BOARD]
+            if (str(channel.get("serviceId")) not in (brand.PINTEREST_ACCOUNT, brand.HANDLES["pinterest"])
+                    or env("CONNECT_BUFFER_PINTEREST_BOARD_ID") != brand.PINTEREST_BOARD
+                    or len(matches) != 1 or str(matches[0].get("url")).rstrip("/") != brand.PINTEREST_BOARD_URL):
                 raise PostError(brand.reason(self.name))
         elif self.name in ("x", "youtube"):
             if channel.get("serviceId") != brand.IDS[self.name]:
@@ -837,12 +846,27 @@ class Buffer(Net):
         elif self.name != "bluesky" or channel.get("serviceId") != brand.BLUESKY_DID:
             raise PostError(brand.reason(self.name))
 
+    def _verify_public_board(self):
+        # Buffer caches boards. Check privacy and ownership live before posting.
+        native = Pinterest(self.http, self.desk, self.now)
+        native.require_brand()
+        board = native.call("GET", "https://api.pinterest.com/v5/boards/" + brand.PINTEREST_BOARD,
+                            "Pinterest board", headers=native.auth())
+        owner = board.get("owner") or {}
+        if (board.get("id") != brand.PINTEREST_BOARD or board.get("privacy") != "PUBLIC"
+                or not isinstance(owner, dict) or brand.handle(owner.get("username")) != brand.HANDLES["pinterest"]):
+            raise PostError("Pinterest did not confirm Bought Media's public Bought Daily board.")
+
     def check(self) -> str:
-        data = self.gql("query($input: ChannelInput!) { channel(input: $input) { id name organizationId service serviceId isDisconnected isLocked isQueuePaused } }", {"input": {"id": self.channel}})
+        extra = self.BOARD_FIELDS if self.name == "pinterest" else ""
+        data = self.gql("query($input: ChannelInput!) { channel(input: $input) { id name organizationId service "
+                        "serviceId isDisconnected isLocked isQueuePaused " + extra + " } }", {"input": {"id": self.channel}})
         channel = data.get("channel") or {}
         if not self.channel or channel.get("id") != self.channel:
             raise PostError(brand.reason(self.name))
         self._verify_channel(channel)
+        if self.name == "pinterest":
+            self._verify_public_board()
         return channel.get("name") or f"{self.name} via Buffer"
 
     def require_brand(self):
@@ -960,7 +984,9 @@ def discover_buffer_channels(nets, now, *, force=False):
     for net, attempts in pending:
         delay = pauses[min(attempts, len(pauses)-1)]
         store.save_buffer_channel(net.desk, net.organization, net.name, "", attempts+1, now+timedelta(minutes=delay))
-    data = api.gql("query($input: ChannelsInput!) { channels(input:$input) { id organizationId service serviceId isDisconnected isLocked isQueuePaused } }",
+    extra = Buffer.BOARD_FIELDS if any(net.name == "pinterest" for net, _ in pending) else ""
+    data = api.gql("query($input: ChannelsInput!) { channels(input:$input) { id organizationId service serviceId "
+                   "isDisconnected isLocked isQueuePaused " + extra + " } }",
                    {"input": {"organizationId": api.organization}})
     for net, _ in pending:
         matches = []

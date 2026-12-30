@@ -21,9 +21,13 @@ HANDLES = {"x": "boughtmediahq", "instagram": "boughtmediahq", "threads": "bough
            "youtube": "bought.media.global", "pinterest": "boughtmediaglobal", "bluesky": "boughtmedia.bsky.social"}
 PINTEREST_ACCOUNT = "267119959057997893"
 PINTEREST_BOARD = "267119890338202538"
+PINTEREST_BOARD_URL = "https://www.pinterest.com/boughtmediaglobal/bought-daily"
 DISCORD_SERVER = "1578457168485814505"
 DISCORD_NEWS = "1578648630485721128"
 BLUESKY_DID = "did:plc:pkjwitiodnv2kfw2m5n44g74"
+# Public brand contact. The hint avoids a personal Google default, but we
+# still verify the immutable channel ID before saving or using any grant.
+YOUTUBE_LOGIN = "bought.media.global@gmail.com"
 
 
 def handle(value):
