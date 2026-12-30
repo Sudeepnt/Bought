@@ -102,17 +102,40 @@ Every 100 points used brings 100 more free ones, repeating: `bought_ad_reward` (
 - Bought began as a separate Vinext/React app (video broadcast marketplace with a magazine). On 2026-11-05 its non-UI code moved into `backend/`; on 2026-11-06 its pages were deleted (commit 9b937f1) and the newspaper repo (Bt-Newspaper) was merged into this one with its history. The old app is in git history before 9b937f1 if anything needs looking up.
 - Bt-Newspaper on GitHub is the newspaper's old repo; this repo replaces it.
 
-## Planned: the story-picking algorithm (agreed 2026-12-30, not built)
+## Planned: the Bought engine (designed with the owner 2026-12-30, not built)
 
-The owner's funnel: about 1,500 usable stories -> a bucket of 200 (source trust, keywords, date, as now) -> the algorithm picks 65 -> 50 in the paper, up to 15 ready
-spares for a story whose picture or video can't be used. The algorithm should learn from what readers open, read, share and comment on, and from how our own social posts do.
-Nothing gets built until the owner has chosen the base algorithm and says to start.
+One engine decides, by the same score, what we collect, what goes in the paper and what we post. Plain statistics on the VPS, no AI model.
 
-Still remaining:
-- [ ] Owner: choose the base algorithm (LinUCB suggested, see arXiv 1003.0146).
-- [ ] Social analytics: the numbers of our own posts, per network. Codex is doing the connections; feed them to the algorithm once they are in.
-- [ ] Front-page tracking and a heat map in the admin: which stories are seen, where readers slow down and stop, clicks, reading time, shares, comments, by category.
-- [ ] The 200 -> 65 -> 50 funnel with spares.
+Owner's rules
+- One newspaper for everyone. No personal papers until there are about 10,000 to 15,000 readers. It learns from all readers together.
+- Every category is always in the paper, with at least a few stories. Engagement decides how many above that minimum.
+- About 1,500 usable stories -> a bucket of 200 (source trust, keywords, date, as now) -> 65 -> 50 in the paper, up to 15 ready spares for a picture or video that can't be used.
+- The same learning decides social posts: today three videos a day, later pictures with text as well.
+- The owner says when building starts.
+
+What we take from others (ideas and small formulas rewritten for one shared paper; none of their models fit our size)
+- X, xai-org/x-algorithm, Apache-2.0: score = sum of weight x predicted chance of each action; seen-but-skipped counts against a story; each further story from the same
+  source or topic counts a little less, down to a floor; new sources get a small lift. Weights scale predicted chances, not raw counts. (The 2023 twitter/the-algorithm is AGPL: do not copy.)
+- TikTok and Instagram, published descriptions only: time spent is a main signal; a funnel from many to few; variety rules at the end.
+- Yahoo, LinUCB, arXiv 1003.0146: predict a brand-new story from its features, with a lift for what we know little about, so it keeps learning.
+- Small samples pulled to the average and position correction: ours (pipeline/social/learn.py already does the first).
+
+Parts
+1. Listen: per story seen, skipped, opened, read time, liked, commented, shared; totals only, no reader ids. Own social posts' numbers from the social part.
+2. Learn, once a day: how each category, topic, company, source and headline shape does against normal.
+3. Pick stories: score the 200, category minimums first, then the best of the rest, then variety; 50 + spares.
+4. Set category sizes: moves a little each day within a minimum and a maximum.
+5. Pick posts: which stories, which format (video, picture with text), which network and hour. Posting rules, budgets and the Start/Stop switch stay in charge.
+6. Tell the collector which topics and sources to check more often. It never adds or drops a source by itself.
+7. Admin page: heat map, and why each story was picked.
+
+Safety: trust, date, duplicate and evidence checks always come before the score; clicks alone never win; one reader counts once per story per day; the engine starts beside today's
+ranking (shows what it would have picked) and takes over only when the owner says so.
+
+Still remaining
+- [ ] Owner: say when to start, and the minimum per category.
+- [ ] Social analytics: the numbers of our own posts, per network. Codex is doing the connections; feed them in once they are there.
+- [ ] Parts 1 to 7 above, in that order.
 
 ## Planned: engagement stats and badges (requested, not built)
 
