@@ -1,3 +1,94 @@
+## Original-source checks from the December 31 edition
+
+The existing VPS preparation service screens the eligible pool in batches of
+200. It considers each section, checks the original page for substantial text
+and a publication time with an explicit time zone, and skips duplicate reports.
+It compares titles and opening paragraphs with earlier choices, retained
+stories and articles from the previous three editions. Inspect `event_matches`
+in `candidate-check.json` for likely repeats across different publishers. This
+is a screening aid. An editor must still check event identity and new developments.
+The time must be within 24 hours of the scheduled release or the current time
+if the edition is late. A feed timestamp, edit time or embedded video's date
+cannot substitute for publication. Missing media is allowed. Keep evidence in
+`source-screen/` and rejection counts in `candidate-check.json`. If a batch is
+short, continue through the remaining candidates. Retry unavailable pages and
+refresh intake while there is a shortfall.
+
+To flag specific unusable private reports, include `invalid_source_ids` in the
+dated `editorial-source-review.json` with `publication_blocked` set to true and
+the exact frozen `ranked_ids`. The next preparation pass preserves valid
+positions, stores a revision and replaces only identified failures if enough
+qualified alternatives are available. Editors can supply suggested replacements
+in `preferred_candidate_ids`. These must pass the same eligibility, original-page
+and duplicate checks as other reports. It leaves publication blocked pending
+updated source, category, article, Listen and video review. A diagnosis with
+no affected IDs stays private for editorial resolution. Review the actual
+development, evidence, and relevance of each candidate before approving
+the revised list. Metadata extraction alone does not establish those facts.
+
+The production publisher checks the exact 24-hour window at staging and
+release, binding the reviewed source times to the ready manifest. Keep the
+historical evidence for previous editions unchanged.
+
+When a late release fails because a verified article expired, the next
+preparation pass checks the manifest against the recorded source dates and
+the frozen list. It archives the failed private manifest, replaces the expired
+reports and requires a fresh review. Other release failures, changed evidence,
+holds and published issues do not trigger this recovery.
+
+## Owner authorization — replace unusable source stories, 29 December 2026
+
+For every issue, choose 50 distinct, current, source-backed reports from the
+larger scraped pool. When a candidate fails source, link, date or evidence
+review, skip it and check another candidate; collect more sources if needed.
+Do not stop the whole issue merely because one story fails. The owner authorizes
+replacing unusable stories in a private frozen selection without another approval.
+Record old and replacement IDs, source evidence and selection reasons, and
+recheck affected articles and videos. Never silently change a public edition.
+If fewer than 50 qualifying reports can be verified, keep the issue private and
+continue sourcing; never invent evidence or redate old reporting to reach 50.
+
+## Owner correction — missing source media, 29 December 2026
+
+A missing, inaccessible, unsuitable or unavailable source photograph or clip
+must not block a source-backed news story or the edition. Use verified relevant
+media where available and a text-only article layout or readable source-backed
+graphics where it is not. Aim for five relevant source-footage stories in each
+roundup, but do not hold an edition merely because fewer clips are available.
+Record actual footage, image availability and attribution; never mislabel stills
+or unrelated footage as source video. A missing image or clip is different from
+missing reporting: a story still needs verifiable, current source evidence, a
+working source link and the 50-distinct-story public minimum. Find another
+credible source when the original reporting is inaccessible.
+
+## Owner correction — 9 a.m. across target markets, 29 December 2026
+
+Release each issue at 08:55 in New Zealand's earliest inhabited time zone,
+Pacific/Chatham, allowing a five-minute buffer before the first 09:00 email;
+its daylight-saving rules set the UTC instant. Start server
+intake 12 hours before that release, and be fully validated three hours before
+release. Send the complete authorized issue at 09:00 in each subscriber's own
+time zone. If their zone is absent, the existing country or publication-zone
+fallback applies; it cannot promise the exact local time. Keep prior issues live
+if the next one is incomplete. Do not send a preview or stale reporting. This
+replaces earlier fixed 18:00/03:00/06:00 UTC and at-publication email directions.
+
+Initial geographic scope is New Zealand, Australia, India, Singapore, Japan,
+South Korea, the United Arab Emirates, Saudi Arabia, Qatar, Israel, the United
+Kingdom, Ireland, Germany, France, the Netherlands, Spain, Italy, the United
+States, Canada, Brazil and Mexico; these are working coverage markets, not a
+claim that subscribers are present there.
+The server intake timer is independent of the Mac; editorial/video work is not.
+
+## No repeated video stories — owner clarification, 28 December 2026
+
+Beginning with the next edition, collect at least 50 distinct source-backed
+stories: 30 in the three roundups and at least 20 additional stories for the
+text newspaper. A roundup story is readable from its video story list but must
+not be repeated as a feed card. All six news sections must remain populated by
+non-video stories. Do not alter an already published edition to meet this rule.
+If sourcing cannot satisfy the count or category coverage, block publication.
+
 ## Admin sign-in — owner correction, 27 December 2026
 
 The owner explicitly removed the authenticator-code requirement. Live Admin
@@ -64,9 +155,12 @@ The editorial worker records unresolved source-date or source-quality failures
 in the dated private `editorial-source-review.json`, bound to the exact frozen
 IDs/order. When `publication_blocked` is true, preparation reports
 `blocked_source_review` in Admin and does not assemble or stage the newspaper.
-Preserve the frozen list, intake snapshot, public edition and send history.
-A replacement proposal is private and does not authorize a new frozen ranking.
-After an approved correction, save a new completed review before resuming.
+Actively replace the failed reports using the larger candidate pool, recording
+the original and replacement IDs. The owner has authorized these private
+corrections; no further approval is required. Preserve the intake snapshot,
+public editions and send history. Save a completed source and category review
+for the corrected list before resuming. A block is not a reason to stop looking
+for alternatives.
 
 ## Remote Admin — owner authorization, 26 December 2026
 
@@ -155,16 +249,17 @@ bounded editorial/paraphrasing and video-production dependency, not the clock
 that starts the newspaper. The previous desktop-only handoff failed to create
 the 19 December draft; both the readiness and release deadlines were missed.
 
-`bought-prepare.timer` runs `python -m pipeline.daily_prepare run` every ten
-minutes. At 18:00 UTC it begins the next day's private draft; morning/restart
-passes resume today's draft. An unfinished current draft also receives retry
-passes after the next evening window opens. It collects fresh sources, uses
+`bought-prepare.timer` runs `python -m pipeline.daily_prepare run` every five
+minutes on the VPS. Intake begins 12 hours before the 08:55 Pacific/Chatham
+release. An unfinished current draft also receives retry passes after the next
+intake window opens. It collects fresh sources, uses
 rule-based ranking, excludes reports already public or reserved elsewhere,
-checks original-page context for up to 200 ranked candidates, requires at least
+checks original-page context in batches of 200 ranked candidates, requires at least
 50 with substantial source text, then freezes the dated list. It saves original-page
 context, source-image metadata, a real source-pool statistics snapshot and
 `editorial-input.json` under `pipeline/out/issues/DATE/`. Existing holds and
-owner-finalized choices are respected. It never recuts an existing frozen list.
+owner-finalized choices are respected. Only invalid private choices are replaced
+under the source review procedure above.
 
 `preparation.json` and the desk error identify the actual stage and blocker.
 `python -m pipeline.daily_prepare status --issue DATE` reports it. An awaiting

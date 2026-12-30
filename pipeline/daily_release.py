@@ -11,6 +11,7 @@ from . import desk as dk,db,r2
 from .config import load_config,load_sources
 from . import sourcelist
 from .funnel import publish as fp
+from .editorial.source_dates import STRICT_FROM, require_dates
 
 
 LISTEN_REQUIRED='2026-12-10'   # from this edition on: no Listen audio = not ready, not released
@@ -101,8 +102,22 @@ def prepare_grouped(date, root, now=None):
     assert not (dk.public_dir()/'issues'/date/'issue.json').exists(), 'This edition is already live'
     row = desk.execute('SELECT held,finalized_at,list FROM issues WHERE date=?', (date,)).fetchone()
     assert not row or not row['held'], 'Respect the owner-held issue'
+    dates = None
+    if date >= STRICT_FROM:
+        evidence = (root/'review-evidence.json').read_bytes()
+        dates = json.loads(evidence)['source_dates']
+        source_review = base/'editorial-source-review.json'
+        if source_review.exists():
+            review = json.loads(source_review.read_text())
+            if review.get('issue') == date and review.get('publication_blocked') and (
+                    not row or review.get('ranked_ids') == json.loads(row['list'] or '[]')):
+                raise ValueError('Review the corrected private selection before staging')
     page, media = validate_review(root, date, started, chapter_count=10)
     require_roundups(page)
+    if dates is not None:
+        require_dates(dates, (s['uid'] for s in page['stories']), started, dk.due_at(date, dk.get_settings(desk)))
+        if row and row['finalized_at'] and page['video_selection']['ranked_ids'] != json.loads(row['list'] or '[]'):
+            raise ValueError('Reviewed video ranking does not match the frozen editorial order')
     if row and row['finalized_at']:
         assert set(json.loads(row['list'] or '[]')) == {s['uid'] for s in page['stories']}, 'Respect the finalized editorial list'
     base.mkdir(parents=True, exist_ok=True)
@@ -119,6 +134,10 @@ def prepare_grouped(date, root, now=None):
         page.pop('review_label',None)
         done = now or clock()
         due = dk.due_at(date,dk.get_settings(desk));ready_by=due-timedelta(hours=3)
+        if dates is not None:
+            require_dates(dates, (s['uid'] for s in page['stories']), done, due)
+            if (root/'review-evidence.json').read_bytes() != evidence:
+                raise ValueError('Original dates changed during staging')
         page.setdefault('preparation',{}).update(status='ready', production_staged=True,
             ready_by=dk.stamp(ready_by), prepared_at=dk.stamp(done), deadline_met=done<=ready_by)
         write(stage/'issues'/date/'issue.json',page)
@@ -136,6 +155,9 @@ def prepare_grouped(date, root, now=None):
     manifest=dict(issue=date,state='ready',format='roundups',input_file='roundup-input.json',
         started_at=dk.stamp(started),prepared_at=dk.stamp(done),release_at=dk.stamp(due),ready_by=dk.stamp(ready_by),
         deadline_met=done<=ready_by,feed_sha256=digest(frozen),files=files,newspaper=3,clips=0,podcast=True,subscriber_email=True)
+    if dates is not None:
+        write(base/'ready-source-dates.json', dates)
+        manifest['source_dates_sha256'] = digest(base/'ready-source-dates.json')
     write(base/'edition-ready.json',manifest)
     dk.set_issue(desk,date,state='ready',ready_at=dk.stamp(done),error=None,
         stats=json.dumps(dict(published=len(page['stories']),videos=3,podcast=True,daily_ready=True,deadline_met=done<=ready_by)))
@@ -195,6 +217,11 @@ def release(date,now=None,out=None,public=None,allow_early=False):
         if manifest.get('format')=='roundups':
             from .edition_contract import require_roundups
             require_roundups(page)
+            if date >= STRICT_FROM:
+                original_dates = (base/'ready-source-dates.json').read_bytes()
+                if hashlib.sha256(original_dates).hexdigest() != manifest.get('source_dates_sha256'):
+                    raise ValueError('Original publication evidence changed after staging')
+                require_dates(json.loads(original_dates), (s['uid'] for s in page['stories']), now, now)
             assert not page.get('review_only') and page.get('subscriber_email_authorized'), 'Daily subscriber edition is not authorized'
         elif date>=fp.FIVE_VIDEO_ISSUE:
             assert len(page['stories'])>=MIN_STORIES and len({s['uid'] for s in page['stories']})>=MIN_STORIES,f'Prepared edition needs at least {MIN_STORIES} distinct stories'

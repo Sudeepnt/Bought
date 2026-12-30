@@ -80,6 +80,7 @@ class _Article(HTMLParser):
         self.in_article = 0
         self.paras, self.article_paras = [], []
         self.buf = None
+        self.buf_in_article = False
         self.images, self.meta = [], {}
         self.fig = None
 
@@ -102,11 +103,24 @@ class _Article(HTMLParser):
             self.images.append(im)
         if tag in self.SKIP and tag != "figure":
             self.depth[tag] = self.depth.get(tag, 0) + 1
-        if tag == "p" and not any(self.depth.values()):
-            self.buf = []
+        if tag == "p":
+            # HTML allows omitted </p> tags. Close the previous paragraph at
+            # the next <p>, instead of silently discarding the article body.
+            self._finish_paragraph()
+            if not any(self.depth.values()):
+                self.buf = []
+                self.buf_in_article = bool(self.in_article)
+
+    def _finish_paragraph(self):
+        if self.buf is not None:
+            text = " ".join(" ".join(self.buf).split())
+            if len(text) > 40:
+                (self.article_paras if self.buf_in_article else self.paras).append(text)
+            self.buf = None
 
     def handle_endtag(self, tag):
         if tag == "article" and self.in_article:
+            self._finish_paragraph()
             self.in_article -= 1
         if tag in self.SKIP and tag != "figure" and self.depth.get(tag):
             self.depth[tag] -= 1
@@ -114,16 +128,13 @@ class _Article(HTMLParser):
             if self.fig["img"] is not None:
                 self.fig["img"]["caption"] = " ".join(" ".join(self.fig["caption"]).split())
             self.fig = None
-        if tag == "p" and self.buf is not None:
-            text = " ".join(" ".join(self.buf).split())
-            if len(text) > 40:
-                (self.article_paras if self.in_article else self.paras).append(text)
-            self.buf = None
+        if tag == "p":
+            self._finish_paragraph()
 
     def handle_data(self, data):
         if self.fig is not None and self.lasttag == "figcaption":
             self.fig["caption"].append(data)
-        if self.buf is not None:
+        if self.buf is not None and not any(self.depth.values()):
             self.buf.append(data)
 
 
@@ -143,6 +154,7 @@ def read_article(html: bytes, url: str) -> dict:
     p = _Article()
     try:
         p.feed(html.decode("utf-8", "ignore"))
+        p._finish_paragraph()
     except Exception:                                         # a broken page still gives what was read so far
         pass
     paras = [x for x in (p.article_paras or p.paras) if not BOILER.search(x[:80])]
@@ -301,6 +313,11 @@ def seed_entities(conn, article_id: str, title: str, text: str, date: str, portr
 
 def save_context(conn, article_id: str, url: str, html: bytes, now=None) -> dict:
     got = read_article(html or b"", url)
+    return store_article(conn, article_id, got, now)
+
+
+def store_article(conn, article_id, got, now=None):
+    """Store parsed source text on the database thread after a parallel page check."""
     conn.execute("INSERT OR REPLACE INTO story_context VALUES (?,?,?,?,?)", (article_id, got["text"], got["words"], stamp(now), int(got["words"] < THIN_WORDS)))
     for n, im in enumerate(got["images"], 1):
         conn.execute("INSERT OR IGNORE INTO story_images (id, article_id, url, alt, caption, credit, w, h) VALUES (?,?,?,?,?,?,?,?)",
@@ -308,7 +325,7 @@ def save_context(conn, article_id: str, url: str, html: bytes, now=None) -> dict
     return got
 
 
-def ensure_context(conn, fetcher, ids: list, sources, date: str, download=None, now=None, portraits=None) -> dict:
+def ensure_context(conn, fetcher, ids: list, sources, date: str, download=None, now=None, portraits=None, checked_articles=None) -> dict:
     """For each story of the final list: its page (once), its pictures' facts and thumbnails, its names. Stories done
     before are skipped. Returns counts. download(url) -> bytes; None means pictures are not fetched (tests)."""
     migrate(conn)
@@ -319,9 +336,13 @@ def ensure_context(conn, fetcher, ids: list, sources, date: str, download=None, 
         if not a:
             continue
         have = conn.execute("SELECT * FROM story_context WHERE article_id=?", (aid,)).fetchone()
-        if have is None:
-            html = fetcher.page(a["canonical_url"]) if hasattr(fetcher, "page") else None
-            got = save_context(conn, aid, a["canonical_url"], html or b"", now)
+        checked = (checked_articles or {}).get(aid)
+        if have is None or checked is not None:
+            if checked is not None:
+                got = store_article(conn, aid, checked, now)
+            else:
+                html = fetcher.page(a["canonical_url"]) if hasattr(fetcher, "page") else None
+                got = save_context(conn, aid, a["canonical_url"], html or b"", now)
             if a["image_url"] and not conn.execute("SELECT 1 FROM story_images WHERE article_id=? AND url=?", (aid, a["image_url"])).fetchone():
                 conn.execute("INSERT OR IGNORE INTO story_images (id, article_id, url, credit) VALUES (?,?,?,?)", (f"{aid[:10]}-i0", aid, a["image_url"], a["image_credit"] or ""))
             if got["text"] and not a["summary"]:

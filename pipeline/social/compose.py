@@ -139,7 +139,6 @@ def plan_roundups(desk, issue, site, live_at, now, cfg):
             text=clip(headline,LIMITS[platform]-LINK_LEN-50)+'\n\n'+tail(platform,{})
             media=dict(video=url,reel=url,poster=urljoin(site.rstrip('/')+'/',video.get('poster') or ''),
                        title=video['title'],duration_s=video['duration_s'],portrait=True,chapters=video['chapters'])
-            if video.get('social_video'):media['discord_video']=urljoin(site.rstrip('/')+'/',video['social_video'])
             target=f"{site.rstrip('/')}/#brief-{issue['issue']}-{index+1}"
             when=live_at+timedelta(minutes=slots[index])
             if store.add_post(desk,now,site,issue['issue'],platform,'roundup',video['video'],text,target,media,

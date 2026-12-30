@@ -16,7 +16,9 @@ from pathlib import Path
 import re
 import shutil
 import unicodedata
+from zoneinfo import ZoneInfo
 
+from .editorial.source_dates import STRICT_FROM, instant
 from .funnel.publish import build_page
 from .roundups import probe
 
@@ -82,6 +84,36 @@ def stable_ids(page, previous_order):
     page['clips'] = [numbers[previous[n]] for n in page['clips']]
 
 
+def layout_reader_pages(page, items, video_ids, figures=None):
+    """Size the visible newspaper independently of chapters in the three films."""
+    from .funnel.publish import lay_out_editor, sentence, short_label
+    from .front_page import require_complete_sections
+
+    by_uid = {story['uid']: story for story in page['stories']}
+    visible = [item for item in items if item['id'] not in video_ids]
+    for item, size in lay_out_editor(visible):
+        by_uid[item['id']]['sz'] = size
+    # A section whose only text story was taken by the front page is empty.
+    sections = {s['cat'] for uid, s in by_uid.items()
+                if uid not in video_ids and s['sz'] not in ('lead', 'top', 'b')}
+    missing = {'AI', 'Technology', 'Business', 'Founders', 'Launches', 'Geopolitics'} - sections
+    if missing:
+        raise ValueError('Missing visible section lead: ' + ', '.join(sorted(missing)))
+    page['brief'] = [[by_uid[item['id']]['id'], sentence(short_label(by_uid[item['id']]['t'], 96))]
+                     for item in visible[:3]]
+    if figures is not None:
+        rows = []
+        for entry in figures:
+            story = by_uid[entry['uid']]
+            figure, label = entry['value'].strip(), entry['context'].strip()
+            original = ' '.join([story['t'], story['dek'], *story['body'], story['why']])
+            if not figure or not label or not re.search(r'(?<![\w.,])' + re.escape(figure) + r'(?!\w|[.,]\d)', original):
+                raise ValueError('Front-page figure missing from the linked story')
+            rows.append([figure, label, story['id']])
+        page['nums'] = rows
+    require_complete_sections(page)
+
+
 def validate(plan):
     day = date.fromisoformat(plan["issue"])
     if plan.get("language") != "en" or not plan.get("english_reviewed"):
@@ -107,7 +139,11 @@ def validate(plan):
             raise ValueError(f"English headline must name its subject: {s['id']}")
         if not s.get("text") or not s.get("geography"):
             raise ValueError("Every story needs readable text and a country/economy tag")
-        published = date.fromisoformat(s["source_date"][:10])
+        # The first part of a Chatham news day falls two UTC dates before
+        # the issue. The release gate checks the exact rolling 24 hours.
+        published = (instant(s["source_date"]).astimezone(ZoneInfo("Pacific/Chatham")).date()
+                     if daily and plan["issue"] >= STRICT_FROM
+                     else date.fromisoformat(s["source_date"][:10]))
         if not day - timedelta(days=1) <= published <= day:
             raise ValueError("Stale or future original source date")
         if not s["source_url"].startswith("https://") or re.search(r"techmeme.com/\d{6}/p\d+", s["source_url"]):
@@ -134,6 +170,13 @@ def validate(plan):
         require_selection(plan['issue'], [dict(e, chapters=json.loads(Path(e['timeline']).read_text())['chunks'][1:]) for e in episodes], stories)
     if not seen <= lookup.keys():
         raise ValueError("Shots must refer to known readable articles")
+    if daily and day.isoformat() >= '2026-12-29':
+        text_stories = [s for s in stories if s['id'] not in seen]
+        if len(text_stories) < 20:
+            raise ValueError('Require at least 20 additional stories outside the videos')
+        missing = {'AI', 'Technology', 'Business', 'Founders', 'Launches', 'Geopolitics'} - {s.get('section') for s in text_stories}
+        if missing:
+            raise ValueError('Text sections need stories not covered by video: ' + ', '.join(sorted(missing)))
 
 
 def build(plan_path, output, *, audio=True):
@@ -148,8 +191,18 @@ def build(plan_path, output, *, audio=True):
     dest = root / "issues" / issue
     dest.mkdir(parents=True, exist_ok=True)
     items, pictures = [], {}
+    video_ids = {c.get('id') or c.get('slug') for episode in plan['episodes']
+                 for c in json.loads(Path(episode['timeline']).read_text())['chunks'][1:]}
+    first_text = next((s['id'] for s in plan['stories'] if s['id'] not in video_ids), None)
     for n, s in enumerate(plan["stories"]):
         source = json.loads(Path(s["evidence"]).read_text())
+        if issue >= STRICT_FROM and plan.get('edition_type') == 'daily':
+            from .urls import canonicalize_url
+            if (source.get('id', s['id']) != s['id'] or
+                    canonicalize_url(source['canonical_url']) != canonicalize_url(s['source_url'])):
+                raise ValueError(f"Article does not match the dated source evidence: {s['id']}")
+            if source.get('source_published_at') and instant(source['source_published_at']) != instant(s['source_date']):
+                raise ValueError(f"Article date differs from its original publication time: {s['id']}")
         if not source.get("source_accessible"):
             secondary = Path(s.get("secondary_evidence") or "")
             if not secondary.is_file():
@@ -160,7 +213,7 @@ def build(plan_path, output, *, audio=True):
         if s["source_url"].split("?")[0].rstrip("/") != source["canonical_url"].split("?")[0].rstrip("/"):
             raise ValueError("Source URL does not match intake evidence")
         article = s["article"]
-        editor = dict(section=s["section"], front="lead" if n == 0 else "none", rank=n,
+        editor = dict(section=s["section"], front="lead" if (s["id"] == first_text if issue >= "2026-12-29" else n == 0) else "none", rank=n,
                       t=s["title"], dek=article["dek"], gist=article.get("gist", []),
                       body=article["body"], why=article.get("why", ""),
                       geography=[{"label": s["geography"]}])
@@ -215,6 +268,8 @@ def build(plan_path, output, *, audio=True):
     # Use only the recorded source-pool snapshot; never fabricate intake counts
     # or substitute the preview's 15 stories for the number the pipeline read.
     page = build_page(issue, feed, pictures, review_stats(plan), podcast, [], set())
+    if plan.get('edition_type') == 'daily' and issue >= '2026-12-30':
+        layout_reader_pages(page, items, video_ids, plan.get('front_figures'))
     stable_ids(page, plan.get('stable_story_order', []))
     by_uid = {s["id"]: s for s in plan["stories"]}
     for story in page["stories"]:

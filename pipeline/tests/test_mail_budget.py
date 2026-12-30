@@ -50,3 +50,20 @@ def test_a_failed_send_uses_no_allowance(tmp_path):
     out = mailer.send_morning(d, PAGE, "https://bought.test", NOW, LIVE, box=Box(fail={"a@x.test"}))
     assert (out["sent"], out["failed"]) == (1, 1)
     assert d.execute("SELECT COUNT(*) FROM mail_out").fetchone()[0] == 1
+
+
+def test_configured_ses_budget_uses_rolling_day(tmp_path, monkeypatch):
+    monkeypatch.setenv("BOUGHT_MAIL_DAILY_CAP", "500")
+    monkeypatch.setenv("BOUGHT_MAIL_MONTHLY_CAP", "10000")
+    monkeypatch.setenv("BOUGHT_MAIL_RESERVE", "10")
+    monkeypatch.setenv("BOUGHT_MAIL_DAILY_WINDOW", "rolling_24h")
+    d = desk(tmp_path)
+    mailer.note_sent(d, NOW - timedelta(hours=23), "issue")
+    mailer.note_sent(d, NOW - timedelta(hours=25), "issue")
+    assert mailer.budget(d, NOW) == 489
+    assert mailer.budget(d, NOW, "other") == 499
+
+
+def test_invalid_mail_budget_fails_closed(tmp_path, monkeypatch):
+    monkeypatch.setenv("BOUGHT_MAIL_DAILY_CAP", "unlimited")
+    assert mailer.budget(desk(tmp_path), NOW) == 0

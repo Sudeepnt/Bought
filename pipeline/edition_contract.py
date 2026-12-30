@@ -20,12 +20,24 @@ def require_roundups(page):
         if len(ids) != 10 or len(set(ids)) != 10 or not set(ids) <= known:
             raise ValueError('Each daily roundup requires ten distinct known stories')
         footage = video.get('footage_story_ids') or []
-        if len(set(footage)) < 5 or not set(footage) <= set(ids):
+        if not set(footage) <= set(ids):
+            raise ValueError('Source footage must belong to stories in its roundup')
+        if page['issue'] < '2026-12-29' and len(set(footage)) < 5:
             raise ValueError('Each ten-story roundup needs genuine footage for at least five stories')
         covered += ids
     ranking = (page.get('video_selection') or {}).get('ranked_ids') or []
     if len(covered) != len(set(covered)) or len(ranking) != len(known) or set(ranking) != known or set(covered) != set(ranking[:30]):
         raise ValueError('Roundups must cover the independently ranked top 30 exactly once')
+    if page['issue'] >= '2026-12-29':
+        text_stories = [s for s in page['stories'] if s['uid'] not in set(covered)]
+        if len(text_stories) < 20:
+            raise ValueError('Require at least 20 additional stories outside the 30 video stories')
+        sections = {'AI', 'Technology', 'Business', 'Founders', 'Launches', 'Geopolitics'}
+        missing = sections - {s.get('cat') for s in text_stories}
+        if missing:
+            raise ValueError('Text sections need stories not covered by video: ' + ', '.join(sorted(missing)))
+        if any(s['uid'] in set(covered) and s.get('sz') in ('lead', 'top') for s in page['stories']):
+            raise ValueError('Front-page story cards must not repeat video-covered stories')
 
 
 def require_count(stories, key="uid"):

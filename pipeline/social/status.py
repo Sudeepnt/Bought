@@ -10,7 +10,7 @@ LABELS = {"discord": "Discord", "bluesky": "Bluesky", "x": "X", "youtube": "YouT
           "threads": "Threads", "facebook": "Facebook Page", "reddit": "Reddit", "tiktok": "TikTok", "snapchat": "Snapchat"}
 KEYS = {"discord": ("CONNECT_DISCORD_WEBHOOK_URL",), "bluesky": ("CONNECT_BLUESKY_HANDLE", "CONNECT_BLUESKY_APP_PASSWORD")}
 NOTES = {
-    "discord": "A webhook for the news channel. Posts the film as a file (up to about 9 MB) with the text.",
+    "discord": "A webhook for the news channel. Uploads the 1080p playback file; Discord upload limits may require a server upgrade.",
     "bluesky": "Handle plus an app password. Posts the film natively when Bluesky's video service accepts it, otherwise a link card with the picture.",
     "x": "Uploads the video natively with the dated briefing link. Paid posting is blocked until the owner sets a budget; videos over 140 seconds may require an eligible X subscription.",
     "snapchat": "Bought currently prepares a manual Spotlight post. Snapchat has a partner Public Profile API, but Bought has no approved app or connected profile for it yet.",

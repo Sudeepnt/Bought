@@ -45,10 +45,10 @@ const Shots={
    }
    player.addEventListener("ended",()=>{if(Shots.visible&&Shots.intersecting&&!Shots.muted&&index===Shots.active){Shots.userPaused=false;Shots.select(index+1,{start:0});}});
    player.addEventListener('loadedmetadata',()=>{if(player.dataset.start!==undefined){player.currentTime=+player.dataset.start;delete player.dataset.start;}});
-   for(const event of ['waiting','stalled'])player.addEventListener(event,()=>{player.closest('.watch-card').querySelector('.watch-loading').hidden=player.paused;});
-   for(const event of ['playing','canplay','pause'])player.addEventListener(event,()=>{player.closest('.watch-card').querySelector('.watch-loading').hidden=true;});
+   for(const event of ['waiting','stalled'])player.addEventListener(event,()=>{player.closest('.watch-card').querySelector('.watch-loading').hidden=player.paused;Shots.watchStall(player);});
+   for(const event of ['playing','canplay','pause'])player.addEventListener(event,()=>{player.closest('.watch-card').querySelector('.watch-loading').hidden=true;Shots.clearStall(player);});
    for(const event of ['play','pause'])player.addEventListener(event,()=>Shots.controls());
-   player.addEventListener('error',()=>{player.closest('.watch-card').querySelector('.shot-error').hidden=false;});
+   player.addEventListener('error',()=>{if(player.dataset.fullSource===player.dataset.hls&&player.dataset.hls){Shots.fallback(player);return;}Shots.clearStall(player);player.closest('.watch-card').querySelector('.watch-loading').hidden=true;player.closest('.watch-card').querySelector('.shot-error').hidden=false;});
    player.addEventListener('volumechange',()=>{if(index!==Shots.active)return;Shots.muted=player.muted;player.loop=player.dataset.mode==='preview'||Shots.muted;Shots.controls();});
    for(const event of ['webkitbeginfullscreen','webkitendfullscreen'])player.addEventListener(event,()=>{if(player.webkitDisplayingFullscreen)Shots.intersecting=true;Shots.fullControls();Shots.controls();});
   });
@@ -231,6 +231,23 @@ const Shots={
   const player=Shots.player();if(!player)return;
   Shots.userPaused=false;Shots.source(player,true,0);player.loop=Shots.muted;Shots.resume();Shots.controls();
  },
+ clearStall(player){clearTimeout(player._stallTimer);player._stallTimer=null;},
+ watchStall(player){
+  if(player._stallTimer||player.dataset.mode!=='full'||!player.dataset.hls||player.dataset.fullSource!==player.dataset.hls)return;
+  const at=player.currentTime;
+  player._stallTimer=setTimeout(()=>{player._stallTimer=null;
+   if(player!==Shots.player()||Shots.userPaused||!Shots.visible||!Shots.intersecting||document.hidden)return;
+   if(player.currentTime-at<.25&&player.readyState<3)Shots.fallback(player);
+  },12000);
+ },
+ fallback(player){
+  if(!player.dataset.hls||player.dataset.fullSource!==player.dataset.hls)return;
+  const at=player.currentTime||Number(player.dataset.start)||0;
+  Shots.clearStall(player);player._hls?.destroy();player._hls=null;
+  delete player.dataset.fullSource;delete player.dataset.hls;
+  player.closest('.watch-card').querySelector('.shot-error').hidden=true;
+  Shots.source(player,true,at);if(player===Shots.player())Shots.resume();
+ },
  adaptive(player,start){
   if(player.dataset.fullSource===player.dataset.hls){
    if(start!==null){if(player.readyState)player.currentTime=start;else player.dataset.start=start;}
@@ -241,19 +258,17 @@ const Shots={
   if(!native&&!supported)return false;
   player.dataset.mode='full';player.dataset.fullSource=player.dataset.hls;
   if(start!==null)player.dataset.start=start;
-  if(native){player.src=player.dataset.hls;player.preload='auto';player.load();return true;}
+  if(native){player.src=player.dataset.hls;player.preload='auto';player.load();Shots.watchStall(player);return true;}
   const hls=player._hls=new Hls({enableWorker:true,startPosition:start??0,maxBufferLength:20,
    maxMaxBufferLength:40,backBufferLength:30,maxBufferSize:20000000,
    abrEwmaDefaultEstimate:350000,capLevelToPlayerSize:true});
   hls.on(Hls.Events.ERROR,(_event,data)=>{
    if(!data.fatal)return;
    // Retain the same story/time if adaptive playback is unavailable.
-   const at=player.currentTime||start||0;
-   hls.destroy();player._hls=null;delete player.dataset.fullSource;delete player.dataset.hls;
-   Shots.source(player,true,at);if(player===Shots.player())Shots.resume();
+   Shots.fallback(player);
   });
   hls.on(Hls.Events.MANIFEST_PARSED,()=>{if(player===Shots.player())Shots.resume()});
-  hls.loadSource(player.dataset.hls);hls.attachMedia(player);
+  hls.loadSource(player.dataset.hls);hls.attachMedia(player);Shots.watchStall(player);
   return true;
  },
  source(player,full,start=null){
