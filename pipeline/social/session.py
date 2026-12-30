@@ -14,7 +14,7 @@ def due(a: dict, now) -> bool:
 
 
 def fresh(desk, platform: str, now, request=http) -> dict | None:
-    a = accounts.get(desk, platform)
+    a = brand.publishing_account(desk, platform)
     if not a:
         return None
     if a["status"] == "reconnect":

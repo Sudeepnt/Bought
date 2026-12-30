@@ -149,7 +149,9 @@ def test_facebook_only_configuration_connects_only_the_selected_page(desk, monke
         ]})),
     )
     assert oauth.connect(desk, NOW, "meta", SITE, "CODE", None, request) == ["facebook"]
-    selected = accounts.selected(accounts.get(desk, "facebook"))
+    fb = accounts.get(desk, "facebook")
+    assert fb["access_token"] == "PAGE" and fb["expires_at"] is None and "USER" not in json.dumps(fb)
+    selected = accounts.selected(fb)
     assert selected == {"id": "P1", "name": "Bought Media", "token": "PAGE"}
     assert q(request.find("/me/accounts")[0]["url"])["fields"] == "id,name,access_token"
     assert accounts.get(desk, "instagram") is None
@@ -389,14 +391,75 @@ def test_pinterest_processing_retry_reuses_the_uploaded_media(desk):
 
 def test_facebook_posts_the_film_by_address_with_the_page_token(desk):
     connect(desk, "facebook", settings={"choices": [{"id": "P1", "name": "Bought", "token": "PT1"}], "choice": "P1"})
-    r = Router(("POST", "/P1/videos", (200, {"id": "V1"})), ("GET", "/V1?", (200, {"views": 40, "likes": {"summary": {"total_count": 5}}, "comments": {"summary": {"total_count": 1}}})))
+    r = Router(("GET", "/me?", (200, {"id": "P1", "name": "Bought"})),
+               ("POST", "/P1/videos", (200, {"id": "V1"})), ("GET", "/V1?", (200, {"views": 40, "likes": {"summary": {"total_count": 5}}, "comments": {"summary": {"total_count": 1}}})))
     n = nets(r, desk)["facebook"]
     assert n.post(POST)["url"] == "https://www.facebook.com/P1/videos/V1"
-    f = formdata(r.calls[0])
+    assert r.calls[0]["headers"]["Authorization"] == "Bearer PT1" and q(r.calls[0]["url"]) == {"fields": "id"}
+    f = formdata(r.calls[1])
     assert f["file_url"] == POST["media"]["video"] and f["access_token"] == "PT1"
     assert n.metrics("V1") == {"views": 40, "likes": 5, "shares": 0, "replies": 1}
     assert "access_token" not in q(r.calls[-1]["url"])
     assert r.calls[-1]["headers"]["Authorization"] == "Bearer PT1"
+
+
+def test_facebook_page_outlasts_the_parent_login_without_rewriting_the_saved_grant(desk):
+    connect(desk, "facebook", expires_in=-3600,
+            settings={"choice": "P1", "choices": [{"id": "P1", "name": "Bought", "token": "page-grant"}]})
+    saved = accounts.get(desk, "facebook")
+    seen = Router(("GET", "/me?", (200, {"id": "P1"})), ("POST", "/P1/videos", (200, {"id": "V1"})))
+    n = nets(seen, desk)
+    row = status.row(desk, "facebook", NOW, SITE, n)
+    assert row["state"] == "connected" and row["expires"] is None and "page-grant" not in json.dumps(row)
+    assert pf.check_account(n["facebook"]) == "Bought"
+    assert n["facebook"].post(POST)["id"] == "V1"
+    assert len(seen.find("/me?")) == 2 and len(seen.find("/videos", "POST")) == 1
+    assert all(c["headers"]["Authorization"] == "Bearer page-grant" for c in seen.find("/me?"))
+    assert formdata(seen.calls[-1])["access_token"] == "page-grant"
+    assert accounts.get(desk, "facebook") == saved
+
+
+@pytest.mark.parametrize("choices", [[], [{"id": "P1"}], [{"id": "P1", "token": " "}],
+                                     [{"id": "P2", "token": "other"}], [{"id": "P1", "token": "a"}, {"id": "P1", "token": "b"}]])
+def test_facebook_never_falls_back_to_user_or_ambiguous_grant(desk, choices):
+    connect(desk, "facebook", settings={"choice": "P1", "choices": choices})
+    n = nets(Router(), desk)
+    assert status.row(desk, "facebook", NOW, SITE, n)["state"] == "blocked"
+    with pytest.raises(pf.PostError, match="verified Bought"):
+        n["facebook"].post(POST)
+
+
+@pytest.mark.parametrize("code,body", [(200, {"id": "P2"}), (200, {}), (401, {"error": {"message": "do-not-log-this"}}),
+                                      (429, {}), (503, {})])
+def test_facebook_live_check_refuses_upload_when_identity_is_unconfirmed(desk, code, body):
+    connect(desk, "facebook", expires_in=-3600,
+            settings={"choice": "P1", "choices": [{"id": "P1", "name": "Bought", "token": "page-grant"}]})
+    seen = Router(("GET", "/me?", (code, body)))
+    with pytest.raises(pf.PostError, match="Page") as exc:
+        nets(seen, desk)["facebook"].post(POST)
+    assert len(seen.calls) == (2 if code >= 500 else 1)
+    assert "do-not-log-this" not in str(exc.value) and "page-grant" not in str(exc.value)
+
+
+def test_explicit_facebook_page_expiry_and_reconnect_are_honoured(desk):
+    connect(desk, "facebook", expires_in=-3600,
+            settings={"choice": "P1", "choices": [{"id": "P1", "token": "tok"}]})
+    with pytest.raises(pf.PostError, match="sign-in ended"):
+        nets(Router(), desk)["facebook"].post(POST)
+    accounts.set_settings(desk, "facebook", {"choices": [{"id": "P1", "token": "another"}]})
+    with pytest.raises(pf.PostError, match="connected again"):
+        nets(Router(), desk)["facebook"].post(POST)
+
+
+@pytest.mark.parametrize("grant", [None, "", "USER"])
+def test_meta_without_a_distinct_page_credential_preserves_existing_connection(desk, grant):
+    connect(desk, "facebook", settings={"choice": "P1", "choices": [{"id": "P1", "token": "old"}]})
+    old = accounts.get(desk, "facebook")
+    router = Router(("GET", "oauth/access_token", (200, {"access_token": "USER", "expires_in": 5000000})),
+                    ("GET", "/me/accounts", (200, {"data": [{"id": "P1", "name": "Bought", "access_token": grant}]})))
+    with pytest.raises(pf.PostError, match="separate"):
+        oauth.connect(desk, NOW, "meta", SITE, "CODE", None, router)
+    assert accounts.get(desk, "facebook") == old
 
 
 def test_instagram_makes_a_reel_waits_for_processing_then_publishes(desk):

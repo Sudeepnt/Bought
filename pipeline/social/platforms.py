@@ -561,11 +561,30 @@ class Facebook(Meta):
     name = "facebook"
     login = "meta"
 
+    def _verified_page(self):
+        self.require_brand()
+        page = self.sel()
+        # A stored Page grant can be revoked independently of the login that created it.
+        # Verify with a read only. Do not echo Meta's error body or retry a write.
+        for attempt in range(2):
+            try:
+                code, result, _ = self.http("GET", f"{self.graph()}/me?fields=id",
+                                            headers={"Authorization": "Bearer " + page["token"]})
+            except PostError:
+                code, result = 503, {}
+            if code == 200 and isinstance(result, dict) and result.get("id") == brand.IDS["facebook"]:
+                return page
+            if code < 500 or attempt:
+                break
+        if code >= 500 or code == 429:
+            raise PostError("Facebook Page check unavailable. No upload was attempted.")
+        raise PostError("Facebook could not verify the Bought Media Page. Check the Page connection before retrying.")
+
     def check(self) -> str:
-        return self.sel()["name"] or "Facebook Page"
+        return self._verified_page()["name"] or "Facebook Page"
 
     def post(self, post: dict) -> dict:
-        s = self.sel()
+        s = self._verified_page()
         vurl, _ = self.video(post)
         text = with_link(post["text"], post["link"])
         if vurl:

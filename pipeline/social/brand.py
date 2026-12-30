@@ -39,6 +39,29 @@ def linkedin_organization():
     return author if re.fullmatch(r"urn:li:organization:[1-9][0-9]*", author) else ""
 
 
+def facebook_page_token(account):
+    """Only a credential explicitly issued for the selected Bought Page. Never fall back to a user."""
+    settings = account.get("settings") or {}
+    page = IDS["facebook"]
+    if account.get("external_id") != page or settings.get("choice") != page:
+        return None
+    chosen = [c for c in settings.get("choices", []) if c.get("id") == page]
+    if len(chosen) == 1 and isinstance(chosen[0].get("token"), str):
+        return chosen[0]["token"].strip() or None
+    return None
+
+
+def publishing_account(desk, platform):
+    """Legacy Facebook rows store the user grant's lifetime alongside a separate long-lived Page grant."""
+    a = accounts.get(desk, platform)
+    if platform == "facebook" and a:
+        token = facebook_page_token(a)
+        if token and token != a.get("access_token"):
+            # Only the parent login has that expiry. The Page is checked live before each upload.
+            return {**a, "access_token": token, "expires_at": None, "refresh_token": None}
+    return a
+
+
 def matches(platform, account):
     """Check the account AND any selected sub-destination before accepting credentials or uploading."""
     if not account:
@@ -56,7 +79,9 @@ def matches(platform, account):
         return False
     if platform in ("x", "instagram", "threads", "pinterest") and handle(account.get("name")) != HANDLES[platform]:
         return False
-    if platform in ("facebook", "instagram", "pinterest"):
+    if platform == "facebook":
+        return bool(facebook_page_token(account))
+    if platform in ("instagram", "pinterest"):
         target = PINTEREST_BOARD if platform == "pinterest" else IDS[platform]
         return settings.get("choice") == target and accounts.selected(account)["id"] == target
     return True

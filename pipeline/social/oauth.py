@@ -252,6 +252,8 @@ def discover(login: str, tokens: dict, request=http) -> list[dict]:
         pages = [p for p in pages if p["id"] == brand.IDS["facebook"]]
         if not pages:
             raise PostError("Allow access to the Bought Media Page, then connect again.")
+        if len(pages) != 1 or not pages[0].get("access_token") or pages[0]["access_token"] == t:
+            raise PostError("Meta did not return a separate Bought Media Page credential.")
         fb = [{"id": p["id"], "name": p["name"], "token": p["access_token"]} for p in pages]
         ig = [{"id": p["instagram_business_account"]["id"], "name": "@" + p["instagram_business_account"].get("username", ""), "token": p["access_token"], "page_id": p["id"]}
               for p in pages if p.get("instagram_business_account")]
@@ -282,8 +284,10 @@ def connect(desk, now, login: str, site: str, code: str, verifier: str | None, r
         if not tokens.get("refresh_token"):
             raise PostError("Google did not grant offline access. Reconnect the Bought channel for daily publishing.")
     for f in found:
-        accounts.save(desk, now, f["platform"], name=f["name"], external_id=f["external_id"], access_token=tokens["access_token"], refresh_token=tokens.get("refresh_token"),
-                      expires_in=tokens.get("expires_in"), refresh_expires_in=tokens.get("refresh_expires_in") or tokens.get("refresh_token_expires_in"),
+        # Long-lived Page grants have their own lifetime. Do not persist the parent login for Facebook.
+        grant = {"access_token": brand.facebook_page_token(f)} if f["platform"] == "facebook" else tokens
+        accounts.save(desk, now, f["platform"], name=f["name"], external_id=f["external_id"], access_token=grant["access_token"], refresh_token=grant.get("refresh_token"),
+                      expires_in=grant.get("expires_in"), refresh_expires_in=grant.get("refresh_expires_in") or grant.get("refresh_token_expires_in"),
                       scopes=scope, settings=f["settings"])
     return [f["platform"] for f in found]
 

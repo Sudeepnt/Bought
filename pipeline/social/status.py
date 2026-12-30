@@ -108,7 +108,7 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
         saved=accounts.get(desk,platform)
         out.update(state="connected" if ok else "keys_missing", needs=[] if ok else list(KEYS[platform]), can_check=ok,name=saved['name'] if saved else None)
         return out
-    a = accounts.get(desk, platform)
+    a = brand.publishing_account(desk, platform)
     if (platform == "linkedin" and not a and not nets[platform].configured()) or (a and not brand.matches(platform, a)):
         out.update(state="blocked", callback=None, can_check=False,
                    detail=oauth.LOGINS[login].note if platform == "linkedin" else brand.reason(platform))
