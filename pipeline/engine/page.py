@@ -1,0 +1,51 @@
+"""The engine's part of the admin's Reader interest page. Reads two small files; everything from a feed is escaped."""
+from __future__ import annotations
+
+from html import escape as e
+
+from .. import desk as dk
+from . import flow, tuning as T
+from .features import words
+
+
+def _learned(model: dict) -> tuple:
+    rows = [(k, f["effect"]) for k, f in (model.get("features") or {}).items()
+            if f["stories"] >= T.SHOW_STORIES and k.partition(":")[0] in ("cat", "topic", "name", "src")]
+    more = [k for k, v in sorted(rows, key=lambda r: -r[1]) if v >= 0.05][:6]
+    less = [k for k, v in sorted(rows, key=lambda r: r[1]) if v <= -0.05][:6]
+    name = lambda ks: ", ".join(dict.fromkeys(e(words(k)) for k in ks))
+    return name(more), name(less)
+
+
+def _rows(items: list) -> str:
+    return "".join(f'<tr><td>{e(s["title"])}<br><small>{e(s["category"])} · {e(s["source"])}</small></td><td>{e(s["why"])}</td></tr>' for s in items[:5])
+
+
+def section(desk) -> str:
+    """HTML for one card. Read only."""
+    model, how = flow.load_model() or {}, flow.mode(desk)
+    status = ("<b>On.</b> The engine picks the stories." if how == "on" else "<b>Watching only.</b> It writes down what it would pick. The paper is still made the usual way.")
+    out = f'<div class="card" id="engine"><h2>What the engine has learned</h2><p>{status}</p>'
+    if not model.get("stories"):
+        return out + '<p class="hint">Nothing yet. It learns from stories that readers saw on the front page, and none have been counted so far.</p></div>'
+    more, less = _learned(model)
+    out += (f'<p>From {model["stories"]:,} stories in {model["issues"]:,} issue{"s" if model["issues"] != 1 else ""}, seen {model["views"]:,} times. '
+            f'With this much evidence, reader interest has {round(100 * model["trust"])}% of its full say.</p>')
+    out += f"<p><b>Readers do more with:</b> {more}</p>" if more else ""
+    out += f"<p><b>Readers do less with:</b> {less}</p>" if less else ""
+    out += "" if more or less else '<p class="hint">No clear favourites yet.</p>'
+    last = next(iter(flow.latest_records()), None)
+    r = flow.record(last) if last else None
+    if r and r["mode"] == "shadow":
+        picked, paper = {s["id"] for s in r["picked"]}, set(r["paper"])
+        new = [s for s in r["picked"] if s["id"] not in paper]
+        out += f'<h2>{e(dk.datetime.strptime(last, "%Y-%m-%d").strftime("%-d %B"))}: what it would have changed</h2><p>It would have kept {len(picked & paper)} of {len(paper)} stories.</p>'
+        for title, items in (("It would have added", new), ("It would have left out", r["left_out"])):
+            if items:
+                out += f"<h3>{title}</h3><table>{_rows(items)}</table>"
+        if r.get("unchecked"):
+            out += f'<p class="hint">{r["unchecked"]} of its picks were never opened that day, so some might have failed the source check.</p>'
+    elif r:
+        out += (f'<h2>{e(dk.datetime.strptime(last, "%Y-%m-%d").strftime("%-d %B"))}: what it picked</h2><p>{len(r["picked"])} stories and {len(r["spares"])} spares, '
+                f'from {r["usable"]:,} usable stories.</p><table>{_rows(r["picked"])}</table>')
+    return out + "</div>"

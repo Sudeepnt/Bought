@@ -23,7 +23,8 @@ PKG = Path(__file__).resolve().parent
 ROOT = PKG.parent
 ZONES = {"IST": "Asia/Kolkata", "UTC": "UTC", "NZ-CHAT": "Pacific/Chatham"}
 DEFAULTS = {"publish_time": "06:00", "publish_zone": "UTC", "reader_hours": "4", "auto_fetch_minutes": "0", "site_url": os.environ.get("SITE_URL", ""), "mail_address": "", "mail_mode": "morning", "mail_morning": "07:00",
-            "fast_lane": "1", "fast_lane_in_reader_hours": "0", "x_monthly_budget_usd": "0", "x_daily_cap_usd": "0", "reddit_approved": "0"}
+            "fast_lane": "1", "fast_lane_in_reader_hours": "0", "x_monthly_budget_usd": "0", "x_daily_cap_usd": "0", "reddit_approved": "0",
+            "engine_mode": "shadow", "engine_min_per_category": "4"}      # pipeline/engine/: shadow = only writes down what it would pick
 STAGES = ("review", "finalized", "building", "ready", "live")
 
 SCHEMA = """
@@ -126,6 +127,15 @@ def save_settings(desk, values: dict) -> dict:
             if not 0 <= v <= 10000:
                 raise ValueError("a budget is between 0 and 10000 dollars")
             clean[money] = f"{v:g}"
+    if "engine_mode" in values:
+        if values["engine_mode"] not in ("shadow", "on"):
+            raise ValueError("the engine is shadow (it only watches) or on")
+        clean["engine_mode"] = values["engine_mode"]
+    if "engine_min_per_category" in values:
+        n = int(values["engine_min_per_category"])
+        if not 1 <= n <= 8:
+            raise ValueError("every category gets between 1 and 8 stories at least")
+        clean["engine_min_per_category"] = str(n)
     for k, v in clean.items():
         desk.execute("INSERT OR REPLACE INTO settings VALUES (?,?)", (k, v))
     return clean

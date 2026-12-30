@@ -12,6 +12,7 @@ import dataclasses
 import fcntl
 import hashlib
 import json
+import logging
 import shutil
 import tempfile
 from datetime import datetime, timedelta, timezone
@@ -24,11 +25,14 @@ from .config import load_config
 from .edition_contract import require_count
 from .editorial import report_overlap, source_pool, store as context
 from .editorial.source_dates import STRICT_FROM, in_window, instant
+from .engine import flow as engine
 from .funnel import issue as funnel
 from .funnel.publish import unique_items
 from .ingest import LiveFetcher
 from .output import write_feed
 from .urls import canonicalize_url
+
+log = logging.getLogger(__name__)
 
 
 def target_date(now, settings=None):
@@ -156,6 +160,104 @@ def source_backed_selection(news, desk, cfg, sources, date, now, *, exclude=(), 
     return ids
 
 
+def screen_pool(news, desk, cfg, date, now, candidates, *, needed=50, keep=(), preferred=(), report=None):
+    """The source checks alone: every candidate that passed, {id: result}. A small extra check names its own report file,
+    so candidate-check.json stays the record of the full pool."""
+    base = daily_release.root_for(date)
+    path = base/'candidate-check.json'
+    before = path.read_bytes() if report and path.exists() else None
+    fetcher = LiveFetcher(cfg)
+    try:
+        return source_pool.screen(fetcher, candidates, base, date, now,
+                                  dk.due_at(date, dk.get_settings(desk)), needed=needed, already=keep,
+                                  recent=report_overlap.recent_reports(dk.public_dir(), date), preferred=preferred)
+    finally:
+        fetcher.close()
+        if before is not None:
+            path.replace(base/report)
+            path.write_bytes(before)
+
+
+def store_context(news, cfg, sources, date, now, ids, valid):
+    fetcher = LiveFetcher(cfg)
+    try:
+        context.ensure_context(news, fetcher, ids, sources, date, now=now,
+                               checked_articles={uid: valid[uid]['article'] for uid in ids})
+    finally:
+        fetcher.close()
+
+
+def engine_selection(news, desk, cfg, sources, date, now):
+    """The engine's 50 (pipeline/engine/) plus its spares. Same eligibility, original-page, date and duplicate checks as
+    source_backed_selection: its bucket of 200 is only checked first. Fewer than 65 passing means fewer spares; fewer
+    than 50 keeps the issue private, as always."""
+    candidates = list(ranked_pool(news, desk, date, now))
+    try:
+        plan = engine.plan_for(news, desk, candidates, date, now)
+    except Exception:                           # a fault in the learning must not cost an issue: pick the usual way
+        log.exception('engine: could not plan %s, using the usual selection', date)
+        engine.save_spares(daily_release.root_for(date), date, now, [])
+        return source_backed_selection(news, desk, cfg, sources, date, now)
+    save_state(desk, date, 'checking_sources',
+               f'Checking original timestamps and full text across {len(candidates)} candidates', now)
+
+    def screen(wanted, only=False):
+        chosen = set(wanted)
+        rows = [s for s in candidates if s['id'] in chosen] if only else candidates
+        return screen_pool(news, desk, cfg, date, now, rows, preferred=wanted, needed=len(rows) if only else 50,
+                           report='category-check.json' if only else None)
+
+    ids, spares, valid = engine.select(news, desk, cfg, sources, plan, date, now, screen)
+    if len(ids) < 50:
+        raise ValueError(f'Only {len(valid)} of {len(candidates)} candidates have current, distinct '
+                         'original reporting with substantial original-page text. Need 50. '
+                         'Continuing collection on the next intake.')
+    store_context(news, cfg, sources, date, now, ids + [s['id'] for s in spares], valid)
+    engine.save_spares(daily_release.root_for(date), date, now, spares)
+    return ids
+
+
+def swap_from_spares(news, desk, cfg, sources, date, now, bad, inputs, keep, exclude):
+    """{bad id: prepared spare of the same category}, each checked again now. Empty when the engine is off or no spare fits."""
+    base = daily_release.root_for(date)
+    spares = [s for s in engine.load_spares(base, date) if s['id'] not in exclude]
+    if not engine.on(desk) or not spares:
+        return {}
+    wanted = {s['id'] for s in spares}
+    rows = [s for s in ranked_pool(news, desk, date, now) if s['id'] in wanted]
+    good = screen_pool(news, desk, cfg, date, now, rows, needed=max(1, len(rows)), keep=keep,
+                       preferred=[s['id'] for s in spares], report='spare-check.json')
+    changes = engine.match_spares(bad, {s['id']: engine.category(s['category']) for s in inputs['stories']}, spares, good)
+    store_context(news, cfg, sources, date, now, list(changes.values()), good)
+    return changes
+
+
+def replacements_for(news, desk, cfg, sources, date, now, bad, inputs, keep, exclude, preferred):
+    """{bad id: new id}. Prepared spares first, then the wider pool, category by category, so no section shrinks."""
+    if not engine.on(desk):
+        found = source_backed_selection(news, desk, cfg, sources, date, now,
+                                        exclude=exclude, keep=keep, needed=len(bad), preferred=preferred)
+        return dict(zip(bad, found))
+    changes = swap_from_spares(news, desk, cfg, sources, date, now, bad, inputs, keep, exclude)
+    texts = {r['article_id']: r['excerpt'] for r in news.execute('SELECT article_id, excerpt FROM story_context')} if changes else {}
+    rows = {r['id']: r for r in news.execute('SELECT id, canonical_url, title FROM articles')}
+    known = lambda uid: dict(id=uid, link=rows[uid]['canonical_url'], title=rows[uid]['title'], text=texts.get(uid))
+    keep, exclude = [*keep, *map(known, changes.values())], set(exclude) | set(changes.values())
+    old = {s['id']: engine.category(s['category']) for s in inputs['stories']}
+    left = {}
+    for uid, why in bad.items():
+        if uid not in changes and why not in engine.SOFT:
+            left.setdefault(old[uid], []).append(uid)
+    for section, uids in left.items():
+        same = [s['id'] for s in ranked_pool(news, desk, date, now) if engine.category(s['section']) == section]
+        found = source_backed_selection(news, desk, cfg, sources, date, now, exclude=exclude, keep=keep,
+                                        needed=len(uids), preferred=[*(i for i in preferred if i in same), *same])
+        changes.update(zip(uids, found))
+        texts.update({r['article_id']: r['excerpt'] for r in news.execute('SELECT article_id, excerpt FROM story_context')})
+        keep, exclude = [*keep, *map(known, found)], exclude | set(found)
+    return changes
+
+
 def snapshot(news, desk, date, now, evidence):
     from .intake_stats import scrape_run
     total = news.execute('SELECT COUNT(*) FROM articles').fetchone()[0]
@@ -214,6 +316,8 @@ def collect_if_due(news, desk, cfg, sources, date, now):
                 raise IntakeInProgress('The regular feed refresh is due within two minutes. Waiting for its results.')
     if not recent or instant(recent['at']) <= now-timedelta(minutes=interval):
         save_state(desk, date, 'collecting', 'Collecting and ranking configured sources on the VPS', now)
+        if engine.on(desk):
+            sources = engine.order_sources(sources)
         result = funnel.intake(news, cfg, sources, now, settings=dk.get_settings(desk), desk=desk)
         dk.record_run(desk, result['ingest'], datetime.now(timezone.utc))
 
@@ -235,7 +339,12 @@ def freeze(news, desk, cfg, sources, date, now):
     elif not ids:
         # Rules only: routine intake/ranking has no model or desktop dependency.
         collect_if_due(news, desk, cfg, sources, date, now)
-        ids = source_backed_selection(news, desk, cfg, sources, date, now)
+        if date >= STRICT_FROM and engine.on(desk):
+            ids = engine_selection(news, desk, cfg, sources, date, now)
+        else:
+            ids = source_backed_selection(news, desk, cfg, sources, date, now)
+            if date >= STRICT_FROM:
+                engine.shadow(news, desk, list(ranked_pool(news, desk, date, now)), ids, base, date, now)
     rows = {r['id']: dict(r) for r in news.execute('SELECT * FROM articles')}
     items = [rows[i] for i in ids]
     require_count(items, key='id')
@@ -271,12 +380,12 @@ def prepare_inputs(news, desk, cfg, sources, date, ids, now, *, revision=None):
         context.ensure_context(news, fetcher, ids, sources, date, now=now)
     finally:
         fetcher.close()
-    stories = []
-    previous = {s['id']: s for s in revision['stories']} if revision else {}
-    for uid in ids:
+    previous = {s['id']: {k: v for k, v in s.items() if k != 'picture'}
+                for s in [*revision['stories'], *revision.get('spares', [])]} if revision else {}
+
+    def handoff(uid):
         if uid in previous:
-            stories.append(previous[uid])
-            continue
+            return previous[uid]
         article = dict(news.execute('SELECT * FROM articles WHERE id=?', (uid,)).fetchone())
         ctx = news.execute('SELECT * FROM story_context WHERE article_id=?', (uid,)).fetchone()
         images = [dict(r) for r in news.execute('SELECT * FROM story_images WHERE article_id=?', (uid,))]
@@ -293,16 +402,24 @@ def prepare_inputs(news, desk, cfg, sources, date, ids, now, *, revision=None):
                                 source_checked_at=checked['checked'], source_text_hash=checked['text_hash'])
         evidence_path = base / 'source-evidence' / f'{uid}.json'
         write_feed(evidence, evidence_path)
-        stories.append(dict(id=uid, title=article['title'], source_url=article['canonical_url'],
-                            source=article['source'], reported_published_at=article['published_at'],
-                            summary=article['summary'], category=article['category'], score=article['score'],
-                            evidence=str(evidence_path), source_words=evidence['words'],
-                            source_published_at=evidence.get('source_published_at'),
-                            requires_original_date_verification=True))
+        return dict(id=uid, title=article['title'], source_url=article['canonical_url'],
+                    source=article['source'], reported_published_at=article['published_at'],
+                    summary=article['summary'], category=article['category'], score=article['score'],
+                    evidence=str(evidence_path), source_words=evidence['words'],
+                    source_published_at=evidence.get('source_published_at'),
+                    requires_original_date_verification=True)
+
+    stories = [handoff(uid) for uid in ids]
     result = dict(issue=date, edition_type='daily', language='en', ranked_ids=ids, stories=stories,
                   intake_stats=json.loads((base/'intake-stats.json').read_text()),
                   output_plan=str(base/'editorial-plan.json'),
                   instructions='Verify original publication dates and evidence. Paraphrase substantive English articles with subject-first headlines, country/economy tags, What happened and Why it matters. Follow VIDEO_RULES.md for three rendered roundups of the top 30. Do not publish or send mail from the editorial worker.')
+    spares = [s for s in engine.load_spares(base, date) if s['id'] not in ids]
+    if spares:
+        # Not part of the edition: ranked_ids and stories stay exactly the paper's 50.
+        result['spares'] = [dict(handoff(s['id']), picture=s.get('picture')) for s in spares]
+        result['spares_instructions'] = ('Private spares. Verify and paraphrase each one like a story and keep it under spare_stories '
+            'in the editorial plan, never in stories, the paper, Listen, films or email. See DAILY_EDITION.md, Prepared spares.')
     if revision is None:
         write_feed(result, path)
     return result
@@ -328,11 +445,15 @@ def replace_invalid_sources(news, desk, cfg, sources, date, now):
         for key in ('invalid_source_ids', 'original_date_metadata_missing_ids', 'source_inaccessible_ids',
                     'examples_outside_24h_ids', 'stale_source_ids', 'duplicate_report_ids'):
             bad.update({uid: key for uid in review.get(key, []) if uid in ids})
+        if engine.on(desk):                     # the story is sound but its picture or clip is not: only a prepared spare replaces it
+            for key in engine.SOFT:
+                bad.update({uid: key for uid in review.get(key, []) if uid in ids and uid not in bad})
     due = dk.due_at(date, dk.get_settings(desk))
     for s in inputs['stories']:
         stamp = s.get('source_published_at')
         if stamp and not in_window(instant(stamp), now, due):
             bad[s['id']] = 'outside_original_date_window'
+    bad = {uid: bad[uid] for uid in ids if uid in bad}
     if not bad:
         return
     frozen = load('issue.json')
@@ -350,17 +471,27 @@ def replace_invalid_sources(news, desk, cfg, sources, date, now):
             keep.append(dict(id=uid, link=s['source_url'], title=s['title'], text=saved.get('excerpt'),
                              text_hash=saved.get('source_text_hash')))
     collect_if_due(news, desk, cfg, sources, date, now)
-    replacements = source_backed_selection(news, desk, cfg, sources, date, now,
-        exclude=previous.union(ids), keep=keep, needed=len(bad), preferred=review.get('preferred_candidate_ids', ()))
-    changes = dict(zip([uid for uid in ids if uid in bad], replacements))
+    changes = replacements_for(news, desk, cfg, sources, date, now, bad, inputs, keep, previous.union(ids),
+                               review.get('preferred_candidate_ids', ()))
+    if not changes:
+        return
+    spares = engine.load_spares(base, date)
+    from_spares = {s['id'] for s in spares}.intersection(changes.values())
+    unchanged = [uid for uid in bad if uid not in changes]         # no spare with a picture: it stays and runs as text
+    bad = {uid: why for uid, why in bad.items() if uid in changes}
     revised = [changes.get(uid, uid) for uid in ids]
     handoff = prepare_inputs(news, desk, cfg, sources, date, revised, now, revision=inputs)
     records = [dict(old_id=uid, new_id=changes[uid], reason=bad[uid], position=i+1,
                     recheck_video=i<30) for i, uid in enumerate(ids) if uid in bad]
+    if engine.on(desk):
+        for r in records:
+            r.update(prepared_spare=r['new_id'] in from_spares, films_to_render_again=engine.films_with(base, r['old_id']))
     pending = dict(issue=date, ranked_ids=revised, original_ranked_ids=ids, replacements=records,
                    previously_rejected_ids=sorted(previous.union(bad)), checked_at=dk.stamp(now),
                    publication_blocked=True, detail=f'Replaced {len(bad)} private reports. Review the updated '
                    'sources, text, category fit, affected film chapters and Listen before staging.')
+    if unchanged:
+        pending['kept_as_text_ids'] = unchanged
     # Never run cut_list on an existing issue: it clears translations and cached audio.
     with tempfile.TemporaryDirectory(dir=base) as tmp:
         fresh = funnel.cut_list(news, cfg, date, revised, now, sources, out_root=tmp)
@@ -378,7 +509,7 @@ def replace_invalid_sources(news, desk, cfg, sources, date, now):
             raise ValueError('Desk or issue changed while finding alternatives. Recheck the private draft.')
         backup = base/'selection-revisions'/now.strftime('%Y%m%dT%H%M%S%fZ')
         backup.mkdir(parents=True)
-        for name in ('issue.json', 'editorial-input.json', 'editorial-source-review.json', 'intake-stats.json'):
+        for name in ('issue.json', 'editorial-input.json', 'editorial-source-review.json', 'intake-stats.json', 'spares.json'):
             if (base/name).is_file():
                 shutil.copy2(base/name, backup/name)
         write_feed(pending, backup/'replacement-record.json')
@@ -388,9 +519,11 @@ def replace_invalid_sources(news, desk, cfg, sources, date, now):
             write_feed(pending, base/'editorial-source-review.json')
             write_feed(fresh, base/'issue.json')
             write_feed(handoff, base/'editorial-input.json')
+            if from_spares:
+                engine.save_spares(base, date, now, [s for s in spares if s['id'] not in from_spares])
             dk.set_issue(desk, date, list=json.dumps(revised))
         except BaseException:
-            for name in ('issue.json', 'editorial-input.json', 'editorial-source-review.json'):
+            for name in ('issue.json', 'editorial-input.json', 'editorial-source-review.json', 'spares.json'):
                 if (backup/name).exists():
                     write_feed(json.loads((backup/name).read_text()), base/name)
                 else:
@@ -519,7 +652,8 @@ def run(date=None, *, now=None):
                               f'{len(ids)} articles frozen; {len(ids)-thin} have substantial original-page context. '
                               'Editorial paraphrasing, original-date verification and rendered roundups are pending. '
                               'No server editorial/video worker is configured.', current(),
-                              selected_count=len(ids), thin_sources=thin, editorial_input=str(base/'editorial-input.json'))
+                              selected_count=len(ids), thin_sources=thin,
+                              **({'spares': len(inputs['spares'])} if inputs.get('spares') else {}), editorial_input=str(base/'editorial-input.json'))
         except IntakeInProgress as pending:
             return save_state(desk, date, 'collecting', str(pending), current())
         except Exception as exc:
