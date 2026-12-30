@@ -41,5 +41,32 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: bash -n deploy/setup.sh
+      - run: for f in deploy/*.sh; do bash -n "$f"; done
       - run: docker run --rm -v "$PWD:/srv/bought" -e BOUGHT_DOMAIN=bought.example -e BOUGHT_ROOT=/srv/bought -e BOUGHT_LOG=/tmp/caddy.log caddy:2 caddy validate --config /srv/bought/deploy/Caddyfile --adapter caddyfile
+  # Puts main live once every test has passed. Off until the repository variable BOUGHT_AUTO_DEPLOY is "on": see README.
+  deploy:
+    needs: [python, backend, deploy-config]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.BOUGHT_AUTO_DEPLOY == 'on'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: production
+    permissions: {}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      HOST: ${{ secrets.BOUGHT_DEPLOY_HOST }}
+    steps:
+      - name: Put this commit live
+        env:
+          KEY: ${{ secrets.BOUGHT_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.BOUGHT_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          ssh -i "$RUNNER_TEMP/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ConnectTimeout=20 -o ServerAliveInterval=30 \
+            "bought-deploy@$HOST" "$GITHUB_SHA"
+      - name: Check the public site
+        run: curl -fsS --retry 5 --retry-all-errors -m 20 "https://$HOST/healthz"
