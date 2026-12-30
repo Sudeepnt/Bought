@@ -54,6 +54,47 @@ def test_paid_x_is_waiting_and_already_sent_rows_cannot_be_sent_twice(desk):
  assert run.post_one(desk,row,NOW,{'discord':Net()})=='waiting'
 
 
+def test_buffer_native_video_waits_for_confirmed_delivery(desk,monkeypatch):
+ monkeypatch.setenv('CONNECT_BUFFER_API_KEY','test-only')
+ monkeypatch.setenv('CONNECT_BUFFER_ORGANIZATION_ID','org')
+ monkeypatch.setenv('CONNECT_BUFFER_X_CHANNEL_ID','channel-x')
+ calls=[]
+ def api(method,url,headers=None,body=None,raw=None,timeout=30):
+  calls.append((url,body))
+  if url.endswith('/uploads/url'):
+   assert body['url'].endswith('1080p.mp4')
+   return 200,{'id':'asset-1','status':'ready'},{}
+  query=body['query']
+  if 'posts(first: 30' in query:return 200,{'data':{'posts':{'edges':[]}}},{}
+  if 'createPost' in query:
+   assert body['variables']['input']['assets']==[{'video':{'id':'asset-1'}}]
+   assert body['variables']['input']['mode']=='shareNow'
+   assert body['variables']['input']['metadata']=={'twitter':{'isAiGenerated':True}}
+   return 200,{'data':{'createPost':{'post':{'id':'buffer-1','status':'scheduled','externalLink':None}}}},{}
+  if 'post(input:' in query:
+   return 200,{'data':{'post':{'id':'buffer-1','status':'sent','externalLink':'https://x.com/BoughtMediaHQ/status/1'}}},{}
+  raise AssertionError(query)
+ compose.plan(desk,paper(),'https://bought.media',NOW,NOW)
+ row=desk.execute("SELECT * FROM social_posts WHERE platform='x' ORDER BY id LIMIT 1").fetchone()
+ net=platforms.Buffer('x',request=api,desk=desk,now=NOW)
+ assert run.post_one(desk,row,NOW,{'x':net})=='waiting'
+ queued=desk.execute('SELECT status,external_id FROM social_posts WHERE id=?',(row['id'],)).fetchone()
+ assert tuple(queued)==('submitted','buffer-1')
+ assert run.reconcile_submitted(desk,NOW,{'x':net})=={'posted':1,'failed':0}
+ published=desk.execute('SELECT status,url FROM social_posts WHERE id=?',(row['id'],)).fetchone()
+ assert tuple(published)==('posted','https://x.com/BoughtMediaHQ/status/1')
+ assert len([url for url,_ in calls if url.endswith('/uploads/url')])==1
+
+
+def test_buffer_pinterest_needs_board_and_attaches_video(desk,monkeypatch):
+ monkeypatch.setenv('CONNECT_BUFFER_API_KEY','test-only')
+ monkeypatch.setenv('CONNECT_BUFFER_ORGANIZATION_ID','org')
+ monkeypatch.setenv('CONNECT_BUFFER_PINTEREST_CHANNEL_ID','channel-pin')
+ net=platforms.Buffer('pinterest',request=lambda *a,**k: (_ for _ in ()).throw(AssertionError('should not call')))
+ with pytest.raises(platforms.PostError,match='board ID'):
+  net.post({'text':'Bought {link}','link':'https://bought.media/go/1','media':{'video':'https://bought.media/film.mp4','title':'Bought Daily'}})
+
+
 class DiscordAPI:
  def __init__(self):self.channels=[];self.messages={};self.hooks=[];self.mutations=0
  def __call__(self,method,url,headers=None,body=None):

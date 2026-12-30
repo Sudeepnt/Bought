@@ -683,8 +683,107 @@ class Telegram(Net):
         return {"id": str(mid), "url": f"https://t.me/{chat.lstrip('@')}/{mid}"}
 
 
+class Buffer(Net):
+    """Official Buffer API route for a channel whose direct API is unavailable.
+
+    A submitted Buffer post is not counted as published until a later status
+    check reports ``sent``. This keeps an accepted queue entry from being
+    mistaken for a native video on the destination network.
+    """
+    via_buffer = True
+    API = "https://api.buffer.com"
+
+    def __init__(self, platform, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.name = platform
+        self.key = env("CONNECT_BUFFER_API_KEY")
+        self.organization = env("CONNECT_BUFFER_ORGANIZATION_ID")
+        self.channel = env(f"CONNECT_BUFFER_{platform.upper()}_CHANNEL_ID")
+
+    def configured(self) -> bool:
+        return bool(self.key and self.organization and self.channel)
+
+    def gql(self, query: str, variables: dict) -> dict:
+        s, body, _ = self.http("POST", self.API, headers={"Authorization": "Bearer " + self.key},
+                               body={"query": query, "variables": variables})
+        _ok(s, body, "Buffer API")
+        if body.get("errors"):
+            raise PostError("Buffer API: " + str(body["errors"][0].get("message", "query failed"))[:180])
+        return body.get("data") or {}
+
+    def check(self) -> str:
+        data = self.gql("query($input: ChannelInput!) { channel(input: $input) { id name service } }", {"input": {"id": self.channel}})
+        channel = data.get("channel") or {}
+        want = "twitter" if self.name == "x" else self.name
+        if channel.get("service") != want:
+            raise PostError(f"Buffer channel is not Bought's {self.name} account")
+        return channel.get("name") or f"{self.name} via Buffer"
+
+    def _asset(self, url: str) -> str:
+        s, body, _ = self.http("POST", "https://uploads.buffer.com/uploads/url",
+            headers={"Authorization": "Bearer " + self.key, "Prefer": "wait=30"},
+            body={"url": url, "metadata": {"filename": "bought-daily.mp4", "organizationId": self.organization}}, timeout=65)
+        _ok(s, body, "Buffer video upload")
+        asset_id = body.get("id")
+        if not asset_id:
+            raise PostError("Buffer video upload returned no asset ID")
+        for pause in (0, 5, 10, 20, 40):
+            if body.get("status") == "ready":
+                return asset_id
+            if body.get("status") == "failed":
+                raise PostError("Buffer could not process the video")
+            if pause:
+                self.sleep(pause)
+            data = self.gql("query($input: AssetsInput!) { assets(input: $input) { edges { node { id status } } } }",
+                            {"input": {"organizationId": self.organization, "ids": [asset_id]}})
+            found = [e["node"] for e in (data.get("assets") or {}).get("edges", []) if e.get("node", {}).get("id") == asset_id]
+            body = found[0] if found else {"status": "failed"}
+        raise PostError("Buffer is still processing the video; retry later")
+
+    def _existing(self, text: str) -> dict | None:
+        # Recover a post if Bought lost the API response before saving its ID.
+        data = self.gql("query($input: PostsInput!) { posts(first: 30, input: $input) { edges { node { id text status externalLink } } } }",
+                        {"input": {"organizationId": self.organization, "filter": {"channelIds": [self.channel]}, "sort": [{"field": "createdAt", "direction": "desc"}]}})
+        return next((e["node"] for e in (data.get("posts") or {}).get("edges", []) if e.get("node", {}).get("text") == text and e["node"].get("status") != "error"), None)
+
+    def poll(self, post_id: str) -> dict:
+        data = self.gql("query($input: PostInput!) { post(input: $input) { id status externalLink } }", {"input": {"id": post_id}})
+        return data.get("post") or {}
+
+    def post(self, post: dict) -> dict:
+        url, _ = self.video(post)
+        if not url or not url.startswith("https://bought.media/"):
+            raise PostError("Buffer requires a public Bought film URL")
+        board = env("CONNECT_BUFFER_PINTEREST_BOARD_ID") if self.name == "pinterest" else ""
+        if self.name == "pinterest" and not board:
+            raise PostError("Buffer Pinterest board ID is missing")
+        text = with_link(post["text"], post["link"])
+        found = self._existing(text)
+        if found:
+            return {"id": found["id"], "url": found.get("externalLink"), "pending": found.get("status") != "sent"}
+        asset_id = self._asset(url)
+        metadata = {"twitter": {"isAiGenerated": True}} if self.name == "x" else {}
+        if self.name == "pinterest":
+            metadata = {"pinterest": {"boardServiceId": board, "title": self.title(post, 100), "url": post["link"]}}
+        data = self.gql("mutation($input: CreatePostInput!) { createPost(input: $input) { ... on PostActionSuccess { post { id status externalLink } } ... on MutationError { message } } }",
+                        {"input": {"text": text, "channelId": self.channel, "schedulingType": "automatic", "mode": "shareNow",
+                                   "assets": [{"video": {"id": asset_id}}], **({"metadata": metadata} if metadata else {})}})
+        result = data.get("createPost") or {}
+        if result.get("message"):
+            raise PostError("Buffer rejected the video: " + str(result["message"])[:180])
+        sent = result.get("post") or {}
+        if not sent.get("id"):
+            raise PostError("Buffer returned no post ID")
+        return {"id": sent["id"], "url": sent.get("externalLink"), "pending": sent.get("status") != "sent"}
+
+
 ALL = (Discord, Bluesky, X, YouTube, Pinterest, LinkedIn, Instagram, Threads, Facebook, Reddit, TikTok, Snapchat)
 
 
 def all_platforms(request=http, desk=None, now=None, fetch=media.fetch, sleep=time.sleep) -> dict:
-    return {c.name: c(request, desk, now, fetch, sleep) for c in ALL}
+    out = {c.name: c(request, desk, now, fetch, sleep) for c in ALL}
+    if env("CONNECT_BUFFER_API_KEY") and env("CONNECT_BUFFER_ORGANIZATION_ID"):
+        for name in ("x", "pinterest", "bluesky"):
+            if env(f"CONNECT_BUFFER_{name.upper()}_CHANNEL_ID"):
+                out[name] = Buffer(name, request, desk, now, fetch, sleep)
+    return out

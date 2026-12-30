@@ -22,7 +22,8 @@ DAYS_WARNING = 10
 def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
     login = oauth.NETWORK_LOGIN.get(platform)
     out = {"platform": platform, "label": LABELS[platform], "login": login, "state": "not_connected", "name": None, "detail": NOTES.get(platform, ""), "needs": [], "expires": None,
-           "choices": [], "choice": "", "fields": {}, "callback": None, "can_connect": False, "can_check": True}
+           "choices": [], "choice": "", "fields": {}, "callback": None, "can_connect": False, "can_check": True,
+           "via_buffer": bool(getattr(nets[platform], "via_buffer", False) and nets[platform].configured())}
     if login:
         l = oauth.LOGINS[login]
         out["callback"] = oauth.callback_uri(site, login) if site else None
@@ -47,9 +48,14 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
             out["detail"] = f"This sign-in ends {a['expires_at'][:10]} and cannot be renewed automatically: connect again before then."
         elif a.get("error"):
             out["detail"] = "Last problem: " + a["error"]
+        if out["via_buffer"]:
+            out["state"] = "connected"
+            out["detail"] = "Publishing through Buffer's official API. Test a film and check its delivery before treating this channel as live."
         return out
     if nets[platform].configured():                      # a token pasted into the server's settings file
         out.update(state="connected", name=(nets[platform].env_account() or {}).get("name"))
+        if out["via_buffer"]:
+            out["detail"] = "Publishing through Buffer's official API. Test a film and check its delivery before treating this channel as live."
         return out
     if oauth.app_ready(login):
         out.update(state="not_connected", can_connect=True)
