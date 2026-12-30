@@ -65,8 +65,13 @@ def make_copy(ask):
         dst.close()
     desk = sqlite3.connect(home / "data/desk.db")
     with desk:
-        for table in ("subscribers", "email_log", "mail_out", "jobs"):
-            desk.execute(f"DELETE FROM {table}")
+        tables = {row[0] for row in desk.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        private = {"subscribers", "email_log", "mail_out", "jobs", "tips"} | {
+            table for table in tables if table.startswith("social_")
+        }
+        for table in sorted(tables & private):
+            quoted = table.replace('"', '""')
+            desk.execute(f'DELETE FROM "{quoted}"')
         desk.execute("DELETE FROM issues WHERE date>=?", (ask["issue"],))
         desk.execute("DELETE FROM decisions WHERE issue>=?", (ask["issue"],))
     desk.execute("VACUUM")

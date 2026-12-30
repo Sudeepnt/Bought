@@ -59,8 +59,15 @@ move once, as a versioned package:
    `--include` adds files outside the folder. It lists every file the renderer names but the package lacks.
 3. Copy it to the server privately and run `python -m pipeline.production studio install bought-studio.tar.gz`.
 
-Contract: `render` makes one film from `episodes/{category}/timeline.json` and writes `output`. `voice` reads `{jobs}` (`[{slug, text}]`) and
-writes `{out}/<slug>.wav` with the approved Chatterbox Nano settings. Its Python environment belongs in `/srv/bought/models/nano`.
+Contract: `render` makes one film from `episodes/{category}/timeline.json` and writes `output`. The approved story renderers go in
+`engines/geopolitics` and `engines/category`. For that layout, use `node {root}/pipeline/production/render_segments.cjs {category}` with
+`episodes/{category}/video.mp4` as the output. The studio also needs the approved shared `engine/themes.json` and
+`engine/assets/world.json`. The wrapper keeps completed story segments when the same inputs are retried.
+
+The voice command reads `{jobs}` (`[{slug, text}]`) and writes `{out}/<slug>.wav` with the approved Chatterbox Nano settings.
+For the supplied runner, use `{home}/nano/venv/bin/python {root}/pipeline/production/nano_voice.py {jobs} {reference} {out} --runtime {home}/nano`.
+The runtime needs the pinned approved model in `model/` and its Chatterbox source in `src/`. Keep the selected voice reference in the private
+studio. The speech tool uses the cached model offline.
 
 A version is checked file by file and never edited. Each film works in its own copy with the Mac's paths rewritten. `linux_port.cjs` is
 loaded in front of the renderer: it swaps the Mac Chromium for the server's, Metal for software drawing, and the Apple encoder for x264.

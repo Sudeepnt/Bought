@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -17,11 +18,17 @@ from datetime import date
 from pathlib import Path
 
 from . import studio
-from .editor import FILMS, TITLES
 
 ROOT = Path(__file__).resolve().parents[2]
 SIZE, FPS = (1440, 2560), 24
 SPOKEN = dict(geopolitics="technology and geopolitics", technology="technology and launches", business="business and founders")
+INTRO = {
+    "geopolitics": ("TECH + GEOPOLITICS", "IN TECH AND", "GEOPOLITICS"),
+    "technology": ("TECHNOLOGY + LAUNCHES", "IN TECHNOLOGY", "AND LAUNCHES"),
+    "business": ("BUSINESS + FOUNDERS", "IN BUSINESS", "AND FOUNDERS"),
+}
+WORLD_VIEW = [0, 25, 330]
+EU_VIEW = [13, 51, 140]
 
 
 def models():
@@ -87,7 +94,39 @@ def run(cmd, log, cwd=ROOT, timeout=3 * 3600, env=None):
 
 def lines_of(film, rows):
     """[(slug, text)]: the opening line, then the ten stories."""
-    return [(f"{film}-intro", f"These are ten {SPOKEN[film]} stories worth knowing today."), *[(r["id"], r["text"]) for r in rows]]
+    return [(f"{film}-intro", f"Here's what happened in the last 24 hours in {SPOKEN[film]}."), *[(r["id"], r["text"]) for r in rows]]
+
+
+def map_views(path):
+    """Frame the first verified country using the approved map geometry."""
+    views = {"EU": EU_VIEW}
+    for shape in load(path, []):
+        rings = [polygon[0] for polygon in shape["polygons"] if polygon and polygon[0]]
+        if not rings:
+            continue
+        ring = max(rings, key=len)
+        longitudes = [math.radians(lon) for lon, _ in ring]
+        lon = math.degrees(math.atan2(sum(math.sin(x) for x in longitudes),
+                                      sum(math.cos(x) for x in longitudes)))
+        latitudes = [lat for _, lat in ring]
+        span = max(latitudes) - min(latitudes)
+        views[shape["code"]] = [lon, (max(latitudes) + min(latitudes)) / 2, max(58, min(200, span * 4))]
+    return views
+
+
+def renderer_rows(rows, worlds, stories, views):
+    for row, world in zip(rows, worlds, strict=True):
+        story = stories[row["id"]]
+        countries = [code for code in row["country"] if code in views]
+        yield dict(
+            id=row["id"], subject=story["subject"], title=story["title"], headline=story["title"],
+            publisher=story["publisher"], date=story["source_date"][:10], location=story["geography"].upper(),
+            world_id=world, country=countries, country_words=row["country_words"],
+            focus=views[countries[0]] if countries else WORLD_VIEW, fact=row["fact"], caveat=row["caveat"],
+            image_credit=[(story.get("image_credit") or story["publisher"]).upper() + " · SOURCE IMAGE"]
+            if story.get("local_image") else None,
+            supporting_video=story.get("supporting_video"),
+        )
 
 
 class Film:
@@ -117,7 +156,7 @@ class Film:
         shutil.rmtree(out, ignore_errors=True)              # half-written speech of an interrupted run
         out.mkdir()
         write(jobs, [dict(slug=slug, text=text) for slug, text, *_ in todo])
-        names = dict(jobs=jobs, reference=work / "voice/reference.wav", out=out, home=models(), studio=work)
+        names = dict(jobs=jobs, reference=work / "voice/reference.wav", out=out, home=models(), studio=work, root=ROOT)
         run([part.format(**names) for part in self.kit["voice"]], self.dir / "voice.log", cwd=work, timeout=2 * 3600)
         self.voice_dir.mkdir(parents=True, exist_ok=True)
         for slug, _, raw, *_ in todo:
@@ -146,8 +185,11 @@ class Film:
         return [looks[(start + n) % len(looks)] for n in range(count)]
 
     def key(self, issue, rows, stories):
-        used = [[stories[r["id"]].get(k) for k in ("title", "subject", "publisher", "image_url")] for r in rows]
-        return key_of(issue, rows, used, self.kit["version"], self.kit["files"].get("engine/themes.json"))
+        used = [[stories[r["id"]].get(k) for k in (
+            "title", "subject", "publisher", "source_date", "geography", "local_image", "image_url",
+            "image_credit", "supporting_video",
+        )] for r in rows]
+        return key_of(issue, lines_of(self.film, rows), rows, used, self.kit["version"])
 
     def finished(self, issue, rows, stories):
         done = load(self.dir / "film.json", {})
@@ -158,24 +200,26 @@ class Film:
     def render(self, issue, rows, plan):
         stories = {s["id"]: s for s in plan["stories"]}
         key = self.key(issue, rows, stories)
-        work = studio.workspace(self.kit_root, self.kit, self.dir / "studio")
+        work = studio.workspace(self.kit_root, self.kit, self.dir / f"studio-{key}")
         worlds = self.worlds(issue)
-        label = TITLES[self.film].upper()
+        label, first, second = INTRO[self.film]
+        issue_day = date.fromisoformat(issue)
+        labels = dict(category_label=label, intro_top="THE LAST 24 HOURS", intro_line1=first, intro_line2=second,
+                      footer_label=f"ISSUE {issue_day:%d %b %Y}".upper())
+        labels.update(self.kit.get("labels", {}).get(self.film, {}))
         write(work / "plan.json", plan)
         write(work / "jobs.json", [dict(slug=slug, text=text) for slug, text in lines_of(self.film, rows)])
-        write(work / "edition.json", dict(issue=issue, labels=self.kit.get("labels", {}).get(self.film) or dict(category_label=label, intro_line2=label)))
-        write(work / "editorial.json", [dict(
-            id=r["id"], subject=stories[r["id"]]["subject"], title=stories[r["id"]]["title"], publisher=stories[r["id"]]["publisher"], world_id=world,
-            country=r["country"], country_words=r["country_words"], fact=r["fact"], caveat=r["caveat"],
-            image_credit=[stories[r["id"]]["image_credit"].upper()] if stories[r["id"]].get("local_image") else None) for r, world in zip(rows, worlds)])
+        write(work / "edition.json", dict(issue=issue, labels=labels))
+        views = map_views(work / "engine/assets/world.json") if self.film == "geopolitics" else {}
+        write(work / "editorial.json", list(renderer_rows(rows, worlds, stories, views)))
         (work / "audio").mkdir(exist_ok=True)
         for slug, _, _, wav, times in self.lines(rows):
             shutil.copyfile(wav, work / "audio" / f"{slug}.wav")
             shutil.copyfile(times, work / "audio" / f"{slug}-alignment.json")
         log = self.dir / "render.log"
-        run([sound_python(), "-m", "pipeline.prepare_roundup", work, "--category", self.film, "--intro", f"{self.film}-intro"], log, timeout=1800)
+        run([sound_python(), "-m", "pipeline.prepare_roundup", work, "--category", self.film, "--intro", f"{self.film}-intro"], log, timeout=1800, env=tool_env(PYTHONPATH=str(ROOT)))
         episode = work / "episodes" / self.film
-        names = dict(category=self.film, studio=work, home=models())
+        names = dict(category=self.film, studio=work, home=models(), root=ROOT)
         output = work / self.kit["output"].format(**names)
         output.unlink(missing_ok=True)
         env = tool_env(NODE_OPTIONS=f"--require={ROOT / 'pipeline/production/linux_port.cjs'}", NODE_PATH=str(ROOT / "node_modules"))

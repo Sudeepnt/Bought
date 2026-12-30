@@ -37,7 +37,7 @@ def checks():
         root = studio.current()
         kit = studio.verify(root)
         rows.append(("Film studio", None))
-        program = kit["voice"][0].format(home=films.models(), studio=root, jobs="", reference="", out="")
+        program = kit["voice"][0].format(home=films.models(), studio=root, root=films.ROOT, jobs="", reference="", out="")
         rows.append(("Approved voice", None if shutil.which(program) or (root / program).exists() else f"{program} is not installed"))
     except (studio.StudioMissing, ValueError) as exc:
         rows.append(("Film studio", str(exc)))

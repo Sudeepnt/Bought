@@ -295,6 +295,20 @@ chromium.launch({ executablePath: '/Users/me/Chromium.app/Contents/MacOS/Chromiu
     assert got["e"] == "-c:v libx264 -preset veryfast -crf 16"
 
 
+def test_the_approved_renderer_receives_source_credit_and_map_view(tmp_path):
+    world = tmp_path / "world.json"
+    world.write_text(json.dumps([{"code": "JPN", "polygons": [[[[138, 34], [142, 38], [138, 34]]]]}]))
+    story = dict(subject="Company", title="Company launches a new model", publisher="Original publisher",
+                 source_date="2026-12-30T01:00:00Z", geography="Japan", local_image="/private/photo.jpg")
+    rows = [dict(id="one", text="Company launches a product.", country=["JPN"], country_words={"JPN": ["japan"]},
+                 fact="New model", caveat="Sales start in Japan")]
+    chapter, = films.renderer_rows(rows, ["01-ion-earth"], {"one": story}, films.map_views(world))
+    assert (chapter["headline"], chapter["location"], chapter["date"]) == (story["title"], "JAPAN", "2026-12-30")
+    assert chapter["image_credit"] == ["ORIGINAL PUBLISHER · SOURCE IMAGE"]
+    assert 138 <= chapter["focus"][0] <= 142 and chapter["focus"][1] == 36
+    assert films.lines_of("geopolitics", rows)[0][1].startswith("Here's what happened in the last 24 hours")
+
+
 def movie(path, picture, seconds=1, sound=True, size="1440x2560"):
     cmd = ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"{picture}s={size}:r=24:d={seconds}"]
     if sound:
@@ -521,6 +535,9 @@ def test_the_private_copy_has_no_readers_no_keys_and_no_copy_of_the_edition(tmp_
     desk = dk.connect()
     db.connect(dk.data_dir() / "news.db")
     desk.execute("INSERT INTO subscribers (email,status,token,created_at) VALUES ('reader@example.test','confirmed','t','x')")
+    from pipeline.social import store
+    store.migrate(desk)
+    desk.execute("INSERT INTO social_accounts (platform,access_token) VALUES ('x','test-only-social-credential')")
     ask = rehearsal.request(at_once=True)
     dk.set_issue(desk, ask["issue"], state="finalized", list="[]")
     dk.set_issue(desk, "2026-12-01", state="live", list='["old"]')
@@ -529,6 +546,8 @@ def test_the_private_copy_has_no_readers_no_keys_and_no_copy_of_the_edition(tmp_
     copy = sqlite3.connect(home / "data/desk.db")
     assert copy.execute("SELECT COUNT(*) FROM subscribers").fetchone()[0] == 0 and [r[0] for r in copy.execute("SELECT date FROM issues")] == ["2026-12-01"]
     assert b"reader@example.test" not in (home / "data/desk.db").read_bytes()
+    assert copy.execute("SELECT COUNT(*) FROM social_accounts").fetchone()[0] == 0
+    assert b"test-only-social-credential" not in (home / "data/desk.db").read_bytes()
     assert desk.execute("SELECT COUNT(*) FROM subscribers").fetchone()[0] == 1
     env = rehearsal.private_env(home, dict(PATH="p", BOUGHT_SMTP_PASS="s", R2_SECRET_ACCESS_KEY="s", CRON_SECRET="s", BOUGHT_ADMIN_PASSWORD="s", BOUGHT_EDITOR="codex", CODEX_API_KEY="k"))
     assert set(env) == {"PATH", "BOUGHT_EDITOR", "CODEX_API_KEY", "BOUGHT_DATA", "BOUGHT_OUT", "BOUGHT_PUBLIC", "BOUGHT_REHEARSAL"}
