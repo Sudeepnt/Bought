@@ -1,3 +1,31 @@
+## Discord file size — owner correction, 30 December 2026
+
+Use the website's 1080p MP4 when it fits. If Discord rejects it for size,
+the owner approves a smaller, full-length 1080p encode for Discord only.
+Keep the framing, narration, timing and all chapters. Verify the attachment,
+duration, audio and dimensions. Retry only a confirmed size rejection, never
+an ambiguous send or an already posted message. Preserve the website files,
+the originals and every other destination. Never use the 360p fallback.
+
+## Owner correction — unavailable source media, 29 December 2026
+
+Missing source footage or images must not stop the edition. Use available,
+relevant, verified source footage and pictures; otherwise use readable
+source-backed text and the approved reusable visuals. Aim for five source-video
+stories per ten-story roundup, but do not block a valid roundup for falling
+short when footage is unavailable. Record what was actually used and credit
+it; never count stills, logos or unrelated footage as source video. Verify
+the underlying reporting independently and never invent or redate a story.
+
+## Discord 1080p delivery — owner correction, 28 December 2026
+
+Send the website’s 1080p playback MP4 as the native Discord attachment for each
+roundup. Never silently select the 360p community rendition or mark a link-only
+fallback as an uploaded video. If Discord rejects the full file, record the actual
+failure so it can be fixed; preserve the full-quality source and other channels.
+The owner explicitly requested one 1080p replacement post for the 28 December
+Technology & Launches roundup, without deleting the earlier message.
+
 ## Fullscreen seek gestures — owner correction, 27 December 2026
 
 In fullscreen on phones and computers, double-tap/click the left half to seek

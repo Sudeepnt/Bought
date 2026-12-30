@@ -175,6 +175,25 @@ def test_grouped_paper_refuses_incomplete_video_contract(review,problem):
     with pytest.raises(ValueError):require_roundups(page)
 
 
+def test_missing_footage_does_not_block_new_issue_but_false_story_ids_do(review, monkeypatch):
+    from pipeline.edition_contract import require_roundups
+    from pipeline import roundup_selection, front_page
+    _, _, page = review
+    page = daily_page(page)
+    page['issue'] = '2026-12-29'
+    monkeypatch.setattr(roundup_selection, 'require_selection', lambda *args: None)
+    monkeypatch.setattr(front_page, 'require_complete_sections', lambda *args: None)
+    sections = ['AI', 'Technology', 'Business', 'Founders', 'Launches', 'Geopolitics']
+    for i, story in enumerate(page['stories'][30:]):
+        story['cat'] = sections[i % len(sections)]
+    for video in page['videos']:
+        video['footage_story_ids'] = []
+    require_roundups(page)
+    page['videos'][0]['footage_story_ids'] = ['40']
+    with pytest.raises(ValueError, match='belong to stories'):
+        require_roundups(page)
+
+
 def test_grouped_clock_triggers_subscriber_send_once(review,monkeypatch):
     from pipeline import daily_release as daily,desk as dk,server,video_delivery
     from types import SimpleNamespace

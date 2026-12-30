@@ -616,7 +616,8 @@ def web(tmp_path, monkeypatch):
     app.busy = lambda: False
     srvs = {}
     for name, handler in (("desk", server.Handler), ("public", server.PublicHandler)):
-        handler.app = app
+        # Do not leave the public handler bound to this test's old stats collector.
+        monkeypatch.setattr(handler, "app", app, raising=False)
         srvs[name] = ThreadingHTTPServer(("127.0.0.1", 0), partial(handler, directory=str(tmp_path / "public")))
         threading.Thread(target=srvs[name].serve_forever, daemon=True).start()
 

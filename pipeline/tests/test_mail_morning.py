@@ -117,6 +117,38 @@ def test_daylight_saving_moves_the_morning(tmp_path):
     assert mailer.morning_instant(z, "07:00", datetime(2026, 12, 1, 0, 0, tzinfo=timezone.utc)) == datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)   # EST
 
 
+def test_nine_am_delivery_follows_local_time_from_earliest_nz_release(tmp_path):
+    d = desk(tmp_path)
+    for email, country, zone in [('nz@x.test', 'NZ', 'Pacific/Chatham'),
+                                 ('in@x.test', 'IN', 'Asia/Kolkata'),
+                                 ('us@x.test', 'US', 'America/New_York')]:
+        reader(d, email, country, zone)
+    live = datetime(2026, 12, 28, 19, 15, tzinfo=timezone.utc)
+    check = lambda at: sorted(r['email'] for r in mailer.due_subscribers(d, '2026-12-29', live, at, '09:00', 'NZ-CHAT'))
+    assert check(live) == ['nz@x.test']
+    assert check(datetime(2026, 12, 29, 3, 30, tzinfo=timezone.utc)) == ['in@x.test', 'nz@x.test']
+    # It is already 30 December in Chatham, so that day's send cannot be a stale issue.
+    assert check(datetime(2026, 12, 29, 14, 0, tzinfo=timezone.utc)) == ['in@x.test', 'us@x.test']
+
+
+def test_new_schedule_sends_late_issue_when_ready_but_never_yesterdays(tmp_path):
+    d = desk(tmp_path)
+    reader(d, 'in@x.test', 'IN', 'Asia/Kolkata')
+    late = datetime(2026, 12, 29, 4, 0, tzinfo=timezone.utc)  # 09:30 IST
+    assert [r['email'] for r in mailer.due_subscribers(d, '2026-12-29', late, late, '09:00', 'NZ-CHAT')] == ['in@x.test']
+    old_live = datetime(2026, 12, 28, 19, 15, tzinfo=timezone.utc)
+    assert mailer.due_subscribers(d, '2026-12-28', old_live, late, '09:00', 'NZ-CHAT') == []
+
+
+def test_new_schedule_does_not_email_an_unauthorized_public_issue(tmp_path):
+    d = desk(tmp_path); pub = tmp_path / 'public'; folder = pub / 'issues' / '2026-12-09'; folder.mkdir(parents=True)
+    (pub / 'issues' / 'index.json').write_text(json.dumps({'latest': '2026-12-09'}))
+    (folder / 'issue.json').write_text(json.dumps(PAGE))
+    dk.save_settings(d, {'site_url': 'https://bought.test', 'publish_zone': 'NZ-CHAT', 'mail_mode': 'morning', 'mail_morning': '09:00'})
+    d.execute("INSERT INTO issues (date, state, live_at) VALUES ('2026-12-09','live',?)", (dk.stamp(LIVE),))
+    assert mailer.run_morning(d, pub, LIVE, box=Box())['skipped'] == 'no current automatic subscriber edition'
+
+
 def test_nobody_gets_an_issue_twice_and_every_send_is_logged(tmp_path):
     d = desk(tmp_path)
     for e in ("a@x.test", "b@x.test"):

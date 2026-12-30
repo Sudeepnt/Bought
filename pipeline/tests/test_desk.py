@@ -318,11 +318,13 @@ def web(env):
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     port = srv.server_address[1]
 
-    def call(method, path, body=None, cookie=None, origin=True, ctype="application/x-www-form-urlencoded", ip=None):
+    def call(method, path, body=None, cookie=None, origin=True, ctype="application/x-www-form-urlencoded", ip=None, authorization=None):
         c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
         h = {"Content-Type": ctype}
         if cookie:
             h["Cookie"] = cookie
+        if authorization:
+            h["Authorization"] = authorization
         if origin and method == "POST":
             h["Origin"] = f"http://127.0.0.1:{port}"
         if ip:
@@ -744,3 +746,99 @@ def test_explicit_password_only_mode_preserves_password_check(env, monkeypatch):
     assert app.codes is None
     assert app.password_ok("correct horse")
     assert not app.password_ok("wrong")
+
+
+def test_discussion_is_shared_but_only_author_can_edit(web):
+    issue = web.env.tmp / "public" / "issues" / D
+    issue.mkdir(parents=True)
+    (issue / "issue.json").write_text(json.dumps({"issue": D, "stories": [{"uid": "article-a"}, {"uid": "article-b"}]}))
+    issue_thread = f"/api/discussion?issue={D}&thread=issue"
+    article_thread = f"/api/discussion?issue={D}&thread=article-a"
+    reader_a, reader_b = "Bearer " + "a" * 64, "Bearer " + "b" * 64
+
+    def post(path, authorization, ip, origin=True, **data):
+        return web.call("POST", path, json.dumps(data), ctype="application/json", authorization=authorization,
+                        ip=ip, origin=origin)
+
+    def read(path, authorization=None):
+        response = web.call("GET", path, authorization=authorization)
+        assert response.status == 200 and response.headers["Cache-Control"] == "no-store"
+        return json.loads(response.text)
+
+    draft = dict(action="post", requestId="first", name="ReaderA001", body="Shared issue comment")
+    assert post(issue_thread, reader_a, "192.0.2.1", origin=False, **draft).status == 403
+    made = post(issue_thread, reader_a, "192.0.2.1", **draft)
+    assert made.status == 200
+    cid = json.loads(made.text)["id"]
+    duplicate = post(issue_thread, reader_a, "192.0.2.1", **draft)
+    assert json.loads(duplicate.text)["id"] == cid
+    public = read(issue_thread, reader_b)
+    assert public["counts"] == {"issue": 1}
+    remote, = public["comments"]
+    assert remote["body"] == draft["body"] and not remote["mine"]
+    assert "owner" not in remote
+    assert read(issue_thread, reader_a)["comments"][0]["mine"]
+    assert post(issue_thread, reader_b, "192.0.2.2", action="edit", id=cid, body="Someone else").status == 403
+    assert post(article_thread, reader_b, "192.0.2.2", action="post", requestId="reply", parent=cid,
+                name="ReaderB002", body="Wrong thread").status == 404
+    assert post(article_thread, reader_b, "192.0.2.2", action="post", requestId="own", name="ReaderB002",
+                body="Shared article comment").status == 200
+    assert read(article_thread, reader_a)["comments"][0]["body"] == "Shared article comment"
+    assert read(issue_thread)["counts"] == {"issue": 1, "article-a": 1}
+
+
+def test_real_engagement_ignores_published_sample_counts(web):
+    folder = web.env.tmp / "public" / "issues" / D
+    folder.mkdir(parents=True)
+    (folder / "issue.json").write_text(json.dumps({
+        "stories": [{"id": 0, "uid": "article-a"}],
+        "polls": {"pulse": {"o": ["A", "B"], "v": [300, 800]}},
+        "rx": {"0": [400, 500, 600, 700]},
+    }))
+    url = f"/api/engagement?issue={D}"
+    a, b = "Bearer " + "a" * 64, "Bearer " + "b" * 64
+
+    def act(reader, kind, target, choice):
+        response = web.call("POST", url, json.dumps(dict(kind=kind, target=target, choice=choice)),
+                            ctype="application/json", authorization=reader, origin=True)
+        assert response.status == 200
+        return json.loads(response.text)
+
+    empty = web.call("GET", url)
+    assert empty.headers["Cache-Control"] == "no-store"
+    assert json.loads(empty.text)["poll"]["pulse"]["counts"] == [0, 0]
+    assert act(a, "poll", "pulse", 0)["poll"]["pulse"] == {"counts": [1, 0], "mine": 0}
+    assert act(a, "poll", "pulse", 1)["poll"]["pulse"] == {"counts": [1, 0], "mine": 0}
+    assert act(b, "poll", "pulse", 1)["poll"]["pulse"] == {"counts": [1, 1], "mine": 1}
+    assert act(a, "reaction", "article-a", 2)["reaction"]["article-a"]["counts"] == [0, 0, 1, 0]
+    assert act(a, "reaction", "article-a", 1)["reaction"]["article-a"]["counts"] == [0, 1, 0, 0]
+    assert act(a, "reaction", "article-a", None)["reaction"]["article-a"]["counts"] == [0, 0, 0, 0]
+
+
+def test_reading_progress_requires_explicit_pairing_and_disconnects(web):
+    folder = web.env.tmp / "public" / "issues" / D
+    folder.mkdir(parents=True)
+    (folder / "issue.json").write_text(json.dumps({"stories": [{"uid": "a"}, {"uid": "b"}]}))
+    a, b, c = ("Bearer " + letter * 64 for letter in "abc")
+
+    def post(reader, action, **fields):
+        return web.call("POST", "/api/reading-progress", json.dumps(dict(issue=D, action=action, **fields)),
+                        ctype="application/json", authorization=reader, origin=True)
+
+    def valid(reader, action, **fields):
+        response = post(reader, action, **fields)
+        assert response.status == 200 and response.headers["Cache-Control"] == "no-store"
+        return json.loads(response.text)
+
+    assert post(None, "sync").status == 403
+    assert valid(a, "enable", opened={D: [0, 999, "fake"]}) == {"enabled": True, "read": ["a"]}
+    assert valid(b, "sync") == {"enabled": False}
+    code = valid(a, "code")["code"]
+    assert valid(b, "connect", code=code, opened={D: [1]})["read"] == ["a", "b"]
+    assert post(c, "connect", code=code).status == 400
+    assert valid(a, "sync")["read"] == ["a", "b"]
+    assert valid(b, "disconnect") == {"enabled": False}
+    assert valid(b, "sync") == {"enabled": False}
+    assert valid(a, "sync")["read"] == ["a", "b"]
+    assert valid(a, "disconnect") == {"enabled": False}
+    assert valid(a, "enable")["read"] == []

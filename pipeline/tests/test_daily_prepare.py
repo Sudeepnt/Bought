@@ -48,6 +48,36 @@ def test_start_window_uses_utc_and_morning_catchup_keeps_today():
     assert prep.target_date(NOW.astimezone(timezone(timedelta(hours=5, minutes=30)))) == DAY
 
 
+def test_new_zealand_schedule_starts_twelve_hours_before_release_across_dst():
+    settings = {**dk.DEFAULTS, 'publish_time': '09:00', 'publish_zone': 'NZ-CHAT'}
+    assert dk.stamp(dk.due_at('2026-12-29', settings)) == '2026-12-28T19:15:00Z'
+    assert prep.target_date(datetime(2026, 12, 28, 7, 14, tzinfo=timezone.utc), settings) == '2026-12-28'
+    assert prep.target_date(datetime(2026, 12, 28, 7, 15, tzinfo=timezone.utc), settings) == '2026-12-29'
+    assert dk.stamp(dk.due_at('2026-07-02', settings)) == '2026-07-01T20:15:00Z'
+    assert prep.target_date(datetime(2026, 7, 1, 8, 14, tzinfo=timezone.utc), settings) == '2026-07-01'
+    assert prep.target_date(datetime(2026, 7, 1, 8, 15, tzinfo=timezone.utc), settings) == '2026-07-02'
+    # On the spring transition the previous evening has a different UTC offset.
+    assert dk.stamp(dk.due_at('2026-09-27', settings)) == '2026-09-26T19:15:00Z'
+    assert prep.target_date(datetime(2026, 9, 26, 7, 14, tzinfo=timezone.utc), settings) == '2026-09-26'
+    assert prep.target_date(datetime(2026, 9, 26, 7, 15, tzinfo=timezone.utc), settings) == '2026-09-27'
+    buffered = {**settings, 'publish_time': '08:55'}
+    assert dk.stamp(dk.due_at('2026-12-30', buffered)) == '2026-12-29T19:10:00Z'
+    assert prep.target_date(datetime(2026, 12, 29, 7, 9, tzinfo=timezone.utc), buffered) == '2026-12-29'
+    assert prep.target_date(datetime(2026, 12, 29, 7, 10, tzinfo=timezone.utc), buffered) == '2026-12-30'
+
+
+def test_candidate_window_uses_release_instant_across_utc_date_boundary():
+    settings = {**dk.DEFAULTS, 'publish_time': '09:00', 'publish_zone': 'NZ-CHAT'}
+    due = dk.due_at('2026-12-29', settings)
+    story = {'canonical_url': 'https://source.test/report', 'published_at': '2026-12-27T19:15:00Z'}
+    now = datetime(2026, 12, 28, 7, 15, tzinfo=timezone.utc)
+    assert prep.eligible(story, '2026-12-29', now, due)
+    assert not prep.eligible({**story, 'published_at': '2026-12-27T19:14:59Z'}, '2026-12-29', now, due)
+    late = datetime(2026, 12, 29, 3, 0, tzinfo=timezone.utc)
+    assert not prep.eligible(story, '2026-12-29', late, due)
+    assert prep.eligible({**story, 'published_at': '2026-12-28T03:00:00Z'}, '2026-12-29', late, due)
+
+
 def test_server_starts_private_fifty_article_draft_and_resumes_without_recut(newsroom):
     news, desk, calls, root = newsroom
     result = prep.run(DAY, now=NOW)
@@ -176,6 +206,9 @@ def test_editorial_source_blocker_is_persistent_and_preserves_the_frozen_list(ne
     original=(base/'issue.json').read_bytes();before=list(calls)
     report=dict(issue=DAY,ranked_ids=ids,publication_blocked=True,detail='14 original reports are outside the current date window')
     (base/'editorial-source-review.json').write_text(json.dumps(report))
+    # A later retry must retain the source-review diagnosis even after the
+    # frozen feed timestamps themselves have aged out of the 24-hour window.
+    news.execute("UPDATE articles SET published_at='2026-12-15T12:00:00Z' WHERE id='a00'")
     grouped=base/'grouped-public/issues'/DAY/'issue.json';grouped.parent.mkdir(parents=True);grouped.write_text('{}')
     monkeypatch.setattr(prep.daily_release,'prepare',lambda *a,**kw:pytest.fail('Blocked source review cannot stage a paper'))
     result=prep.run(DAY,now=NOW+timedelta(minutes=10))

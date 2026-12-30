@@ -183,10 +183,10 @@ def dashboard(r: dict, flow: dict, top: list, issue_rows: list, subs: dict, serv
                   [d["bought_minor"] / 100 for d in ads.get("days", [])][-days:]) if ads.get("live") else kpi("Ads", "Off", '<em>Not connected yet: see Ads</em>')
     status = subs["status"]
     kpis = "".join([
-        kpi("Readers today", r["today"], today_foot, None, "People who opened the paper today (IST), each counted once"),
-        kpi(f"Readers a day, last {days} days", r["avg"], _delta(r["avg_change"]), [d["visitors"] for d in series], "Average daily readers over the range"),
-        kpi("Readers, all time", r["people"], f'<em>since {e(ch.long_day(r["since"])) if r["since"] else "the first visit"} · {num(r["new"])} new in range</em>', None,
-            "First-time readers ever counted. Someone who clears their browser counts again"),
+        kpi("Estimated visitors today", r["today"], today_foot, None, "Daily estimate based on IP address and browser information"),
+        kpi(f"Daily visitors, last {days} days", r["avg"], _delta(r["avg_change"]), [d["visitors"] for d in series], "Average of the daily visitor estimates"),
+        kpi("First-time browser visits", r["people"], f'<em>since {e(ch.long_day(r["since"])) if r["since"] else "the first visit"} · {num(r["new"])} in range</em>', None,
+            "A new device, browser, or cleared browser storage can register as another first visit"),
         kpi("Stories opened", r["reads"], _delta(r["reads_change"]), [d["reads"] for d in series]),
         kpi("Time on a story", secs(r["avg_secs"]), "<em>average, story open to close</em>"),
         kpi("Subscribers", status.get("confirmed", 0), f'<em>+{num(subs["joined"])} joined · {num(subs["left"])} left in range</em>', [v for _, v in subs["line"]]),
@@ -195,9 +195,9 @@ def dashboard(r: dict, flow: dict, top: list, issue_rows: list, subs: dict, serv
         ads_kpi,
     ])
 
-    readers_chart = ch.lines([(d["day"], [d["visitors"] - d["new_visitors"], d["new_visitors"]]) for d in series], [("Returning", ch.S1), ("New", ch.S2)],
-                               lambda k, v: f"{ch.long_day(k)} · {num(sum(v))} readers ({num(v[1])} new, {num(v[0])} returning)", "Readers per day")
-    readers_tbl = as_table(["Day", "Readers", "New", "Visits", "Stories opened", "Listened"], [[ch.long_day(d["day"]), num(d["visitors"]), num(d["new_visitors"]), num(d["visits"]), num(d["reads"]), num(d["listens"])] for d in reversed(series)], (1, 2, 3, 4, 5))
+    readers_chart = ch.lines([(d["day"], [d["visitors"] - d["new_visitors"], d["new_visitors"]]) for d in series], [("Returning", ch.S1), ("First visits", ch.S2)],
+                               lambda k, v: f"{ch.long_day(k)} · {num(sum(v))} estimated visitors ({num(v[1])} first visits, {num(v[0])} returning)", "Estimated visitors per day")
+    readers_tbl = as_table(["Day", "Estimated visitors", "First visits", "Visits", "Stories opened", "Listened"], [[ch.long_day(d["day"]), num(d["visitors"]), num(d["new_visitors"]), num(d["visits"]), num(d["reads"]), num(d["listens"])] for d in reversed(series)], (1, 2, 3, 4, 5))
     hours = r["hours"]
     hours_chart = ch.columns([(f"{h:02d}", [v]) for h, v in enumerate(hours)], [("Visits", ch.S1)], lambda k, v: f"{k}:00–{k}:59 IST · {num(v[0])} visits", "Visits by hour, IST", height=200, label_every=3, mark=publish_hour, width=560)
     dims = r["dims"]
@@ -259,7 +259,7 @@ def dashboard(r: dict, flow: dict, top: list, issue_rows: list, subs: dict, serv
     body = f"""<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1>Dashboard</h1><p class="sub">Everything on Bought, as of {now.astimezone(IST).strftime("%a %d %b, %H:%M")} IST. Days are IST days; the paper goes live at {e(publish_label)}.</p></div><div class="row" style="margin-bottom:14px"><a class="b g" href="/admin/copy/export" data-export>Keep a copy</a><a class="b g" href="#copy">Import a copy</a><nav class="range" aria-label="Range">{rng}</nav></div></div>
 {pages.notes(message, error)}{alerts(warnings)}
 <div class="kpis">{kpis}</div>
-<div class="card"><h2>Readers per day <small>people who opened the paper, each counted once a day</small></h2><div class="legend"><span><i style="background:{ch.S1}"></i>Returning</span><span><i style="background:{ch.S2}"></i>New</span></div>{readers_chart}{readers_tbl}</div>
+<div class="card"><h2>Estimated visitors per day <small>deduplicated daily by IP address and browser information</small></h2><div class="legend"><span><i style="background:{ch.S1}"></i>Returning</span><span><i style="background:{ch.S2}"></i>First visits</span></div>{readers_chart}{readers_tbl}</div>
 <div class="two"><div class="card"><h2>When readers come <small>visits by hour, IST; the line is when the paper goes live</small></h2>{hours_chart}</div>
 <div class="card"><h2>Where they come from</h2>{ch.bars(dims.get("from", []))}</div></div>
 <div class="three" style="margin-top:14px"><div class="card"><h2>Device</h2>{ch.bars(dims.get("device", []))}</div><div class="card"><h2>What they open</h2>{ch.bars(opened)}</div><div class="card"><h2>Reading language</h2>{ch.bars(named("lang", lang_names))}</div><div class="card"><h2>Time zones</h2>{ch.bars(dims.get("zone", []))}</div></div>

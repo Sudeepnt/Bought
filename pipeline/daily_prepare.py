@@ -10,31 +10,48 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import fcntl
+import hashlib
 import json
+import shutil
+import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from . import daily_release, db, desk as dk, sourcelist
 from .config import load_config
 from .edition_contract import require_count
-from .editorial import store as context
+from .editorial import report_overlap, source_pool, store as context
+from .editorial.source_dates import STRICT_FROM, in_window, instant
 from .funnel import issue as funnel
 from .funnel.publish import unique_items
 from .ingest import LiveFetcher
 from .output import write_feed
+from .urls import canonicalize_url
 
 
-def target_date(now):
-    """18 UTC starts tomorrow; a late morning retry still targets today's issue."""
+def target_date(now, settings=None):
+    """Start the New Zealand issue 12 hours before release, including DST."""
     now = now.astimezone(timezone.utc)
+    if settings and settings.get('publish_zone') == 'NZ-CHAT':
+        local = now.astimezone(ZoneInfo(dk.ZONES['NZ-CHAT']))
+        day = local.date()
+        due = dk.due_at((day + timedelta(days=1)).isoformat(), settings)
+        start = due.astimezone(timezone.utc) - timedelta(hours=12)
+        return (day + timedelta(days=int(now >= start))).isoformat()
     return (now + timedelta(days=int(now.hour >= 18))).date().isoformat()
 
 
 def identity(story):
+    link = ((story.get('src') or ['', ''])[1] if story.get('src') else
+            story.get('canonical_url') or story.get('link'))
+    try:
+        link = canonicalize_url(link)
+    except ValueError:
+        link = None
     return (story.get('uid') or story.get('id'),
-            (story.get('src') or ['', ''])[1] if story.get('src') else
-            story.get('canonical_url') or story.get('link'),
+            link,
             ' '.join((story.get('t') or story.get('title') or story.get('headline') or '').casefold().split()))
 
 
@@ -51,36 +68,77 @@ def occupied(desk, date):
     return ids, urls, titles
 
 
-def eligible(story, date, now):
-    published = datetime.fromisoformat(story['published_at'].replace('Z', '+00:00'))
-    start = datetime.fromisoformat(date).replace(tzinfo=timezone.utc) - timedelta(days=1)
-    end = min(now, start + timedelta(days=2))
+def eligible(story, date, now, due=None):
     url = story.get('canonical_url') or story.get('link') or ''
-    parts = urlsplit(url)
+    try:
+        published = instant(story.get('published_at'))
+        parts = urlsplit(url)
+        canonicalize_url(url)
+    except (ValueError, OverflowError):
+        return False
+    start = (due.astimezone(timezone.utc) - timedelta(days=1) if due else
+             datetime.fromisoformat(date).replace(tzinfo=timezone.utc) - timedelta(days=1))
+    if due:
+        start = max(start, now.astimezone(timezone.utc) - timedelta(days=1))
+    end = min(now, start + timedelta(days=2))
     return (start <= published <= end and parts.scheme == 'https' and bool(parts.netloc)
-            and bool(parts.hostname) and not (parts.hostname == 'techmeme.com' or parts.hostname.endswith('.techmeme.com')))
+            and not parts.username and not parts.password and bool(parts.hostname)
+            and parts.hostname not in ('news.ycombinator.com', 'news.google.com', 'bsky.app')
+            and not (parts.hostname == 'techmeme.com' or parts.hostname.endswith('.techmeme.com')))
 
 
-def select_ids(news, desk, date, now, limit=50):
+def ranked_pool(news, desk, date, now):
     used_ids, used_urls, used_titles = occupied(desk, date)
     board = dk.board(news, desk, date)
     candidates = board['chosen'] + board['left']
     candidates.sort(key=lambda s: (-(s.get('score') or 0), s['id']))
-    selected = []
+    due = dk.due_at(date, dk.get_settings(desk))
     for story in candidates:
         uid, url, title = identity(story)
-        if uid in used_ids or url in used_urls or title in used_titles or not eligible(story, date, now):
+        if uid in used_ids or url in used_urls or title in used_titles or not eligible(story, date, now, due):
+            continue
+        yield story
+
+
+def select_ids(news, desk, date, now, limit=50):
+    selected, urls, titles = [], set(), set()
+    for story in ranked_pool(news, desk, date, now):
+        uid, url, title = identity(story)
+        if url in urls or title in titles:
             continue
         selected.append(story)
-        used_ids.add(uid); used_urls.add(url); used_titles.add(title)
+        urls.add(url); titles.add(title)
         if len(selected) == limit:
             break
     require_count(selected, key='id')
     return [s['id'] for s in selected]
 
 
-def source_backed_selection(news, desk, cfg, sources, date, now):
+def source_backed_selection(news, desk, cfg, sources, date, now, *, exclude=(), keep=(), needed=50, preferred=()):
     """Check a wider ranked pool before freezing; snippets aren't article evidence."""
+    if date >= STRICT_FROM:
+        base = daily_release.root_for(date)
+        excluded = set(exclude)
+        candidates = [s for s in ranked_pool(news, desk, date, now) if s['id'] not in excluded]
+        save_state(desk, date, 'checking_sources',
+                   f'Checking original timestamps and full text across {len(candidates)} candidates', now)
+        fetcher = LiveFetcher(cfg)
+        try:
+            valid = source_pool.screen(fetcher, candidates, base, date, now,
+                                       dk.due_at(date, dk.get_settings(desk)), needed=needed, already=keep,
+                                       recent=report_overlap.recent_reports(dk.public_dir(), date),
+                                       preferred=preferred)
+            if len(valid) < needed:
+                raise ValueError(f'Only {len(valid)} of {len(candidates)} candidates have current, distinct '
+                                 f'original reporting with substantial original-page text. Need {needed} '
+                                 'to complete 50. Continuing collection on the next intake.')
+            ids = list(valid)[:needed]
+            context.ensure_context(news, fetcher, ids, sources, date, now=now,
+                                   checked_articles={uid: valid[uid]['article'] for uid in ids})
+            return ids
+        finally:
+            fetcher.close()
+    # Archive tooling has no original timestamp records for the old candidate caches.
     candidates = select_ids(news, desk, date, now, limit=200)
     save_state(desk, date, 'checking_sources', f'Checking original-page context for {len(candidates)} ranked candidates before freezing 50', now)
     fetcher = LiveFetcher(cfg)
@@ -89,11 +147,12 @@ def source_backed_selection(news, desk, cfg, sources, date, now):
     finally:
         fetcher.close()
     enough = {r['article_id'] for r in news.execute('SELECT article_id FROM story_context WHERE words>=120')}
-    ids = [uid for uid in candidates if uid in enough][:50]
+    minimum = 50
+    ids = [uid for uid in candidates if uid in enough][:minimum]
     write_feed(dict(issue=date, ranked_candidates=candidates, substantial_context_ids=[i for i in candidates if i in enough]),
                daily_release.root_for(date)/'candidate-check.json')
-    if len(ids) < 50:
-        raise ValueError(f'Only {len(ids)} of {len(candidates)} fresh ranked candidates have substantial original-page text; require 50 before freezing')
+    if len(ids) < minimum:
+        raise ValueError(f'Only {len(ids)} of {len(candidates)} fresh ranked candidates have substantial original-page text; require {minimum} before freezing')
     return ids
 
 
@@ -128,10 +187,35 @@ def save_state(desk, date, status, detail, now, **fields):
                  deadline_missed=(ready_at or now) > due-timedelta(hours=3),
                  release_missed=now > due and status != 'live', **fields)
     write_feed(state, path)
-    if not row or row['state'] not in ('ready', 'live'):
+    if status != 'release_failed' and (not row or row['state'] not in ('ready', 'live')):
         dk.set_issue(desk, date, error=None if status == 'ready' else f'{status}: {detail}'[:300])
     print(json.dumps(state), flush=True)
     return state
+
+
+class IntakeInProgress(Exception):
+    """The desk is refreshing the same feeds. Resume on the next preparation pass."""
+
+
+def collect_if_due(news, desk, cfg, sources, date, now):
+    recent = desk.execute('SELECT at FROM runs ORDER BY id DESC LIMIT 1').fetchone()
+    automatic = int(dk.get_settings(desk)['auto_fetch_minutes'])
+    interval = max(10, automatic or 120)
+    if date >= STRICT_FROM:
+        # A previous issue's scrape can still be inside the ordinary two-hour
+        # polling interval. Don't freeze that old pool as the new day begins.
+        interval = min(30, interval)
+        job = desk.execute("SELECT status,started_at FROM jobs WHERE kind='intake' ORDER BY id DESC LIMIT 1").fetchone()
+        if job and job['status'] == 'running':
+            raise IntakeInProgress('The desk is collecting feeds. The next pass will use the completed run.')
+        if automatic and job and job['started_at'] and (not recent or instant(recent['at']) <= now-timedelta(minutes=interval)):
+            next_job = instant(job['started_at']) + timedelta(minutes=automatic)
+            if timedelta(0) <= next_job-now <= timedelta(minutes=2):
+                raise IntakeInProgress('The regular feed refresh is due within two minutes. Waiting for its results.')
+    if not recent or instant(recent['at']) <= now-timedelta(minutes=interval):
+        save_state(desk, date, 'collecting', 'Collecting and ranking configured sources on the VPS', now)
+        result = funnel.intake(news, cfg, sources, now, settings=dk.get_settings(desk), desk=desk)
+        dk.record_run(desk, result['ingest'], datetime.now(timezone.utc))
 
 
 def freeze(news, desk, cfg, sources, date, now):
@@ -150,17 +234,13 @@ def freeze(news, desk, cfg, sources, date, now):
         ids = frozen_ids
     elif not ids:
         # Rules only: routine intake/ranking has no model or desktop dependency.
-        save_state(desk, date, 'collecting', 'Collecting and ranking configured sources on the VPS', now)
-        recent = desk.execute('SELECT at FROM runs ORDER BY id DESC LIMIT 1').fetchone()
-        interval = max(10, int(dk.get_settings(desk)['auto_fetch_minutes']) or 120)
-        if not recent or datetime.fromisoformat(recent['at'].replace('Z', '+00:00')) < now-timedelta(minutes=interval):
-            result = funnel.intake(news, cfg, sources, now, settings=dk.get_settings(desk), desk=desk)
-            dk.record_run(desk, result['ingest'], datetime.now(timezone.utc))
+        collect_if_due(news, desk, cfg, sources, date, now)
         ids = source_backed_selection(news, desk, cfg, sources, date, now)
     rows = {r['id']: dict(r) for r in news.execute('SELECT * FROM articles')}
     items = [rows[i] for i in ids]
     require_count(items, key='id')
-    if any(not eligible(s, date, now) for s in items):
+    due = dk.due_at(date, dk.get_settings(desk))
+    if any(not eligible(s, date, now, due) for s in items):
         raise ValueError('Frozen list has a stale, future or unresolved source; editorial repair required')
     reserved_ids, reserved_urls, reserved_titles = occupied(desk, date)
     if any(i in reserved_ids or identity(rows[i])[1] in reserved_urls or identity(rows[i])[2] in reserved_titles for i in ids):
@@ -177,10 +257,10 @@ def freeze(news, desk, cfg, sources, date, now):
     return ids
 
 
-def prepare_inputs(news, desk, cfg, sources, date, ids, now):
+def prepare_inputs(news, desk, cfg, sources, date, ids, now, *, revision=None):
     base = daily_release.root_for(date)
     path = base / 'editorial-input.json'
-    if path.exists():
+    if path.exists() and revision is None:
         saved = json.loads(path.read_text())
         if saved['ranked_ids'] != ids:
             raise ValueError('Editorial input does not match the frozen list')
@@ -192,7 +272,11 @@ def prepare_inputs(news, desk, cfg, sources, date, ids, now):
     finally:
         fetcher.close()
     stories = []
+    previous = {s['id']: s for s in revision['stories']} if revision else {}
     for uid in ids:
+        if uid in previous:
+            stories.append(previous[uid])
+            continue
         article = dict(news.execute('SELECT * FROM articles WHERE id=?', (uid,)).fetchone())
         ctx = news.execute('SELECT * FROM story_context WHERE article_id=?', (uid,)).fetchone()
         images = [dict(r) for r in news.execute('SELECT * FROM story_images WHERE article_id=?', (uid,))]
@@ -201,19 +285,167 @@ def prepare_inputs(news, desk, cfg, sources, date, ids, now):
                         source_accessible=bool(ctx and ctx['words'] >= 120),
                         excerpt=ctx['excerpt'] if ctx else '', words=ctx['words'] if ctx else 0,
                         fetched_at=ctx['fetched_at'] if ctx else None, images=images)
+        check = base/'source-screen'/f'{uid}.json'
+        if check.is_file():
+            checked = json.loads(check.read_text())
+            if checked.get('url') == article['canonical_url'] and checked.get('published'):
+                evidence.update(source_published_at=checked['published'], timestamp_field=checked['field'],
+                                source_checked_at=checked['checked'], source_text_hash=checked['text_hash'])
         evidence_path = base / 'source-evidence' / f'{uid}.json'
         write_feed(evidence, evidence_path)
         stories.append(dict(id=uid, title=article['title'], source_url=article['canonical_url'],
                             source=article['source'], reported_published_at=article['published_at'],
                             summary=article['summary'], category=article['category'], score=article['score'],
                             evidence=str(evidence_path), source_words=evidence['words'],
+                            source_published_at=evidence.get('source_published_at'),
                             requires_original_date_verification=True))
     result = dict(issue=date, edition_type='daily', language='en', ranked_ids=ids, stories=stories,
                   intake_stats=json.loads((base/'intake-stats.json').read_text()),
                   output_plan=str(base/'editorial-plan.json'),
                   instructions='Verify original publication dates and evidence. Paraphrase substantive English articles with subject-first headlines, country/economy tags, What happened and Why it matters. Follow VIDEO_RULES.md for three rendered roundups of the top 30. Do not publish or send mail from the editorial worker.')
-    write_feed(result, path)
+    if revision is None:
+        write_feed(result, path)
     return result
+
+
+def replace_invalid_sources(news, desk, cfg, sources, date, now):
+    """Replace identified bad private sources only. A new review is mandatory afterwards."""
+    base = daily_release.root_for(date)
+    ids = dk.final_list(desk, date)
+    if not ids or not (base/'editorial-input.json').is_file():
+        return
+    def load(name):
+        return json.loads((base/name).read_text())
+    inputs = load('editorial-input.json')
+    if inputs.get('ranked_ids') != ids or inputs.get('issue') != date:
+        raise ValueError('Private editorial input and desk choices differ')
+    prior_review = load('editorial-source-review.json') if (base/'editorial-source-review.json').exists() else {}
+    review = prior_review
+    if review.get('issue') != date or review.get('ranked_ids') != ids:
+        review = {}
+    bad = {}
+    if review.get('publication_blocked'):
+        for key in ('invalid_source_ids', 'original_date_metadata_missing_ids', 'source_inaccessible_ids',
+                    'examples_outside_24h_ids', 'stale_source_ids', 'duplicate_report_ids'):
+            bad.update({uid: key for uid in review.get(key, []) if uid in ids})
+    due = dk.due_at(date, dk.get_settings(desk))
+    for s in inputs['stories']:
+        stamp = s.get('source_published_at')
+        if stamp and not in_window(instant(stamp), now, due):
+            bad[s['id']] = 'outside_original_date_window'
+    if not bad:
+        return
+    frozen = load('issue.json')
+    if frozen.get('issue') != date or [s['id'] for s in unique_items(frozen)] != ids:
+        raise ValueError('Frozen draft differs from the list under review')
+    previous = set(review.get('previously_rejected_ids', []))
+    for record in (base/'selection-revisions').glob('*/replacement-record.json'):
+        previous.update(json.loads(record.read_text()).get('previously_rejected_ids', []))
+    keep = []
+    for s in inputs['stories']:
+        uid = s['id']
+        if uid not in bad:
+            evidence = base/'source-evidence'/f'{uid}.json'
+            saved = json.loads(evidence.read_text()) if evidence.exists() else {}
+            keep.append(dict(id=uid, link=s['source_url'], title=s['title'], text=saved.get('excerpt'),
+                             text_hash=saved.get('source_text_hash')))
+    collect_if_due(news, desk, cfg, sources, date, now)
+    replacements = source_backed_selection(news, desk, cfg, sources, date, now,
+        exclude=previous.union(ids), keep=keep, needed=len(bad), preferred=review.get('preferred_candidate_ids', ()))
+    changes = dict(zip([uid for uid in ids if uid in bad], replacements))
+    revised = [changes.get(uid, uid) for uid in ids]
+    handoff = prepare_inputs(news, desk, cfg, sources, date, revised, now, revision=inputs)
+    records = [dict(old_id=uid, new_id=changes[uid], reason=bad[uid], position=i+1,
+                    recheck_video=i<30) for i, uid in enumerate(ids) if uid in bad]
+    pending = dict(issue=date, ranked_ids=revised, original_ranked_ids=ids, replacements=records,
+                   previously_rejected_ids=sorted(previous.union(bad)), checked_at=dk.stamp(now),
+                   publication_blocked=True, detail=f'Replaced {len(bad)} private reports. Review the updated '
+                   'sources, text, category fit, affected film chapters and Listen before staging.')
+    # Never run cut_list on an existing issue: it clears translations and cached audio.
+    with tempfile.TemporaryDirectory(dir=base) as tmp:
+        fresh = funnel.cut_list(news, cfg, date, revised, now, sources, out_root=tmp)
+        items = unique_items(fresh)
+        require_count(items, key='id')
+        if [s['id'] for s in items] != revised:
+            raise ValueError('Candidate changed during source repair')
+    with db.transaction(desk):
+        row = dk.issue_row(desk, date)
+        current_review = load('editorial-source-review.json') if (base/'editorial-source-review.json').exists() else {}
+        if (row['held'] or row['state'] != 'finalized' or dk.is_live_on_site(date)
+                or daily_release.pending(date) or dk.final_list(desk, date) != ids
+                or load('editorial-input.json') != inputs or load('issue.json') != frozen
+                or current_review != prior_review):
+            raise ValueError('Desk or issue changed while finding alternatives. Recheck the private draft.')
+        backup = base/'selection-revisions'/now.strftime('%Y%m%dT%H%M%S%fZ')
+        backup.mkdir(parents=True)
+        for name in ('issue.json', 'editorial-input.json', 'editorial-source-review.json', 'intake-stats.json'):
+            if (base/name).is_file():
+                shutil.copy2(base/name, backup/name)
+        write_feed(pending, backup/'replacement-record.json')
+        try:
+            # Old editorial and media inputs remain intact for reuse and inspection.
+            # Their list cannot be staged until it matches the revised handoff.
+            write_feed(pending, base/'editorial-source-review.json')
+            write_feed(fresh, base/'issue.json')
+            write_feed(handoff, base/'editorial-input.json')
+            dk.set_issue(desk, date, list=json.dumps(revised))
+        except BaseException:
+            for name in ('issue.json', 'editorial-input.json', 'editorial-source-review.json'):
+                if (backup/name).exists():
+                    write_feed(json.loads((backup/name).read_text()), base/name)
+                else:
+                    (base/name).unlink(missing_ok=True)
+            raise
+
+
+def recover_expired_release(desk, date, now):
+    """A late, failed release must not leave a stale private manifest stuck on 'ready'."""
+    base = daily_release.root_for(date)
+    manifest_path, review_path = base/'edition-ready.json', base/'editorial-source-review.json'
+    with (dk.data_dir()/'daily-release.lock').open('a') as lock, db.transaction(desk):
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        row = dk.issue_row(desk, date)
+        if (not row or date < STRICT_FROM or row['state'] != 'failed' or row['held']
+                or dk.is_live_on_site(date) or not daily_release.pending(date)):
+            return False
+        manifest = json.loads(manifest_path.read_text())
+        source_path = base/'ready-source-dates.json'
+        source_bytes = source_path.read_bytes()
+        if hashlib.sha256(source_bytes).hexdigest() != manifest.get('source_dates_sha256'):
+            raise ValueError('Original publication evidence changed after staging')
+        ids = dk.final_list(desk, date)
+        inputs = json.loads((base/'editorial-input.json').read_text())
+        dates = json.loads(source_bytes)
+        if (not ids or set(dates) != set(ids) or inputs.get('issue') != date
+                or inputs.get('ranked_ids') != ids or manifest.get('format') != 'roundups'):
+            raise ValueError('Release evidence does not match the frozen selection')
+        old = json.loads(review_path.read_text()) if review_path.exists() else {}
+        if old and (old.get('issue') != date or old.get('ranked_ids') != ids):
+            raise ValueError('Source review changed after staging')
+        due = dk.due_at(date, dk.get_settings(desk))
+        expired = [uid for uid in ids if not in_window(instant(dates[uid]), now, due)]
+        if not expired:
+            return False
+        backup = base/'selection-revisions'/now.strftime('%Y%m%dT%H%M%S%fZ-expired')
+        backup.mkdir(parents=True)
+        for path in (manifest_path, source_path, review_path):
+            if path.exists():
+                shutil.copy2(path, backup/path.name)
+        flagged = dict(old, issue=date, ranked_ids=ids, publication_blocked=True,
+                       stale_source_ids=sorted(set(expired).union(old.get('stale_source_ids', []))),
+                       detail='Original reports expired before release. Recheck replacements and affected media.')
+        try:
+            write_feed(flagged, review_path)
+            write_feed(dict(manifest, state='expired', expired_at=dk.stamp(now)), manifest_path)
+            dk.set_issue(desk, date, state='finalized', ready_at=None, go_now=0)
+        except BaseException:
+            write_feed(manifest, manifest_path)
+            if old:
+                write_feed(old, review_path)
+            else:
+                review_path.unlink(missing_ok=True)
+            raise
+        return True
 
 
 def run(date=None, *, now=None):
@@ -237,15 +469,31 @@ def run(date=None, *, now=None):
             return save_state(desk, date, 'held', 'Owner hold; no collection or draft changes', now)
         try:
             if daily_release.pending(date):
-                return save_state(desk, date, 'ready', 'Validated manifest is waiting for the release clock', now)
+                if row and row['state'] == 'failed' and date >= STRICT_FROM:
+                    if not recover_expired_release(desk, date, now):
+                        return save_state(desk, date, 'release_failed',
+                                          row['error'] or 'Release failed. Review the private manifest.', now)
+                    row = dk.issue_row(desk, date)
+                else:
+                    return save_state(desk, date, 'ready', 'Validated manifest is waiting for the release clock', now)
             if row and row['state'] in ('ready', 'building'):
                 raise ValueError('Existing ready/building desk job has no grouped manifest; refusing to replace it')
             cfg = dataclasses.replace(load_config(), funnel_evaluator_command=())
             sources = sourcelist.effective(desk)
             news = db.connect(dk.data_dir()/'news.db')
+            review_path = base/'editorial-source-review.json'
+            if date >= STRICT_FROM:
+                replace_invalid_sources(news, desk, cfg, sources, date, now)
+            if review_path.exists():
+                review = json.loads(review_path.read_text())
+                frozen_ids = dk.final_list(desk, date)
+                if (len(frozen_ids) >= 50 and review.get('issue') == date
+                        and review.get('ranked_ids') == frozen_ids and review.get('publication_blocked') is True):
+                    return save_state(desk, date, 'blocked_source_review',
+                        str(review.get('detail') or 'Original-source review has unresolved publication blockers')[:500],
+                        current(), source_review=str(review_path), selected_count=len(frozen_ids))
             ids = freeze(news, desk, cfg, sources, date, now)
             inputs = prepare_inputs(news, desk, cfg, sources, date, ids, current())
-            review_path = base/'editorial-source-review.json'
             if review_path.exists():
                 review = json.loads(review_path.read_text())
                 if (review.get('issue') == date and review.get('ranked_ids') == ids
@@ -272,6 +520,8 @@ def run(date=None, *, now=None):
                               'Editorial paraphrasing, original-date verification and rendered roundups are pending. '
                               'No server editorial/video worker is configured.', current(),
                               selected_count=len(ids), thin_sources=thin, editorial_input=str(base/'editorial-input.json'))
+        except IntakeInProgress as pending:
+            return save_state(desk, date, 'collecting', str(pending), current())
         except Exception as exc:
             save_state(desk, date, 'blocked', f'{type(exc).__name__}: {exc}'[:500], current())
             raise
@@ -283,13 +533,14 @@ def main():
     parser.add_argument('--issue')
     args = parser.parse_args()
     if args.action == 'status':
-        date = args.issue or target_date(datetime.now(timezone.utc))
+        date = args.issue or target_date(datetime.now(timezone.utc), dk.get_settings(dk.connect()))
         path = daily_release.root_for(date)/'preparation.json'
         result = json.loads(path.read_text()) if path.exists() else dict(issue=date, status='not_started')
     else:
         now = datetime.now(timezone.utc)
-        dates = [args.issue or target_date(now)]
-        today = now.date().isoformat()
+        settings = dk.get_settings(dk.connect())
+        dates = [args.issue or target_date(now, settings)]
+        today = now.astimezone(ZoneInfo(dk.ZONES[settings['publish_zone']])).date().isoformat()
         # An unfinished late edition still gets assembly/retry passes after
         # tomorrow's collection window opens. One must not starve the other.
         if not args.issue and dates[0] != today and daily_release.root_for(today).exists():
@@ -301,7 +552,7 @@ def main():
             except Exception as exc:
                 results.append(dict(issue=date, status='blocked', detail=str(exc)))
         print(json.dumps(results), flush=True)
-        return 0 if all(r['status'] in ('ready', 'live', 'held', 'busy') for r in results) else 2
+        return 0 if all(r['status'] in ('ready', 'live', 'held', 'busy', 'collecting') for r in results) else 2
     print(json.dumps(result), flush=True)
     return 0 if result['status'] in ('ready', 'live', 'held', 'busy') else 2
 

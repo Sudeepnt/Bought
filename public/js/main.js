@@ -16,6 +16,7 @@ document.addEventListener("click",e=>{
  const trn=t.closest("[data-turn]");if(trn){e.preventDefault();trn.dataset.turn==="prev"?Pager.prev():Pager.next();return}
  if(Issue.click(e))return;
  if(Discuss.click(e))return;
+ if(Reading.click(t))return;
  if(Adv.click(e))return;
  if(Paper.click(e))return;
 });
@@ -76,18 +77,20 @@ $("lang").addEventListener("change",e=>Data.setLang(e.target.value));
 /* boot: the newest published issue, or the one a shared link names (#s-<date>-<story id>) */
 (async()=>{
  const h=location.hash.slice(1), link=h.match(/^s-(\d{4}-\d{2}-\d{2})-(\w+)$/),brief=h.match(/^brief-(\d{4}-\d{2}-\d{2})-([1-3])$/);
+ const comment=h.match(/^c-(\d{4}-\d{2}-\d{2})-([\w-]+)-([a-f0-9]{32})$/);
  try{
  Theme.paint();
  if(!await Live.boot()&&!ADS_DORMANT)initAuction();ADV.date=AU.dates[0];Me.restore();   /* the prototype remembers a sign-in in this browser */
- await Data.boot(link?.[1]||brief?.[1]);
+ await Data.boot(link?.[1]||brief?.[1]||comment?.[1]);
  Theme.edition(wdOf(ISSUE_DAY));document.body.classList.toggle("archive",!!LATEST&&ISSUE_DAY!==LATEST);
  Paper.render();Radio.init();Spec.render();
  Motion.init();Shell.init();Pager.init();
  const view=link?"paper":(VIEWS.includes(h)||h==="watch")?h:h==="listen"?"radio":"paper";
  ViewHistory.init(view==="watch"?"paper":view);go(view);
  }finally{document.body.classList.remove("booting")}   /* the page appears once, drawn: no empty frame first */
- BOOTED=true;Stats.visit(VIEW);Me.paint();Data.watch();
+ BOOTED=true;Stats.visit(VIEW);Me.paint();Data.watch();Discuss.watch();Reading.watch();
  if(link){const s=S.find(x=>x.uid===link[2]);if(s)Reader.open(s.id)}
+ if(comment&&ISSUE_DAY===comment[1]){const tid=comment[2]==="issue"?"issue":S.find(s=>s.uid===comment[2])?.id;if(tid!==undefined)Discuss.open(tid,comment[3]);}
  if(brief&&ISSUE_DAY===brief[1]){Shots.select(+brief[2]-1,{autoplay:false});requestAnimationFrame(()=>Shots.show());}
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>Paper.balance());
  tickCountdowns();

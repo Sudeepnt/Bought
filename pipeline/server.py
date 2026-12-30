@@ -37,7 +37,7 @@ from urllib.parse import parse_qs, urlparse
 
 from . import admin_pages as pages
 from . import analytics, copies, readers, subscriber_file, supabase_backup, dashboard as dash, dash_pages
-from . import db, desk as dk, geo, mailer, daily_release
+from . import db, desk as dk, discussion, geo, mailer, daily_release, reader_activity
 from . import security as sec
 from .config import load_config, load_sources
 from .funnel import publish as fp
@@ -164,6 +164,9 @@ class App:
         self.codes = sec.CodeCheck(totp) if totp else None          # set on the server by deploy/setup.sh
         self._supabase = (0.0, None)
         self.signups = Throttle(5, 3600)
+        self.comment_actions = Throttle(60, 60)
+        self.comment_posts = Throttle(3, 20)
+        self.reader_updates = Throttle(240, 60)
         self.hits = Throttle(300, 60)                                 # reader counts: generous for a person, a wall for a script
         self._stats = None
         self._newsroom_totals = (0.0, None)
@@ -731,6 +734,10 @@ class Handler(RangeHandler):
         m = re.fullmatch(r"/oauth/([a-z]{1,12})/callback", url.path)
         if m:
             return self._oauth_callback(m.group(1), q)
+        if url.path == "/api/discussion":
+            return self._discussion(q)
+        if url.path == "/api/engagement":
+            return self._reader_activity("engagement", q)
         if url.path == "/api/newsroom/stats":
             try:return self._json(self.app.newsroom_totals())
             except (OSError, ValueError, KeyError, sqlite3.Error):
@@ -1456,6 +1463,10 @@ class Handler(RangeHandler):
             return self._send("Misdirected request", 421, "text/plain")
         url = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        if url.path == "/api/discussion":
+            return self._discussion(q, write=True)
+        if url.path in ("/api/engagement", "/api/reading-progress"):
+            return self._reader_activity(url.path.removeprefix("/api/"), q, write=True)
         if url.path == "/api/subscribe":
             return self._subscribe()
         if url.path == "/api/hit":
@@ -1518,6 +1529,92 @@ class Handler(RangeHandler):
             return self._json({"error": "Advertising is not connected yet."}, 503)
         finally:
             conn.close()
+
+    def _discussion(self, q, write=False):
+        issue, thread = q.get("issue", ""), q.get("thread")
+        reader = discussion.reader_key(self.headers.get("Authorization", ""))
+        conn = None
+        try:
+            if write:
+                if not self._same_origin() or not reader:
+                    raise discussion.DiscussionError("Use Bought to post to this discussion.", 403)
+                if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                    raise discussion.DiscussionError("Expected a JSON request.", 415)
+                size = int(self.headers.get("Content-Length") or 0)
+                if not 0 < size <= 8192:
+                    raise discussion.DiscussionError("Invalid discussion request size.", 413)
+                data = self._form()
+                if not thread:
+                    raise discussion.DiscussionError("Choose a discussion.")
+                if not self.app.comment_actions.allow(self._ip()):
+                    raise discussion.DiscussionError("Too many discussion requests. Try again shortly.", 429)
+                if data.get("action") == "post" and not self.app.comment_posts.allow(reader):
+                    raise discussion.DiscussionError("You’re commenting quickly. Try again in a few seconds.", 429)
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", issue):
+                raise discussion.DiscussionError("Edition not found.", 404)
+            try:
+                page = self.app.issue_page(issue)
+            except FileNotFoundError:
+                raise discussion.DiscussionError("Edition not found.", 404) from None
+            if thread not in (None, "issue") and not any(story.get("uid") == thread for story in page["stories"]):
+                raise discussion.DiscussionError("Article not found in this edition.", 404)
+            conn = discussion.connect(dk.data_dir() / "discussion.db")
+            if write:
+                result = discussion.write(conn, issue, thread, reader, data, int(self.app.clock().timestamp() * 1000))
+            else:
+                result = discussion.snapshot(conn, issue, thread, reader)
+            return self._json(result)
+        except discussion.DiscussionError as e:
+            return self._json({"error": str(e)}, e.status)
+        except (OSError, ValueError, sqlite3.Error):
+            log.exception("Discussion unavailable")
+            return self._json({"error": "Discussion is temporarily unavailable. Please try again."}, 503)
+        finally:
+            if conn is not None:
+                conn.close()
+
+    def _reader_activity(self, kind, q, write=False):
+        reader = discussion.reader_key(self.headers.get("Authorization", ""))
+        editions = {}
+
+        def edition(date):
+            if not isinstance(date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+                raise reader_activity.ActivityError("Edition not found.", 404)
+            if date not in editions:
+                try:
+                    editions[date] = self.app.issue_page(date)
+                except FileNotFoundError:
+                    raise reader_activity.ActivityError("Edition not found.", 404) from None
+            return editions[date]
+
+        conn = None
+        try:
+            data = None
+            if write:
+                if not self._same_origin() or not reader:
+                    raise reader_activity.ActivityError("Open Bought to continue.", 403)
+                if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                    raise reader_activity.ActivityError("Expected a JSON request.", 415)
+                if not 0 < int(self.headers.get("Content-Length") or 0) <= 65536:
+                    raise reader_activity.ActivityError("Invalid request size.", 413)
+                data = self._form()
+                if not self.app.reader_updates.allow(self._ip()):
+                    raise reader_activity.ActivityError("Too many requests. Try again shortly.", 429)
+            conn = reader_activity.connect(dk.data_dir() / "reader_activity.db")
+            if kind == "engagement":
+                day = q.get("issue")
+                result = reader_activity.engagement(conn, day, edition(day), reader, data)
+            else:
+                result = reader_activity.reading_progress(conn, reader, data, int(self.app.clock().timestamp()), edition)
+            return self._json(result)
+        except reader_activity.ActivityError as e:
+            return self._json({"error": str(e)}, e.status)
+        except (OSError, ValueError, sqlite3.Error):
+            log.exception("Reader activity unavailable")
+            return self._json({"error": "Temporarily unavailable. Please try again."}, 503)
+        finally:
+            if conn is not None:
+                conn.close()
 
     def _hit(self):
         """A reader count from the page (js/stats.js). Always answers 204 with nothing, counted or not."""

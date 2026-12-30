@@ -2,10 +2,12 @@
 
 Current owner rules, consolidated 27 December 2026. Latest owner corrections take precedence over historical instructions. Review every item for each dated edition. A checked item needs actual evidence; an active timer, a generated script or an editorial assertion alone is not evidence of completion.
 
+Owner correction, 29 December: release at 08:55 Pacific/Chatham, ready three hours earlier, with intake twelve hours before release and each subscriber's email at 09:00 local. Missing source images or video do not block a source-backed story or edition: use text-only layouts and verified available visuals. Five footage stories per roundup remain a target, not a publication gate; record actual usage. Never invent footage or relax source, freshness or 50-story requirements.
+
 ## Timing and recovery
 
-- [ ] VPS collection starts at 18:00 UTC the previous evening, independently of chat/Mac. Server preparation retries every ten minutes; editorial/video work retries hourly.
-- [ ] Fully validated and staged by 03:00 UTC; normal public release at 06:00 UTC (08:30 and 11:30 India respectively). Explicit owner publish-now applies only to that edition.
+- [ ] VPS collection starts twelve hours before the Chatham release, independently of chat/Mac. Server preparation retries every five minutes; editorial/video work retries hourly.
+- [ ] Fully validated and staged three hours before release; normal public release is 08:55 Pacific/Chatham. Explicit owner publish-now applies only to that edition.
 - [ ] Inspect actual server issue, processes, logs and preparation state. Resume live jobs and completed files; do not restart on an observation timeout.
 - [ ] Preserve holds, finalized IDs/order, existing public editions and real publication dates. No duplicate builds, old-news redating or duplicate sends.
 - [ ] Record missed deadlines and specific blockers honestly in Admin. Keep the previous complete edition live while checks fail.
@@ -14,6 +16,7 @@ Current owner rules, consolidated 27 December 2026. Latest owner corrections tak
 ## Reporting and articles
 
 - [ ] At least 50 distinct, current, source-backed articles BEFORE daily video preparation/assembly AND before publication. No public preview exception; small studies stay private.
+- [ ] When a source, link, date or evidence fails, skip that report and try another from the wider scraped pool; collect more candidates when needed. Correct invalid private frozen choices without asking again, record each replacement, and recheck affected media and category fit. Keep the issue private only if 50 qualifying reports still cannot be verified.
 - [ ] Reject duplicate IDs, article URLs and reports, recycled previously published material, unsupported claims, inaccessible/thin evidence and promotional/off-topic filler.
 - [ ] Verify publication/development dates on ORIGINAL sources. A recent aggregator submission does not make old reporting new. The new development is from the last 24 hours; label older background clearly.
 - [ ] Preserve evidence, original article links, correct outlet names, source dates, attribution and limitations. Test links: no aggregator-list destinations, broken parameters or reconstructed gift-link tokens.
@@ -26,12 +29,12 @@ Current owner rules, consolidated 27 December 2026. Latest owner corrections tak
 ## Category selection and three films — effective December 28
 
 - [ ] Exactly three issue-level vertical films, ten distinct stories each, covering the ranked top 30 once. All 50 articles remain readable. No per-story films or separate legacy Clips.
-- [ ] Classify for actual category relevance BEFORE video selection/ranking. Do not force an arbitrary top 30 into inappropriate buckets; flag inadequate frozen coverage and obtain a corrected handoff.
+- [ ] Classify for actual category relevance BEFORE video selection/ranking. Do not force an arbitrary top 30 into inappropriate buckets; correct inadequate private frozen coverage and record the revised handoff.
 - [ ] Technology & Geopolitics: mainly technology-linked state/international developments, chip/export restrictions, sanctions, cross-border policy or state-linked security reporting. These stories lead. No unrelated war filler, ordinary AI bugs, sandbox losses, memory experiments or generic ethics essays.
 - [ ] Technology & Launches: mainly actual recent releases or substantial new product capabilities. State who launched what, what changed and who can use it. Launches lead; generic tutorials, opinions and old-product explainers are not launches.
 - [ ] Business & Founders: concrete company/founder developments—funding, acquisitions, revenue, pricing, business models, growth and decisions—with the business consequence. Naming a company does not make a coding tutorial business news.
 - [ ] Record ten ordered source-linked fit reasons per film. Software requires at least six primary-category stories in geopolitics/launches, placed before supporting technology; all business stories need concrete company developments.
-- [ ] Check genuinely relevant source footage during selection. At least FIVE of ten stories in EACH film must actually show it. Logos, moving stills, maps, stock footage or an article merely embedding a video do not satisfy the quota.
+- [ ] Seek genuinely relevant source footage during selection, aiming for five stories per film. If fewer usable clips exist, continue with honest text and verified available visuals; record the actual count. Logos, stills, maps, stock footage or an article merely embedding a video do not count as source footage.
 - [ ] Verify footage source, date, excerpt, credit, relevance and actual screen interval. Clearly label archival/product-context footage; it is not proof of the new event.
 
 ## Video narrative, visual identity and sound
@@ -80,7 +83,7 @@ Current owner rules, consolidated 27 December 2026. Latest owner corrections tak
 - [ ] Separate all-time stored/filtered/published/video totals from today's edition output and the latest scrape's attempted/failed feeds, seen/new/skipped items. Do not sum cumulative snapshots or invent missing counters.
 - [ ] Count unique articles and actual reports, not aspect ratios, previews or playback renditions as extra videos. “Filtered” is a current status bucket, not lifetime filtering events.
 - [ ] Full Listen audio is REQUIRED, with a valid chapter for every distinct article. Verify actual audio decoding, duration and all chapter IDs; no silent Listen tab.
-- [ ] At publication, normal deduplicated newsletter sending covers every subscribed address. Respect unsubscribes, suppression, bounces/complaints. Never mail old/private reviews or redate them.
+- [ ] At 09:00 in each reader's time zone, normal deduplicated newsletter sending covers eligible subscribed addresses. Respect unsubscribes, suppression, bounces/complaints. Never mail old/private reviews or redate them.
 - [ ] Check subject/date/last-24-hours wording, all article links, configured transport and budget before release. After release verify real per-address send states/retries; “sent” means mail-service acceptance, not guaranteed inbox delivery.
 - [ ] Remote password-protected Admin works from other devices (authenticator removed by owner on December 27); Email lists recipients, issue status, attempt time and failure reasons. Never publish email lists or credentials.
 - [ ] After valid public release, server social worker schedules the three actual films on connected/approved platforms. Verify native uploads where supported; a link/poster is not a video upload. Do not claim unconnected/blocked/manual destinations succeeded or duplicate posts.
@@ -88,7 +91,7 @@ Current owner rules, consolidated 27 December 2026. Latest owner corrections tak
 
 ## Final release evidence
 
-- [ ] Stage privately through the normal publisher; verify an ACTUAL ready manifest with intact hashes, 50+ articles, 3×10 films, footage quotas and full Listen. No bypasses or false readiness claims.
+- [ ] Stage privately through the normal publisher; verify an ACTUAL ready manifest with intact hashes, 50+ articles, 3×10 films, honest footage records and full Listen. No bypasses or false readiness claims.
 - [ ] Run the rendered-site checklist before release. After release verify public index/date/number, readers, source images/links, all three playback packages, Listen, footer and recipient states on the live VPS URL.
 - [ ] Preserve history, stable article IDs/read marks, issue number on repairs, originals and rollback backups. Do not change unrelated production features or today's accepted content without instruction.
 - [ ] When deploying frontend changes, update cache versions and matching Brotli/gzip assets; verify the content actually served to browsers.
@@ -96,8 +99,8 @@ Current owner rules, consolidated 27 December 2026. Latest owner corrections tak
 ## Enforcement limits that must remain explicit
 
 - Structural software gates cover article count/duplicates, required article fields/depth, sources/freshness, saved statistics, five figures/three briefs/category presence, video chapter/ranking/footage metadata, full Listen, fit-review shape/order/majorities, media assets and release hashes.
-- The source-freshness release gate currently permits up to 48 hours; it does NOT fully implement the owner's last-24-hours new-development requirement. Editorial review must apply the stricter rule until the software is aligned.
+- From the December 31 edition, check timestamped original reporting against the 24-hour window at staging and release. Earlier archives retain their original date handling. Editorial review must still distinguish a new development from a recent article discussing older events.
 - Category/source/footage labels and written fit reasons are not proof of semantic relevance. Source reading and inspection of the final video remain required; software cannot establish these facts merely by counting labels.
 - Semantic relevance, truthful caveats, natural voice, visual quality, exact explanation placement, player/navigation behaviour, full rendered-page completeness and physical-device results require editorial/browser/media review in addition to structural gates.
-- A missed 03:00 deadline is recorded and reported; the system can still publish a validated late edition. Never report the deadline as met just because publication succeeded.
+- A missed three-hours-before-release deadline is recorded and reported; the system can still publish a validated late edition. Never report the deadline as met just because publication succeeded.
 - No single end-to-end automatic gate currently proves every item in this document. Do not present this checklist as evidence that all checks passed for an edition.

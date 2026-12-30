@@ -1,6 +1,6 @@
 /* Bought. Daily — the newspaper (Today view): masthead, stories, engagement, ad slots, classifieds, reader */
 
-const P={read:new Set(),filter:"all",votes:{},rx:{}}; /* filled per issue by Data.load */
+const P={read:new Set(),filter:"all"}; /* filled per issue by Data.load */
 let READER_ID=null;
 /* the issue on screen: the latest published one, or one from the archive */
 let ISSUE_DAY=TODAY;
@@ -21,27 +21,17 @@ function geographyHTML(s){
 function byline(s){return `<div class="meta"><span><b>${esc(s.src[0])}</b></span>${geographyHTML(s)}${P.read.has(s.id)?'<span class="readtag">Read</span>':""}<button type="button" class="cmt" data-discuss="${s.id}" data-ccount="${s.id}" aria-label="Comments">${ICON_CM}<b>${cmCount(s.id)}</b></button></div>`}
 
 /* ---------- engagement: polls and reactions ---------- */
-function pollHTML(id,anim){
- const Q=POLLS[id], mine=P.votes[id], voted=mine!=null;
- const v=Q.v.map((n,i)=>n+(mine===i?1:0)), tot=v.reduce((a,b)=>a+b,0);
- return `<div class="poll${voted?" voted":""}${anim?" anim":""}" data-poll="${id}">
-  <div class="poll-h"><span>${id==="pulse"?"Reader poll":"Quick poll"}</span><span>${num(tot)} votes</span></div>
+function pollHTML(id){
+ const Q=POLLS[id], entry=Engagement.entry("poll",id), mine=entry?.mine, voted=mine!=null;
+ const v=entry?.counts, tot=v?.reduce((a,b)=>a+b,0);
+ return `<div class="poll${voted?" voted":""}" data-poll="${id}">
+  <div class="poll-h"><span>${id==="pulse"?"Reader poll":"Quick poll"}</span><span>${tot==null?"":num(tot)+(tot===1?" vote":" votes")}</span></div>
   <p class="poll-q">${esc(Q.q)}</p>
-  <div class="poll-o">${Q.o.map((o,i)=>{const p=Math.round(v[i]/tot*100);return `<button type="button" class="po${mine===i?" mine":""}" data-vote="${id}:${i}"${voted?' aria-disabled="true"':""} style="--w:${p}%"><i></i><span>${esc(o)}</span><b class="pp">${p}%</b></button>`}).join("")}</div>
+  <div class="poll-o">${Q.o.map((o,i)=>{const p=tot?Math.round(v[i]/tot*100):0;return `<button type="button" class="po${mine===i?" mine":""}" data-vote="${id}:${i}"${voted?' aria-disabled="true"':""} style="--w:${p}%"><i></i><span>${esc(o)}</span><b class="pp">${p}%</b></button>`}).join("")}</div>
   <small class="poll-n">${voted?"Thanks for voting. Results update through the day.":"Tap an answer to see how others voted."}</small></div>`;
 }
-function rxHTML(id){const base=RX[id],mine=P.rx[id];return `<div class="rx" data-rx="${id}" role="group" aria-label="React to this story">${RXSET.map((r,i)=>`<button type="button" data-react="${id}:${i}" aria-pressed="${mine===i}">${r}<b>${num(base[i]+(mine===i?1:0))}</b></button>`).join("")}</div>`}
+function rxHTML(id){const entry=Engagement.entry("reaction",id);return `<div class="rx" data-rx="${id}" role="group" aria-label="React to this story">${RXSET.map((r,i)=>`<button type="button" data-react="${id}:${i}" aria-pressed="${entry?.mine===i}">${r}<b>${entry?num(entry.counts[i]):""}</b></button>`).join("")}</div>`}
 function engageHTML(id){return POLLS[id]?pollHTML(id):RX[id]?rxHTML(id):""}
-function vote(id,i){
- if(P.votes[id]!=null)return;P.votes[id]=i;store.set("bought-votes-"+ISSUE_DAY,P.votes);
- $$(`[data-poll="${id}"]`).forEach(el=>{el.outerHTML=pollHTML(id,true)});
- requestAnimationFrame(()=>requestAnimationFrame(()=>$$(`.poll.anim[data-poll="${id}"]`).forEach(el=>el.classList.remove("anim"))));
-}
-function react(id,i){
- P.rx[id]=P.rx[id]===i?null:i;store.set("bought-rx-"+ISSUE_DAY,P.rx);
- $$(`[data-rx="${id}"]`).forEach(el=>{el.outerHTML=rxHTML(id)});
- if(P.rx[id]===i)$$(`[data-react="${id}:${i}"]`).forEach(b=>b.classList.add("bump"));
-}
 
 /* ---------- story cards ---------- */
 function card(s,opt={}){
@@ -130,9 +120,10 @@ const Paper={
   $("pindex").innerHTML=PAGES.slice(1).map((p,k)=>{const n=k+1,c=CATS[k],first=c&&S[LAYOUT[c.name].main[0]],hl=c?(first?first.t:""):"Discussion and subscriptions";return `<li style="--c:${p.c}"><button type="button" data-page-go="${n}"><span class="pg">${n+1}</span><span><b>${esc(p.name)}</b><em>${esc(hl)}</em></span></button></li>`}).join("");
   $$("#pages [data-rh]").forEach(el=>{el.outerHTML=runHead(+el.dataset.rh)});
   $("cls-end").innerHTML=clsBlock(1);
-  $("issue-thread").innerHTML=discussHTML("issue",{title:"Today's open thread"});Talk.render();
+  $("issue-thread").innerHTML=discussHTML("issue",{title:"Today's open thread"});Talk.render();Discuss.load("issue");
   Shots.place();
   Vids.observe($("v-paper"));Paper.balance();Paper.progress();Paper.applyFilter(P.filter);Pager.nav();
+  Engagement.load();Reading.mount();
  },
  /* newspaper column fill: on wide screens, if a text-only story sits beside a much taller one,
     the section's "In brief" list moves into that column instead of leaving a gap. Phones keep the original order. */
@@ -169,8 +160,17 @@ const Paper={
    const tab=document.querySelector(`#abp-tabs [data-page-go="${pg.dataset.page}"]`);if(tab)tab.classList.toggle("done",ids.length>0&&r===ids.length)});
  },
  markRead(id){
-  if(P.read.has(id))return;P.read.add(id);store.set("bought-read-"+ISSUE_DAY,[...P.read]);Paper.progress();
-  $$(`#v-paper [data-id="${id}"] .meta`).forEach(m=>{if(!m.querySelector(".readtag"))m.insertAdjacentHTML("beforeend",'<span class="readtag">Read</span>')});
+  if(Paper.mergeRead([id]))Reading.note();
+ },
+ mergeRead(ids){
+  const added=ids.filter(id=>!P.read.has(id));
+  if(!added.length)return false;
+  for(const id of added){
+   P.read.add(id);
+   $$(`#v-paper [data-id="${id}"] .meta,#reader [data-id="${id}"] .meta`).forEach(m=>{if(!m.querySelector(".readtag"))m.insertAdjacentHTML("beforeend",'<span class="readtag">Read</span>')});
+  }
+  store.set("bought-read-"+ISSUE_DAY,[...P.read]);Paper.progress();
+  return true;
  },
  applyFilter(f){
   P.filter=f;const sel=$("pfilter");if(sel&&sel.value!==f)sel.value=f;
@@ -190,8 +190,8 @@ const Paper={
  click(e){
   if(Shots.click(e))return true;
   const t=e.target;
-  const vt=t.closest("[data-vote]");if(vt){const[id,i]=vt.dataset.vote.split(":");vote(isNaN(+id)?id:+id,+i);return true}
-  const rc=t.closest("[data-react]");if(rc){const[id,i]=rc.dataset.react.split(":");react(+id,+i);return true}
+  const vt=t.closest("[data-vote]");if(vt){const[id,i]=vt.dataset.vote.split(":");Engagement.choose("poll",id,+i);return true}
+  const rc=t.closest("[data-react]");if(rc){const[id,i]=rc.dataset.react.split(":");Engagement.choose("reaction",id,+i);return true}
   const f=t.closest("[data-filter]");if(f){Paper.applyFilter(f.dataset.filter);return true}
   const li=t.closest("[data-listen]");if(li){Radio.listenTo(+li.dataset.listen);return true}
   const shr=t.closest("[data-share]");if(shr){shareStory(S[+shr.dataset.share]);return true}
@@ -253,7 +253,7 @@ const Reader={
   $("rdbody").scrollTop=0;$("rdx").focus({preventScroll:true});
   $$(".vid",R).forEach(updVid);
   if(from)Fade.in($("rdbody"));
-  Paper.markRead(id);
+  Paper.markRead(id);Discuss.load(id);
  },
  close(restoreOrigin=false,fromHistory=false){
   if(READER_ID===null)return;

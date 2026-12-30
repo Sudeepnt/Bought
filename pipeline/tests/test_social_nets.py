@@ -177,19 +177,22 @@ def test_sweep_refreshes_what_ends_within_a_day(desk):
 
 # ---------------------------------------------------------------- posting
 
-def test_discord_sends_the_film_as_a_file_and_falls_back_to_the_link(desk, monkeypatch):
+def test_discord_uploads_playback_and_reports_rejection(desk, monkeypatch):
     monkeypatch.setenv("CONNECT_DISCORD_WEBHOOK_URL", "https://discord.com/api/webhooks/1/abc")
-    r = Router(("POST", "webhooks/1/abc", (200, {"id": "m1"})))
-    assert nets(r, desk)["discord"].post(POST) == {"id": "m1", "url": None}
-    c = r.calls[0]
-    assert "multipart/form-data" in c["headers"]["Content-Type"] and b'filename="story.mp4"' in c["raw"] and b"wait=true" not in c["raw"] and "wait=true" in c["url"]
-    n = [0]
-
-    def refuse_file(c):
-        n[0] += 1
-        return (413, {"message": "too large"}) if c["raw"] else (200, {"id": "m2"})
-    r = Router(("POST", "webhooks/1/abc", refuse_file))
-    assert nets(r, desk)["discord"].post(POST)["id"] == "m2" and n[0] == 2
+    r = Router(("POST", "webhooks/1/abc", (200, {"id": "m1", "attachments": [{"filename": "story.mp4"}]})))
+    post = {**POST, "media": {**POST["media"], "discord_video": "https://example.test/low.mp4"}}
+    assert nets(r, desk)["discord"].post(post) == {"id": "m1", "url": None}
+    assert b'filename="story.mp4"' in r.calls[0]["raw"]
+    assert "multipart/form-data" in r.calls[0]["headers"]["Content-Type"]
+    assert "wait=true" in r.calls[0]["url"] and b"wait=true" not in r.calls[0]["raw"]
+    r = Router(("POST", "webhooks/1/abc", (200, {"id": "link-only"})))
+    with pytest.raises(pf.PostError, match="did not confirm"):
+        nets(r, desk)["discord"].post(post)
+    assert len(r.calls) == 1
+    r = Router(("POST", "webhooks/1/abc", (413, {"message": "too large"})))
+    with pytest.raises(pf.PostError, match="Discord 1080p video upload"):
+        nets(r, desk)["discord"].post(post)
+    assert len(r.calls) == 1
 
 
 def test_bluesky_uploads_the_film_through_its_video_service(monkeypatch, desk):

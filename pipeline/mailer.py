@@ -42,9 +42,22 @@ def budget(desk, now: datetime, kind: str = "issue") -> int:
     """How many more messages may go out. Issue sends leave a small reserve for other mail."""
     now = now.astimezone(timezone.utc)
     day, month = now.replace(hour=0, minute=0, second=0, microsecond=0), now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    # SES quotas apply to a rolling 24-hour period. Keep the Resend limits
+    # unless an operator explicitly configures another provider's budget.
+    try:
+        daily = int(os.environ.get("BOUGHT_MAIL_DAILY_CAP", DAY_CAP))
+        monthly = int(os.environ.get("BOUGHT_MAIL_MONTHLY_CAP", MONTH_CAP))
+        reserve = int(os.environ.get("BOUGHT_MAIL_RESERVE", RESERVE))
+        window = os.environ.get("BOUGHT_MAIL_DAILY_WINDOW", "utc_day")
+        if min(daily, monthly, reserve) < 0 or window not in ("utc_day", "rolling_24h"):
+            raise ValueError("invalid mail budget")
+    except (TypeError, ValueError):
+        return 0
+    if window == "rolling_24h":
+        day = now - timedelta(hours=24)
     used = lambda since: desk.execute("SELECT COUNT(*) FROM mail_out WHERE at>=?", (stamp(since),)).fetchone()[0]
-    keep = RESERVE if kind == "issue" else 0
-    return max(0, min(DAY_CAP - keep - used(day), MONTH_CAP - keep - used(month)))
+    keep = reserve if kind == "issue" else 0
+    return max(0, min(daily - keep - used(day), monthly - keep - used(month)))
 
 
 def note_sent(desk, now: datetime, kind: str) -> None:
@@ -492,8 +505,21 @@ def due_subscribers(desk, date: str, live_at: datetime, now: datetime, morning: 
     rows = desk.execute("SELECT s.* FROM subscribers s WHERE s.status='confirmed' AND s.email NOT IN (SELECT email FROM email_log WHERE issue=? AND status IN ('sent','sending'))", (date,)).fetchall()
     due = []
     for r in rows:
-        start = max(live_at, parse_stamp(r["confirmed_at"]) or live_at)
-        if morning_instant(reader_zone(r, publish_zone), morning, start) <= now:
+        confirmed = parse_stamp(r["confirmed_at"]) or live_at
+        zone = reader_zone(r, publish_zone)
+        if publish_zone == 'NZ-CHAT':
+            # Do not send yesterday's issue as today's news. A late issue goes
+            # out when ready if the reader's morning has already passed.
+            if now.astimezone(zone).date().isoformat() != date:
+                continue
+            h, m = (int(x) for x in morning.split(':'))
+            target = datetime.combine(datetime.fromisoformat(date).date(), dtime(h, m), tzinfo=zone).astimezone(timezone.utc)
+            ready = max(live_at, target)
+            if confirmed <= ready <= now:
+                due.append(r)
+            continue
+        start = max(live_at, confirmed)
+        if morning_instant(zone, morning, start) <= now:
             due.append(r)
     return due
 
@@ -560,6 +586,11 @@ def run_morning(desk, public: Path, now: datetime | None = None, box=None, pause
     page = json.loads(page_file.read_text())
     if page.get("review_only"):
         return {"skipped": "review preview is published without subscriber email"}
+    if settings['publish_zone'] == 'NZ-CHAT':
+        if not page.get('subscriber_email_authorized'):
+            return {'skipped': 'no current automatic subscriber edition'}
+        from .edition_contract import require_count, require_explanations
+        require_count(page['stories']); require_explanations(page['stories'])
     if settings['mail_mode']=='at_publish':
         if not page.get('subscriber_email_authorized') or now<live_at or now-live_at>MAX_ISSUE_AGE:
             return {'skipped':'no current automatic subscriber edition'}

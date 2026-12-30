@@ -39,13 +39,14 @@ const Data={
    article.quick=article.min<=2;
    S.push(article);
   }
-  clearObj(LAYOUT);CATS.forEach(c=>{const ids=S.filter(s=>s.cat===c.name&&!["lead","top"].includes(s.sz));LAYOUT[c.name]={main:ids.filter(s=>s.sz!=="b").map(s=>s.id),briefs:ids.filter(s=>s.sz==="b").map(s=>s.id)}});
+  const videoCovered=new Set((d.videos||[]).flatMap(v=>(v.chapters||[]).map(ch=>ch.id)));
+  clearObj(LAYOUT);CATS.forEach(c=>{const ids=S.filter(s=>s.cat===c.name&&!["lead","top"].includes(s.sz)&&(date<"2026-12-29"||!videoCovered.has(s.uid)));LAYOUT[c.name]={main:ids.filter(s=>s.sz!=="b").map(s=>s.id),briefs:ids.filter(s=>s.sz==="b").map(s=>s.id)}});
   ORDER.length=0;ORDER.push(...S.filter(s=>["lead","top"].includes(s.sz)).map(s=>s.id),...CATS.flatMap(c=>[...LAYOUT[c.name].main,...LAYOUT[c.name].briefs]));
   NUMS.length=0;NUMS.push(...(d.nums||[]));BRIEF.length=0;BRIEF.push(...(d.brief||[]));
   clearObj(POLLS);Object.assign(POLLS,d.polls||{});clearObj(RX);Object.assign(RX,d.rx||{});
-  /* what this reader did, per issue: read marks, votes, reactions, comments */
-  P.read=new Set(store.get("bought-read-"+date,[]));P.votes=store.get("bought-votes-"+date,{});P.rx=store.get("bought-rx-"+date,{});
-  CMX.mine=store.get("bought-cm-"+date,{});CMX.votes=store.get("bought-cmv-"+date,{});CMX.reports=store.get("bought-cmr-"+date,{});CMX.cache={};CMX.ui={};
+  P.read=new Set(store.get("bought-read-"+date,[]));
+  Engagement.data=null;Engagement.request++;
+  Discuss.reset(date);
   VS.clear();
   Data.langOptions();
   await Data.applyLang(store.get("bought-lang","en"));

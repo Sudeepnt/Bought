@@ -2,7 +2,9 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from pipeline.prepare_roundup import timeline_labels
+from unittest.mock import patch
+import subprocess
+from pipeline.prepare_roundup import timeline_labels, available_image, extract_optional_footage
 
 
 class RoundupLabelsTests(unittest.TestCase):
@@ -32,3 +34,25 @@ class RoundupLabelsTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'at least 50 distinct'):
                 prepare(root, 'technology', 'intro')
             self.assertFalse((root/'episodes').exists())
+
+    def test_unavailable_image_and_footage_are_recorded_and_skipped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            fallbacks = []
+            self.assertIsNone(available_image(root/'missing.jpg', 'story', fallbacks))
+            clip = dict(file=str(root/'missing.mp4'), seconds=3, credit='Source', url='https://example.com')
+            self.assertIsNone(extract_optional_footage(root, 'story', clip, fallbacks))
+            self.assertEqual([x['media'] for x in fallbacks], ['image', 'video'])
+            self.assertFalse((root/'assets').exists())
+
+    def test_undecodable_footage_does_not_reuse_old_frames(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            clip_file = root/'bad.mp4'
+            clip_file.write_bytes(b'not a video')
+            clip = dict(file=str(clip_file), seconds=3, credit='Source', url='https://example.com')
+            fallbacks = []
+            with patch('pipeline.prepare_roundup.subprocess.run', side_effect=subprocess.CalledProcessError(1, 'ffmpeg')):
+                self.assertIsNone(extract_optional_footage(root, 'story', clip, fallbacks))
+            self.assertEqual(fallbacks[0]['reason'], 'footage extraction failed or produced no frames')
+            self.assertEqual(list((root/'assets').iterdir()), [])

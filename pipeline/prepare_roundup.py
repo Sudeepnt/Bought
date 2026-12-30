@@ -9,9 +9,49 @@ from pathlib import Path
 import argparse
 import json
 import subprocess
+import shutil
+import tempfile
 from datetime import date
 
 EU = 'AUT BEL BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN IRL ITA LVA LTU LUX MLT NLD POL PRT ROU SVK SVN ESP SWE'.split()
+
+
+def available_image(path, story_id, fallbacks):
+    """Use a local source image only while the copied file is available."""
+    if not path:
+        return None
+    if not Path(path).is_file():
+        fallbacks.append(dict(story_id=story_id, media='image', reason='file unavailable'))
+        return None
+    return Path(path).resolve().as_uri()
+
+
+def extract_optional_footage(root, story_id, video, fallbacks):
+    """Skip unavailable or undecodable optional footage without claiming it was used."""
+    if not video:
+        return None
+    if not all(video.get(k) for k in ('file', 'seconds', 'credit', 'url')):
+        fallbacks.append(dict(story_id=story_id, media='video', reason='incomplete footage metadata'))
+        return None
+    if not Path(video['file']).is_file():
+        fallbacks.append(dict(story_id=story_id, media='video', reason='file unavailable'))
+        return None
+    assets = root / 'assets'
+    assets.mkdir(parents=True, exist_ok=True)
+    folder = Path(tempfile.mkdtemp(prefix='frames-' + story_id + '-', dir=assets))
+    try:
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', video['file'], '-t', str(video['seconds']),
+                        '-vf', 'fps=24,scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2',
+                        '-q:v', '2', '-start_number', '0', str(folder / '%04d.jpg')], check=True)
+        frames = len(list(folder.glob('*.jpg')))
+        if not frames:
+            raise ValueError('no decodable frames')
+    except (subprocess.CalledProcessError, ValueError):
+        shutil.rmtree(folder)
+        fallbacks.append(dict(story_id=story_id, media='video', reason='footage extraction failed or produced no frames'))
+        return None
+    return dict(start_offset=video.get('start_offset', 2), frames=frames,
+                frame_dir=folder.as_uri(), credit=video['credit'], source_url=video['url'])
 
 
 def timeline_labels(root, category, count):
@@ -44,7 +84,7 @@ def prepare(studio, category, intro):
     themes = {t['id']: t['name'] for t in json.loads((root / 'engine/themes.json').read_text())}
     dest = root / 'episodes' / category
     dest.mkdir(parents=True, exist_ok=True)
-    rate, cursor, chunks = 24000, .1, []
+    rate, cursor, chunks, media_fallbacks = 24000, .1, [], []
     track = [np.zeros(int(cursor * rate))]
     for n, key in enumerate([intro] + [r['id'] for r in rows]):
         alignment = json.loads((root / 'audio' / (key + '-alignment.json')).read_text())
@@ -61,7 +101,7 @@ def prepare(studio, category, intro):
             chunk.update({k: v for k, v in r.items() if k not in {'text', 'language'}})
             chunk.update(subjects=[r['subject']], company=r['subject'].upper(),
                          publisher=r['publisher'], world_name=themes[r['world_id']],
-                         map_theme=r['world_id'], image=Path(article['local_image']).as_uri() if article.get('local_image') else None,
+                         map_theme=r['world_id'], image=available_image(article.get('local_image'), key, media_fallbacks),
                          image_credit=r.get('image_credit') or [r['publisher'].upper() + ' · SOURCE IMAGE'],
                          country_groups={'EU': EU}, headline_cues=[],
                          contain_image=True, evidence_text=r.get('evidence_text') or r['fact'] + '. ' + r['caveat'])
@@ -75,15 +115,9 @@ def prepare(studio, category, intro):
                 anchor = next((w['start'] for w in chunk['words'] if w['word'].lower().strip('.,;') in terms), cursor + .6)
                 chunk['country_activations'][code] = anchor
             chunk['map_pulses'] = [{'start': x} for x in chunk['country_activations'].values()]
-            if r.get('supporting_video'):
-                v = r['supporting_video']
-                folder = root / 'assets' / ('frames-' + key)
-                folder.mkdir(exist_ok=True)
-                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', v['file'], '-t', str(v['seconds']),
-                                '-vf', 'fps=24,scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2',
-                                '-q:v', '2', '-start_number', '0', str(folder / '%04d.jpg')], check=True)
-                chunk['footage'] = [dict(start_offset=v.get('start_offset', 2), frames=len(list(folder.glob('*.jpg'))),
-                                        frame_dir=folder.as_uri(), credit=v['credit'], source_url=v['url'])]
+            footage = extract_optional_footage(root, key, r.get('supporting_video'), media_fallbacks)
+            if footage:
+                chunk['footage'] = [footage]
         else:
             chunk.update(world_id=rows[0]['world_id'], world_name=themes[rows[0]['world_id']])
         chunks.append(chunk)
@@ -99,7 +133,7 @@ def prepare(studio, category, intro):
                     '-filter_complex', '[0:a]loudnorm=I=-16:TP=-1.5:LRA=7[v];[v][1:a]amix=inputs=2:normalize=0,alimiter=limit=0.89:level=false[a]',
                     '-map', '[a]', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', str(dest/'soundtrack.m4a')], check=True)
     timeline = dict(duration=len(voice)/rate, category=category,
-                    **timeline_labels(root, category, len(rows)), chunks=chunks)
+                    **timeline_labels(root, category, len(rows)), chunks=chunks, media_fallbacks=media_fallbacks)
     (dest/'timeline.json').write_text(json.dumps(timeline, indent=2, ensure_ascii=False))
     return timeline['duration']
 

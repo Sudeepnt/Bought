@@ -21,7 +21,7 @@ from .funnel import publish as fp
 
 PKG = Path(__file__).resolve().parent
 ROOT = PKG.parent
-ZONES = {"IST": "Asia/Kolkata", "UTC": "UTC"}
+ZONES = {"IST": "Asia/Kolkata", "UTC": "UTC", "NZ-CHAT": "Pacific/Chatham"}
 DEFAULTS = {"publish_time": "06:00", "publish_zone": "UTC", "reader_hours": "4", "auto_fetch_minutes": "0", "site_url": os.environ.get("SITE_URL", ""), "mail_address": "", "mail_mode": "morning", "mail_morning": "07:00", "target_stories": "50",
             "fast_lane": "1", "fast_lane_in_reader_hours": "0", "x_monthly_budget_usd": "0", "x_daily_cap_usd": "0", "reddit_approved": "0"}
 STAGES = ("review", "finalized", "building", "ready", "live")

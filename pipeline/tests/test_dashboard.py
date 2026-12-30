@@ -133,7 +133,7 @@ def test_the_dashboard_shows_everything_and_escapes_headlines(env, web, monkeypa
     cookie = web.login()
     r = web.call("GET", "/admin/dashboard?days=7", cookie=cookie)
     assert r.status == 200
-    for words in ("Readers today", "Readers per day", "When readers come", "Hacker News", "The news, from source to reader", "Sources", "Issues", "Email", "Ads", "Server",
+    for words in ("Estimated visitors today", "Estimated visitors per day", "First-time browser visits", "When readers come", "Hacker News", "The news, from source to reader", "Sources", "Issues", "Email", "Ads", "Server",
                   "Mail is not set up", "The ads backend is not running"):
         assert words in r.text, words
     assert "<img src=x" not in r.text

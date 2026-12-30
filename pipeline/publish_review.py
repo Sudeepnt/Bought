@@ -17,6 +17,7 @@ from .review_edition import english, validate_article
 from .roundups import probe
 from .funnel.publish import public_issue_numbers, write_json
 from .edition_contract import require_count, require_explanations
+from .editorial.source_dates import STRICT_FROM, require_dates
 from .video_delivery import prepare as prepare_video_delivery
 
 
@@ -50,12 +51,15 @@ def validate(root, issue, now, *, chapter_count=5):
     dates = evidence['source_dates']
     if set(dates) != set(stories):
         raise ValueError('Original source dates must cover the issue')
-    for value in dates.values():
-        stamp = datetime.fromisoformat(value.replace('Z', '+00:00'))
-        if stamp.tzinfo is None:
-            stamp = stamp.replace(tzinfo=timezone.utc)
-        if not now - timedelta(hours=48) <= stamp <= now + timedelta(minutes=5):
-            raise ValueError('Original reporting is stale or future-dated')
+    if issue >= STRICT_FROM:
+        require_dates(dates, stories, now, now)
+    else:
+        for value in dates.values():
+            stamp = datetime.fromisoformat(value.replace('Z', '+00:00'))
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=timezone.utc)
+            if not now - timedelta(hours=48) <= stamp <= now + timedelta(minutes=5):
+                raise ValueError('Original reporting is stale or future-dated')
     if page.get('clips') or any(s.get('video') or s.get('reel') for s in stories.values()):
         raise ValueError('Only issue-level video is allowed')
     files = []

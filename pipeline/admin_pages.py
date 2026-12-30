@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html import escape as e
 from urllib.parse import quote as _quote
 from zoneinfo import ZoneInfo
@@ -94,6 +94,19 @@ def login(error="", code=False) -> str:
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sign in · Bought. desk</title><style>{CSS}</style></head><body><div class="login"><h1>Bought. desk</h1>{notes("", error)}<form method="post" action="/admin/login" class="card"><label for="p">Password</label><input id="p" type="password" name="password" autofocus autocomplete="current-password" required>{code_field}<p style="margin:14px 0 0"><button class="b">Sign in</button></p></form></div></body></html>"""
 
 
+def production_schedule(date, settings, preparation):
+    """Use an issue's recorded targets, or the current clock before intake starts."""
+    due = dk.due_at(date, settings).astimezone(timezone.utc)
+    if preparation.get('release_at'):
+        due = datetime.strptime(preparation['release_at'], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    start = due - timedelta(hours=12)
+    ready = preparation.get('ready_by') or dk.stamp(due - timedelta(hours=3))
+    mail = (f"at {e(settings['mail_morning'])} in each subscriber’s time zone"
+            if settings['mail_mode'] == 'morning' else 'at publication')
+    return (f'<p>VPS collection from {ist(dk.stamp(start))} · Ready by {ist(ready)}'
+            f' · Release at {ist(dk.stamp(due))}</p><p>Newsletter delivery {mail}.</p>')
+
+
 def dashboard(data, jobs, issues, mail_ready, date, stage, settings, row, job, now, message, error) -> str:
     stat = lambda n, label: f'<div class="stat"><b>{n:,}</b><span>{label}</span></div>' if isinstance(n, int) else f'<div class="stat"><b>{e(str(n))}</b><span>{label}</span></div>'
     src = "".join(f'<tr><td>{e(s["name"])}{f"""<br><small style="color:var(--red)">{e(str(s["error"])[:120])}</small>""" if s["error"] else ""}</td><td class="n">{s["today"]:,}</td><td class="n">{s["total"]:,}</td><td class="n">{"–" if s["last_seen"] is None else s["last_seen"]}</td><td class="n">{"–" if s["last_new"] is None else s["last_new"]}</td><td>{ist(s["last_ok"])}</td></tr>' for s in data["sources"])
@@ -106,11 +119,13 @@ def dashboard(data, jobs, issues, mail_ready, date, stage, settings, row, job, n
                          else preparation.get('detail', 'No preparation pass recorded for this issue.'))
     production = f'''<div class="card" id="daily-production"><h2>Daily production</h2>
 <p><b>{e(actual_stage)}</b> · Minimum 50 source-backed articles before daily video or newspaper creation.</p>
-<p>Collection starts 23:30 IST on the VPS. Complete by 08:30 IST; release and newsletter at 11:30 IST.</p>
+{production_schedule(date, settings, preparation)}
 <p>{e(production_detail)}</p>
+{f'<p>{e(preparation["recovery_note"])}</p>' if preparation.get('recovery_note') else ''}
 <p class="hint">Last checked: {ist(preparation.get('checked_at'))}. Ready: {ist(row['ready_at'] if row else None)}. Published: {ist(row['live_at'] if row else None)}.</p>
 {'<p class="note warn">The readiness deadline was missed.</p>' if preparation.get('deadline_missed') else ''}
-<p class="hint">Scraping and release run on the VPS. The scheduled editorial/video worker runs hourly in Codex on the Mac; the Mac must be awake and Codex running.</p></div>'''
+{'<p class="note warn">The release deadline was missed.</p>' if preparation.get('release_missed') else ''}
+<p class="hint">The VPS handles source checks, release and delivery. Editorial review and video production still require Codex on the Mac.</p></div>'''
     warn = ""
     if not mail_ready:
         warn += '<div class="note warn">Mail is not set up, so no email can go out yet. See <a href="/admin/email">Email</a>.</div>'
@@ -371,7 +386,7 @@ def ads_page(running, status, data, date, stage, settings, row, job, now, messag
 def settings_page(date, stage, settings, row, job, now, message, error) -> str:
     zone = "".join(f'<option{" selected" if z == settings["publish_zone"] else ""}>{z}</option>' for z in dk.ZONES)
     body = f"""{notes(message, error)}<h1>Settings</h1><form method="post" action="/admin/settings" class="card"><input type="hidden" name="date" value="{date}">
-<label for="t">Publish time</label><div class="row"><input id="t" type="time" name="publish_time" value="{e(settings["publish_time"])}" required><select name="publish_zone" aria-label="Time zone">{zone}</select></div><p class="hint">Every issue goes live and is emailed at this time on its date. Advertiser bidding closes 15 minutes before 06:00 UTC (05:50 at the latest), which the ad clock assumes: change the two together.</p>
+<label for="t">Publish time</label><div class="row"><input id="t" type="time" name="publish_time" value="{e(settings["publish_time"])}" required><select name="publish_zone" aria-label="Time zone">{zone}</select></div><p class="hint">Each issue goes live at this time in the selected time zone. Newsletter delivery follows the email schedule.</p>
 <label for="n">Stories per issue</label><input id="n" type="number" min="1" name="target_stories" value="{e(settings["target_stories"])}"><p class="hint">The count you aim for on the Review page. The rules' section sizes are in pipeline/brief.yaml.</p>
 <label for="rh">Reader hours after publishing</label><input id="rh" type="number" min="0" max="20" name="reader_hours" value="{e(settings["reader_hours"])}"><p class="hint">For this many hours after the paper goes out, the server keeps its power for readers: automatic fetching and translating wait, and start once it is quiet. Your own clicks (Fetch news now, Publish) still run at once, at low priority.</p>
 <label for="f">Fetch news every (minutes)</label><input id="f" type="number" min="0" name="auto_fetch_minutes" value="{e(settings["auto_fetch_minutes"])}"><p class="hint">0 is off: it only fetches when you click Fetch news now. At least 15 otherwise.</p>

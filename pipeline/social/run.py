@@ -30,9 +30,6 @@ def plan_live(desk, now: datetime, site: str, public_dir) -> int:
         except (OSError, ValueError):
             continue
         if not issue.get('videos') and desk.execute("SELECT 1 FROM social_posts WHERE issue=? LIMIT 1", (r['date'],)).fetchone():continue
-        if issue.get('videos'):
-            from .delivery import prepare
-            issue=prepare(issue,public_dir)
         new += plan_issue(desk, issue, site, store.parse(r["live_at"]), now)
     return new
 
@@ -164,6 +161,12 @@ def main():
         except BlockingIOError:return 0
         desk=dk.connect();cfg=dk.get_settings(desk)
         result=tick(desk,now,cfg['site_url'],dk.public_dir())
+        try:
+            if pf.Discord(desk=desk, now=now).configured():
+                from . import discord_video
+                discord_video.warm_next(desk, now, cfg['site_url'], dk.public_dir())
+        except Exception:
+            log.exception("Discord 1080p preparation failed. The upload will prepare its own copy.")
         path=dk.out_dir()/'social-worker.json';path.parent.mkdir(parents=True,exist_ok=True)
         report=dict(checked_at=store.stamp(now),result=result,posting_enabled=store.settings(desk)['auto_post']=='1')
         temp=path.with_suffix('.tmp');temp.write_text(json.dumps(report,indent=2));temp.replace(path)

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import os
 import re
 import time
@@ -12,7 +13,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from . import accounts, media
+from . import accounts, discord_video, media
 
 TIMEOUT = 30
 
@@ -165,15 +166,32 @@ class Discord(Net):
         text = with_link(post["text"], post["link"])
         url = self.hook() + ("&" if "?" in self.hook() else "?") + "wait=true"
         vurl, _ = self.video(post)
-        vurl = post['media'].get('discord_video') or vurl
-        data = self.fetch(vurl, 9_000_000) if vurl else None        # a server without boosts takes about 10 MB
-        if data:
-            body, ctype = media.multipart({"payload_json": json.dumps({"content": text})}, {"files[0]": ("story.mp4", data, "video/mp4")})
-            s, b, _ = self.http("POST", url, headers={"Content-Type": ctype}, raw=body, timeout=120)
-            if s < 300:
-                return {"id": b.get("id", ""), "url": None}
-        b = self.call("POST", url, "Discord post", body={"content": text})     # no file, or it was refused: the link still unfurls with the film
-        return {"id": b.get("id", ""), "url": None}
+        data = self.fetch(vurl, 100_000_000) if vurl else None
+        if not data:
+            raise PostError("Discord 1080p video could not be fetched or exceeds 100 MB")
+        def upload(payload):
+            body, ctype = media.multipart({"payload_json": json.dumps({"content": text})},
+                                          {"files[0]": ("story.mp4", payload, "video/mp4")})
+            return self.http("POST", url, headers={"Content-Type": ctype}, raw=body, timeout=180)
+
+        roundup = post["media"].get("portrait") and post["media"].get("chapters")
+        payload = discord_video.attachment(vurl, data) if roundup else data
+        s, b, _ = upload(payload)
+        # A timeout or an incomplete success response might already have created a post.
+        if roundup and s == 413 and len(payload) > discord_video.SMALL_LIMIT:
+            logging.getLogger("bought.social").warning("Discord rejected %d bytes (413), resizing original", len(payload))
+            payload = discord_video.attachment(vurl, data, discord_video.SMALL_LIMIT)
+            s, b, _ = upload(payload)
+        _ok(s, b, "Discord 1080p video upload")
+        attachments = b.get("attachments") or []
+        attached = next((a for a in attachments if a.get("filename") == "story.mp4"), None)
+        if not b.get("id") or not attached:
+            raise PostError("Discord did not confirm the video attachment")
+        if roundup:
+            if (attached.get("size"), attached.get("width"), attached.get("height")) != (len(payload), 1080, 1920):
+                raise PostError(f"Check Discord message {b['id']}: attachment details unconfirmed. Do not resend.")
+            logging.getLogger("bought.social").info("Discord 1080x1920 confirmed, %d bytes", len(payload))
+        return {"id": b["id"], "url": None}
 
 
 class Bluesky(Net):
