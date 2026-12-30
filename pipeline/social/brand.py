@@ -34,6 +34,21 @@ def handle(value):
     return str(value or "").strip().removeprefix("@").casefold()
 
 
+def tiktok_buffer_handle():
+    """Only the handle separately verified against the authorized brand channel."""
+    value = handle(os.environ.get("BOUGHT_BUFFER_TIKTOK_HANDLE"))
+    return value if re.fullmatch(r"[a-z0-9_][a-z0-9_.]{0,22}[a-z0-9_]", value) else ""
+
+
+def tiktok_video_id(url):
+    name = tiktok_buffer_handle()
+    if not name:
+        return ""
+    match = re.fullmatch(r"https://(?:www\.)?tiktok\.com/@" + re.escape(name) +
+                         r"/video/([1-9][0-9]*)/?(?:\?[^\s#]*)?", str(url or ""))
+    return match.group(1) if match else ""
+
+
 def linkedin_organization():
     author = os.environ.get("BOUGHT_LINKEDIN_AUTHOR", "").strip()
     return author if re.fullmatch(r"urn:li:organization:[1-9][0-9]*", author) else ""

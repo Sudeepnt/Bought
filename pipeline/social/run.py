@@ -61,6 +61,8 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
         return 'waiting'
     item = {"id": post["id"], "kind": post["kind"], "text": post["text"], "link": post["link"], "media": json.loads(post["media"]), "now": store.stamp(now).replace("Z", ".000Z")}
     try:
+        if isinstance(net, pf.Buffer) and net.name == "tiktok":
+            item.update(issue=post["issue"], position=json.loads(post["features"]).get("position"))
         if isinstance(net, pf.Net):
             if net.name != post["platform"]:
                 raise pf.PostError("The queued network does not match the publishing account.")

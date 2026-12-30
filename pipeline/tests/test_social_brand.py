@@ -287,6 +287,7 @@ class BufferFixture:
         self.creates = []
         self.checks = []
         self.channel_override = {}
+        self.scheduling = "automatic"
         self.board = {"serviceId": brand.PINTEREST_BOARD, "url": brand.PINTEREST_BOARD_URL + "/"}
         self.public_board = {"id": brand.PINTEREST_BOARD, "privacy": "PUBLIC",
                              "owner": {"username": brand.HANDLES["pinterest"]}}
@@ -318,8 +319,10 @@ class BufferFixture:
             network = data["id"].split("-")[-1]
             if network == "pinterest":
                 assert pf.Buffer.BOARD_FIELDS in query
+            if network == "tiktok":
+                assert "externalLink" in query
             result = {"channel": {"id": data["id"], "service": "twitter" if network == "x" else network,
-                                  "organizationId": "org", "name": "Bought Media", "serviceId": brand.IDS[network],
+                                  "organizationId": "org", "name": "Bought Media", "serviceId": brand.IDS.get(network),
                                   "metadata": {"boards": [self.board]} if network == "pinterest" else None,
                                   **self.channel_override}}
         elif "posts(first:" in query:
@@ -329,8 +332,11 @@ class BufferFixture:
             result = {"createPost": {"post": {"id": data["channelId"].replace("channel", "post"), "status": "scheduled"}}}
         elif "post(input:" in query:
             self.checks.append(data["id"])
+            if data["id"] == "post-tiktok":
+                assert "schedulingType" in query
             result = {"post": {"id": data["id"], "channelId": data["id"].replace("post", "channel"),
-                               "status": self.status, "assets": [self.asset], "externalLink": self.url}}
+                               "status": self.status, "assets": [self.asset], "externalLink": self.url,
+                               "schedulingType": self.scheduling}}
         else:
             raise AssertionError("Unexpected API request")
         return 200, {"data": result}, {}
@@ -429,6 +435,108 @@ def test_buffer_rejection_or_wrong_attachment_is_not_publication(desk, buffered,
     api.asset = {"type": kind, "id": asset_id}
     assert not run.reconcile_submitted(desk, NOW, nets)["posted"]
     assert store.posts(desk)[0]["status"] == expected
+
+
+@pytest.fixture
+def partner(desk, buffered, monkeypatch):
+    api, _ = buffered
+    monkeypatch.setenv("CONNECT_BUFFER_TIKTOK_CHANNEL_ID", "channel-tiktok")
+    monkeypatch.setenv("BOUGHT_BUFFER_TIKTOK_HANDLE", "bought_test")
+    monkeypatch.setenv("BOUGHT_BUFFER_TIKTOK_SERVICE_ID", "approved-test-id")
+    api.channel_override = {"serviceId": "approved-test-id", "externalLink": "https://www.tiktok.com/@bought_test"}
+    api.url = "https://www.tiktok.com/@bought_test/video/12345"
+    return api, pf.all_platforms(api, desk, NOW, fetch=never, sleep=never)
+
+
+def tiktok_roundup(desk, index=1, **media):
+    src = f"{SITE}/issues/{DAY}/shot-{index}.mp4"
+    key = store.add_post(desk, NOW, SITE, DAY, "tiktok", "roundup", src, "Here's what happened in tech…", SITE,
+                         {"title": "Technology & Launches", "video": src, "portrait": True, "duration_s": 142, **media},
+                         {"position": str(index), "has_video": "1", "delivery_mode": "scheduled"}, NOW)
+    return desk.execute("SELECT * FROM social_posts WHERE id=?", (key,)).fetchone()
+
+
+@pytest.mark.parametrize("setting,value", [
+    ("CONNECT_BUFFER_TIKTOK_CHANNEL_ID", "auto"), ("BOUGHT_BUFFER_TIKTOK_HANDLE", ""),
+    ("BOUGHT_BUFFER_TIKTOK_HANDLE", "invalid/handle"), ("BOUGHT_BUFFER_TIKTOK_SERVICE_ID", ""),
+])
+def test_tiktok_has_no_automatic_account_selection_or_fallback(desk, partner, monkeypatch, setting, value):
+    monkeypatch.setenv(setting, value)
+    nets = pf.all_platforms(never, desk, NOW)
+    assert isinstance(nets["tiktok"], pf.Buffer) and not nets["tiktok"].configured()
+    assert status.row(desk, "tiktok", NOW, SITE, nets)["state"] == "blocked"
+    assert run.post_one(desk, tiktok_roundup(desk), NOW, nets) == "waiting"
+
+
+@pytest.mark.parametrize("wrong", [
+    {"serviceId": "other"}, {"service": "instagram"}, {"externalLink": None},
+    {"externalLink": "https://www.tiktok.com/@personal"}, {"organizationId": "elsewhere"},
+    {"isLocked": True}, {"isDisconnected": True}, {"isQueuePaused": True},
+])
+def test_tiktok_rejects_unverified_brand_channels_before_upload(desk, partner, wrong):
+    api, nets = partner
+    api.channel_override.update(wrong)
+    assert run.post_one(desk, tiktok_roundup(desk), NOW, nets) == "failed"
+    assert not api.creates and not api.uploads
+
+
+@pytest.mark.parametrize("wrong", [
+    {"portrait": False}, {"duration_s": 601}, {"duration_s": 2},
+    {"video": SITE + "/issues/2026-12-29/shot-1.mp4"},
+    {"video": SITE + "/issues/2026-12-30/../2026-12-29/shot-1.mp4"},
+    {"video": SITE + "/issues/2026-12-30/shot-1.jpg"},
+])
+def test_tiktok_rejects_wrong_date_orientation_and_duration(desk, partner, wrong):
+    api, nets = partner
+    assert run.post_one(desk, tiktok_roundup(desk, **wrong), NOW, nets) == "failed"
+    assert not api.creates and not api.uploads
+
+
+def test_tiktok_partner_caption_receipt_and_idempotency(desk, partner):
+    api, nets = partner
+    assert status.row(desk, "tiktok", NOW, SITE, nets)["name"] == "@bought_test"
+    item = tiktok_roundup(desk)
+    for _ in range(2):
+        assert run.post_one(desk, item, NOW, nets) == "waiting"
+    assert len(api.creates) == len(api.uploads) == 1
+    sent = api.creates[0]
+    assert sent["schedulingType"] == "automatic" and sent["mode"] == "shareNow"
+    assert sent["metadata"] == {"tiktok": {"isAiGenerated": True}}
+    assert "2026-12-30 · 1/3" in sent["text"] and "Technology & Launches" in sent["text"]
+    assert run.reconcile_submitted(desk, NOW, nets)["posted"] == 1
+    assert run.reconcile_submitted(desk, NOW, nets)["posted"] == 0
+    assert store.posts(desk)[0]["url"] == api.url
+    assert status.delivery_summary(store.posts(desk), [], store.settings(desk))["total"] == 1
+    assert run.post_one(desk, tiktok_roundup(desk, 2), NOW, nets) == "waiting"
+    assert "2026-12-30 · 2/3" in api.creates[1]["text"]
+    assert api.creates[0]["text"] != api.creates[1]["text"]
+
+
+@pytest.mark.parametrize("mode,url", [
+    ("notification", "https://www.tiktok.com/@bought_test/video/12345"),
+    ("automatic", "https://www.tiktok.com/@personal/video/12345"),
+    ("automatic", "https://www.tiktok.com/@bought_test"),
+    ("automatic", "https://example.com/@bought_test/video/12345"),
+])
+def test_tiktok_reminders_and_wrong_destination_are_not_delivery(desk, partner, mode, url):
+    api, nets = partner
+    api.scheduling, api.url = mode, url
+    assert run.post_one(desk, tiktok_roundup(desk), NOW, nets) == "waiting"
+    assert run.reconcile_submitted(desk, NOW, nets)["posted"] == 0
+    assert store.posts(desk)[0]["status"] == "restricted"
+    assert len(api.creates) == 1
+
+
+def test_tiktok_dashboard_requires_three_different_native_links(desk, partner):
+    api, nets = partner
+    for i in range(1, 4):
+        p = tiktok_roundup(desk, i)
+        features = dict(json.loads(p["features"]), provider="buffer", channel_id="channel-tiktok", asset_id=f"video{i}")
+        desk.execute("UPDATE social_posts SET status='posted',external_id=?,features=?,url=? WHERE id=?",
+                     (f"receipt-{i}", json.dumps(features), api.url + str(i), p["id"]))
+    assert status.delivery_summary(store.posts(desk), [], store.settings(desk))["total"] == 3
+    desk.execute("UPDATE social_posts SET url=?", (api.url,))
+    assert status.delivery_summary(store.posts(desk), [], store.settings(desk))["total"] == 1
 
 
 def test_buffer_no_external_receipt_limits_polls_and_never_duplicates(desk, buffered):

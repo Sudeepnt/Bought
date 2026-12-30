@@ -31,9 +31,9 @@ def delivery_summary(posts, connections, cfg, latest=None):
     for platform in DAILY_CHANNELS:
         c = by_name.get(platform, {})
         items = [p for p in daily if p["platform"] == platform]
-        videos, receipts = set(), set()
+        videos, receipts, native_ids = set(), set(), set()
         for p in items:
-            if p["status"] != "posted" or not p["external_id"] or platform in ("reddit", "tiktok"):
+            if p["status"] != "posted" or not p["external_id"] or platform == "reddit":
                 continue
             flags = json.loads(p["features"])
             if flags.get("delivery_mode") == "manual" or flags.get("has_video") != "1":
@@ -41,9 +41,16 @@ def delivery_summary(posts, connections, cfg, latest=None):
             if platform == "youtube" and flags.get("provider") not in ("youtube", "buffer"):
                 continue  # Older uploads did not confirm public visibility.
             video = media.pick_video(platform, json.loads(p["media"]))
-            if video and video not in videos and p["external_id"] not in receipts:
-                videos.add(video)
-                receipts.add(p["external_id"])
+            if not video or video in videos or p["external_id"] in receipts:
+                continue
+            if platform == "tiktok":
+                native_id = brand.tiktok_video_id(p["url"])
+                if (flags.get("provider") != "buffer" or not flags.get("asset_id") or not flags.get("channel_id")
+                        or not native_id or native_id in native_ids):
+                    continue
+                native_ids.add(native_id)
+            videos.add(video)
+            receipts.add(p["external_id"])
         count = len(videos)
         result["total"] += count
         states = {p["status"] for p in items}
@@ -61,7 +68,8 @@ def delivery_summary(posts, connections, cfg, latest=None):
             why = c["detail"]
         elif platform == "x" and cfg.get("allow_paid_x") != "1" and not c.get("via_buffer"):
             why = "Paid API off. Connect the Bought X channel in Buffer."
-        elif platform in ("linkedin", "reddit", "tiktok") or c.get("state") in ("blocked", "reconnect"):
+        elif (platform in ("linkedin", "reddit") or (platform == "tiktok" and not c.get("via_buffer"))
+              or c.get("state") in ("blocked", "reconnect")):
             why = c.get("detail") or "Check publishing access."
         elif c.get("state") not in ("connected", "configured", "expiring"):
             why = "Connect the Bought Media channel."
@@ -97,7 +105,8 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
                    detail="Complete the Buffer workspace settings. Direct posting is disabled for this route.")
         return out
     if out["via_buffer"]:
-        out.update(state="configured", callback=None, name="@" + brand.HANDLES[platform],
+        name = brand.tiktok_buffer_handle() if platform == "tiktok" else brand.HANDLES[platform]
+        out.update(state="configured", callback=None, name="@" + name,
                    detail="Buffer checks the Bought Media destination before upload. Test checks the live channel.")
         return out
     if not login:
@@ -109,6 +118,12 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
         out.update(state="connected" if ok else "keys_missing", needs=[] if ok else list(KEYS[platform]), can_check=ok,name=saved['name'] if saved else None)
         return out
     a = brand.publishing_account(desk, platform)
+    if platform == "tiktok" and not a and not oauth.app_ready(login):
+        # Direct app keys only unlock the private test uploader. The daily
+        # publisher needs a verified partner route before it can send.
+        out.update(state="blocked", callback=None, can_check=False,
+                   detail="Connect Bought Media’s TikTok profile through an approved publishing partner. Direct app keys only enable private tests.")
+        return out
     if (platform == "linkedin" and not a and not nets[platform].configured()) or (a and not brand.matches(platform, a)):
         out.update(state="blocked", callback=None, can_check=False,
                    detail=oauth.LOGINS[login].note if platform == "linkedin" else brand.reason(platform))

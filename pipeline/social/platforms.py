@@ -863,6 +863,9 @@ class Buffer(Net):
                 self.channel = store.buffer_channel(self.desk, self.organization, self.name)["channel_id"]
 
     def configured(self) -> bool:
+        if self.name == "tiktok" and (self.automatic or not env("BOUGHT_BUFFER_TIKTOK_SERVICE_ID")
+                                      or not brand.tiktok_buffer_handle()):
+            return False
         return bool(self.key and self.organization and self.channel)
 
     def gql(self, query: str, variables: dict) -> dict:
@@ -892,6 +895,13 @@ class Buffer(Net):
                     or env("CONNECT_BUFFER_PINTEREST_BOARD_ID") != brand.PINTEREST_BOARD
                     or len(matches) != 1 or str(matches[0].get("url")).rstrip("/") != brand.PINTEREST_BOARD_URL):
                 raise PostError(brand.reason(self.name))
+        elif self.name == "tiktok":
+            # No auto-discovery. The workspace channel, native service ID and
+            # public profile must all match the owner's approved account.
+            profile = str(channel.get("externalLink") or "").rstrip("/")
+            if (not self.configured() or channel.get("serviceId") != env("BOUGHT_BUFFER_TIKTOK_SERVICE_ID")
+                    or profile != "https://www.tiktok.com/@" + brand.tiktok_buffer_handle()):
+                raise PostError(brand.reason(self.name))
         elif self.name in ("x", "youtube"):
             if channel.get("serviceId") != brand.IDS[self.name]:
                 raise PostError(brand.reason(self.name))
@@ -910,7 +920,7 @@ class Buffer(Net):
             raise PostError("Pinterest did not confirm Bought Media's public Bought Daily board.")
 
     def check(self) -> str:
-        extra = self.BOARD_FIELDS if self.name == "pinterest" else ""
+        extra = {"pinterest": self.BOARD_FIELDS, "tiktok": "externalLink"}.get(self.name, "")
         data = self.gql("query($input: ChannelInput!) { channel(input: $input) { id name organizationId service "
                         "serviceId isDisconnected isLocked isQueuePaused " + extra + " } }", {"input": {"id": self.channel}})
         channel = data.get("channel") or {}
@@ -963,12 +973,18 @@ class Buffer(Net):
         return any(a.get("type") == "video" for a in (item.get("assets") or []))
 
     def poll(self, post_id: str) -> dict:
-        data = self.gql("query($input: PostInput!) { post(input: $input) { id status externalLink channelId assets { id type } error { message } } }", {"input": {"id": post_id}})
+        extra = "schedulingType" if self.name == "tiktok" else ""
+        data = self.gql("query($input: PostInput!) { post(input: $input) { id status externalLink channelId "
+                        "assets { id type } error { message } " + extra + " } }", {"input": {"id": post_id}})
         remote = data.get("post") or {}
         if remote.get("id") != post_id or remote.get("channelId") != self.channel:
             raise PostError("Buffer did not confirm this post on the selected channel.")
         if remote.get("status") == "sent" and not self.has_video(remote):
             return {"status": "restricted", "detail": "Buffer did not confirm a video attachment. Check the destination."}
+        if self.name == "tiktok" and remote.get("status") == "sent":
+            link = remote.get("externalLink")
+            if remote.get("schedulingType") != "automatic" or (link and not brand.tiktok_video_id(link)):
+                return {"status": "restricted", "detail": "TikTok did not confirm automatic delivery to Bought's profile."}
         if remote.get("status") == "error":
             remote["detail"] = str((remote.get("error") or {}).get("message") or "Buffer rejected this post. Review the channel.")[:250]
         return remote
@@ -983,6 +999,17 @@ class Buffer(Net):
         if self.name == "pinterest" and board != brand.PINTEREST_BOARD:
             raise PostError(brand.reason(self.name))
         text = with_link(post["text"], post["link"])
+        if self.name == "tiktok":
+            day, position = post.get("issue"), post.get("position")
+            path = urllib.parse.urlsplit(url).path
+            if (not self.configured() or post.get("kind") != "roundup" or not vertical
+                    or not 3 <= float(post["media"].get("duration_s") or 0) <= 600
+                    or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(day)) or position not in ("1", "2", "3")
+                    or not re.fullmatch(rf"/issues/{day}/[A-Za-z0-9_-]+\.mp4", path)):
+                raise PostError("TikTok needs a dated portrait roundup and an approved Bought Media partner connection.")
+            # A truncated headline or a generic link-in-bio caption can match
+            # both technology films. Keep retries unique by day and position.
+            text = f"Bought Daily · {day} · {position}/3\n{self.title(post, 100)}\n\nRead at bought.media\n#BoughtMedia #news"
         found = self._existing(text)
         if found:
             remote_asset = next((a.get("id") for a in found["assets"] if a.get("type") == "video"), None)
@@ -993,6 +1020,8 @@ class Buffer(Net):
                     "asset_id": remote_asset}
         asset_id = self._asset(url)
         metadata = {"twitter": {"isAiGenerated": True}} if self.name == "x" else {}
+        if self.name == "tiktok":
+            metadata = {"tiktok": {"isAiGenerated": True}}
         if self.name == "pinterest":
             metadata = {"pinterest": {"boardServiceId": board, "title": self.title(post, 100), "url": post["link"]}}
         if self.name == "youtube":
@@ -1072,7 +1101,7 @@ def check_account(net):
 
 def all_platforms(request=http, desk=None, now=None, fetch=media.fetch, sleep=time.sleep) -> dict:
     out = {c.name: c(request, desk, now, fetch, sleep) for c in ALL}
-    for name in ("x", "pinterest", "youtube", "bluesky"):
+    for name in ("x", "pinterest", "youtube", "bluesky", "tiktok"):
         if env(f"CONNECT_BUFFER_{name.upper()}_CHANNEL_ID"):
             # An incomplete Buffer configuration must never fall back to another API.
             out[name] = Buffer(name, request, desk, now, fetch, sleep)

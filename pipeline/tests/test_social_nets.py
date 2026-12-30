@@ -591,7 +591,9 @@ def test_status_tells_what_is_missing_and_what_to_do_next(desk, monkeypatch):
     monkeypatch.setenv("BOUGHT_PINTEREST_APP_ID", "")
     n = nets(Router(), desk)
     rows = {r["platform"]: r for r in status.rows(desk, NOW, SITE, n)}
-    assert rows["tiktok"]["state"] == "app_missing" and rows["tiktok"]["needs"] == ["BOUGHT_TIKTOK_CLIENT_KEY", "BOUGHT_TIKTOK_CLIENT_SECRET"]
+    assert rows["tiktok"]["state"] == "blocked" and not rows["tiktok"]["needs"]
+    assert "approved publishing partner" in rows["tiktok"]["detail"]
+    assert not any(rows["tiktok"][k] for k in ("can_connect", "can_check", "callback"))
     assert rows["pinterest"]["state"] == "app_missing"
     assert rows["x"]["state"] == "not_connected" and rows["x"]["can_connect"] and rows["x"]["callback"] == f"{SITE}/oauth/x/callback"
     assert rows["discord"]["state"] == "keys_missing" and rows["bluesky"]["needs"] == ["CONNECT_BLUESKY_HANDLE", "CONNECT_BLUESKY_APP_PASSWORD"]

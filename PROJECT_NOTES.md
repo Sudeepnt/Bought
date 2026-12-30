@@ -153,8 +153,18 @@ processes the video. It skips stale slots and previous editions.
   the app actually has Standard access and `BOUGHT_PINTEREST_STANDARD_ACCESS=1`.
 - LinkedIn member login is disabled. Only a verified Bought Media organization
   grant with a pinned `urn:li:organization:` identifier can target a Page.
-  Reddit needs approved native video access and TikTok needs an approved
-  posting partner. Snapchat is a separate manual draft. Telegram is deferred.
+  Reddit needs approved native video access. Snapchat is a separate manual draft.
+  Telegram is deferred.
+- TikTok daily uploads require a publishing partner. Keep this route off until
+  an eligible Bought Media account is authorized in the brand Buffer workspace.
+  Confirm its public profile URL, immutable service ID and workspace channel
+  independently before setting `BOUGHT_BUFFER_TIKTOK_HANDLE`,
+  `BOUGHT_BUFFER_TIKTOK_SERVICE_ID` and `CONNECT_BUFFER_TIKTOK_CHANNEL_ID`.
+  No channel is selected automatically. Run the desk's Test before enabling
+  publishing. A reminder, different profile, missing native video link or
+  wrong attachment does not count as delivery. Keep the existing receipt
+  and investigate before any retry. The direct private test uploader remains
+  blocked for daily videos.
 
 The existing social worker uses the configured slots after release. Review
 `/admin/social` for each delivery and `python -m pipeline social check --platform youtube`
