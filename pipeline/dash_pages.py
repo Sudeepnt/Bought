@@ -161,7 +161,7 @@ def copy_card(copy: dict) -> str:
 
 
 def dashboard(r: dict, flow: dict, subs: dict, ads: dict, warnings: list, days: int, publish_hour: int,
-              publish_label: str, now: datetime, date: str, copy: dict | None = None, message: str = "", error: str = "") -> str:
+              publish_label: str, now: datetime, date: str, copy: dict | None = None, message: str = "", error: str = "", production: str = "") -> str:
     copy = copy or {}
     series = r["series"]
     rng = "".join(f'<a href="/admin/dashboard?days={d}" class="{"on" if d == days else ""}">{d} days</a>' for d in (7, 30, 90))
@@ -195,6 +195,7 @@ def dashboard(r: dict, flow: dict, subs: dict, ads: dict, warnings: list, days: 
 <div class="two"><div class="card"><h2>When readers come <small>visits by hour, IST; the line is when the paper goes live</small></h2>{hours_chart}</div>
 <div class="card"><h2>Where they come from</h2>{ch.bars(dims.get("from", []))}</div></div>
 <div class="three" style="margin-top:14px"><div class="card"><h2>Device</h2>{ch.bars(dims.get("device", []))}</div><div class="card"><h2>Reading language</h2>{ch.bars(named("lang", lang_names))}</div><div class="card"><h2>Time zones</h2>{ch.bars(dims.get("zone", []))}</div></div>
+{production}
 {copy_card(copy)}<p id="copy-status" class="note toast ok" role="status" hidden></p><script>{COPY_JS}</script>"""
     return _tip_page("Dashboard", "dash", body, date)
 

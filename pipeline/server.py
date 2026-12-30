@@ -43,6 +43,7 @@ from .config import load_config, load_sources
 from .adapters import x as x_source
 from .funnel import publish as fp
 from . import r2
+from .production import panel as production_panel
 from .social import run as social_run, store as social_store
 from . import source_pages as spages, sourcelist, tips as tipbox
 
@@ -1006,7 +1007,8 @@ class Handler(RangeHandler):
         body = dash_pages.dashboard(
             r=dash.readers(stats, today, days), flow=flow, subs=dash.subscribers(desk, today, days), ads=ads, warnings=warnings, days=days,
             publish_hour=due.astimezone(dash.IST).hour, publish_label=dk.publish_label(s), now=now, date=common["date"],
-            copy={"last": s.get("copy_downloaded_at"), "point": copies.restore_point(), "supa": supabase_backup.status(now)}, message=common["message"], error=common["error"])
+            copy={"last": s.get("copy_downloaded_at"), "point": copies.restore_point(), "supa": supabase_backup.status(now)}, message=common["message"], error=common["error"],
+            production=production_panel.card(common["date"]))
         return self._send(body)
 
     def _readers_post(self, action, form, desk, now):

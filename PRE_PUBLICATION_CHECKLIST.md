@@ -11,7 +11,7 @@ Owner correction, 29 December: release at 08:55 Pacific/Chatham, ready three hou
 - [ ] Inspect actual server issue, processes, logs and preparation state. Resume live jobs and completed files; do not restart on an observation timeout.
 - [ ] Preserve holds, finalized IDs/order, existing public editions and real publication dates. No duplicate builds, old-news redating or duplicate sends.
 - [ ] Record missed deadlines and specific blockers honestly in Admin. Keep the previous complete edition live while checks fail.
-- [ ] Once staged, release/mail run on the VPS. Editorial/video production still requires the Mac/Codex; do not claim otherwise. Reuse software/templates and cached local models; no unauthorized paid APIs or credential copying.
+- [ ] Once staged, release/mail run on the VPS. Editorial/video production still requires the Mac/Codex until `python -m pipeline.production on` has succeeded on the VPS (PRODUCTION.md); do not claim otherwise. Reuse software/templates and cached local models; no unauthorized paid APIs or credential copying.
 
 ## Reporting and articles
 

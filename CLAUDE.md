@@ -11,8 +11,10 @@ Older examples there include retired schedules and per-story video workflows.
   reports each. The other 20 populate the text sections. Keep incomplete drafts
   private and retain the original publication dates and source evidence.
 - The VPS handles intake, validation, release, local-time email and connected
-  social delivery. The editorial review and video render still require a
-  separate worker. Check the actual stage before resuming any run.
+  social delivery. The editorial review and video render have a server worker,
+  [PRODUCTION.md](PRODUCTION.md). It makes real editions only once a private run
+  has passed and it is switched on; until then the desktop automation does.
+  Check the actual stage before resuming any run.
 - The reader site is in `public/`, the desk and pipeline in `pipeline/`, the
   ads backend in `backend/` and service configuration in `deploy/`. Preserve
   the existing UI unless the owner requests a change. Ads remain dormant.

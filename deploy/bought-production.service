@@ -1,0 +1,45 @@
+# The unattended editorial, narration, film and Listen work of one edition (pipeline/production/, PRODUCTION.md).
+# Safe to stop at any time: the next pass continues from the last saved step.
+[Unit]
+Description=Bought newspaper production (writing, narration, films, Listen)
+After=network-online.target bought-prepare.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=bought
+Group=bought
+WorkingDirectory=/srv/bought
+EnvironmentFile=-/etc/bought/bought.env
+EnvironmentFile=-/etc/bought/editor.env
+Environment=HOME=/srv/bought
+Environment=BOUGHT_HOME=/srv/bought/models
+Environment=PLAYWRIGHT_BROWSERS_PATH=/srv/bought/models/ms-playwright
+Environment=HF_HOME=/srv/bought/models/hf
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/srv/bought/.venv/bin/python -m pipeline.production tick
+TimeoutStartSec=12h
+# Hostinger gives this server 1.2 cores for good. Under that, the CPU allowance never runs down.
+CPUQuota=115%
+MemoryMax=6G
+Nice=15
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+UMask=0027
+StateDirectory=bought-editor
+StateDirectoryMode=0700
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ReadWritePaths=/srv/bought
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictRealtime=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+# Chromium and the AI client also look up network interfaces.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
