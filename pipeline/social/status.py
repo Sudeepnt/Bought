@@ -57,6 +57,8 @@ def delivery_summary(posts, connections, cfg, latest=None):
             why = "Awaiting delivery confirmation."
         elif cfg.get("enabled_" + platform) != "1":
             why = "Publishing paused."
+        elif c.get("awaiting_buffer"):
+            why = c["detail"]
         elif platform == "x" and cfg.get("allow_paid_x") != "1" and not c.get("via_buffer"):
             why = "Paid API off. Connect the Bought X channel in Buffer."
         elif platform in ("linkedin", "reddit", "tiktok") or c.get("state") in ("blocked", "reconnect"):
@@ -86,6 +88,11 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
         out.update(state="manual", can_check=False)
         return out
     if getattr(nets[platform], "via_buffer", False) and not out["via_buffer"]:
+        net = nets[platform]
+        if net.automatic and net.key and net.organization and platform in net.DISCOVERABLE:
+            out.update(state="not_connected", callback=None, awaiting_buffer=True,
+                       detail="Waiting for the Bought Media channel in Buffer. Test checks again now.")
+            return out
         out.update(state="blocked", callback=None, can_check=False,
                    detail="Complete the Buffer workspace settings. Direct posting is disabled for this route.")
         return out

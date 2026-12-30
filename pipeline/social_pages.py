@@ -60,7 +60,9 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
         btns = ""
         if c["login"] and c["can_connect"]:
             btns += f'<a class="b g" href="/admin/social/connect/{e(c["login"])}">{"Connect again" if st in ("connected", "expiring", "reconnect") else "Connect"}</a> '
-        if c["can_check"] and st in ("connected", "expiring", "configured"):
+        if c.get("awaiting_buffer"):
+            btns += '<a class="b g" href="https://publish.buffer.com/settings/channels" target="_blank" rel="noopener noreferrer">Buffer channels</a> '
+        if c["can_check"] and (st in ("connected", "expiring", "configured") or c.get("awaiting_buffer")):
             btns += f'<form class="inline" method="post" action="/admin/social/check"><input type="hidden" name="platform" value="{p}"><button>Test</button></form> '
         if c["name"] and st in ('connected','expiring','reconnect'):
             btns += f'<form class="inline" method="post" action="/admin/social/disconnect"><input type="hidden" name="platform" value="{p}"><button>Disconnect</button></form>'

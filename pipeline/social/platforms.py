@@ -12,6 +12,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import timedelta
 
 from . import accounts, brand, discord_video, media, store
 
@@ -794,6 +795,7 @@ class Buffer(Net):
     """
     via_buffer = True
     API = "https://api.buffer.com"
+    DISCOVERABLE = ("x", "youtube", "pinterest")
 
     def __init__(self, platform, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -801,6 +803,11 @@ class Buffer(Net):
         self.key = env("CONNECT_BUFFER_API_KEY")
         self.organization = env("CONNECT_BUFFER_ORGANIZATION_ID")
         self.channel = env(f"CONNECT_BUFFER_{platform.upper()}_CHANNEL_ID")
+        self.automatic = self.channel == "auto"
+        if self.automatic:
+            self.channel = ""
+            if self.desk is not None and self.organization and self.name in self.DISCOVERABLE:
+                self.channel = store.buffer_channel(self.desk, self.organization, self.name)["channel_id"]
 
     def configured(self) -> bool:
         return bool(self.key and self.organization and self.channel)
@@ -813,11 +820,9 @@ class Buffer(Net):
             raise PostError("Buffer API: " + str(body["errors"][0].get("message", "query failed"))[:180])
         return body.get("data") or {}
 
-    def check(self) -> str:
-        data = self.gql("query($input: ChannelInput!) { channel(input: $input) { id name organizationId service serviceId isDisconnected isLocked isQueuePaused } }", {"input": {"id": self.channel}})
-        channel = data.get("channel") or {}
+    def _verify_channel(self, channel):
         want = "twitter" if self.name == "x" else self.name
-        if (channel.get("service") != want or channel.get("id") != self.channel
+        if (channel.get("service") != want or not channel.get("id")
                 or channel.get("organizationId") != self.organization):
             raise PostError(brand.reason(self.name))
         if any(channel.get(key) for key in ("isDisconnected", "isLocked", "isQueuePaused")):
@@ -831,6 +836,13 @@ class Buffer(Net):
                 raise PostError(brand.reason(self.name))
         elif self.name != "bluesky" or channel.get("serviceId") != brand.BLUESKY_DID:
             raise PostError(brand.reason(self.name))
+
+    def check(self) -> str:
+        data = self.gql("query($input: ChannelInput!) { channel(input: $input) { id name organizationId service serviceId isDisconnected isLocked isQueuePaused } }", {"input": {"id": self.channel}})
+        channel = data.get("channel") or {}
+        if not self.channel or channel.get("id") != self.channel:
+            raise PostError(brand.reason(self.name))
+        self._verify_channel(channel)
         return channel.get("name") or f"{self.name} via Buffer"
 
     def require_brand(self):
@@ -897,8 +909,12 @@ class Buffer(Net):
         text = with_link(post["text"], post["link"])
         found = self._existing(text)
         if found:
+            remote_asset = next((a.get("id") for a in found["assets"] if a.get("type") == "video"), None)
+            expected = store.buffer_asset(self.desk, self.organization, url) if self.desk is not None else None
+            if not expected or remote_asset != expected:
+                return {"id": found["id"], "url": found.get("externalLink"), "restricted": True}
             return {"id": found["id"], "url": found.get("externalLink"), "pending": True,
-                    "asset_id": next((a.get("id") for a in found["assets"] if a.get("type") == "video"), None)}
+                    "asset_id": remote_asset}
         asset_id = self._asset(url)
         metadata = {"twitter": {"isAiGenerated": True}} if self.name == "x" else {}
         if self.name == "pinterest":
@@ -924,8 +940,47 @@ class Buffer(Net):
 ALL = (Discord, Bluesky, X, YouTube, Pinterest, LinkedIn, Instagram, Threads, Facebook, Reddit, TikTok, Snapchat)
 
 
+def discover_buffer_channels(nets, now, *, force=False):
+    """Read only channels already authorized in Buffer. Never authorize, post or pick by display name."""
+    pending = []
+    for net in nets:
+        if not (isinstance(net, Buffer) and net.automatic and net.name in Buffer.DISCOVERABLE
+                and net.desk is not None and net.key and net.organization and not net.channel):
+            continue
+        cached = store.buffer_channel(net.desk, net.organization, net.name)
+        if cached["channel_id"]:
+            net.channel = cached["channel_id"]
+        elif force or cached["next_check"] <= store.stamp(now):
+            pending.append((net, cached["attempts"]))
+    if not pending:
+        return
+    # One workspace per publisher. Back off even on failure to stay within the free request allowance.
+    api = pending[0][0]
+    pauses = (3, 15, 60, 240)
+    for net, attempts in pending:
+        delay = pauses[min(attempts, len(pauses)-1)]
+        store.save_buffer_channel(net.desk, net.organization, net.name, "", attempts+1, now+timedelta(minutes=delay))
+    data = api.gql("query($input: ChannelsInput!) { channels(input:$input) { id organizationId service serviceId isDisconnected isLocked isQueuePaused } }",
+                   {"input": {"organizationId": api.organization}})
+    for net, _ in pending:
+        matches = []
+        for channel in data.get("channels") or []:
+            if not isinstance(channel, dict) or net.organization != api.organization:
+                continue
+            try:
+                net._verify_channel(channel)
+            except PostError:
+                continue
+            matches.append(channel["id"])
+        if len(matches) == 1:
+            store.save_buffer_channel(net.desk, net.organization, net.name, matches[0], 0, now)
+            net.channel = store.buffer_channel(net.desk, net.organization, net.name)["channel_id"]
+
+
 def check_account(net):
     """Use the same account and spending checks from the dashboard and CLI."""
+    if isinstance(net, Buffer) and net.automatic and net.now:
+        discover_buffer_channels([net], net.now, force=True)
     if not net.configured():
         raise PostError("This channel is not configured.")
     if isinstance(net, X) and (net.desk is None or store.settings(net.desk)["allow_paid_x"] != "1"):

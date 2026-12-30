@@ -136,6 +136,13 @@ processes the video. It skips stale slots and previous editions.
   Use one upload per dated playback URL and workspace. Check the channel
   before each submission, then confirm the post, video ID and network link.
   A configured channel, ready asset or accepted queue entry is still pending.
+  Set the channel ID to `auto` to let the existing worker find the exact
+  authorized Bought account in that workspace. Only enabled, due video slots
+  trigger a lookup. It checks after 3, 15 and 60 minutes, then every 4 hours
+  while due. The desk’s Test button can check immediately. The first verified
+  channel ID stays pinned. Use an explicit ID for a reviewed replacement.
+  No browser permission is granted by discovery and no direct API is used
+  for a network with a Buffer route.
 - Direct X reads and posts stay off while `allow_paid_x=0`. A Buffer route
   uses its own free allowance. Direct Pinterest roundups stay blocked until
   the app actually has Standard access and `BOUGHT_PINTEREST_STANDARD_ACCESS=1`.

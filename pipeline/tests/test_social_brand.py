@@ -177,6 +177,8 @@ class BufferFixture:
         self.asset = {"id": "video-one", "type": "video"}
         self.url = "https://www.youtube.com/shorts/bought"
         self.existing = []
+        self.listings = 0
+        self.channels = []
 
     def __call__(self, method, url, headers=None, body=None, **kwargs):
         assert headers["Authorization"] == "Bearer fixture"
@@ -186,7 +188,13 @@ class BufferFixture:
         assert method == "POST" and url == pf.Buffer.API
         data = body["variables"]["input"]
         query = body["query"]
-        if "channel(input:" in query:
+        if "channels(input:" in query:
+            assert data == {"organizationId": "org"}
+            self.listings += 1
+            if self.channels is None:
+                return 503, {"message": "unavailable"}, {}
+            result = {"channels": self.channels}
+        elif "channel(input:" in query:
             network = data["id"].split("-")[-1]
             account = brand.PINTEREST_ACCOUNT if network == "pinterest" else brand.IDS[network]
             result = {"channel": {"id": data["id"], "service": "twitter" if network == "x" else network,
@@ -295,8 +303,97 @@ def test_buffer_no_external_receipt_limits_polls_and_never_duplicates(desk, buff
 def test_recover_matching_remote_upload_without_a_second_submission(desk, buffered):
     api, nets = buffered
     p = post(desk, "youtube")
+    store.save_buffer_asset(desk, "org", json.loads(p["media"])["video"], api.asset["id"], NOW)
     api.existing = [{"text": pf.with_link(p["text"], p["link"]), "id": "post-youtube", "assets": [api.asset],
                      "channelId": "channel-youtube", "status": "sending"}]
     assert run.post_one(desk, p, NOW, nets) == "waiting"
     assert not api.creates and not api.uploads
     assert run.reconcile_submitted(desk, NOW, nets)["posted"] == 1
+
+
+@pytest.mark.parametrize("saved", [None, "different-film"])
+def test_matching_caption_is_not_proof_of_an_upload(desk, buffered, saved):
+    api, nets = buffered
+    p = post(desk, "youtube")
+    if saved:
+        store.save_buffer_asset(desk, "org", json.loads(p["media"])["video"], saved, NOW)
+    api.existing = [{"text": pf.with_link(p["text"], p["link"]), "id": "post-youtube", "assets": [api.asset],
+                     "channelId": "channel-youtube", "status": "sent"}]
+    assert run.post_one(desk, p, NOW, nets) == "waiting"
+    assert store.posts(desk)[0]["status"] == "restricted"
+    assert not api.creates and not api.uploads and not api.checks
+
+
+@pytest.fixture
+def auto_buffer(desk, buffered, monkeypatch):
+    api, _ = buffered
+    for name in pf.Buffer.DISCOVERABLE:
+        monkeypatch.setenv("CONNECT_BUFFER_" + name.upper() + "_CHANNEL_ID", "auto")
+        api.channels.append({"id": "channel-" + name, "organizationId": "org",
+                             "service": "twitter" if name == "x" else name,
+                             "serviceId": brand.PINTEREST_ACCOUNT if name == "pinterest" else brand.IDS[name]})
+    return api, pf.all_platforms(api, desk, NOW, fetch=never, sleep=never)
+
+
+def test_only_enabled_due_slots_check_for_brand_channels_once(desk, auto_buffer):
+    api, nets = auto_buffer
+    for name in pf.Buffer.DISCOVERABLE:
+        post(desk, name)
+        assert not nets[name].configured()
+        row = status.row(desk, name, NOW, SITE, nets)
+        assert row["awaiting_buffer"] and row["can_check"] and not row["can_connect"]
+    run.post_due(desk, NOW, nets)
+    store.save_settings(desk, {"auto_post": "1"})
+    run.post_due(desk, NOW-timedelta(minutes=1), nets)
+    assert not api.listings
+    run.post_due(desk, NOW, nets)
+    assert api.listings == 1 and len(api.creates) == 3 and len(api.uploads) == 1
+    api.channels = None
+    again = pf.all_platforms(api, desk, NOW)
+    assert all(again[p].channel == "channel-" + p for p in pf.Buffer.DISCOVERABLE)
+    assert run.post_due(desk, NOW+timedelta(minutes=1), again)["posted"] == 3
+    assert api.listings == 1 and len(api.creates) == 3
+    store.save_buffer_channel(desk, "org", "x", "changed", 0, NOW)
+    assert store.buffer_channel(desk, "org", "x")["channel_id"] == "channel-x"
+    assert not store.buffer_channel(desk, "other", "x")["channel_id"]
+
+
+def test_discovery_rejects_ambiguous_locked_wrong_brand_and_paused(desk, auto_buffer):
+    api, nets = auto_buffer
+    store.save_settings(desk, {"auto_post":"1"})
+    for name in pf.Buffer.DISCOVERABLE:
+        post(desk,name)
+    x, yt, pin = api.channels
+    api.channels = [x, {**x, "id":"second-x"}, {**yt, "name":"Bought Media","serviceId":"other"},
+                    {**yt, "isLocked":True}, {**pin, "isQueuePaused":True}, {**pin, "isDisconnected":True}]
+    run.post_due(desk, NOW, nets)
+    assert api.listings == 1 and not api.uploads and not api.creates
+    assert all(p["status"] == "planned" for p in store.posts(desk))
+    assert all(not nets[name].configured() for name in pf.Buffer.DISCOVERABLE)
+    api.channels = [yt]
+    # Manual Test rechecks the destination without publishing.
+    assert pf.check_account(nets["youtube"]) == "Bought Media"
+    assert api.listings == 2 and not api.uploads and not api.creates
+    api.channel_override = {"serviceId":"different"}
+    assert run.post_due(desk, NOW, nets)["failed"] == 1
+    assert not api.uploads and not api.creates
+
+
+def test_missing_connection_backoff_does_not_stop_working_channels(desk, auto_buffer):
+    api, nets = auto_buffer
+    post(desk, "x")
+    post(desk, "youtube")
+    post(desk, "pinterest")
+    store.save_settings(desk, {"auto_post":"1","enabled_pinterest":"0"})
+    yt = api.channels[1]
+    api.channels = [yt]
+    run.post_due(desk, NOW, nets)
+    assert api.listings == 1 and len(api.creates) == 1
+    assert not store.buffer_channel(desk, "org", "pinterest")["attempts"]
+    api.channels = None
+    post(desk, "youtube", 2)
+    for minute in range(4,70):
+        run.post_due(desk, NOW+timedelta(minutes=minute), pf.all_platforms(api,desk,NOW))
+    assert api.listings == 3 and len(api.creates) == 2
+    assert all(p["status"] == "posted" for p in store.posts(desk) if p["platform"]=="youtube")
+    assert not nets["x"].configured() and store.settings(desk)["allow_paid_x"] == "0"

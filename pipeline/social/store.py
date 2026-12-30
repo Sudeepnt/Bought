@@ -23,6 +23,9 @@ CREATE TABLE IF NOT EXISTS social_oauth (state TEXT PRIMARY KEY, platform TEXT N
 CREATE TABLE IF NOT EXISTS social_buffer_assets (
     organization TEXT NOT NULL, source TEXT NOT NULL, asset_id TEXT NOT NULL, ready_at TEXT NOT NULL,
     PRIMARY KEY (organization, source));
+CREATE TABLE IF NOT EXISTS social_buffer_channels (
+    organization TEXT NOT NULL, platform TEXT NOT NULL, channel_id TEXT NOT NULL,
+    attempts INTEGER NOT NULL, next_check TEXT NOT NULL, PRIMARY KEY (organization, platform));
 """
 # Telegram is deferred (the owner's call, 2026-12-05): its adapter is kept in platforms.py but it is not planned, posted or shown.
 PLATFORMS = ("discord", "bluesky", "x", "youtube", "pinterest", "linkedin", "instagram", "threads", "facebook", "reddit", "tiktok", "snapchat")
@@ -69,6 +72,21 @@ def buffer_asset(desk, organization, url):
 def save_buffer_asset(desk, organization, url, asset_id, now):
     desk.execute("INSERT OR REPLACE INTO social_buffer_assets (organization, source, asset_id, ready_at) VALUES (?,?,?,?)",
                  (organization, url, asset_id, stamp(now)))
+
+
+def buffer_channel(desk, organization, platform):
+    row = desk.execute("SELECT channel_id,attempts,next_check FROM social_buffer_channels WHERE organization=? AND platform=?",
+                       (organization, platform)).fetchone()
+    return dict(row) if row else {"channel_id": "", "attempts": 0, "next_check": ""}
+
+
+def save_buffer_channel(desk, organization, platform, channel, attempts, next_check):
+    # Pin the first verified ID. A disconnect or stale response cannot silently switch the channel.
+    desk.execute("""INSERT INTO social_buffer_channels (organization, platform, channel_id, attempts, next_check)
+                    VALUES (?,?,?,?,?) ON CONFLICT(organization,platform) DO UPDATE SET
+                    channel_id=excluded.channel_id, attempts=excluded.attempts, next_check=excluded.next_check
+                    WHERE social_buffer_channels.channel_id=''""",
+                 (organization, platform, channel, attempts, stamp(next_check)))
 
 
 def add_post(desk, now: datetime, site: str, issue: str, platform: str, kind: str, story: str, text: str, target: str, media: dict, features: dict, when: datetime):

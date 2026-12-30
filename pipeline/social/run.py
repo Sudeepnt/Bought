@@ -146,7 +146,8 @@ def post_due(desk, now: datetime, nets: dict | None = None, limit: int = PER_TIC
     """Post what is due, only when the desk's switch is on. Networks without keys keep their posts planned."""
     store.migrate(desk)
     out = {"posted": 0, "failed": 0, "skipped": 0}
-    if store.settings(desk)["auto_post"] != "1":
+    cfg = store.settings(desk)
+    if cfg["auto_post"] != "1":
         return out
     nets = nets or pf.all_platforms(desk=desk, now=now)
     confirmed = reconcile_submitted(desk, now, nets)
@@ -155,8 +156,15 @@ def post_due(desk, now: datetime, nets: dict | None = None, limit: int = PER_TIC
     stale = store.stamp(now - timedelta(hours=STALE_HOURS))
     retryable = "(status='failed' AND ((platform='pinterest' AND error='Pinterest is still processing the video') OR (platform='bluesky' AND error LIKE 'Bluesky video%')))"
     out["skipped"] = desk.execute(f"UPDATE social_posts SET status='skipped', error='Missed its time by more than 12 hours.' WHERE (status='planned' OR {retryable}) AND scheduled_at<? AND platform!='snapchat'", (stale,)).rowcount
+    due = desk.execute(f"SELECT * FROM social_posts WHERE (status='planned' OR {retryable}) AND scheduled_at BETWEEN ? AND ? AND platform!='snapchat' ORDER BY scheduled_at LIMIT 40", (stale, store.stamp(now))).fetchall()
+    waiting = {p["platform"] for p in due if p["kind"] == "roundup" and cfg.get("enabled_"+p["platform"]) == "1"}
+    try:
+        pf.discover_buffer_channels([nets.get(name) for name in sorted(waiting)], now)
+    except (pf.PostError, KeyError, TypeError, ValueError, AttributeError) as exc:
+        # A provider outage must never stop the other five channels.
+        log.warning("Could not check Buffer connections (%s)", type(exc).__name__)
     attempted = 0
-    for p in desk.execute(f"SELECT * FROM social_posts WHERE (status='planned' OR {retryable}) AND scheduled_at BETWEEN ? AND ? AND platform!='snapchat' ORDER BY scheduled_at LIMIT 40", (stale, store.stamp(now))).fetchall():
+    for p in due:
         if attempted >= limit:
             break
         r = post_one(desk, p, now, nets)
