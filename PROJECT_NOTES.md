@@ -141,8 +141,13 @@ processes the video. It skips stale slots and previous editions.
   trigger a lookup. It checks after 3, 15 and 60 minutes, then every 4 hours
   while due. The desk’s Test button can check immediately. The first verified
   channel ID stays pinned. Use an explicit ID for a reviewed replacement.
-  No browser permission is granted by discovery and no direct API is used
-  for a network with a Buffer route.
+  Discovery can only read existing grants. A Buffer route never falls back
+  to direct posting. For Pinterest, keep Bought's read grant active as well.
+  Buffer can return the account handle or numeric ID. The publisher checks
+  the board ID and owner URL in Buffer, then reads the board from Pinterest
+  to verify it is public and belongs to Bought before each submission.
+  If the board is missing in Buffer, refresh the board list in its composer
+  and run Test on the desk before trying to send.
 - Direct X reads and posts stay off while `allow_paid_x=0`. A Buffer route
   uses its own free allowance. Direct Pinterest roundups stay blocked until
   the app actually has Standard access and `BOUGHT_PINTEREST_STANDARD_ACCESS=1`.

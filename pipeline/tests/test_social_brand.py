@@ -209,6 +209,9 @@ class BufferFixture:
         self.creates = []
         self.checks = []
         self.channel_override = {}
+        self.board = {"serviceId": brand.PINTEREST_BOARD, "url": brand.PINTEREST_BOARD_URL + "/"}
+        self.public_board = {"id": brand.PINTEREST_BOARD, "privacy": "PUBLIC",
+                             "owner": {"username": brand.HANDLES["pinterest"]}}
         self.status = "sent"
         self.asset = {"id": "video-one", "type": "video"}
         self.url = "https://www.youtube.com/shorts/bought"
@@ -218,6 +221,9 @@ class BufferFixture:
 
     def __call__(self, method, url, headers=None, body=None, **kwargs):
         assert headers["Authorization"] == "Bearer fixture"
+        if url == "https://api.pinterest.com/v5/boards/" + brand.PINTEREST_BOARD:
+            assert method == "GET"
+            return 200, self.public_board, {}
         if url.endswith("/uploads/url"):
             self.uploads.append(body["url"])
             return 200, {**self.asset, "status": "ready"}, {}
@@ -232,9 +238,11 @@ class BufferFixture:
             result = {"channels": self.channels}
         elif "channel(input:" in query:
             network = data["id"].split("-")[-1]
-            account = brand.PINTEREST_ACCOUNT if network == "pinterest" else brand.IDS[network]
+            if network == "pinterest":
+                assert pf.Buffer.BOARD_FIELDS in query
             result = {"channel": {"id": data["id"], "service": "twitter" if network == "x" else network,
-                                  "organizationId": "org", "name": "Bought Media", "serviceId": account,
+                                  "organizationId": "org", "name": "Bought Media", "serviceId": brand.IDS[network],
+                                  "metadata": {"boards": [self.board]} if network == "pinterest" else None,
                                   **self.channel_override}}
         elif "posts(first:" in query:
             result = {"posts": {"edges": [{"node": item} for item in self.existing]}}
@@ -255,6 +263,9 @@ def buffered(desk, monkeypatch):
     monkeypatch.setenv("CONNECT_BUFFER_API_KEY", "fixture")
     monkeypatch.setenv("CONNECT_BUFFER_ORGANIZATION_ID", "org")
     monkeypatch.setenv("CONNECT_BUFFER_PINTEREST_BOARD_ID", brand.PINTEREST_BOARD)
+    accounts.save(desk, NOW, "pinterest", name="@boughtmediaglobal", external_id=brand.IDS["pinterest"],
+                  access_token="fixture", settings={"choice": brand.PINTEREST_BOARD,
+                  "choices": [{"id": brand.PINTEREST_BOARD, "name": "Bought Daily"}]})
     for name in ("x", "youtube", "pinterest"):
         monkeypatch.setenv("CONNECT_BUFFER_" + name.upper() + "_CHANNEL_ID", "channel-" + name)
     api = BufferFixture()
@@ -270,6 +281,26 @@ def test_buffer_rejects_wrong_or_disabled_channels_before_any_upload(desk, buffe
     api.channel_override = override
     for name in ("pinterest", "x", "youtube"):
         assert run.post_one(desk, post(desk, name), NOW, nets) == "failed"
+    assert not api.uploads and not api.creates
+
+
+@pytest.mark.parametrize("override", [
+    {"privacy": "SECRET"}, {"id": "different"}, {"owner": {"username": "another"}}, {"owner": None},
+])
+def test_buffer_rechecks_pinterest_board_against_native_api(desk, buffered, override):
+    api, nets = buffered
+    api.public_board.update(override)
+    assert run.post_one(desk, post(desk, "pinterest"), NOW, nets) == "failed"
+    assert not api.uploads and not api.creates
+
+
+def test_buffer_accepts_numeric_service_id_only_with_matching_board(desk, buffered):
+    api, nets = buffered
+    api.channel_override = {"serviceId": brand.PINTEREST_ACCOUNT}
+    assert pf.check_account(nets["pinterest"]) == "Bought Media"
+    api.board["url"] = "https://www.pinterest.com/another/bought-daily/"
+    with pytest.raises(pf.PostError):
+        pf.check_account(nets["pinterest"])
     assert not api.uploads and not api.creates
 
 
@@ -367,8 +398,21 @@ def auto_buffer(desk, buffered, monkeypatch):
         monkeypatch.setenv("CONNECT_BUFFER_" + name.upper() + "_CHANNEL_ID", "auto")
         api.channels.append({"id": "channel-" + name, "organizationId": "org",
                              "service": "twitter" if name == "x" else name,
-                             "serviceId": brand.PINTEREST_ACCOUNT if name == "pinterest" else brand.IDS[name]})
+                             "serviceId": brand.IDS[name],
+                             "metadata": {"boards": [api.board]} if name == "pinterest" else None})
     return api, pf.all_platforms(api, desk, NOW, fetch=never, sleep=never)
+
+
+@pytest.mark.parametrize("bad", [None, {}, {"boards": None}, {"boards": []},
+                                {"boards": [{"serviceId": "other", "url": brand.PINTEREST_BOARD_URL}]},
+                                {"boards": [{"serviceId": brand.PINTEREST_BOARD, "url": "wrong"}]},
+                                {"boards": [{"serviceId": brand.PINTEREST_BOARD, "url": brand.PINTEREST_BOARD_URL}]*2}])
+def test_buffer_rejects_unverified_board_during_discovery(desk, auto_buffer, bad):
+    api, nets = auto_buffer
+    api.channels[-1]["metadata"] = bad
+    with pytest.raises(pf.PostError):
+        pf.check_account(nets["pinterest"])
+    assert not nets["pinterest"].configured() and not api.uploads and not api.creates
 
 
 def test_only_enabled_due_slots_check_for_brand_channels_once(desk, auto_buffer):
