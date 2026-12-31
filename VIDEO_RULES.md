@@ -1,3 +1,12 @@
+## Roundup loading and recovery — 31 December 2026
+
+Start the selected roundup promptly, including after an automatic advance,
+rapid swipe, or return to the carousel during startup. Keep adaptive streaming
+and playback position. Pause inactive segment downloads without losing the
+playlist. If a stream stops responding, recover automatically and offer a
+retry if the backup also fails. Test with a delayed playlist on the second
+card and check that the loading message clears when playback resumes.
+
 ## Bought Media accounts only — 30 December 2026
 
 Use only Bought Media identities for social setup, authorization and video

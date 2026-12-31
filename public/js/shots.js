@@ -4,7 +4,12 @@ const Shots={
  covered(){return new Set(Shots.videos().flatMap(video=>(video.chapters||[]).map(chapter=>chapter.id)))},
  active:0,muted:true,userPaused:false,visible:false,intersecting:true,observer:null,swipedAt:0,
  stop(except=null){
-  $$(".shot-inline-player").forEach(player=>{if(player!==except){player.pause();player._hls?.stopLoad()}});
+  // stopLoad aborts the master playlist, which startLoad cannot fetch again.
+  // Let the tiny playlist finish, but stop requesting segments off screen.
+  $$(".shot-inline-player").forEach(player=>{
+   if(player===except)return;
+   player.pause();player._hls?.pauseBuffering();Shots.clearStall(player);
+  });
  },
  icon(index){
   const paths=['<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/>','<path d="M4 20h16M6 20V7l6-3 6 3v13M10 9h4m-4 4h4m-4 4h4"/>','<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/>'];
@@ -34,7 +39,7 @@ const Shots={
   host.hidden=false;
   if(!videos.length){host.innerHTML='<div class="watch-empty"><span class="eyebrow">Watch the news</span><h1>The next brief is on its way.</h1><p>You can read the newspaper or listen to this issue.</p><button class="btn" data-go="paper">Read the newspaper</button></div>';if(P.filter==="video")P.filter="all";return;}
   Shots.active=Math.min(Shots.active,videos.length-1);
-  host.innerHTML=`<div class="watch-shell"><header class="watch-heading"><span class="eyebrow"><i></i>WATCH THE NEWS / IN MOTION</span><span class="watch-status">Auto-playing · sound off</span></header><div class="watch-stage" aria-roledescription="carousel" aria-label="News videos">${videos.map((video,index)=>`<article class="watch-card" data-watch-card="${index}" style="--offset:0"><img class="watch-poster" src="${esc(video.poster||"")}" alt="" decoding="async"><video class="watch-video shot-inline-player" data-watch-video="${index}" data-watch-toggle playsinline muted preload="none" tabindex="0" role="button" ${video.poster?`poster="${esc(video.poster)}"`:""} ${video.video?`data-src="${esc(video.video)}"`:""} aria-label="${esc(video.title)}"></video><button class="watch-cover" type="button" data-watch-select="${index}" tabindex="-1" aria-label="Watch ${esc(video.title)}"></button><button class="watch-pause" type="button" data-watch-toggle aria-label="Pause video">Ⅱ</button><button class="watch-restart" type="button" data-watch-restart aria-label="Restart video from beginning" title="Restart video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg></button><button class="watch-sound" type="button" data-watch-sound aria-label="Play from the beginning with sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="watch-speaker-waves" d="M17 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="watch-speaker-muted" d="m17 9 6 6m0-6-6 6"/></svg></button><button class="watch-fullscreen" type="button" data-watch-fullscreen aria-label="Enter fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button><span class="watch-loading" hidden role="status">Loading video…</span><p class="shot-error" hidden role="status">This video couldn't load. You can read its stories below.</p></article>`).join("")}</div><div class="watch-navigation"><button class="watch-arrow" type="button" data-watch-step="-1" aria-label="Previous video">←</button><div class="watch-dots" aria-label="Choose a video">${videos.map((v,i)=>`<button type="button" data-watch-select="${i}" aria-label="${esc(v.title)}" title="${esc(v.title)}">${Shots.icon(i)}<i></i></button>`).join("")}</div><button class="watch-arrow" type="button" data-watch-step="1" aria-label="Next video">→</button></div><div class="watch-caption"><div><span class="eyebrow" data-watch-count></span><h2 data-watch-title></h2><p>${esc(dayLong(ISSUE_DAY))}${ISSUE_META?.review_only?" · "+esc(ISSUE_META.review_label||"Reviewed edition"):""}</p></div><button type="button" class="btn watch-read" data-shot-text="0">Read these stories ↗</button></div><p class="watch-paper-link"><button class="linkbtn" data-watch-continue>Continue reading ↓</button><span>Swipe to change the brief</span></p></div>`;
+  host.innerHTML=`<div class="watch-shell"><header class="watch-heading"><span class="eyebrow"><i></i>WATCH THE NEWS / IN MOTION</span><span class="watch-status">Auto-playing · sound off</span></header><div class="watch-stage" aria-roledescription="carousel" aria-label="News videos">${videos.map((video,index)=>`<article class="watch-card" data-watch-card="${index}" style="--offset:0"><img class="watch-poster" src="${esc(video.poster||"")}" alt="" decoding="async"><video class="watch-video shot-inline-player" data-watch-video="${index}" data-watch-toggle playsinline muted preload="none" tabindex="0" role="button" ${video.poster?`poster="${esc(video.poster)}"`:""} ${video.video?`data-src="${esc(video.video)}"`:""} aria-label="${esc(video.title)}"></video><button class="watch-cover" type="button" data-watch-select="${index}" tabindex="-1" aria-label="Watch ${esc(video.title)}"></button><button class="watch-pause" type="button" data-watch-toggle aria-label="Pause video">Ⅱ</button><button class="watch-restart" type="button" data-watch-restart aria-label="Restart video from beginning" title="Restart video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg></button><button class="watch-sound" type="button" data-watch-sound aria-label="Play from the beginning with sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="watch-speaker-waves" d="M17 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="watch-speaker-muted" d="m17 9 6 6m0-6-6 6"/></svg></button><button class="watch-fullscreen" type="button" data-watch-fullscreen aria-label="Enter fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button><span class="watch-loading" hidden role="status">Loading video…</span><button type="button" class="shot-error" data-watch-retry hidden>Video couldn’t load. Tap to retry</button></article>`).join("")}</div><div class="watch-navigation"><button class="watch-arrow" type="button" data-watch-step="-1" aria-label="Previous video">←</button><div class="watch-dots" aria-label="Choose a video">${videos.map((v,i)=>`<button type="button" data-watch-select="${i}" aria-label="${esc(v.title)}" title="${esc(v.title)}">${Shots.icon(i)}<i></i></button>`).join("")}</div><button class="watch-arrow" type="button" data-watch-step="1" aria-label="Next video">→</button></div><div class="watch-caption"><div><span class="eyebrow" data-watch-count></span><h2 data-watch-title></h2><p>${esc(dayLong(ISSUE_DAY))}${ISSUE_META?.review_only?" · "+esc(ISSUE_META.review_label||"Reviewed edition"):""}</p></div><button type="button" class="btn watch-read" data-shot-text="0">Read these stories ↗</button></div><p class="watch-paper-link"><button class="linkbtn" data-watch-continue>Continue reading ↓</button><span>Swipe to change the brief</span></p></div>`;
   host.querySelectorAll("video").forEach((player,index)=>{
    const video=videos[index];
    player.dataset.src=video.playback||video.video;
@@ -45,10 +50,19 @@ const Shots={
    }
    player.addEventListener("ended",()=>{if(Shots.visible&&Shots.intersecting&&!Shots.muted&&index===Shots.active){Shots.userPaused=false;Shots.select(index+1,{start:0});}});
    player.addEventListener('loadedmetadata',()=>{if(player.dataset.start!==undefined){player.currentTime=+player.dataset.start;delete player.dataset.start;}});
-   for(const event of ['waiting','stalled'])player.addEventListener(event,()=>{player.closest('.watch-card').querySelector('.watch-loading').hidden=player.paused;Shots.watchStall(player);});
-   for(const event of ['playing','canplay','pause'])player.addEventListener(event,()=>{player.closest('.watch-card').querySelector('.watch-loading').hidden=true;Shots.clearStall(player);});
+   for(const event of ['waiting','stalled','seeking'])player.addEventListener(event,()=>Shots.watchStall(player));
+   player.addEventListener('playing',()=>{
+    Shots.clearStall(player);
+    player.closest('.watch-card').querySelector('.shot-error').hidden=true;
+    // Only prepare a playlist while previewing. No full video bytes until play.
+    if(player.dataset.mode==='preview'&&Shots.canPlay(player)&&!navigator.connection?.saveData)Shots.playlist(player);
+   });
+   player.addEventListener('timeupdate',()=>{
+    if(player._stallTimer&&!player.seeking&&player.readyState>=2&&player.currentTime>player._stallAt+.05)Shots.clearStall(player);
+   });
+   player.addEventListener('pause',()=>{if(player.paused)Shots.clearStall(player);});
    for(const event of ['play','pause'])player.addEventListener(event,()=>Shots.controls());
-   player.addEventListener('error',()=>{if(player.dataset.fullSource===player.dataset.hls&&player.dataset.hls){Shots.fallback(player);return;}Shots.clearStall(player);player.closest('.watch-card').querySelector('.watch-loading').hidden=true;player.closest('.watch-card').querySelector('.shot-error').hidden=false;});
+   player.addEventListener('error',()=>{if(player.error&&player.isConnected)Shots.failed(player);});
    player.addEventListener('volumechange',()=>{if(index!==Shots.active)return;Shots.muted=player.muted;player.loop=player.dataset.mode==='preview'||Shots.muted;Shots.controls();});
    for(const event of ['webkitbeginfullscreen','webkitendfullscreen'])player.addEventListener(event,()=>{if(player.webkitDisplayingFullscreen)Shots.intersecting=true;Shots.fullControls();Shots.controls();});
   });
@@ -147,7 +161,7 @@ const Shots={
   const player=Shots.player();if(!player||!Number.isFinite(player.duration)||player.duration<=0)return;
   const target=Math.max(0,Math.min(Math.max(0,player.duration-.05),player.currentTime+seconds));
   delete player.dataset.start;
-  if(player._hls&&player.readyState<2)player._hls.startLoad(target);
+  if(player._hls?.levels?.length&&player.readyState<2)player._hls.startLoad(target);
   player.currentTime=target;
   const card=player.closest('.watch-card');let feedback=card.querySelector('.watch-seek-feedback');
   if(!feedback){feedback=document.createElement('span');feedback.className='watch-seek-feedback';feedback.setAttribute('role','status');card.append(feedback)}
@@ -231,58 +245,109 @@ const Shots={
   const player=Shots.player();if(!player)return;
   Shots.userPaused=false;Shots.source(player,true,0);player.loop=Shots.muted;Shots.resume();Shots.controls();
  },
- clearStall(player){clearTimeout(player._stallTimer);player._stallTimer=null;},
- watchStall(player){
-  if(player._stallTimer||player.dataset.mode!=='full'||!player.dataset.hls||player.dataset.fullSource!==player.dataset.hls)return;
-  const at=player.currentTime;
-  player._stallTimer=setTimeout(()=>{player._stallTimer=null;
-   if(player!==Shots.player()||Shots.userPaused||!Shots.visible||!Shots.intersecting||document.hidden)return;
-   if(player.currentTime-at<.25&&player.readyState<3)Shots.fallback(player);
-  },12000);
+ canPlay(player){
+  return player===Shots.player()&&Shots.visible&&Shots.intersecting&&!Shots.userPaused&&!document.hidden&&READER_ID===null&&$("ov").hidden;
  },
- fallback(player){
-  if(!player.dataset.hls||player.dataset.fullSource!==player.dataset.hls)return;
-  const at=player.currentTime||Number(player.dataset.start)||0;
-  Shots.clearStall(player);player._hls?.destroy();player._hls=null;
-  delete player.dataset.fullSource;delete player.dataset.hls;
-  player.closest('.watch-card').querySelector('.shot-error').hidden=true;
-  Shots.source(player,true,at);if(player===Shots.player())Shots.resume();
+ clearStall(player){
+  clearTimeout(player._stallTimer);player._stallTimer=null;
+  player.closest('.watch-card').querySelector('.watch-loading').hidden=true;
+ },
+ watchStall(player){
+  // A stalled download can still be playing from the buffer.
+  if(player._stallTimer||player.paused||player.readyState>=3||!Shots.canPlay(player))return;
+  if(!player.closest('.watch-card').querySelector('.shot-error').hidden)return;
+  player._stallAt=player.currentTime;
+  player.closest('.watch-card').querySelector('.watch-loading').hidden=false;
+  const timeout=player.dataset.fullSource?(player.readyState?6000:4000):8000;
+  player._stallTimer=setTimeout(()=>{
+   Shots.clearStall(player);
+   if(!player.paused&&Shots.canPlay(player)&&player.readyState<3)Shots.failed(player);
+  },timeout);
+ },
+ failed(player){
+  Shots.clearStall(player);
+  if(player.dataset.fullSource){
+   // Switch once to the fast-start MP4 at the same position, even on native HLS.
+   const at=Number(player.dataset.start??player.currentTime);
+   const hls=player._hls;player._hls=null;hls?.destroy();
+   delete player.dataset.fullSource;delete player.dataset.hls;
+   player.dataset.start=at;
+   if(Shots.canPlay(player)){Shots.source(player,true,at);Shots.resume();}
+   else {player.removeAttribute('src');player.load();}
+   return;
+  }
+  // A failed preview or MP4 should always offer a way back into the player.
+  // Leave slow but viable transfers running. Playback hides the retry button.
+  player.closest('.watch-card').querySelector('.shot-error').hidden=false;
+ },
+ retry(){
+  const player=Shots.player();if(!player)return;
+  const preview=player.dataset.mode==='preview',at=preview?0:Number(player.dataset.start??player.currentTime);
+  const hls=Shots.videos()[Shots.active].hls;
+  if(hls)player.dataset.hls=hls;
+  if(preview){Shots.muted=false;player.muted=false;player.loop=false;}
+  Shots.userPaused=false;
+  Shots.clearStall(player);player.removeAttribute('src');
+  Shots.source(player,true,at);Shots.resume();Shots.controls();
+ },
+ playlist(player){
+  if(player._hls)return player._hls;
+  if(!player.dataset.hls||!window.Hls?.isSupported())return null;
+  const hls=player._hls=new Hls({enableWorker:true,autoStartLoad:false,startLevel:0,maxBufferLength:20,
+   maxMaxBufferLength:40,backBufferLength:30,maxBufferSize:20000000,
+   abrEwmaDefaultEstimate:350000,capLevelToPlayerSize:true});
+  hls.on(Hls.Events.ERROR,(_event,data)=>{
+   if(!data.fatal||player._hls!==hls)return;
+   if(player.dataset.fullSource)Shots.failed(player);
+   else {player._hls=null;hls.destroy();}
+  });
+  hls.on(Hls.Events.MANIFEST_PARSED,()=>{
+   if(player._hls===hls&&player.dataset.fullSource&&!player.paused&&Shots.canPlay(player))Shots.loadSegments(player);
+  });
+  hls.loadSource(player.dataset.hls);
+  return hls;
+ },
+ loadSegments(player){
+  const hls=player._hls;
+  if(!player.dataset.fullSource||!hls?.levels?.length)return;
+  if(!hls.loadingEnabled)hls.startLoad(Number(player.dataset.start??0));
+  else hls.resumeBuffering();
  },
  adaptive(player,start){
   if(player.dataset.fullSource===player.dataset.hls){
    if(start!==null){if(player.readyState)player.currentTime=start;else player.dataset.start=start;}
    return true;
   }
-  const supported=window.Hls?.isSupported();
-  const native=!supported&&player.canPlayType('application/vnd.apple.mpegurl');
-  if(!native&&!supported)return false;
+  const hls=Shots.playlist(player);
+  if(!hls&&!player.canPlayType('application/vnd.apple.mpegurl'))return false;
   player.dataset.mode='full';player.dataset.fullSource=player.dataset.hls;
-  if(start!==null)player.dataset.start=start;
-  if(native){player.src=player.dataset.hls;player.preload='auto';player.load();Shots.watchStall(player);return true;}
-  const hls=player._hls=new Hls({enableWorker:true,startPosition:start??0,maxBufferLength:20,
-   maxMaxBufferLength:40,backBufferLength:30,maxBufferSize:20000000,
-   abrEwmaDefaultEstimate:350000,capLevelToPlayerSize:true});
-  hls.on(Hls.Events.ERROR,(_event,data)=>{
-   if(!data.fatal)return;
-   // Retain the same story/time if adaptive playback is unavailable.
-   Shots.fallback(player);
-  });
-  hls.on(Hls.Events.MANIFEST_PARSED,()=>{if(player===Shots.player())Shots.resume()});
-  hls.loadSource(player.dataset.hls);hls.attachMedia(player);Shots.watchStall(player);
+  player.dataset.start=start??0;
+  if(hls)hls.attachMedia(player);
+  else {player.src=player.dataset.hls;player.preload='auto';player.load();}
   return true;
  },
  source(player,full,start=null){
   const url=full?player.dataset.src:player.dataset.preview||player.dataset.src;
   if(!url)return;
+  if(full&&player.dataset.mode!=='full')Shots.clearStall(player);
+  player.closest('.watch-card').querySelector('.shot-error').hidden=true;
   if(full&&player.dataset.hls&&Shots.adaptive(player,start))return;
-  if(player.getAttribute('src')!==url){
+  if(player.error||player.getAttribute('src')!==url){
    if(start!==null)player.dataset.start=start;
    player.dataset.mode=full?'full':player.dataset.preview?'preview':'full';
    player.preload='auto';player.src=url;player.load();
   }else if(start!==null){if(player.readyState)player.currentTime=start;else player.dataset.start=start;}
  },
- resume(){const player=Shots.player();if(!player||!Shots.visible||!Shots.intersecting||Shots.userPaused||document.hidden||READER_ID!==null||!$("ov").hidden)return;Radio.pause();if(player._hls&&!player._hls.loadingEnabled)player._hls.startLoad(-1);if(!player.hasAttribute("src")&&!player.dataset.fullSource)Shots.source(player,player.dataset.mode==='full'||!Shots.muted);player.play().catch(()=>Shots.controls());},
- toggle(){const player=Shots.player();if(!player)return;if(player.dataset.mode==='preview'){Shots.muted=false;player.muted=false;player.loop=false;Shots.userPaused=false;Shots.source(player,true,0);Shots.resume();}else{Shots.userPaused=!player.paused;if(player.paused)Shots.resume();else player.pause();}Shots.controls();},
+ resume(){
+  const player=Shots.player();if(!player||!Shots.canPlay(player))return;
+  if(player.error)return;
+  Radio.pause();
+  if(!player.hasAttribute("src")&&!player.dataset.fullSource)Shots.source(player,player.dataset.mode==='full'||!Shots.muted);
+  Shots.loadSegments(player);
+  player.play().catch(()=>{if(player.paused)Shots.clearStall(player);Shots.controls();});
+  Shots.watchStall(player);
+ },
+ toggle(){const player=Shots.player();if(!player)return;if(player.error){Shots.retry();return;}if(player.dataset.mode==='preview'){Shots.muted=false;player.muted=false;player.loop=false;Shots.userPaused=false;Shots.source(player,true,0);Shots.resume();}else{Shots.userPaused=!player.paused;if(player.paused)Shots.resume();else player.pause();}Shots.controls();},
  enter(){Shots.visible=true;Shots.select(Shots.active);},
  leave(){Shots.closeExpanded();Shots.visible=false;Shots.stop();},
  play(index,start=null){Shots.userPaused=false;go("watch");Shots.select(index,{start});},
@@ -305,6 +370,7 @@ const Shots={
   if(!target.matches('video[data-watch-toggle]'))Shots.clearTap();
   if(target.closest('[data-watch-continue]')){const host=$("shots"),next=$$('#pages #lead,#pages .card,#pages .inbrief li[data-id]').find(el=>!el.contains(host)&&(host.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING));Shots.stop();if(next)scrollTo({top:scrollY+next.getBoundingClientRect().top-$("appbar").offsetHeight-12,behavior:reduce?'instant':'smooth'});return true;}
   if(target.closest('#shots')&&Date.now()-Shots.swipedAt<350){event.preventDefault();return true;}
+  if(target.closest('[data-watch-retry]')){Shots.retry();return true;}
   if(target.closest('[data-watch-restart]')){Shots.restart();return true;}
   if(target.closest('[data-watch-fullscreen]')){Shots.fullscreen();return true;}
   if(selected){Shots.userPaused=false;Shots.select(+selected.dataset.watchSelect);return true;}
@@ -329,6 +395,8 @@ const Shots={
 };
 document.addEventListener("play",event=>{
  if(event.target.matches?.(".shot-inline-player")){
+  // A queued play event from the previous card must not pause its successor.
+  if(event.target.paused||event.target!==Shots.player())return;
   Radio.pause();
   Shots.stop(event.target);
  }
