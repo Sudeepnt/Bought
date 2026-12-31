@@ -22,8 +22,11 @@ from .funnel import publish as fp
 PKG = Path(__file__).resolve().parent
 ROOT = PKG.parent
 ZONES = {"IST": "Asia/Kolkata", "UTC": "UTC", "NZ-CHAT": "Pacific/Chatham"}
-DEFAULTS = {"publish_time": "06:00", "publish_zone": "UTC", "reader_hours": "4", "auto_fetch_minutes": "0", "site_url": os.environ.get("SITE_URL", ""), "mail_address": "", "mail_mode": "morning", "mail_morning": "07:00",
-            "fast_lane": "1", "fast_lane_in_reader_hours": "0", "x_monthly_budget_usd": "0", "x_daily_cap_usd": "0", "reddit_approved": "0"}
+READY_BEFORE = timedelta(hours=3)         # the paper must be checked and staged this long before it goes online
+PREPARE_HOURS = range(6, 19)               # collecting starts this many hours before; stories are taken from the last 24 hours, so much earlier finds too few
+DEFAULTS = {"publish_time": "06:00", "publish_zone": "UTC", "prepare_hours": "12", "reader_hours": "4", "auto_fetch_minutes": "0", "site_url": os.environ.get("SITE_URL", ""), "mail_address": "", "mail_mode": "morning", "mail_morning": "07:00",
+            "fast_lane": "1", "fast_lane_in_reader_hours": "0", "x_monthly_budget_usd": "0", "x_daily_cap_usd": "0", "reddit_approved": "0",
+            "engine_mode": "shadow", "engine_min_per_category": "4"}      # pipeline/engine/: shadow = only writes down what it would pick
 STAGES = ("review", "finalized", "building", "ready", "live")
 
 SCHEMA = """
@@ -80,7 +83,7 @@ def get_settings(desk) -> dict:
     return {**DEFAULTS, **{r["key"]: r["value"] for r in desk.execute("SELECT key, value FROM settings")}}
 
 
-def save_settings(desk, values: dict) -> dict:
+def save_settings(desk, values: dict, now: datetime | None = None) -> dict:
     """Refuses a bad value instead of guessing; raises ValueError with what is wrong."""
     clean = {}
     if "publish_time" in values:
@@ -90,6 +93,17 @@ def save_settings(desk, values: dict) -> dict:
         if values["publish_zone"] not in ZONES:
             raise ValueError("unknown time zone")
         clean["publish_zone"] = values["publish_zone"]
+    if "publish_utc" in values:                    # the Settings page asks in UTC; the zone, which also decides an issue's date, stays
+        t = datetime.strptime(values["publish_utc"], "%H:%M")
+        zone = clean.get("publish_zone") or get_settings(desk)["publish_zone"]
+        now = now or datetime.now(timezone.utc)
+        at = now.astimezone(timezone.utc).replace(hour=t.hour, minute=t.minute, second=0, microsecond=0)
+        clean["publish_time"] = (at if at > now else at + timedelta(days=1)).astimezone(ZoneInfo(ZONES[zone])).strftime("%H:%M")
+    if "prepare_hours" in values:
+        n = int(values["prepare_hours"])
+        if n not in PREPARE_HOURS:
+            raise ValueError(f"start collecting between {PREPARE_HOURS[0]} and {PREPARE_HOURS[-1]} hours before the paper goes online")
+        clean["prepare_hours"] = str(n)
     if "auto_fetch_minutes" in values:
         n = int(values["auto_fetch_minutes"])
         if n and n < 15:
@@ -126,6 +140,15 @@ def save_settings(desk, values: dict) -> dict:
             if not 0 <= v <= 10000:
                 raise ValueError("a budget is between 0 and 10000 dollars")
             clean[money] = f"{v:g}"
+    if "engine_mode" in values:
+        if values["engine_mode"] not in ("shadow", "on"):
+            raise ValueError("the engine is shadow (it only watches) or on")
+        clean["engine_mode"] = values["engine_mode"]
+    if "engine_min_per_category" in values:
+        n = int(values["engine_min_per_category"])
+        if not 1 <= n <= 8:
+            raise ValueError("every category gets between 1 and 8 stories at least")
+        clean["engine_min_per_category"] = str(n)
     for k, v in clean.items():
         desk.execute("INSERT OR REPLACE INTO settings VALUES (?,?)", (k, v))
     return clean
@@ -167,6 +190,11 @@ def wait_quiet(desk, date: str, now=None, sleep=None, busy=None, step: float = 6
 
 def due_at(date: str, settings: dict) -> datetime:
     return datetime.strptime(f"{date} {settings['publish_time']}", "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(ZONES[settings["publish_zone"]]))
+
+
+def start_at(date: str, settings: dict) -> datetime:
+    """When the server starts collecting for this issue."""
+    return due_at(date, settings).astimezone(timezone.utc) - timedelta(hours=int(settings.get("prepare_hours") or 12))
 
 
 def add_days(date: str, n: int) -> str:

@@ -1,7 +1,7 @@
 """Charts for the desk, drawn on the server as SVG (no chart library, no outside script). Hover tooltips come from
 `data-tip` on each mark's hit area and the small script in dash_pages.TIP_JS.
 
-Colours (validated for colour-blind readers against the desk's card colour #fbf8f1): series 1 blue, series 2 orange.
+Colours (validated for colour-blind readers against the desk's card colour #ffffff): series 1 blue, series 2 orange.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from datetime import date as Date
 from html import escape as e
 
 S1, S2 = "#2a78d6", "#eb6834"
-GRID, BASE, MUTED = "#e4ddcf", "#c9c0ae", "#857f74"
+GRID, BASE, MUTED = "#eceef2", "#cfd4dc", "#667085"
 
 
 def nice_max(v: float) -> tuple[float, float]:

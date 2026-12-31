@@ -36,7 +36,8 @@ import urllib.request
 from urllib.parse import parse_qs, urlparse
 
 from . import admin_pages as pages
-from . import analytics, copies, readers, subscriber_file, supabase_backup, dashboard as dash, dash_pages
+from .engine import page as engine_page
+from . import analytics, copies, readers, subscriber_file, supabase_backup, dashboard as dash, dash_pages, interest_data, interest_page, paper_map
 from . import db, desk as dk, discussion, geo, mailer, daily_release, reader_activity
 from . import keys, security as sec, story_videos
 from .config import load_config, load_sources
@@ -68,7 +69,7 @@ SITE_HEADERS = {
     "Permissions-Policy": "camera=(self), microphone=(self), geolocation=(), payment=(self \"https://api.razorpay.com\"), interest-cohort=()",
     "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
 }
-DESK_CSP = sec.desk_csp([sec.script_hash(pages.LOGIN_JS), sec.script_hash(dash_pages.TIP_JS), sec.script_hash(dash_pages.COPY_JS), sec.script_hash(pages.LIST_JS), sec.script_hash(pages.READERS_JS)])
+DESK_CSP = sec.desk_csp([sec.script_hash(pages.LOGIN_JS), sec.script_hash(dash_pages.TIP_JS), sec.script_hash(dash_pages.COPY_JS), sec.script_hash(paper_map.JS), sec.script_hash(pages.LIST_JS), sec.script_hash(pages.READERS_JS)])
 DESK_PORT = int(os.environ.get("BOUGHT_DESK_PORT", "8100"))
 
 
@@ -875,6 +876,10 @@ class Handler(RangeHandler):
             return self._log_page(desk, q, common)
         if path == "/admin/dashboard":
             return self._dashboard(desk, news, q, common)
+        if path == "/admin/interest":                                # part of Home since the tabs were merged
+            return self._redirect("/admin/dashboard#interest")
+        if path == "/admin/backup":
+            return self._send(dash_pages.backup_page({"last": s.get("copy_downloaded_at"), "point": copies.restore_point(), "supa": supabase_backup.status(now)}, date, common["message"], common["error"]))
         if path == "/admin/news":
             return self._send(dash_pages.news_page(dash.all_news(news, app.stats.connect(), q), date))
         if path == "/admin/news.csv":
@@ -983,13 +988,13 @@ class Handler(RangeHandler):
             warnings.append(("serious", f"{server['failed_week']} job{'s' if server['failed_week'] > 1 else ''} failed or stopped in the last 7 days. <a href=\"/admin/log?job={server['failed_last']}\">See the latest log</a>."))
         due = dk.due_at(common["date"], s)
         left = (due - now).total_seconds()
-        if common["stage"] in ("review", "finalized", "failed") and 0 < left < 12 * 3600:
-            warnings.append(("serious" if left < 3 * 3600 else "warning", f'The issue of {pages.day(common["date"])} goes live in {int(left // 3600)}h {int(left % 3600 // 60)}m and is still at <b>{pages.e(common["stage"])}</b>.'))
+        if common["stage"] in ("review", "finalized", "failed") and 0 < left < dk.READY_BEFORE.total_seconds():      # before that, the "Next paper" card says how far it is
+            warnings.append(("serious", f'The paper of {pages.day(common["date"])} goes online in {int(left // 3600)}h {int(left % 3600 // 60)}m and is not ready yet.'))
         state_file = daily_release.root_for(common["date"]) / "preparation.json"
         prep = json.loads(state_file.read_text()) if state_file.exists() and common["stage"] != "live" else {}
         if prep and (prep.get("release_missed") or prep.get("deadline_missed") or str(prep.get("status", "")).startswith(("blocked", "held"))):
             missed = "missed its release time" if prep.get("release_missed") else "missed its ready-by time" if prep.get("deadline_missed") else "is not moving"
-            warnings.append(("serious", f'The issue of {pages.day(common["date"])} {missed}: <b>{pages.e(str(prep.get("status", "")))}</b>. {pages.e(str(prep.get("detail") or ""))}'))
+            warnings.append(("serious", f'The paper of {pages.day(common["date"])} {missed}: <b>{pages.e(str(prep.get("status", "")))}</b>. {pages.e(str(prep.get("detail") or ""))}'))
         if not mailer.can_send():
             warnings.append(("warning", 'Mail is not set up, so the paper can\'t be emailed.'))
         if not s["site_url"]:
@@ -999,14 +1004,18 @@ class Handler(RangeHandler):
         if server["disk_total"] and server["disk_used"] / server["disk_total"] > 0.85:
             warnings.append(("serious", f"The disk is {server['disk_used'] / server['disk_total']:.0%} full."))
         if not server["backup_at"] or (now - server["backup_at"]).total_seconds() > 2 * 86400:
-            warnings.append(("warning", "No backup in the last 2 days (deploy/backup.py runs daily on the server)."))
+            warnings.append(("warning", "The server has not made its daily backup for 2 days."))
         stop = news.execute("SELECT at FROM usage_events WHERE platform='x' AND event LIKE 'stopped at the cap%' AND at>=? ORDER BY at DESC LIMIT 1", (dk.stamp(now - timedelta(days=1)),)).fetchone()
         if stop:
             warnings.append(("warning", f'X reads stopped at the budget cap ({pages.ist(stop["at"])}).'))
+        supa = supabase_backup.status(now)
+        if supa and (supa["error"] or supa["stale"]):
+            warnings.append(("warning", 'Ads and sign-in accounts are not safely saved. See <a href="/admin/backup">Backup</a>.'))
         body = dash_pages.dashboard(
             r=dash.readers(stats, today, days), flow=flow, subs=dash.subscribers(desk, today, days), ads=ads, warnings=warnings, days=days,
-            publish_hour=due.astimezone(dash.IST).hour, publish_label=dk.publish_label(s), now=now, date=common["date"],
-            copy={"last": s.get("copy_downloaded_at"), "point": copies.restore_point(), "supa": supabase_backup.status(now)}, message=common["message"], error=common["error"])
+            publish_hour=due.astimezone(dash.IST).hour, now=now, date=common["date"], paper=dash_pages.paper_card(common["date"], common["stage"], prep, s, now),
+            paper_map=paper_map.card(interest_data.paper(days, now)), interest=interest_page.section(interest_data.story_facts(days, now), interest_data.depth(days, now)), learned=engine_page.section(desk),
+            message=common["message"], error=common["error"])
         return self._send(body)
 
     def _readers_post(self, action, form, desk, now):
@@ -1090,7 +1099,7 @@ class Handler(RangeHandler):
     def _copy_export(self, desk, q):
         app, now = self.app, self.app.clock()
         if not app.copy_lock.acquire(blocking=False):
-            return self._redirect("/admin/dashboard?e=" + pages.quote("A copy is already being made or put back. Try again in a minute."))
+            return self._redirect("/admin/backup?e=" + pages.quote("A copy is already being made or put back. Try again in a minute."))
         dest = None
         try:
             copies.clean()
@@ -1106,7 +1115,7 @@ class Handler(RangeHandler):
             if dest:
                 dest.unlink(missing_ok=True)
             log.exception("copy export failed")
-            return self._redirect("/admin/dashboard?e=" + pages.quote(f"The copy could not be made: {e}"))
+            return self._redirect("/admin/backup?e=" + pages.quote(f"The copy could not be made: {e}"))
         finally:
             app.copy_lock.release()
         name = f"bought-copy-{now.astimezone(dash.IST).strftime('%Y-%m-%d-%H%M')}-IST.zip"
@@ -1227,11 +1236,11 @@ class Handler(RangeHandler):
         try:
             self._copy_hold(lambda: copies.undo_import(self.app.clock()))
         except copies.CopyError as e:
-            return self._redirect("/admin/dashboard?e=" + pages.quote(str(e)) + "#copy")
+            return self._redirect("/admin/backup?e=" + pages.quote(str(e)))
         except (OSError, sqlite3.Error) as e:
             log.exception("copy undo failed")
-            return self._redirect("/admin/dashboard?e=" + pages.quote(f"Undo failed: {type(e).__name__}: {e}") + "#copy")
-        return self._redirect("/admin/dashboard?m=" + pages.quote("Back to how this server was before. (That step can be undone too.)") + "#copy")
+            return self._redirect("/admin/backup?e=" + pages.quote(f"Undo failed: {type(e).__name__}: {e}"))
+        return self._redirect("/admin/backup?m=" + pages.quote("Back to how this server was before. (That step can be undone too.)"))
 
     # ---------- POST ----------
     def do_POST(self):

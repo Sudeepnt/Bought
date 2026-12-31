@@ -42,6 +42,33 @@ the frozen list. It archives the failed private manifest, replaces the expired
 reports and requires a fresh review. Other release failures, changed evidence,
 holds and published issues do not trigger this recovery.
 
+## Prepared spares — owner instruction, 30 December 2026
+
+This applies when `editorial-input.json` has a `spares` list, which happens only
+after the owner sets `engine_mode` to `on`. Without that list, nothing here applies.
+
+- `ranked_ids` and `stories` remain the 50 stories of the paper. `spares` holds up
+  to 15 more that passed the same source checks. Fewer is normal, and none is
+  acceptable: spares never hold an issue back and never fill it below 50.
+- Verify and paraphrase each spare like a story. Save them in the same format as
+  `spare_stories` in `editorial-plan.json`. The builder ignores that key. Never put
+  a spare in `stories`, Listen, a film, the newspaper, a share page or email.
+- Pictures are checked before you receive the list. `picture` on a spare says
+  whether one worked. A story whose picture did not work may still run as text.
+- To swap a story, use the source review below: `publication_blocked`, the exact
+  `ranked_ids`, and the story's ID under the reason. Two extra reasons work here:
+  `image_unavailable_ids` and `footage_unavailable_ids`.
+- A failed source takes a spare of the same category, then the wider pool. A
+  picture or clip problem takes only a spare of the same category that has a
+  picture. Otherwise the story stays, listed in `kept_as_text_ids`, and runs as text.
+- The new story takes the old one's place in the order. `replacements` records both
+  IDs, the reason, `prepared_spare` and `films_to_render_again`: the films, 1 to 3,
+  that showed the old story. Move the paraphrase from `spare_stories` to `stories`,
+  render those films again and rebuild Listen. Review the list and clear the block
+  as usual.
+- Held and published issues are never swapped. Unused spares can be chosen the next
+  day if they are still fresh.
+
 ## Owner authorization — replace unusable source stories, 29 December 2026
 
 For every issue, choose 50 distinct, current, source-backed reports from the
@@ -71,8 +98,10 @@ credible source when the original reporting is inaccessible.
 
 Release each issue at 08:55 in New Zealand's earliest inhabited time zone,
 Pacific/Chatham, allowing a five-minute buffer before the first 09:00 email;
-its daylight-saving rules set the UTC instant. Start server
-intake 12 hours before that release, and be fully validated three hours before
+its daylight-saving rules set the UTC instant. The owner can change the release
+time and the start of intake in the admin (Settings, Times); read the current values
+there or in the desk settings `publish_time`, `publish_zone` and `prepare_hours`. Start
+server intake 12 hours before that release unless `prepare_hours` says otherwise, and be fully validated three hours before
 release. Send the complete authorized issue at 09:00 in each subscriber's own
 time zone. If their zone is absent, the existing country or publication-zone
 fallback applies; it cannot promise the exact local time. Keep prior issues live
