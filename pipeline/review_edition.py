@@ -179,6 +179,41 @@ def validate(plan):
             raise ValueError('Text sections need stories not covered by video: ' + ', '.join(sorted(missing)))
 
 
+def feed_items(stories, video_ids, issue):
+    """The publisher's story records in the editor's order, and their pictures. Listen is written from the same records."""
+    items, pictures = [], {}
+    first_text = next((s['id'] for s in stories if s['id'] not in video_ids), None)
+    for n, s in enumerate(stories):
+        article = s["article"]
+        editor = dict(section=s["section"], front="lead" if (s["id"] == first_text if issue >= "2026-12-29" else n == 0) else "none", rank=n,
+                      t=s["title"], dek=article["dek"], gist=article.get("gist", []),
+                      body=article["body"], why=article.get("why", ""),
+                      geography=[{"label": s["geography"]}])
+        items.append(dict(id=s["id"], headline=s["title"], summary=article_text(article),
+                          category=s["section"], source=s["publisher"], outlet=s["publisher"],
+                          image_credit=s.get("image_credit") or s["publisher"],
+                          link=s["source_url"], editor=editor, published_at=s["source_date"]))
+        if s.get("image_url") and s.get("image_width", 0) >= 480 and not re.search(r"/logos?/|favicon|placeholder", s["image_url"], re.I):
+            pictures[s["id"]] = s["image_url"]
+    return items, pictures
+
+
+def build_listen(stories, feed, dest, cache):
+    """Every story read out. Segments are cached by their exact text, so an interrupted or early run is never repeated."""
+    from dataclasses import replace
+    from .config import load_config
+    from .podcast import build_podcast
+    cfg = replace(load_config(), podcast_stories=len(stories), script_max_chars=8000,
+                  podcast_enabled=True, podcast_time_budget_seconds=7200)
+    result = build_podcast(cfg, feed, dest, cache)
+    if not result["complete"]:
+        raise ValueError("LISTEN AUDIO MISSING: resume this same command")
+    meta = json.loads((Path(dest) / "podcast.json").read_text())
+    if {c["id"] for c in meta["chapters"]} != {s["id"] for s in stories}:
+        raise ValueError("Listen does not cover every story")
+    return cfg, meta
+
+
 def build(plan_path, output, *, audio=True):
     plan = json.loads(Path(plan_path).read_text())
     validate(plan)
@@ -190,11 +225,9 @@ def build(plan_path, output, *, audio=True):
     issue = plan["issue"]
     dest = root / "issues" / issue
     dest.mkdir(parents=True, exist_ok=True)
-    items, pictures = [], {}
     video_ids = {c.get('id') or c.get('slug') for episode in plan['episodes']
                  for c in json.loads(Path(episode['timeline']).read_text())['chunks'][1:]}
-    first_text = next((s['id'] for s in plan['stories'] if s['id'] not in video_ids), None)
-    for n, s in enumerate(plan["stories"]):
+    for s in plan["stories"]:
         source = json.loads(Path(s["evidence"]).read_text())
         if issue >= STRICT_FROM and plan.get('edition_type') == 'daily':
             from .urls import canonicalize_url
@@ -212,33 +245,13 @@ def build(plan_path, output, *, audio=True):
                 raise ValueError("Secondary evidence does not support this story")
         if s["source_url"].split("?")[0].rstrip("/") != source["canonical_url"].split("?")[0].rstrip("/"):
             raise ValueError("Source URL does not match intake evidence")
-        article = s["article"]
-        editor = dict(section=s["section"], front="lead" if (s["id"] == first_text if issue >= "2026-12-29" else n == 0) else "none", rank=n,
-                      t=s["title"], dek=article["dek"], gist=article.get("gist", []),
-                      body=article["body"], why=article.get("why", ""),
-                      geography=[{"label": s["geography"]}])
-        items.append(dict(id=s["id"], headline=s["title"], summary=article_text(article),
-                          category=s["section"], source=s["publisher"], outlet=s["publisher"],
-                          image_credit=s.get("image_credit") or s["publisher"],
-                          link=s["source_url"], editor=editor, published_at=s["source_date"]))
-        if s.get("image_url") and s.get("image_width", 0) >= 480 and not re.search(r"/logos?/|favicon|placeholder", s["image_url"], re.I):
-            pictures[s["id"]] = s["image_url"]
+    items, pictures = feed_items(plan["stories"], video_ids, issue)
     feed = dict(generated_at=datetime.now(timezone.utc).isoformat(), editor_layout=True,
                 prime=items, cards=[], glance=[])
     (dest / "feed.json").write_text(json.dumps(feed, indent=2))
     podcast = None
     if audio:
-        from dataclasses import replace
-        from .config import load_config
-        from .podcast import build_podcast
-        cfg = replace(load_config(), podcast_stories=len(plan['stories']), script_max_chars=8000,
-                      podcast_enabled=True, podcast_time_budget_seconds=7200)
-        result = build_podcast(cfg, feed, dest, root / "podcast-cache")
-        if not result["complete"]:
-            raise ValueError("LISTEN AUDIO MISSING: resume this same command")
-        meta = json.loads((dest / "podcast.json").read_text())
-        if {c["id"] for c in meta["chapters"]} != {s["id"] for s in plan["stories"]}:
-            raise ValueError("Listen does not cover every story")
+        cfg, meta = build_listen(plan["stories"], feed, dest, root / "podcast-cache")
         revision = meta["manifest"][:12]
         audio_name = f"podcast-{revision}.mp3"
         shutil.copy2(dest / "podcast.mp3", dest / audio_name)

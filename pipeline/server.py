@@ -44,6 +44,7 @@ from .config import load_config, load_sources
 from .adapters import x as x_source
 from .funnel import publish as fp
 from . import r2
+from .production import panel as production_panel
 from .social import run as social_run, store as social_store
 from . import source_pages as spages, sourcelist, tips as tipbox
 
@@ -1014,7 +1015,7 @@ class Handler(RangeHandler):
         body = dash_pages.dashboard(
             r=dash.readers(stats, today, days), flow=flow, subs=dash.subscribers(desk, today, days), ads=ads, warnings=warnings, days=days,
             publish_hour=due.astimezone(dash.IST).hour, now=now, date=common["date"], paper=dash_pages.paper_card(common["date"], common["stage"], prep, s, now),
-            paper_map=paper_map.card(interest_data.paper(days, now)), interest=interest_page.section(interest_data.story_facts(days, now), interest_data.depth(days, now)), learned=engine_page.section(desk),
+            paper_map=paper_map.card(interest_data.paper(days, now)), interest=interest_page.section(interest_data.story_facts(days, now), interest_data.depth(days, now)), learned=engine_page.section(desk), production=production_panel.card(common["date"]),
             message=common["message"], error=common["error"])
         return self._send(body)
 
