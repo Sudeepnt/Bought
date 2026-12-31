@@ -81,8 +81,9 @@ def test_form_saves_only_instagram_and_never_echoes_the_grant(desk, monkeypatch)
     graph = Graph()
     monkeypatch.setattr(platforms, "http", graph)
     others = {k: accounts.get(desk, k) for k in ("threads", "facebook")}
-    assert 'type="password" name="system_token" autocomplete="off"' in render(desk)
-    result = server._social_post_impl(SimpleNamespace(_redirect=str), "/admin/social/credentials",
+    assert 'type="password" name="system_token" autocomplete="new-password"' in render(desk)
+    handler = SimpleNamespace(_redirect=str, app=SimpleNamespace(password_ok=lambda value: False))
+    result = server._social_post_impl(handler, "/admin/social/credentials",
         {"platform": "instagram", "system_token": TEST}, desk, NOW)
     a = accounts.get(desk, "instagram")
     assert brand.matches("instagram", a)
@@ -91,6 +92,24 @@ def test_form_saves_only_instagram_and_never_echoes_the_grant(desk, monkeypatch)
     assert accounts.selected(a)["token"] == TEST and a["expires_at"] is None
     assert session.sweep(desk, NOW + timedelta(days=100), graph) == [] and not graph.refreshes
     assert all(accounts.get(desk, k) == v for k, v in others.items())
+
+
+@pytest.mark.parametrize("platform,field", [
+    ("instagram", "system_token"), ("bluesky", "app_password"),
+    ("discord", "bot_token"), ("discord", "webhook"),
+])
+def test_social_form_does_not_forward_an_autofilled_desk_login(desk, monkeypatch, platform, field):
+    def unexpected(*args, **kwargs):
+        pytest.fail("An autofilled login reached a provider.")
+    monkeypatch.setattr(platforms, "http", unexpected)
+    monkeypatch.setattr(platforms.Net, "check", unexpected)
+    handler = SimpleNamespace(_redirect=str, app=SimpleNamespace(password_ok=lambda value: value == "fixture-login"))
+    path = "/admin/social/community" if field == "bot_token" else "/admin/social/credentials"
+    for value in ("fixture-login", "  fixture-login "):
+        with pytest.raises(ValueError, match="Clear autofill") as problem:
+            server._social_post_impl(handler, path, {"platform": platform, field: value}, desk, NOW)
+        assert "fixture-login" not in str(problem.value)
+    assert accounts.get(desk, "instagram")["access_token"] == "old_instagram"
 
 
 def test_changed_system_user_stops_dispatch_before_network_access(desk, monkeypatch):

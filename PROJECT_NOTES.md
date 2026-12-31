@@ -286,9 +286,11 @@ and the recorded post ID before retrying any ambiguous publishing attempt.
 For Instagram recovery, the optional non-admin employee route stays hidden
 until the publisher has a dedicated system user. Scope the user to this app
 and the Bought Instagram asset with Content and Insights. Do not request ads,
-payment, account-management, Page, inbox or administrator rights. Set only
-the approved numeric `BOUGHT_INSTAGRAM_SYSTEM_USER_ID` in the server's private
-Instagram environment alongside its current app and profile settings. Use the
+payment, account-management, Page, inbox or administrator rights. For
+`BOUGHT_INSTAGRAM_SYSTEM_USER_ID` use the [app-scoped system user ID](https://developers.facebook.com/docs/business-management-apis/system-users/create-retrieve-update/).
+Business Suite shows a different, canonical number. Check the [publisher's app roles](https://developers.facebook.com/docs/graph-api/reference/app/roles)
+and verify the tester is Bought Daily Publisher before pinning its ID in the
+server’s private Instagram environment. Keep other settings unchanged. Use the
 authenticated Social page for the token. Never paste it into a ticket or log.
 The server checks the app and user IDs, the three Instagram scopes, profile
 ID, username and publishing quota before saving. Expiring system tokens are

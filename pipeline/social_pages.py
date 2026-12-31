@@ -95,9 +95,9 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
             extra += ('<small>Bought Media Publisher uploads videos to the Bought channel, checks publication and reads video statistics. '
                       '<a href="/privacy.html#youtube">YouTube data and access</a></small>')
         if p=='discord':
-            extra += '<form method="post" action="/admin/social/credentials"><input type="hidden" name="platform" value="discord"><label>Incoming webhook URL <input type="password" name="webhook" autocomplete="off" required></label><button class="b g">Connect and test webhook</button></form>'
+            extra += '<form method="post" action="/admin/social/credentials"><input type="hidden" name="platform" value="discord"><label>Incoming webhook URL <input type="password" name="webhook" autocomplete="new-password" data-1p-ignore data-lpignore="true" required></label><button class="b g">Connect and test webhook</button></form>'
         if p=='bluesky':
-            extra += '<form method="post" action="/admin/social/credentials"><input type="hidden" name="platform" value="bluesky"><label>Handle <input type="text" name="handle" autocomplete="off" required></label><label>App password <input type="password" name="app_password" autocomplete="off" required></label><button class="b g">Connect and test Bluesky</button></form>'
+            extra += '<form method="post" action="/admin/social/credentials"><input type="hidden" name="platform" value="bluesky"><label>Handle <input type="text" name="handle" autocomplete="off" required></label><label>App password <input type="password" name="app_password" autocomplete="new-password" data-1p-ignore data-lpignore="true" required></label><button class="b g">Connect and test Bluesky</button></form>'
         if p == 'instagram':
             from .social import instagram_service
             if instagram_service.operator_id():
@@ -105,7 +105,7 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
                           '<form method="post" action="/admin/social/credentials" autocomplete="off">'
                           '<input type="hidden" name="platform" value="instagram">'
                           '<label>Meta system user token for @boughtmediahq'
-                          '<input type="password" name="system_token" autocomplete="off" required></label>'
+                          '<input type="password" name="system_token" autocomplete="new-password" data-1p-ignore data-lpignore="true" required></label>'
                           '<small>The server checks the app, profile and permissions before saving. '
                           'Scheduled videos can resume after a successful check.</small>'
                           '<button class="b g">Verify and connect Instagram</button></form></details>')
@@ -124,7 +124,7 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
     community_panel=f'''<div class="card" id="community-setup"><h2>Discord community · {e(community_name)}</h2>
 <p>Owned server: welcome, rules, news or daily-videos, ai-and-technology, business-and-founders, geopolitics and feedback. New welcome/video channels are read-only for members; existing channels keep their permissions. New discussion channels have 30-second slow mode.</p>
 <p class="hint">A news webhook only posts announcements. To set up these channels, create a Discord bot, invite it to your server with Manage Channels, Manage Webhooks, View Channels, Read Message History and Send Messages, then enter its token and server ID here. Human moderators are still required; no automated replies, moderation or member management is claimed.</p>
-<form method="post" action="/admin/social/community"><label>Server ID <input name="guild_id" inputmode="numeric" required></label><label>Bot token <input type="password" name="bot_token" autocomplete="off" required></label><button class="b g">Set up Bought channels and daily-video webhook</button></form></div>'''
+<form method="post" action="/admin/social/community"><label>Server ID <input name="guild_id" inputmode="numeric" required></label><label>Bot token <input type="password" name="bot_token" autocomplete="new-password" data-1p-ignore data-lpignore="true" required></label><button class="b g">Set up Bought channels and daily-video webhook</button></form></div>'''
 
     def row(r):
         p, m, (clicks, bots) = r["p"], r["m"], r["clicks"]

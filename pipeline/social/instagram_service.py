@@ -19,6 +19,7 @@ class GrantProblem(pf.PostError):
 
 
 def operator_id():
+    """Meta's app-scoped tester ID, distinct from the Business Suite system-user ID."""
     uid = pf.env("BOUGHT_INSTAGRAM_SYSTEM_USER_ID")
     if (re.fullmatch(r"[1-9][0-9]{5,24}", uid) and all(oauth.creds(PROFILE))
             and brand.handle(pf.env("BOUGHT_INSTAGRAM_USERNAME")) == brand.HANDLES[PROFILE]):
@@ -43,7 +44,7 @@ def verify(now, token, request):
     if data.get("app_id") != app:
         raise GrantProblem("Use a credential issued for the Bought Media Publisher app.")
     if data.get("user_id") != uid:
-        raise GrantProblem("The credential belongs to a different Meta user.")
+        raise GrantProblem("The Instagram credential does not match Bought’s app-scoped system user ID.")
     if data.get("type") != "SYSTEM_USER":
         raise GrantProblem("Meta did not identify this as a system user credential.")
     if not isinstance(data.get("scopes"), list) or frozenset(data["scopes"]) - {"public_profile"} != SCOPE:
