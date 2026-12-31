@@ -250,7 +250,9 @@ def test_threads_swaps_for_a_long_lived_token_and_pinterest_lists_boards(desk):
     assert accounts.get(desk, "pinterest")["refresh_expires_at"]
 
 
-def test_youtube_without_a_channel_and_reddit_default_subreddit(desk):
+def test_youtube_without_a_channel_and_reddit_default_subreddit(desk, monkeypatch):
+    monkeypatch.setenv("BOUGHT_REDDIT_PROFILE_VIDEO_APPROVED", "1")
+    monkeypatch.setattr(brand, "REDDIT_PROFILE", "bought_media")
     r = Router(("POST", "oauth2.googleapis.com/token", (200, {"access_token": "A", "refresh_token": "R", "expires_in": 3600})),
                ("GET", "channels?part=snippet", (200, {"items": []})))
     with pytest.raises(pf.PostError, match="no YouTube channel"):

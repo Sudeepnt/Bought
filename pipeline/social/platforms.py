@@ -793,6 +793,10 @@ class Reddit(Net):
     name = "reddit"
     login = "reddit"
 
+    def configured(self) -> bool:
+        from . import reddit_video
+        return reddit_video.approved() and super().configured()
+
     def _h(self):
         from .oauth import REDDIT_UA
         return {**self.auth(), "User-Agent": REDDIT_UA}
@@ -802,7 +806,8 @@ class Reddit(Net):
 
     def post(self, post: dict) -> dict:
         if post.get("kind") == "roundup" or self.video(post)[0]:
-            raise PostError("Reddit needs approved native video publishing. No link was sent.")
+            from . import reddit_video
+            return reddit_video.submit(self, post)
         sub = (self.account()["settings"].get("subreddit") or "").strip().removeprefix("r/")
         if not sub:
             raise PostError("Reddit: set a subreddit on the desk first")
@@ -813,6 +818,10 @@ class Reddit(Net):
             raise PostError("Reddit post: " + "; ".join(str(e[1]) if len(e) > 1 else str(e) for e in j["errors"])[:200])
         d = j.get("data") or {}
         return {"id": d.get("name") or f"t3_{d.get('id')}", "url": d.get("url")}
+
+    def poll(self, post_id: str):
+        from . import reddit_video
+        return reddit_video.check_receipt(self, post_id)
 
     def metrics(self, external_id: str):
         b = self.call("GET", f"https://oauth.reddit.com/api/info?id={external_id}", "Reddit numbers", headers=self._h())

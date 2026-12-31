@@ -6,7 +6,7 @@ import logging
 import fcntl
 from datetime import datetime, timedelta
 
-from . import accounts, brand, compose, learn, platforms as pf, schedule, session, store
+from . import accounts, brand, compose, learn, platforms as pf, reddit_video, schedule, session, store
 
 log = logging.getLogger("bought.social")
 STALE_HOURS = 12                      # a post that missed its slot by this long is dropped, not posted late
@@ -64,6 +64,8 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
             return "waiting"
         if isinstance(net, pf.Pinterest) and pf.env("BOUGHT_PINTEREST_STANDARD_ACCESS") != "1":
             return "waiting"
+        if isinstance(net, pf.Reddit) and not reddit_video.approved():
+            return "waiting"
     features = json.loads(post["features"])
     if post["kind"] == "roundup":
         features["dispatched_at"] = store.stamp(now)
@@ -73,7 +75,7 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
         return 'waiting'
     item = {"id": post["id"], "kind": post["kind"], "text": post["text"], "link": post["link"], "media": json.loads(post["media"]), "now": store.stamp(now).replace("Z", ".000Z")}
     try:
-        if isinstance(net, pf.Buffer) and net.name in ("tiktok", "linkedin"):
+        if isinstance(net, pf.Reddit) or (isinstance(net, pf.Buffer) and net.name in ("tiktok", "linkedin")):
             item.update(issue=post["issue"], position=json.loads(post["features"]).get("position"), target=post["target"])
         if isinstance(net, pf.Net):
             if net.name != post["platform"]:
@@ -86,6 +88,9 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
         res = net.post(item)
         if not res.get("id"):
             raise pf.PostError("No provider ID returned. Check delivery before retrying.")
+    except reddit_video.UnconfirmedSubmission as e:
+        desk.execute("UPDATE social_posts SET status='restricted', error=? WHERE id=?", (str(e), post["id"]))
+        return "waiting"
     except (pf.PostError, KeyError, ValueError) as e:
         desk.execute("UPDATE social_posts SET status='failed', error=? WHERE id=?", (str(e)[:300], post["id"]))
         log.warning("social post %s failed: %s", post["id"], str(e)[:200])

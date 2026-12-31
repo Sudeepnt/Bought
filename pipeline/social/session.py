@@ -69,6 +69,8 @@ def sweep(desk, now, request=http) -> list[str]:
     """Renew short grants shortly before expiry, and long grants within a day."""
     done = []
     for r in desk.execute("SELECT platform, expires_at, status, tried_at, error FROM social_accounts WHERE expires_at IS NOT NULL AND status='connected'").fetchall():
+        if r["platform"] == "reddit" and not oauth.app_ready("reddit"):
+            continue
         login = oauth.NETWORK_LOGIN.get(r["platform"])
         if not login or not oauth.can_refresh(login):
             continue

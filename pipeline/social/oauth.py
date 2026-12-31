@@ -20,7 +20,7 @@ GRAPH = (env("BOUGHT_META_GRAPH_VERSION") or "v23.0")
 INSTAGRAM_GRAPH = "https://graph.facebook.com/v27.0"
 THREADS_GRAPH = "https://graph.threads.com"
 FACEBOOK_PAGE_SCOPES = ("pages_show_list", "pages_manage_posts", "pages_read_engagement")
-REDDIT_UA = env("BOUGHT_REDDIT_USER_AGENT") or "web:media.bought.publisher:1.0 (by the Bought desk)"
+REDDIT_UA = env("BOUGHT_REDDIT_USER_AGENT") or f"web:media.bought.publisher:1.0 (by /u/{brand.REDDIT_PROFILE})"
 
 
 @dataclass(frozen=True)
@@ -85,6 +85,10 @@ def creds(login: str) -> tuple[str, str]:
 
 
 def app_ready(login: str) -> bool:
+    if login == "reddit":
+        from .reddit_video import approved
+        if not approved():
+            return False
     if login == "linkedin":  # Browser authorization is always via an individual member.
         return False
     return all(env(key) for key in APPS[login])
@@ -268,6 +272,8 @@ def connect(desk, now, login: str, site: str, code: str, verifier: str | None, r
     """The whole callback: code to tokens, who signed in, save. Returns the networks now connected."""
     if login == "linkedin":
         raise PostError("Personal LinkedIn sign-in is disabled.")
+    if login == "reddit" and not app_ready("reddit"):
+        raise PostError("Reddit publishing needs approval for Bought’s own profile.")
     tokens = exchange(login, site, code, verifier, request)
     found = discover(login, tokens, request)
     # Check the entire grant before replacing any working account.
@@ -278,6 +284,8 @@ def connect(desk, now, login: str, site: str, code: str, verifier: str | None, r
     scope = str(tokens.get("scope") or " ".join(scopes))
     if login == "instagram":
         instagram_publish_access(request, INSTAGRAM_GRAPH, {"id": found[0]["external_id"], "token": tokens["access_token"]})
+    if login == "reddit" and (not tokens.get("refresh_token") or not set(scopes).issubset(scope.replace(",", " ").split())):
+        raise PostError("Connect the approved Reddit account with ongoing identity, submit and read access.")
     if login == "youtube":
         # Google's granular approval can succeed even with upload unchecked.
         # Keep the previous grant untouched if daily posting would fail.

@@ -29,6 +29,13 @@ BLUESKY_DID = "did:plc:pkjwitiodnv2kfw2m5n44g74"
 # Public brand contact. The hint avoids a personal Google default, but we
 # still verify the immutable channel ID before saving or using any grant.
 YOUTUBE_LOGIN = "bought.media.global@gmail.com"
+REDDIT_PROFILE = "Ok_Value_3254"
+
+
+def reddit_video_url(receipt):
+    if not re.fullmatch(r"t3_[a-z0-9]+", receipt):
+        return ""
+    return f"https://www.reddit.com/user/{REDDIT_PROFILE}/comments/{receipt[3:]}/"
 
 
 def handle(value):

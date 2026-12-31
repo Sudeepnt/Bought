@@ -221,8 +221,18 @@ processes the video. It skips stale slots and previous editions.
   `python -m pipeline social check --platform linkedin` before activation.
   A valid receipt needs the same company Page and video asset, automatic
   delivery, sent status and a native LinkedIn post link.
-- Reddit needs approved native video access. Snapchat is a separate manual draft.
-  Telegram is deferred.
+- Reddit is off until written approval covers ongoing commercial profile video
+  uploads through the external OAuth API. A receipt for the request, source
+  access or a Devvit install does not qualify. Confirm the approved scopes and
+  client method before enabling. For an approved compatible grant, install
+  `pipeline/social/requirements-reddit.lock` in the publisher environment. Set
+  `BOUGHT_REDDIT_CLIENT_ID`, `BOUGHT_REDDIT_CLIENT_SECRET`,
+  `BOUGHT_REDDIT_USERNAME=Ok_Value_3254` and `BOUGHT_REDDIT_PROFILE_VIDEO_APPROVED=1`
+  in the protected environment. Connect the same profile from Social. Keep the
+  news source switch separate. The worker checks the live user before upload,
+  posts only to the brand profile, and verifies the native video via its post ID.
+  Check the profile if Reddit omits the receipt. Never resend an uncertain upload.
+- Snapchat is a separate manual draft. Telegram is deferred.
 - TikTok daily uploads require a publishing partner. Keep this route off until
   an eligible Bought Media account is authorized in the brand Buffer workspace.
   Confirm its public profile URL, immutable service ID and workspace channel

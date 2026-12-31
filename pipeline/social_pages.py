@@ -102,8 +102,6 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
             what = {"pinterest": "Board", "facebook": "Page", "instagram": "Account"}.get(p, "Choice")
             opts = "".join(f'<option value="{e(x["id"])}"{" selected" if x["id"] == c["choice"] else ""}>{e(x["name"])}</option>' for x in c["choices"])
             extra += f'<form method="post" action="/admin/social/account" class="row"><input type="hidden" name="platform" value="{p}"><label style="margin:0">{what}</label><select name="choice">{opts}</select><button class="b g">Save</button></form>'
-        if p == "reddit" and st in ("connected", "expiring"):
-            extra += f'<form method="post" action="/admin/social/account" class="row"><input type="hidden" name="platform" value="reddit"><label style="margin:0">Subreddit</label><input type="text" name="subreddit" value="{e(c["fields"].get("subreddit", ""))}"><button class="b g">Save</button></form>'
         if p in sstat.PRIVACY and st in ("connected", "expiring"):
             cur = c["fields"].get("privacy") or sstat.PRIVACY[p][0 if p == "tiktok" else 0]
             opts = "".join(f'<option{" selected" if o == cur else ""}>{o}</option>' for o in sstat.PRIVACY[p])

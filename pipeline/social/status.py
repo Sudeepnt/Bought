@@ -4,8 +4,8 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta
 
-from . import accounts, brand, media, oauth, store
-from .platforms import env
+from . import accounts, brand, media, oauth, reddit_video, store
+from .platforms import PostError, env
 
 LABELS = {"discord": "Discord", "bluesky": "Bluesky", "x": "X", "youtube": "YouTube", "pinterest": "Pinterest", "linkedin": "LinkedIn", "instagram": "Instagram",
           "threads": "Threads", "facebook": "Facebook Page", "reddit": "Reddit", "tiktok": "TikTok", "snapchat": "Snapchat"}
@@ -33,9 +33,12 @@ def delivery_summary(posts, connections, cfg, latest=None):
         items = [p for p in daily if p["platform"] == platform]
         videos, receipts, native_ids, assets = set(), set(), set(), set()
         for p in items:
-            if p["status"] != "posted" or not p["external_id"] or platform == "reddit":
+            if p["status"] != "posted" or not p["external_id"]:
                 continue
             flags = json.loads(p["features"])
+            if platform == "reddit" and (flags.get("provider") != "reddit" or not p["url"]
+                    or p["url"] != brand.reddit_video_url(p["external_id"])):
+                continue
             if flags.get("delivery_mode") == "manual" or flags.get("has_video") != "1":
                 continue
             if platform == "youtube" and flags.get("provider") not in ("youtube", "buffer"):
@@ -78,7 +81,7 @@ def delivery_summary(posts, connections, cfg, latest=None):
             why = c["detail"]
         elif platform == "x" and cfg.get("allow_paid_x") != "1" and not c.get("via_buffer"):
             why = "Paid API off. Connect the Bought X channel in Buffer."
-        elif (platform == "reddit" or (platform in ("linkedin", "tiktok") and not c.get("via_buffer"))
+        elif ((platform in ("linkedin", "tiktok") and not c.get("via_buffer"))
               or c.get("state") in ("blocked", "reconnect")):
             why = c.get("detail") or "Check publishing access."
         elif c.get("state") not in ("connected", "configured", "expiring"):
@@ -132,10 +135,17 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
         out.update(state="connected" if ok else "keys_missing", needs=[] if ok else list(KEYS[platform]), can_check=ok,name=saved['name'] if saved else None)
         return out
     a = brand.publishing_account(desk, platform)
-    if platform == "reddit" and not a and not oauth.app_ready(login):
+    if platform == "reddit" and not reddit_video.approved():
         out.update(state="blocked", callback=None, can_check=False,
                    detail="Reddit needs approved native video publishing for Bought’s own profile. Link posts are disabled for daily videos.")
         return out
+    if platform == "reddit":
+        out["detail"] = "Uploads only to Bought Media’s profile and waits for the native video to finish processing."
+        try:
+            reddit_video.media_client()
+        except PostError as e:
+            out.update(state="blocked", can_check=False, detail=str(e))
+            return out
     if platform == "tiktok" and not a and not oauth.app_ready(login):
         # Direct app keys only unlock the private test uploader. The daily
         # publisher needs a verified partner route before it can send.
