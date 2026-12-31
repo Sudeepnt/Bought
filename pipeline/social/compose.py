@@ -133,6 +133,9 @@ def plan_roundups(desk, issue, site, live_at, now, cfg):
     sources = [urljoin(site.rstrip('/')+'/', v.get('playback') or v['video']) for v in issue['videos']]
     if any(urlsplit(url).netloc != urlsplit(site).netloc or not url.startswith('https://') for url in sources):
         raise ValueError('Social video must come from Bought storage')
+    dated_film = rf"/issues/{re.escape(issue['issue'])}/[A-Za-z0-9_.-]+\.mp4"
+    if any(not re.fullmatch(dated_film, urlsplit(url).path) for url in sources):
+        raise ValueError('Each briefing must be a film from this edition')
     if len({urlsplit(url).path for url in sources}) != 3 or len({v['video'] for v in issue['videos']}) != 3:
         raise ValueError('Each posting slot needs its own distinct video')
     # Earlier planners queued text announcements for grouped papers with no

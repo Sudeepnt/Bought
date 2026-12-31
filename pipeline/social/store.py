@@ -111,9 +111,20 @@ def add_post(desk, now: datetime, site: str, issue: str, platform: str, kind: st
     """One planned post; the same (issue, network, kind, story) is only ever planned once."""
     migrate(desk)
     token = secrets.token_urlsafe(6)
-    cur = desk.execute("INSERT OR IGNORE INTO social_posts (issue, platform, kind, story, token, text, link, target, media, features, scheduled_at, created_at)"
-                       " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                       (issue, platform, kind, story, token, text, f"{site.rstrip('/')}/go/{token}", target, json.dumps(media), json.dumps(features), stamp(when), stamp(now)))
+    args = (issue, platform, kind, story, token, text, f"{site.rstrip('/')}/go/{token}", target,
+            json.dumps(media), json.dumps(features), stamp(when), stamp(now))
+    sql = """INSERT OR IGNORE INTO social_posts
+             (issue, platform, kind, story, token, text, link, target, media, features, scheduled_at, created_at)
+             SELECT ?,?,?,?,?,?,?,?,?,?,?,?"""
+    if kind == "roundup" and features.get("position") is not None:
+        # File names can change during a rebuild. The daily slot is still the
+        # same. Check and claim it in a single SQLite statement across workers.
+        sql += """ WHERE NOT EXISTS (
+            SELECT 1 FROM social_posts WHERE issue=? AND platform=? AND kind='roundup'
+            AND CAST(json_extract(features, '$.position') AS TEXT)=?
+        )"""
+        args += (issue, platform, str(features["position"]))
+    cur = desk.execute(sql, args)
     return cur.lastrowid if cur.rowcount else None
 
 

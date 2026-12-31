@@ -136,13 +136,26 @@ def test_publication_clock_and_private_and_old_issues(desk):
 
 def test_reject_duplicate_or_offsite_late_assets_before_first_insert(desk):
     p = paper()
-    for source in (p["videos"][0]["playback"] + "?new", "https://other.invalid/video.mp4"):
+    for source in (p["videos"][0]["playback"] + "?new", "https://other.invalid/video.mp4",
+                   "/issues/2026-12-25/yesterday.mp4", "/issues/2026-12-26/cover.jpg"):
         p["videos"][2]["playback"] = source
         with pytest.raises(ValueError):
             compose.plan(desk, p, SITE, NOW, NOW)
         assert not store.posts(desk)
     with pytest.raises(ValueError):
         compose.plan(desk, {"issue": "2027-01-01", "stories": p["stories"]}, SITE, NOW, NOW)
+
+
+def test_rebuilt_assets_cannot_create_a_fourth_send(desk):
+    item = release(desk)
+    assert run.plan_live(desk, NOW, SITE, dk.public_dir()) == 36
+    before = [(p["id"], p["story"], p["scheduled_at"]) for p in store.posts(desk)]
+    desk.execute("UPDATE social_posts SET status='posted' WHERE platform='discord'")
+    for film in item["videos"]:
+        film["video"] = film["video"].replace(".mp4", "-rebuilt.mp4")
+        film["playback"] = film["playback"].replace(".mp4", "-rebuilt.mp4")
+    assert compose.plan(desk, item, SITE, NOW, NOW + timedelta(hours=1)) == 0
+    assert [(p["id"], p["story"], p["scheduled_at"]) for p in store.posts(desk)] == before
 
 
 @pytest.mark.parametrize("value", ["", "1,2", "15,15,30", "60,50,70", "-3,8,15", "a,2,3", "5,,130", "1,2,1440", "1,2,3,4"])
