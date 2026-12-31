@@ -244,8 +244,9 @@ processes the video. It skips stale slots and previous editions.
   and investigate before any retry. The direct private test uploader remains
   blocked for daily videos.
 
-The existing social worker handles all daily uploads from the server. From
-31 December, use the Social page to change the three times shown in IST.
+The existing social worker handles all daily uploads from the server.
+Use the Social page to change the three times shown in IST. The staggered
+schedule starts with the 1 January 2027 edition.
 The defaults follow actual public release by 15, 495 and 975 minutes. The
 clock shifts with the Chatham release offset and any delay. Saving times
 preserves existing rows and channel settings. Recovery spaces overdue videos

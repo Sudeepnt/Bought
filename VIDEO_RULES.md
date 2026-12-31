@@ -34,6 +34,11 @@ before connecting and sending. Leave channels that require a personal login
 blocked. Report completed native video posts separately from pending, private,
 link-only, failed and manual destinations.
 
+The owner approved one narrow exception for administering the LinkedIn
+company Page through the designated secondary member account. Only the
+Bought Media organization (144340982) may receive posts. Never select a
+member feed, invite connections or use the owner’s main account.
+
 ## Discord file size — owner correction, 30 December 2026
 
 Use the website's 1080p MP4 when it fits. If Discord rejects it for size,
