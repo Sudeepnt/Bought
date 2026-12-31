@@ -32,6 +32,9 @@ def save(desk, now: datetime, platform: str, *, name=None, external_id=None, acc
     rexp = store.stamp(now + timedelta(seconds=int(refresh_expires_in))) if refresh_expires_in else None
     old = get(desk, platform)
     merged = {**(old["settings"] if old else {}), **(settings or {})}
+    # A replacement login must pass its own live check, even during an old hold.
+    if platform in ("facebook", "threads"):
+        merged.pop("meta_access", None)
     if old and "choice" in old["settings"] and "choice" in merged and merged["choice"] not in [c["id"] for c in merged.get("choices", [])]:
         merged["choice"] = (merged.get("choices") or [{}])[0].get("id", "")
     desk.execute("INSERT OR REPLACE INTO social_accounts (platform, status, name, external_id, access_token, refresh_token, expires_at, refresh_expires_at, scopes, settings,"

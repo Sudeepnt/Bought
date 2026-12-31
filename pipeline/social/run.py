@@ -66,6 +66,8 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
             return "waiting"
         if isinstance(net, pf.Reddit) and not reddit_video.approved():
             return "waiting"
+        if isinstance(net, pf.Threads) and not session.meta_ready(net, now, due=True):
+            return "waiting"
     features = json.loads(post["features"])
     if post["kind"] == "roundup":
         features["dispatched_at"] = store.stamp(now)
@@ -178,14 +180,20 @@ def post_due(desk, now: datetime, nets: dict | None = None, limit: int = PER_TIC
     if cfg["auto_post"] != "1":
         return out
     nets = nets or pf.all_platforms(desk=desk, now=now)
-    confirmed = reconcile_submitted(desk, now, nets)
-    out["posted"] += confirmed["posted"]
-    out["failed"] += confirmed["failed"]
     stale = store.stamp(now - timedelta(hours=STALE_HOURS))
     retryable = "(status='failed' AND ((platform='pinterest' AND error='Pinterest is still processing the video') OR (platform='bluesky' AND error LIKE 'Bluesky video%')))"
     out["skipped"] = desk.execute(f"UPDATE social_posts SET status='skipped', error='Missed its time by more than 12 hours.' WHERE (status='planned' OR {retryable}) AND scheduled_at<? AND platform!='snapchat'", (stale,)).rowcount
     due = desk.execute(f"SELECT * FROM social_posts WHERE (status='planned' OR {retryable}) AND scheduled_at BETWEEN ? AND ? AND platform!='snapchat' ORDER BY scheduled_at,id LIMIT 40", (stale, store.stamp(now))).fetchall()
-    waiting = {p["platform"] for p in due if p["kind"] == "roundup" and cfg.get("enabled_"+p["platform"]) == "1"}
+    waiting = {p["platform"] for p in due if p["kind"] == "roundup"
+               and cfg.get("enabled_"+p["platform"]) == "1" and schedule.spaced(desk, p, now)}
+    for name, adapter in (("facebook", pf.Facebook), ("threads", pf.Threads)):
+        net = nets.get(name)
+        if isinstance(net, adapter) and net.desk is not None and cfg["enabled_"+name] == "1":
+            if not session.meta_ready(net, now, due=name in waiting):
+                nets = {k: n for k, n in nets.items() if k != name}
+    confirmed = reconcile_submitted(desk, now, nets)
+    out["posted"] += confirmed["posted"]
+    out["failed"] += confirmed["failed"]
     ig = nets.get("instagram")
     if isinstance(ig, pf.Instagram) and ig.desk is not None and cfg["enabled_instagram"] == "1":
         if not session.instagram_ready(ig, now, due="instagram" in waiting):
@@ -224,8 +232,12 @@ def refresh_metrics(desk, now: datetime, nets: dict | None = None, limit: int = 
             continue
         if isinstance(net, pf.X) and not paid_x:
             continue
-        if isinstance(net, pf.Net) and net.login and not brand.matches(net.name, accounts.get(desk, net.name) or net.env_account()):
-            continue
+        if isinstance(net, pf.Net) and net.login:
+            saved = accounts.get(desk, net.name) or net.env_account()
+            if not brand.matches(net.name, saved):
+                continue
+            if isinstance(net, (pf.Facebook, pf.Threads)) and saved["settings"].get("meta_access", {}).get("ok") is False:
+                continue
         if json.loads(p["features"]).get("provider") == "buffer" or getattr(net, "via_buffer", False):
             continue  # This key has no analytics grant. Never send a Buffer ID to a different API.
         n = desk.execute("SELECT COUNT(*) c FROM social_metrics WHERE post_id=?", (p["id"],)).fetchone()["c"]

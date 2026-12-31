@@ -763,7 +763,12 @@ class Threads(Net):
     API = "https://graph.threads.com/v1.0"
 
     def check(self) -> str:
-        return "@" + self.call("GET", f"{self.API}/me?fields=id,username", "Threads account", headers=self.auth())["username"]
+        self.require_brand()
+        code, result, _ = self.http("GET", f"{self.API}/me?fields=id,username", headers=self.auth())
+        if (code != 200 or not isinstance(result, dict) or result.get("id") != brand.IDS[self.name]
+                or brand.handle(result.get("username")) != brand.HANDLES[self.name]):
+            raise PostError("Threads could not verify @boughtmediahq. Check Meta publishing access.")
+        return "@" + result["username"]
 
     def post(self, post: dict) -> dict:
         uid, tok = self.account()["external_id"], self.token()

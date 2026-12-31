@@ -1632,6 +1632,11 @@ def _social_post_impl(self, path, form, desk, now):
         if not net:
             raise ValueError("Unknown network.")
         try:
+            if isinstance(net, (spf.Facebook, spf.Threads)):
+                from .social import session
+                if not session.meta_ready(net, now, force=True):
+                    raise ValueError("Meta could not verify the Bought account. Check developer access and try again.")
+                return go(f"{sstat.LABELS[net.name]} verified for Bought Media.")
             return go(f"{net.name}: connected as {spf.check_account(net)}.")
         except (spf.PostError, KeyError, ValueError) as e:
             raise ValueError(str(e)) from None

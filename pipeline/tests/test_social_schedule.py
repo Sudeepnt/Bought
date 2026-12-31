@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from pipeline import desk as dk, server, social_pages
-from pipeline.social import accounts, brand, compose, platforms, run, schedule, status, store
+from pipeline.social import accounts, brand, compose, learn, platforms, run, schedule, session, status, store
 from pipeline.tests.test_social_roundups import paper
 
 NOW = datetime(2026, 12, 30, 19, 10, 7, tzinfo=timezone.utc)
@@ -132,6 +132,184 @@ def test_publication_clock_and_private_and_old_issues(desk):
     calls = []
     run.post_due(desk, later, {"facebook": Channel("facebook", calls)})
     assert not calls
+
+
+def _grant(desk, name, token="fixture"):
+    key = brand.IDS[name]
+    facebook = name == "facebook"
+    settings = {"choice": key, "choices": [{"id": key, "name": "Bought Media", "token": token}]} if facebook else {}
+    accounts.save(desk, NOW, name, name="Bought Media" if facebook else "@boughtmediahq",
+                  external_id=key, access_token="parent" if facebook else token, settings=settings)
+
+
+@pytest.mark.parametrize("name", ["facebook", "threads"])
+def test_meta_checkpoint_holds_only_unattempted_slots_then_resumes_once(desk, name):
+    day = release(desk)["issue"]
+    run.plan_live(desk, NOW, SITE, dk.public_dir())
+    _grant(desk, name)
+    first = NOW + timedelta(minutes=15, microseconds=123)
+    reads, uploads, other = [], [], []
+    denied = True
+
+    def api(method, url, **kw):
+        assert "fixture" not in url
+        if "/me?" in url:
+            assert method == "GET" and kw["headers"]["Authorization"] == "Bearer fixture"
+            reads.append(url)
+            if denied:
+                return 400, {"error": {"code": 190, "message": "do not print provider details"}}, {}
+            return 200, {"id": brand.IDS[name], "username": "BoughtMediaHQ"}, {}
+        assert not denied
+        if method == "POST":
+            if url.endswith("/threads_publish"):
+                return 200, {"id": "456"}, {}
+            uploads.append(url)
+            return 200, {"id": "123"}, {}
+        if "permalink" in url and name == "threads":
+            return 200, {"permalink": "https://www.threads.com/@boughtmediahq/post/456"}, {}
+        if name == "facebook":
+            return 200, {"id": "123", "from": {"id": brand.IDS[name]}, "published": True,
+                         "status": {"video_status": "ready"}, "privacy": {"value": "EVERYONE"}}, {}
+        return 200, {"status": "FINISHED"}, {}
+
+    def tick(at):
+        nets = {name: platforms.all_platforms(api, desk, at, sleep=lambda _: None)[name],
+                "discord": Channel("discord", other)}
+        assert run.post_due(desk, at, nets)["failed"] == 0
+        return status.row(desk, name, at, SITE, nets)
+
+    def timeline():
+        return [r["status"] for r in store.posts(desk) if r["platform"] == name]
+
+    blocked = tick(first)
+    assert blocked["state"] == "blocked" and blocked["can_check"] and blocked["meta_hold"]
+    summary = status.delivery_summary(store.posts(desk), [blocked], store.settings(desk), day)
+    assert (name, 0, blocked["detail"]) in summary["remaining"]
+    html = social_pages.page([], [blocked], store.settings(desk), learn.analyse(desk, first), {})
+    assert "/admin/social/check" in html and "do not print" not in html and "fixture" not in html
+    assert timeline() == ["planned"] * 3 and len(other) == 1 and not uploads
+    denied = False
+    tick(first + timedelta(minutes=14))
+    assert len(reads) == 1 and not uploads
+    assert tick(first + timedelta(minutes=15))["state"] == "connected"
+    tick(first + timedelta(minutes=16))
+    tick(first + timedelta(minutes=17))
+    assert len(uploads) == len(other) == timeline().count("posted") == 1
+    assert timeline().count("planned") == 2
+
+
+@pytest.mark.parametrize("name", ["facebook", "threads"])
+def test_meta_read_throttle_and_desk_recheck_before_any_videos(desk, name, monkeypatch):
+    _grant(desk, name)
+    calls = []
+    def get(method, url, **kwargs):
+        assert method == "GET" and "/me?" in url
+        calls.append(url)
+        if len(calls) == 1:
+            return 400, {"error": {"code": 200, "message": "sensitive details"}}, {}
+        return 200, {"id": brand.IDS[name], "username": "boughtmediahq"}, {}
+
+    nets = platforms.all_platforms(get, desk, NOW)
+    run.post_due(desk, NOW, nets)
+    run.post_due(desk, NOW + timedelta(minutes=58), nets)
+    assert len(calls) == 1
+    assert "sensitive" not in str(accounts.get(desk, name))
+    assert status.row(desk, name, NOW, SITE, nets)["state"] == "blocked"
+    monkeypatch.setattr(platforms, "all_platforms", lambda **kwargs: nets)
+    server._social_post_impl(SimpleNamespace(_redirect=str), "/admin/social/check", {"platform": name},
+                             desk, NOW + timedelta(minutes=59))
+    assert len(calls) == 2 and status.row(desk, name, NOW, SITE, nets)["state"] == "connected"
+    run.post_due(desk, NOW + timedelta(minutes=61), nets)
+    assert len(calls) == 2
+    run.post_due(desk, NOW + timedelta(minutes=119), nets)
+    assert len(calls) == 3 and not store.posts(desk)
+
+
+@pytest.mark.parametrize("name", ["facebook", "threads"])
+def test_meta_hold_does_not_replace_concurrent_new_grant(desk, name):
+    _grant(desk, name)
+    def reconnect(method, url, **kwargs):
+        _grant(desk, name, token="restored")
+        return 400, {}, {}
+    net = platforms.all_platforms(reconnect, desk, NOW)[name]
+    assert not session.meta_ready(net, NOW)
+    changed = accounts.get(desk, name)
+    assert "meta_access" not in changed["settings"] and accounts.selected(changed)["token"] == "restored"
+
+
+def test_meta_hold_preserves_pending_receipt_and_failed_upload_after_restart(desk, tmp_path):
+    release(desk)
+    run.plan_live(desk, NOW, SITE, dk.public_dir())
+    _grant(desk, "facebook")
+    _grant(desk, "threads")
+    at = NOW + timedelta(minutes=15)
+    desk.execute("""UPDATE social_posts SET status='submitted', external_id='123',
+                 features=json_set(features, '$.provider', 'facebook', '$.checks', 2)
+                 WHERE platform='facebook' AND scheduled_at=?""", (store.stamp(at),))
+    desk.execute("""UPDATE social_posts SET status='failed',error='Check before retrying'
+                 WHERE platform='threads' AND scheduled_at=?""", (store.stamp(at),))
+    def held(method, url, **kw):
+        assert method == "GET" and "/me?" in url
+        return 400, {"error": {"message": "access blocked"}}, {}
+    def ready(method, url, **kw):
+        assert method == "GET"
+        if "/me?" in url:
+            name = "threads" if "graph.threads." in url else "facebook"
+            return 200, {"id": brand.IDS[name], "username": "boughtmediahq"}, {}
+        assert "/123?" in url
+        return 200, {"id": "123", "from": {"id": brand.IDS["facebook"]}, "published": True,
+                     "status": {"video_status": "ready"}, "privacy": {"value": "EVERYONE"}}, {}
+    def tick(db, when, read):
+        variants = platforms.all_platforms(read, db, when)
+        return run.post_due(db, when, {k: variants[k] for k in ("facebook", "threads")})
+    assert tick(desk, at, held)["posted"] == 0
+    with dk.connect(tmp_path / "desk.db") as again:
+        assert tick(again, at + timedelta(minutes=1), held)["posted"] == 0
+        receipt = again.execute("SELECT status, features FROM social_posts WHERE external_id='123'").fetchone()
+        assert receipt["status"] == "submitted" and json.loads(receipt["features"])["checks"] == 2
+        assert tick(again, at + timedelta(hours=1), ready)["posted"] == 1
+        assert again.execute("SELECT count(*) FROM social_posts WHERE status='failed' AND platform='threads'").fetchone()[0] == 1
+        assert tick(again, at + timedelta(hours=2), ready)["posted"] == 0
+
+
+def test_meta_access_restored_after_window_skips_old_video(desk):
+    release(desk)
+    run.plan_live(desk, NOW, SITE, dk.public_dir())
+    _grant(desk, "threads")
+    names = []
+    def gate(method, url, **kwargs):
+        assert method == "GET" and "/me?" in url
+        return (200, {"id": brand.IDS["threads"], "username": "boughtmediahq"}, {}) if names else (400, {}, {})
+    at = NOW + timedelta(minutes=15)
+    net = platforms.Threads(gate, desk, at)
+    run.post_due(desk, at, {"threads": net})
+    later = at + timedelta(hours=13)
+    names.append("restored")
+    net = platforms.Threads(gate, desk, later)
+    def send(item):
+        names.append(item["id"])
+        return {"id": "100"}
+    net.post = send
+    run.post_due(desk, later, {"threads": net})
+    latest = sorted((p["scheduled_at"],p["status"]) for p in store.posts(desk) if p["platform"] == "threads")
+    assert [s for _,s in latest] == ["skipped", "posted", "planned"]
+    assert len(names) == 2
+
+
+@pytest.mark.parametrize("wrong", [{"id": "stranger", "username": "boughtmediahq"},
+                                   {"id": brand.IDS["threads"], "username": "notbought"}, None])
+def test_threads_checks_exact_live_identity_before_sending(desk, wrong):
+    release(desk)
+    run.plan_live(desk, NOW, SITE, dk.public_dir())
+    _grant(desk, "threads")
+    def stranger(method, url, **kwargs):
+        assert method == "GET" and "/me?" in url
+        return 200, wrong, {}
+    at = NOW + timedelta(minutes=15)
+    net = platforms.Threads(stranger, desk, at)
+    post = next(p for p in store.posts(desk) if p["platform"] == "threads")
+    assert run.post_one(desk, post, at, {"threads": net}) == "waiting"
+    assert all(p["status"] == "planned" for p in store.posts(desk))
 
 
 def test_reject_duplicate_or_offsite_late_assets_before_first_insert(desk):

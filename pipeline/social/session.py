@@ -1,6 +1,7 @@
 """A token that is still good: refresh it when it is about to end, and say plainly when it cannot be refreshed."""
 from __future__ import annotations
 
+import json
 from datetime import timedelta
 
 from . import accounts, brand, oauth, store
@@ -8,6 +9,43 @@ from . import instagram_service
 from .platforms import InstagramGrantError, PostError, http
 
 RETRY_AFTER = timedelta(minutes=5)
+
+
+def meta_ready(net, now, *, due=False, force=False) -> bool:
+    """Probe the exact Page or Threads profile before spending a scheduled slot.
+
+    A developer checkpoint can deny access long before the saved token expires.
+    Only a read may be retried. Do not infer the fate of a prior upload from it.
+    """
+    key = net.name
+    if key not in ("facebook", "threads"):
+        raise ValueError("Use the Facebook Page or Threads profile.")
+    a = accounts.get(net.desk, key)
+    if not a or a["status"] != "connected" or not brand.matches(key, a):
+        return False
+    check = a["settings"].get("meta_access")
+    if not force and isinstance(check, dict) and check.get("at"):
+        try:
+            age = now - store.parse(check["at"])
+        except (TypeError, ValueError):
+            age = timedelta(hours=1)
+        if not check.get("ok") and age < timedelta(minutes=15 if due else 60):
+            return False
+        if check.get("ok") and (check["at"] == store.stamp(now) or (not due and age < timedelta(hours=1))):
+            return True
+    # The Page credential lives in settings, separate from the parent login.
+    # Compare both grants so a slow check cannot overwrite a concurrent sign-in.
+    row = net.desk.execute("SELECT settings FROM social_accounts WHERE platform=?", (key,)).fetchone()
+    if not row or json.loads(row[0]) != a["settings"]:
+        return False
+    try:
+        ok = bool(net.check())
+    except (PostError, AttributeError, KeyError, TypeError, ValueError, OSError):
+        ok = False
+    updated = net.desk.execute("""UPDATE social_accounts SET settings=json_set(settings, '$.meta_access', json(?))
+        WHERE platform=? AND status='connected' AND access_token IS ? AND settings=?""",
+        (json.dumps({"at": store.stamp(now), "ok": ok}), key, a["access_token"], row[0])).rowcount
+    return bool(updated and ok)
 
 
 def instagram_ready(net, now, *, due=False) -> bool:

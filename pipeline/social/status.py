@@ -69,6 +69,8 @@ def delivery_summary(posts, connections, cfg, latest=None):
             why = "Delivered through Buffer" if any(json.loads(p["features"]).get("provider") == "buffer" for p in items) else "Delivered"
             if c.get("state") == "reconnect":
                 why += ". Reconnect before the next release."
+            elif c.get("meta_hold"):
+                why += ". New videos are waiting for Meta access."
         elif "restricted" in states:
             why = "Check visibility or approval on the existing upload."
         elif "failed" in states:
@@ -166,6 +168,10 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
             out.update(can_check=False, detail=NOTES["x"])
         if a["status"] == "reconnect":
             out["detail"] = a.get("error") or "The sign-in ended."
+        elif platform in ("facebook", "threads") and settings.get("meta_access", {}).get("ok") is False:
+            out.update(state="blocked", meta_hold=True, detail=(
+                "Meta could not verify publishing access. Check the developer account, then select Test. "
+                "Bought keeps unsent videos queued and checks again while they are current."))
         elif platform == "instagram" and settings.get("system_user_id"):
             out["detail"] = a.get("error") or "Bought’s Instagram system user. Access is checked before every upload."
             if a["expires_at"] and store.parse(a["expires_at"]) - now <= timedelta(days=2):

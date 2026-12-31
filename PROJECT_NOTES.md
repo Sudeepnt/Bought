@@ -276,6 +276,11 @@ must pass the publishing check before it can replace a saved connection.
 Threads uses its own `BOUGHT_THREADS_APP_ID`, `BOUGHT_THREADS_APP_SECRET` and
 `BOUGHT_THREADS_USERNAME` with `https://bought.media/oauth/threads/callback`.
 The social worker refreshes the long-lived Threads token before expiry.
+The worker verifies the exact Facebook Page and Threads ID and username
+hourly and before scheduled uploads. If Meta blocks API access, the affected
+channel holds unsent videos while they remain current. With a video due, it
+rechecks access every 15 minutes. The desk's Test button runs a read-only
+check immediately. No failed or ambiguous write is replayed by this check.
 Use the private desk to reconnect a revoked grant. Check the platform's media
 and the recorded post ID before retrying any ambiguous publishing attempt.
 For Instagram recovery, the optional non-admin employee route stays hidden
