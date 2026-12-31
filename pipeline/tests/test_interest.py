@@ -319,3 +319,12 @@ def test_the_map_is_on_home_before_anyone_has_read_anything(web, public):       
     assert page.count('id="map"') == 1 and "No numbers yet. They fill in as soon as someone reads" in page
     policy = web.call("GET", "/admin/dashboard", cookie=web.login()).headers["Content-Security-Policy"]
     assert "data-heat=" not in page and paper_map.JS in page and server.sec.script_hash(paper_map.JS) in policy         # the browser may run what draws the heat
+
+
+def test_on_a_phone_every_number_keeps_its_name():
+    from pipeline import admin_pages, interest_page as ip
+    html = admin_pages.shell("Home", "dash", "x")
+    assert html.index("@media (max-width:640px)", html.index("</main>")) > 0, "after every page's own styles, and for phones only"
+    row = {"stories": 3, "seen": 40, **{key: .5 for key, *_ in ip.COLUMNS}}
+    grid = ip.heat([("AI", row), ("Business", {**row, "seen": 2, "opened": None})])
+    assert all(grid.count(f'data-l="{label}"') == 2 for _, label, *_ in ip.COLUMNS), "the column titles are hidden there"

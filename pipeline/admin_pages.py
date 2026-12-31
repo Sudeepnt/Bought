@@ -58,6 +58,31 @@ details.card>summary,details.more>summary{cursor:pointer;font-weight:650;font-si
 """
 
 
+# Phones only. It comes last in the page, so it wins over every page's own styles, and nothing here reaches a computer screen.
+# A table marked "stack" becomes a list: each row a block, each number with its column's name (data-l) beside it.
+PHONE = """@media (max-width:640px){
+html{-webkit-text-size-adjust:100%}main{padding:14px 12px 56px}.card{padding:15px 14px;margin-bottom:12px}h1{font-size:24px}
+header.top .in{padding:0 12px;gap:0 4px}header.top b{font-size:19px}header.top nav{gap:0}header.top a{padding:15px 9px 13px}header.top button{padding:14px 0;font-size:13.5px}
+.subnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin-bottom:14px}.subnav a{padding:11px 4px;border-radius:10px;text-align:center}
+input,select,textarea,textarea.dg{font-size:16px;min-width:0}input,select{min-height:46px}input[type=checkbox]{flex:none;width:22px;height:22px;min-height:0;margin:0}
+main .card input:not([type=checkbox]):not([type=radio]),main .filters input,main .filters select,main .card select{width:100%!important;max-width:none!important}
+button.b,a.b{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 16px;font-size:15px;text-align:center}main>form>button.b,.card>form:not(.row)>button.b,.conn>form:not(.row)>button.b{width:100%;margin-top:12px}.card>form>p>button.b:only-child{width:100%}.card>.row>a.b{flex:1 1 100%}
+main form.inline button,.acts button{min-height:44px;padding:8px 13px;font-size:14px}.hint,.hint[style]{font-size:13px}.hint a,a.hint{display:inline-block;padding:10px 0}details.card>summary{padding:8px 0}
+label.chk{display:flex;align-items:center;gap:9px;margin:6px 0;font-size:14px}main .card label.chk input[type=number]{flex:none;width:62px!important;margin-left:auto}
+.card:not(.wrap)>table{display:block;overflow-x:auto}.card.wrap table{table-layout:fixed}.card.wrap td{overflow-wrap:anywhere}td.hl{min-width:0}td small,td.hl small,.tag,.pill{font-size:12px}
+.range a{padding:11px 10px}.kpi em,.kpi span{font-size:12px}.chips{margin-top:12px}.chips a{padding:11px 13px}.filters button.b,.card>form.row>button.b{flex:1}.empty{padding:8px 0}.cw.half{overflow:visible}.cw.half .chart{min-width:0}.cw.half .chart .ax{font-size:20px}
+.pm{display:flex;flex-wrap:wrap;gap:0 6px}.pm>label{flex:1 1 0;margin:0 0 14px;padding:12px 2px;text-align:center}.pm>*{min-width:0}.pm>div,.pm>p{flex:0 0 100%}.scale{font-size:12.5px}
+.stats{display:grid;grid-template-columns:1fr 1fr}.stat{min-width:0}.toast{bottom:calc(18px + env(safe-area-inset-bottom))}
+.wrap:has(>.stack){overflow:visible}.stack,.stack tbody,.stack td{display:block}.stack tr:first-child{display:none!important}.stack tr{display:flex;flex-wrap:wrap;gap:5px 14px;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--rule)}.stack tr:last-child{border-bottom:0}
+.stack td,.stack td.n{padding:0;border:0;text-align:left;font-size:13.5px}.stack td[data-l]::before{content:attr(data-l) " ";color:var(--muted);font-size:12.5px}.stack td.hl,.stack td.tx,.stack td.empty{flex:0 0 100%;max-width:none}.stack td.end{flex:0 0 100%}.stack td.end:empty{display:none}
+.stack.people tr{display:block;position:relative;min-height:96px;padding-right:128px}.stack.people td{display:inline}.stack.people td:first-child{display:block;margin-right:-38px;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.stack.people td+td+td:not(.st):not(.acts)::before{content:" · " attr(data-l) " "}.stack.people td:nth-child(3),.stack.people td:nth-child(6){display:none}.stack.people td.st{position:absolute;top:13px;right:0}.stack.people td.acts{position:absolute;right:0;bottom:12px;display:flex;flex-wrap:nowrap;gap:4px}.stack.people td.empty{display:block;font-weight:400}
+.stack.people .tag{margin:0}.acts .del{display:grid;place-items:center;width:44px;padding:0}
+.stack.grid9 tr{display:grid;align-items:stretch;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.stack.grid9 td,.stack.grid9 td:first-child{position:static;padding:9px 4px 8px;border-radius:8px;text-align:center;font-size:16px;font-weight:600;background:#f5f6f8;white-space:normal}
+.stack.grid9 td:first-child{grid-column:1/-1;padding:0 0 2px;text-align:left;background:none}.stack.grid9 td:first-child small{display:inline;margin-left:8px;font-size:12.5px}.stack.grid9 td[data-l]::before{content:none}.stack.grid9 td[data-l]::after{content:attr(data-l);display:block;font-size:12px;font-weight:400;line-height:1.25;color:#344054}
+}@media (max-width:350px){header.top a{padding:15px 6px 13px;font-size:14px}header.top b{font-size:17px}.range a{padding:11px 7px;font-size:13px}}"""
+
+
 TABS = (("dash", "/dashboard", "Home"), ("social", "/social", "Social"), ("settings", "/settings", "Settings"))
 SETTINGS_TABS = (("settings", "/settings", "Times"), ("readers", "/readers", "Emails"), ("sources", "/sources", "Sources"), ("news", "/news", "All news"), ("ads", "/ads", "Ads"), ("backup", "/backup", "Backup"))
 
@@ -71,7 +96,7 @@ def shell(title: str, active: str, body: str, date="", refresh=False) -> str:
     inside = active in {k for k, *_ in SETTINGS_TABS}
     sub = f'<nav class="subnav" aria-label="Settings">{_links(SETTINGS_TABS, active)}</nav>' if inside else ""
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{e(title)} · Bought. admin</title>{'<meta http-equiv="refresh" content="10">' if refresh else ''}<style>{CSS}</style></head><body>
-<header class="top"><div class="in"><b>Bought<i>.</i><span> admin</span></b><nav aria-label="Main">{_links(TABS, "settings" if inside else active)}</nav><form method="post" action="/admin/logout"><button>Sign out</button></form></div></header><main>{sub}{body}</main></body></html>"""
+<header class="top"><div class="in"><b>Bought<i>.</i><span> admin</span></b><nav aria-label="Main">{_links(TABS, "settings" if inside else active)}</nav><form method="post" action="/admin/logout"><button>Sign out</button></form></div></header><main>{sub}{body}</main><style>{PHONE}</style></body></html>"""
 
 
 def notes(message="", error="") -> str:
@@ -155,8 +180,8 @@ def readers_page(over: dict, lst: dict, mail_ready: bool, delete_ready: bool, da
         return "".join(out)
 
     rows = "".join(
-        f'<tr><td>{e(r["email"])}</td><td>{_flag(r["country"] or "")}</td><td>{e(r["timezone"] or "")}</td><td><span class="tag st-{e(r["status"])}">{e(LABEL.get(r["status"], r["status"]))}</span></td>'
-        f'<td>{ist(r["created_at"])}</td><td>{ist(r["confirmed_at"])}</td><td class="n">{r["sent"] or 0}</td><td class="acts">{acts(r)}</td></tr>' for r in lst["rows"]
+        f'<tr><td>{e(r["email"])}</td><td>{_flag(r["country"] or "")}</td><td>{e(r["timezone"] or "")}</td><td class="st"><span class="tag st-{e(r["status"])}">{e(LABEL.get(r["status"], r["status"]))}</span></td>'
+        f'<td data-l="Signed up">{ist(r["created_at"])}</td><td data-l="Active since">{ist(r["confirmed_at"])}</td><td class="n" data-l="Issues sent">{r["sent"] or 0}</td><td class="acts">{acts(r)}</td></tr>' for r in lst["rows"]
     ) or '<tr><td colspan="8" class="empty">No one matches.</td></tr>'
     nums = lambda total, on: f' data-n="{total:,}" data-on="{on:,}"'
     unknown = next((c for c in over["countries"] if not c["c"]), {"total": 0, "confirmed": 0})
@@ -178,7 +203,7 @@ def readers_page(over: dict, lst: dict, mail_ready: bool, delete_ready: bool, da
     body = f"""{notes(message, error)}<h1>Emails</h1><p class="sub">Everyone who signed up for the daily email: {over["total"]:,} in all. <b>Subscribed</b> readers are emailed in their own morning. Anyone who clicks Unsubscribe in an email stops at once, and a blocked address is never emailed and can never sign up again.</p>{note}
 {files}
 <div class="stats">{stats}</div>
-<div class="card"><h2>Readers</h2>{filt}<div class="wrap"><table><tr><th>Email</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Active since</th><th class="n">Issues sent</th><th></th></tr>{rows}</table></div>{pager}</div>
+<div class="card"><h2>Readers</h2>{filt}<div class="wrap"><table class="stack people"><tr><th>Email</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Active since</th><th class="n">Issues sent</th><th></th></tr>{rows}</table></div>{pager}</div>
 <div class="card"><h2>Block an address</h2><p class="hint" style="font-size:13.5px;margin-bottom:8px">For an address that caused a problem, or one you never want on the list. It does not need to be on the list already.</p>
 <form method="post" action="/admin/readers/block" class="row" data-confirm="Block this address? It will never be emailed and cannot sign up again."><input type="email" name="email" required placeholder="name@example.com" style="max-width:300px"><button class="b danger">Block</button></form></div>
 {delete}

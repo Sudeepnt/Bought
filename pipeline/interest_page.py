@@ -76,20 +76,20 @@ def heat(rows: list[tuple[str, dict]]) -> str:
     out = []
     for name, r in rows:
         cells = [f'<td>{e(name)}<small>{num(r["stories"])} {"story" if r["stories"] == 1 else "stories"}, seen {num(r["seen"])}×</small></td>']
-        for key, _, say, means in COLUMNS:
-            v = r[key]
+        for key, label, say, means in COLUMNS:
+            v, name_it = r[key], f' data-l="{e(label)}"'
             if v is None:
-                cells.append(f'<td class="few" data-tip="{e(name)}: {"no story here had anything to tap" if key == "liked" and r["seen"] else "nothing measured yet"}">–</td>')
+                cells.append(f'<td class="few"{name_it} data-tip="{e(name)}: {"no story here had anything to tap" if key == "liked" and r["seen"] else "nothing measured yet"}">–</td>')
             elif r["seen"] < ENOUGH:
-                cells.append(f'<td class="few" data-tip="{e(name)}: only {num(r["seen"])} readers so far, too few to compare">{say(v)}</td>')
+                cells.append(f'<td class="few"{name_it} data-tip="{e(name)}: only {num(r["seen"])} readers so far, too few to compare">{say(v)}</td>')
             else:
                 step = min(int(v / top[key] * len(RAMP)), len(RAMP) - 1) if top[key] else 0
                 paint = f' style="background:{RAMP[step]}"' if v else ""
-                cells.append(f'<td{paint} data-tip="{e(name)}: {say(v)} {e(means)}">{say(v)}</td>')
+                cells.append(f'<td{paint}{name_it} data-tip="{e(name)}: {say(v)} {e(means)}">{say(v)}</td>')
         out.append(f"<tr>{''.join(cells)}</tr>")
     head = "".join(f"<th>{e(label)}</th>" for _, label, *_ in COLUMNS)
     scale = "".join(f'<i style="background:{c}"></i>' for c in RAMP)
-    return (f'<div class="wrap heat"><table><tr><th>Category</th>{head}</tr>{"".join(out)}</table></div>'
+    return (f'<div class="wrap heat"><table class="stack grid9"><tr><th>Category</th>{head}</tr>{"".join(out)}</table></div>'
             f'<div class="scale">less<span>{scale}</span>more, within each column. Grey numbers: fewer than {ENOUGH} readers so far.</div>')
 
 

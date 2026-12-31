@@ -110,8 +110,8 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
             acts += f'<form class="inline" method="post" action="/admin/social/skip"><input type="hidden" name="id" value="{p["id"]}"><button>Skip</button></form>'
         status = f'<span class="pill {p["status"]}">{p["status"]}</span>' + (f'<br><small>{e(p["error"])}</small>' if p["error"] else "")
         return (f'<tr><td>{ist(p["posted_at"] or p["scheduled_at"])}</td><td>{NAMES.get(p["platform"], e(p["platform"]))}<br><small>{e(p["kind"])} · {e(json.loads(p["features"]).get("style", ""))}</small></td>'
-                f'<td class="tx">{first}</td><td>{status}<br>{link}</td><td class="n">{_n(m["views"]) if m else "–"}</td><td class="n">{_n(m["likes"]) if m else "–"}</td>'
-                f'<td class="n">{_n(m["shares"]) if m else "–"}</td><td class="n">{_n(m["replies"]) if m else "–"}</td><td class="n">{clicks}<br><small>+{bots} bots</small></td><td>{acts}</td></tr>')
+                f'<td class="tx">{first}</td><td>{status}<br>{link}</td><td class="n" data-l="Views">{_n(m["views"]) if m else "–"}</td><td class="n" data-l="Likes">{_n(m["likes"]) if m else "–"}</td>'
+                f'<td class="n" data-l="Shares">{_n(m["shares"]) if m else "–"}</td><td class="n" data-l="Replies">{_n(m["replies"]) if m else "–"}</td><td class="n" data-l="Clicks">{clicks}<br><small>+{bots} bots</small></td><td class="end">{acts}</td></tr>')
     table = "".join(row(r) for r in rows) or '<tr><td colspan="10" class="empty">Nothing planned yet. Posts are planned when an issue goes live, or click "Plan today\'s posts".</td></tr>'
 
     def li(items):
@@ -125,7 +125,7 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
 {ready}<div class="card">{switch}<p class="row" style="margin-top:10px">{controls}</p></div>
 <div class="card"><h2>Connections</h2><div class="conns">{nets}</div><p class="hint">With posting ON, due videos can publish as soon as a connection is verified. Test only reads the account. Secrets are never displayed.</p></div>
 {community_panel}
-<div class="card"><h2>Posts</h2><div class="wrap"><table class="sp"><tr><th>When (IST)</th><th>Network</th><th>Text</th><th>Status</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Shares</th><th class="n">Replies</th><th class="n">Clicks</th><th></th></tr>{table}</table></div>
+<div class="card"><h2>Posts</h2><div class="wrap"><table class="sp stack"><tr><th>When (IST)</th><th>Network</th><th>Text</th><th>Status</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Shares</th><th class="n">Replies</th><th class="n">Clicks</th><th></th></tr>{table}</table></div>
 <p class="hint">Views come from X, YouTube, Instagram, Threads, Facebook, Pinterest and TikTok. Discord, LinkedIn and Snapchat give none back, so those posts are judged by clicks on our link where the caption has one.</p></div>
 <div class="two"><div class="card"><h2>What works <small>{analysis["posts_scored"]} posts with numbers</small></h2><p class="hint">Better than a typical post on the same network:</p><ul>{li(analysis["best"])}</ul><p class="hint">Worse:</p><ul>{li(analysis["worst"])}</ul>
 <p class="hint">Top posts:</p><ol>{top}</ol></div>

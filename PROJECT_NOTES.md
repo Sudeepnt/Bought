@@ -281,6 +281,7 @@ videos and pictures are on Cloudflare R2 and are not backed up here. Backups:
   New table in a migration: add it to `TABLES` (a test fails otherwise). Restore into a NEW project: apply `backend/supabase/migrations`, `python -m pipeline supabase-restore [--db-url postgres://…]` (makes the auth accounts with their old ids,
   then loads `restore.sql` with psql, or run that file in the SQL editor). The SQL part is tested against the real migration in PGlite (`backend/tests/support/restore-check.mjs`); the REST reads and the auth-admin calls are tested against fakes only,
   never against a live Supabase (the VPS has no keys yet): check one real run, and one restore into a scratch project.
+- **Admin on phones**: `PHONE` in `pipeline/admin_pages.py` is loaded last on every Admin page and only applies up to 640 px. A table with class `stack` becomes a list there, and its column titles are hidden, so give each number cell `data-l="column name"`.
 - **Mailing list file**: the top of `/admin/readers` downloads `subscribers.csv` and `send-log.csv` and imports them back (`pipeline/subscriber_file.py`: add-only, never undoes an unsubscribe/bounce/complaint,
   keeps tokens so old unsubscribe links work, the send log import stops an old issue being mailed again, formula-looking cells are marked with a leading `'` that import strips).
 - **Keep a copy** (dashboard): one zip with every SQLite database, the Supabase files above, the issues; import with undo.

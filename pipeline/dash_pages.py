@@ -251,9 +251,9 @@ def news_page(d: dict, date: str) -> str:
     rows = []
     for s in d["items"]:
         rows.append(f'<tr><td class="hl"><a href="{pages.safe_link(s["link"])}" target="_blank" rel="noopener noreferrer">{e(s["title"])}</a><small>{e(s["section"])} · {e(s["source"])} · published {pages.ist(s["published_at"])}</small></td>'
-                    f'<td><span class="pill {s["tone"]}">{e(s["what"])}</span></td><td>{pages.ist(s["fetched_at"])}</td>'
-                    f'<td class="n">{num(s["readers"]) if s["reads"] else "–"}</td><td class="n">{num(s["reads"]) if s["reads"] else "–"}</td><td class="n">{secs(s["avg_secs"])}</td><td class="n">{num(s["shares"]) if s["shares"] else "–"}</td></tr>')
-    table_html = (f'<div class="wrap"><table><tr><th>Story</th><th>What happened</th><th>Scraped</th><th class="n">Readers</th><th class="n">Opens</th><th class="n">Avg time</th><th class="n">Shares</th></tr>{"".join(rows)}</table></div>'
+                    f'<td><span class="pill {s["tone"]}">{e(s["what"])}</span></td><td data-l="Scraped">{pages.ist(s["fetched_at"])}</td>'
+                    f'<td class="n" data-l="Readers">{num(s["readers"]) if s["reads"] else "–"}</td><td class="n" data-l="Opens">{num(s["reads"]) if s["reads"] else "–"}</td><td class="n" data-l="Avg time">{secs(s["avg_secs"])}</td><td class="n" data-l="Shares">{num(s["shares"]) if s["shares"] else "–"}</td></tr>')
+    table_html = (f'<div class="wrap"><table class="stack"><tr><th>Story</th><th>What happened</th><th>Scraped</th><th class="n">Readers</th><th class="n">Opens</th><th class="n">Avg time</th><th class="n">Shares</th></tr>{"".join(rows)}</table></div>'
                   if rows else '<p class="empty">No story matches.</p>')
     first = (d["page"] - 1) * 100 + 1 if d["total"] else 0
     pager = (f'<div class="pager"><span>{num(first)}–{num(first + len(d["items"]) - 1 if d["items"] else 0)} of {num(d["total"])}</span><span class="row">'
