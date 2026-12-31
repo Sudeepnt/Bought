@@ -69,7 +69,7 @@ def test_a_new_commit_goes_live_and_the_timers_come_back(vps):
     r = vps.deploy(new)
     assert r.code == 0 and f"live: {new[:7]}" in r.said and vps.head() == new
     lines = r.calls.splitlines()
-    timers = "bought-prepare.timer bought-mail.timer bought-social.timer bought-backup.timer"
+    timers = "bought-prepare.timer bought-production.timer bought-mail.timer bought-social.timer bought-backup.timer"
     assert lines.index("systemctl stop bought-mail.timer") < lines.index("systemctl restart bought.service") < lines.index(f"systemctl start {timers}")
     assert "npm" not in r.calls, "nothing to install or build"
     assert "already live" in vps.deploy(new).said and "already live" in vps.deploy(vps.first).said and vps.head() == new

@@ -1,0 +1,42 @@
+# The narration, film, Listen and assembly work of one edition, from the text Codex hands in (pipeline/production/, PRODUCTION.md).
+# Safe to stop at any time: the next pass continues from the last saved step.
+[Unit]
+Description=Bought newspaper production (narration, films, Listen, assembly)
+After=network-online.target bought-prepare.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=bought
+Group=bought
+WorkingDirectory=/srv/bought
+EnvironmentFile=-/etc/bought/bought.env
+Environment=HOME=/srv/bought
+Environment=BOUGHT_HOME=/srv/bought/models
+Environment=PLAYWRIGHT_BROWSERS_PATH=/srv/bought/models/ms-playwright
+Environment=HF_HOME=/srv/bought/models/hf
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/srv/bought/.venv/bin/python -m pipeline.production tick
+TimeoutStartSec=12h
+# Hostinger gives this server 1.2 cores for good. Under that, the CPU allowance never runs down.
+CPUQuota=115%
+MemoryMax=6G
+Nice=15
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ReadWritePaths=/srv/bought
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictRealtime=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+# Chromium also looks up network interfaces.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK

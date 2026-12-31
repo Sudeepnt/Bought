@@ -603,3 +603,11 @@ def test_until_it_is_switched_on_the_paper_is_prepared_as_before(newsroom, monke
     assert state["status"] == "awaiting_editorial" and "No server editorial/video worker" in state["detail"]
     assert dk.final_list(desk, day) == marker["ids"] and len(marker["ids"]) == 50, "the same fifty in the same order"
     assert len(json.loads((base / "candidate-check.json").read_text())["dated_candidate_ids"]) < len(wide["dated_candidate_ids"])
+
+
+def test_the_server_units_run_and_deploy_with_the_others():
+    root = films.ROOT / "deploy"
+    unit, setup, release = (root / "bought-production.service").read_text(), (root / "setup.sh").read_text(), (root / "release.sh").read_text()
+    assert "pipeline.production tick" in unit and "User=bought" in unit and "CPUQuota=" in unit
+    assert "deploy/bought-production.service deploy/bought-production.timer" in setup and setup.count("bought-production.timer") == 2
+    assert release.count("bought-production.timer") == 1 and release.count("bought-production.service") == 1

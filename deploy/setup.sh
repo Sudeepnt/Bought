@@ -160,13 +160,13 @@ chown root:root /etc/bought/bought.env
 chmod 600 /etc/bought/bought.env
 
 say "services"
-install -m 644 deploy/bought.service deploy/bought-bluesky.service deploy/bought-backup.service deploy/bought-backup.timer deploy/bought-mail.service deploy/bought-mail.timer deploy/bought-prepare.service deploy/bought-prepare.timer deploy/bought-social.service deploy/bought-social.timer /etc/systemd/system/
+install -m 644 deploy/bought.service deploy/bought-bluesky.service deploy/bought-backup.service deploy/bought-backup.timer deploy/bought-mail.service deploy/bought-mail.timer deploy/bought-prepare.service deploy/bought-prepare.timer deploy/bought-production.service deploy/bought-production.timer deploy/bought-social.service deploy/bought-social.timer /etc/systemd/system/
 install -m 644 deploy/Caddyfile /etc/caddy/Caddyfile
 [ ! -f /usr/local/sbin/bought-deploy ] || install -m 755 deploy/release.sh /usr/local/sbin/bought-deploy   # once deploy/setup-autodeploy.sh has run
 mkdir -p /etc/systemd/system/caddy.service.d
 printf '[Service]\nEnvironment=BOUGHT_DOMAIN=%s\nEnvironment=BOUGHT_ROOT=%s\n' "$DOMAIN" "$ROOT" > /etc/systemd/system/caddy.service.d/bought.conf
 systemctl daemon-reload
-systemctl enable --now bought.service bought-bluesky.service bought-backup.timer bought-mail.timer bought-prepare.timer bought-social.timer caddy >/dev/null
+systemctl enable --now bought.service bought-bluesky.service bought-backup.timer bought-mail.timer bought-prepare.timer bought-production.timer bought-social.timer caddy >/dev/null
 systemctl restart bought.service bought-bluesky.service
 systemctl restart caddy            # a restart, not a reload: Caddy must pick up its new group to read public/
 

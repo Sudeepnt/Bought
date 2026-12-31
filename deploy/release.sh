@@ -15,8 +15,8 @@ WAIT=${BOUGHT_DEPLOY_WAIT:-2400}            # seconds to wait for a quiet moment
 TRIES=${BOUGHT_DEPLOY_TRIES:-60}            # seconds to wait for the new version to answer
 MODELS=$ROOT/models
 KEPT=$ROOT/backups/web-before-deploy
-TIMERS=(bought-prepare.timer bought-mail.timer bought-social.timer bought-backup.timer)
-WORKERS=(bought-prepare.service bought-mail.service bought-social.service bought-backup.service)
+TIMERS=(bought-prepare.timer bought-production.timer bought-mail.timer bought-social.timer bought-backup.timer)
+WORKERS=(bought-prepare.service bought-production.service bought-mail.service bought-social.service bought-backup.service)
 
 [ "$(id -u)" = 0 ] || { echo "run as root"; exit 1; }
 umask 077
