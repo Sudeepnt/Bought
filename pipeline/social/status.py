@@ -148,7 +148,7 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
         return out
     if a:
         settings = a["settings"]
-        choices = [{"id": c["id"], "name": c["name"]} for c in settings.get("choices", []) if c["id"] == settings.get("choice")]
+        choices = [{"id": c["id"], "name": c.get("name") or c["id"]} for c in settings.get("choices", []) if c.get("id") and c["id"] == settings.get("choice")]
         out.update(name=a["name"], expires=a["expires_at"], choices=choices, choice=settings.get("choice", ""),
                    fields={k: settings[k] for k in ("privacy", "subreddit") if k in settings}, can_connect=oauth.app_ready(login))
         out["state"] = "reconnect" if a["status"] == "reconnect" else "connected"
@@ -156,6 +156,8 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
             out.update(can_check=False, detail=NOTES["x"])
         if a["status"] == "reconnect":
             out["detail"] = a.get("error") or "The sign-in ended."
+        elif platform == "pinterest" and env("BOUGHT_PINTEREST_STANDARD_ACCESS") != "1":
+            out.update(state="blocked", detail="Direct video Pins need Standard access. The public board can still be checked.")
         elif a["expires_at"] and not oauth.can_refresh(login) and store.parse(a["expires_at"]) - now < timedelta(days=DAYS_WARNING):
             out["state"] = "expiring"
             out["detail"] = f"This sign-in ends {a['expires_at'][:10]} and cannot be renewed automatically: connect again before then."

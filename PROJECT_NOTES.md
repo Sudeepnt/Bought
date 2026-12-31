@@ -205,6 +205,11 @@ processes the video. It skips stale slots and previous editions.
 - Direct X reads and posts stay off while `allow_paid_x=0`. A Buffer route
   uses its own free allowance. Direct Pinterest roundups stay blocked until
   the app actually has Standard access and `BOUGHT_PINTEREST_STANDARD_ACCESS=1`.
+  When switching, let Buffer finish all submitted Pins before unsetting
+  `CONNECT_BUFFER_PINTEREST_CHANNEL_ID` on the server. Keep the other channels.
+  Test the direct account and public board before the next video. Only the
+  direct API's matching Pin ID, owner, public board and video type complete
+  the receipt. A pending Pin must never be sent through a second route.
 - LinkedIn posts belong to the Bought Media company Page. A real LinkedIn
   Super Admin must authorize that Page with Buffer. Keep member login disabled
   in Bought. Never select the member profile as a publishing channel.

@@ -252,9 +252,55 @@ def test_trial_pinterest_cannot_send_and_reddit_or_tiktok_cannot_substitute(desk
                   settings={"choice": b, "choices": [{"id": b}]}, access_token="fixture")
     nets = pf.all_platforms(never, desk, NOW, fetch=never)
     assert run.post_one(desk, post(desk, "pinterest"), NOW, nets) == "waiting"
+    assert status.row(desk, "pinterest", NOW, SITE, nets)["state"] == "blocked"
+    with pytest.raises(pf.PostError, match="Standard access"):
+        nets["pinterest"].post({"kind": "roundup"})
     for platform in ("reddit", "tiktok"):
         with pytest.raises(pf.PostError):
             nets[platform].post({"kind": "roundup", "media": {"video": SITE + "/film.mp4"}})
+
+
+@pytest.mark.parametrize("bad", ["user", "board", "pin", "photo", "owner", "pending", ""])
+def test_direct_pinterest_requires_live_owner_and_public_video_receipt(desk, monkeypatch, bad):
+    monkeypatch.setenv("BOUGHT_PINTEREST_STANDARD_ACCESS", "1")
+    board, owner = brand.PINTEREST_BOARD, brand.HANDLES["pinterest"]
+    accounts.save(desk, NOW, "pinterest", name="@" + owner, external_id=owner, access_token="fixture",
+                  settings={"choices": [{"id": board, "name": "Bought Daily"}], "choice": board})
+    item = post(desk, "pinterest")
+    content = {**json.loads(item["media"]), "poster": SITE + "/cover.jpg", "pinterest_media_id": "movie"}
+    desk.execute("UPDATE social_posts SET media=? WHERE id=?", (json.dumps(content), item["id"]))
+    item = store.posts(desk)[0]
+    created = []
+    def api(method, url, headers, body=None, **kwargs):
+        assert headers == {"Authorization": "Bearer fixture"}
+        if method == "POST":
+            assert url.endswith("/pins") and body["board_id"] == board and body["media_source"]["media_id"] == "movie"
+            created.append(body)
+            return 201, {"id": "7345"}, {}
+        assert method == "GET"
+        if url.endswith("/user_account"):
+            return 200, {"id": "5" if bad == "user" else brand.PINTEREST_ACCOUNT, "username": owner}, {}
+        if url.endswith("/boards/" + board):
+            return 200, {"id": board, "privacy": "SECRET" if bad == "board" else "PUBLIC", "owner": {"username": owner}}, {}
+        if url.endswith("/media/movie"):
+            return 200, {"status": "succeeded"}, {}
+        assert url.endswith("/pins/7345")
+        return 200, {"id": "7345", "board_id": "123" if bad == "pin" else board,
+                     "is_owner": bad != "owner", "board_owner": {"username": owner},
+                     "media": {} if bad == "pending" else {"media_type": "image" if bad == "photo" else "video"}}, {}
+    nets = {"pinterest": pf.Pinterest(api, desk, NOW, fetch=never)}
+    result = run.post_one(desk, item, NOW, nets)
+    if bad in ("user", "board"):
+        assert result == "failed" and not created
+        return
+    assert result == "waiting" and store.posts(desk)[0]["status"] == "submitted"
+    assert run.post_one(desk, item, NOW, nets) == "waiting"
+    run.reconcile_submitted(desk, NOW, nets)
+    saved = store.posts(desk)[0]
+    assert len(created) == 1 and saved["external_id"] == "7345"
+    assert saved["status"] == ("submitted" if bad == "pending" else "restricted" if bad else "posted")
+    if not bad:
+        assert saved["url"] == "https://www.pinterest.com/pin/7345/"
 
 
 def test_latest_edition_only_and_no_old_manual_replays(desk):

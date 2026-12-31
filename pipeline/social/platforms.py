@@ -486,10 +486,30 @@ class Pinterest(Net):
     name = "pinterest"
     login = "pinterest"
 
+    def verify_board(self):
+        """A cached board in Buffer or the desk might no longer be public."""
+        self.require_brand()
+        board = self.call("GET", "https://api.pinterest.com/v5/boards/" + brand.PINTEREST_BOARD,
+                          "Pinterest board", headers=self.auth())
+        owner = board.get("owner") or {}
+        if (board.get("id") != brand.PINTEREST_BOARD or board.get("privacy") != "PUBLIC"
+                or not isinstance(owner, dict) or brand.handle(owner.get("username")) != brand.HANDLES["pinterest"]):
+            raise PostError("Pinterest did not confirm Bought Media's public Bought Daily board.")
+
     def check(self) -> str:
-        return "@" + self.call("GET", "https://api.pinterest.com/v5/user_account", "Pinterest account", headers=self.auth()).get("username", "")
+        self.require_brand()
+        user = self.call("GET", "https://api.pinterest.com/v5/user_account", "Pinterest account", headers=self.auth())
+        if str(user.get("id")) != brand.PINTEREST_ACCOUNT or brand.handle(user.get("username")) != brand.HANDLES["pinterest"]:
+            raise PostError(brand.reason("pinterest"))
+        self.verify_board()
+        return "@" + user["username"]
 
     def post(self, post: dict) -> dict:
+        daily = post.get("kind") == "roundup"
+        if daily:
+            if env("BOUGHT_PINTEREST_STANDARD_ACCESS") != "1":
+                raise PostError("Pinterest Standard access is required for direct video Pins.")
+            self.check()
         board = accounts.selected(self.account())["id"]
         poster = post["media"].get("poster")
         vurl, _ = self.video(post)
@@ -528,7 +548,30 @@ class Pinterest(Net):
         body = {"board_id": board, "title": self.title(post, 100), "description": post["text"].replace("{link}", "").strip()[:500], "link": post["link"],
                 "media_source": {"source_type": "video_id", "media_id": media_id, "cover_image_url": poster}}
         b = self.call("POST", "https://api.pinterest.com/v5/pins", "Pinterest pin", headers=self.auth(), body=body)
+        if daily:
+            # An upload and a successful create response do not confirm a public video Pin.
+            pin = str(b.get("id") or "")
+            if not re.fullmatch(r"[1-9][0-9]*", pin):
+                raise PostError("Missing Pinterest receipt. Check the board before retrying.")
+            return {"id": pin, "pending": True}
         return {"id": b["id"], "url": f"https://www.pinterest.com/pin/{b['id']}/"}
+
+    def poll(self, post_id: str) -> dict:
+        bad = {"status": "restricted", "detail": "Pinterest could not confirm a video Pin on Bought Daily."}
+        if not re.fullmatch(r"[1-9][0-9]*", post_id):
+            return bad
+        self.verify_board()
+        pin = self.call("GET", f"https://api.pinterest.com/v5/pins/{post_id}", "Pinterest video receipt", headers=self.auth())
+        owner, content = pin.get("board_owner"), pin.get("media")
+        if (pin.get("id") != post_id or pin.get("board_id") != brand.PINTEREST_BOARD
+                or pin.get("is_owner") is not True or not isinstance(owner, dict)
+                or brand.handle(owner.get("username")) != brand.HANDLES["pinterest"]):
+            return bad
+        if not content:
+            return {"status": "pending"}
+        if not isinstance(content, dict) or content.get("media_type") != "video":
+            return bad
+        return {"status": "sent", "externalLink": f"https://www.pinterest.com/pin/{post_id}/"}
 
     def metrics(self, external_id: str):
         day = time.strftime("%Y-%m-%d", time.gmtime(self.now.timestamp() if self.now else time.time()))
@@ -941,15 +984,7 @@ class Buffer(Net):
             raise PostError(brand.reason(self.name))
 
     def _verify_public_board(self):
-        # Buffer caches boards. Check privacy and ownership live before posting.
-        native = Pinterest(self.http, self.desk, self.now)
-        native.require_brand()
-        board = native.call("GET", "https://api.pinterest.com/v5/boards/" + brand.PINTEREST_BOARD,
-                            "Pinterest board", headers=native.auth())
-        owner = board.get("owner") or {}
-        if (board.get("id") != brand.PINTEREST_BOARD or board.get("privacy") != "PUBLIC"
-                or not isinstance(owner, dict) or brand.handle(owner.get("username")) != brand.HANDLES["pinterest"]):
-            raise PostError("Pinterest did not confirm Bought Media's public Bought Daily board.")
+        Pinterest(self.http, self.desk, self.now).verify_board()
 
     def check(self) -> str:
         extra = {"pinterest": self.BOARD_FIELDS, "tiktok": "externalLink"}.get(self.name, "")
