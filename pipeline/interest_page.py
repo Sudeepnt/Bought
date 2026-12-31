@@ -13,7 +13,7 @@ CATEGORIES = ("AI", "Technology", "Business", "Founders", "Launches", "Geopoliti
 ENOUGH = 20                       # readers who saw a category's stories before its row is coloured and compared
 ENOUGH_HERE = 5                   # the same for one place on the page
 TOP = 5
-RAMP = ("#cce3fd", "#b6d5f8", "#9dc8f7", "#84b9f3", "#6aabf1", "#519ced", "#338ced", "#2370cd")      # one hue, light to dark; dark text on all but the last
+RAMP = ("#e3f5d9", "#c6eaaf", "#a5dd83", "#d2e868", "#fbe653", "#fdc344", "#fc9640", "#f65f41")      # green, yellow, red like any heat map (the owner's choice); dark text on all
 
 pct = lambda v: "–" if v is None else f"{v * 100:.0f}%" if v >= .0995 or v == 0 else f"{v * 100:.1f}%"
 brief = lambda v: "–" if v is None else f"{v:.1f}s" if v < 9.95 else secs(round(v))
@@ -31,7 +31,7 @@ COLUMNS = (("stopped", "Stopped at it", pct, "of the readers it passed on screen
 CSS = """
 .heat td,.heat th{text-align:center;padding:9px 6px;border-bottom:0;vertical-align:middle}.heat th{white-space:normal;vertical-align:bottom;line-height:1.25;min-width:74px}.heat td{font-variant-numeric:tabular-nums;border:2px solid var(--paper);border-radius:6px;white-space:nowrap}
 .heat table{border-collapse:separate;border-spacing:0}.heat th:first-child,.heat td:first-child{text-align:left;position:sticky;left:0;background:var(--paper);font-weight:600;padding-left:2px;z-index:1}.heat td:first-child small{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}
-.heat td.few{color:var(--muted)}.heat td.dark{color:#fff}.heat td[data-tip]:hover{outline:2px solid var(--ink);outline-offset:-2px}
+.heat td.few{color:var(--muted)}.heat td[data-tip]:hover{outline:2px solid var(--ink);outline-offset:-2px}
 .scale{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}.scale span{display:inline-flex;gap:2px}.scale i{width:18px;height:10px;border-radius:2px}.say{margin:0 0 10px;font-size:14px}
 @media (max-width:640px){.heat td,.heat th{font-size:13px}.heat th{font-size:11.5px;min-width:66px}}
 """
@@ -84,7 +84,7 @@ def heat(rows: list[tuple[str, dict]]) -> str:
             else:
                 step = min(int(v / top[key] * len(RAMP)), len(RAMP) - 1) if top[key] else 0
                 paint = f' style="background:{RAMP[step]}"' if v else ""
-                cells.append(f'<td{" class=dark" if v and step == len(RAMP) - 1 else ""}{paint} data-tip="{e(name)}: {say(v)} {e(means)}">{say(v)}</td>')
+                cells.append(f'<td{paint} data-tip="{e(name)}: {say(v)} {e(means)}">{say(v)}</td>')
         out.append(f"<tr>{''.join(cells)}</tr>")
     head = "".join(f"<th>{e(label)}</th>" for _, label, *_ in COLUMNS)
     scale = "".join(f'<i style="background:{c}"></i>' for c in RAMP)

@@ -147,7 +147,8 @@ Built in `pipeline/engine/` (parts 2, 3, 4, 6 and the ranking for 5)
 - When on, Codex's brief holds the 65: it must use the 50 or name a report unusable, spares only fill gaps, and every section keeps the minimum (`production/editor.py`).
 - Geopolitics keeps at least 7 stories and Business and Founders 6 each, because the three films need them (`FILM_FLOORS`).
 - What one visitor alone could have caused never lifts a story. Comments are counted as messages today; a `commenters` number per story would be better.
-- Home's map of the paper is `paper_map.py`: the Advertise page's newspaper drawing without ad spots, laid out like the newest issue and coloured by taps, time or reach.
+- Home's map of the paper is `paper_map.py`: the Advertise page's newspaper drawing without ad spots, laid out like the newest issue, with a glowing heat map
+  (green, yellow, red; the owner's choice, no blue) of taps, time or reach over it. The glow sits in the middle of a part: we count parts, not points.
   `stats.js` counts the parts (films, numbers, a page's first card...) as `boxes`; `interest_data.paper()` reads them. The Advertise page itself stays hidden.
 - `engine/page.py section(desk)` is the part for Home. `engine/outside.py rank_for_social()` is not connected to anything.
 

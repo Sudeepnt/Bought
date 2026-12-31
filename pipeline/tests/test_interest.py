@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from pipeline import analytics, discussion, interest_data, interest_page, paper_map, reader_activity
+from pipeline import analytics, discussion, interest_data, interest_page, paper_map, reader_activity, server
 from pipeline import desk as dk
 from pipeline.tests.test_dashboard import MAC, PHONE, collector
 from pipeline.tests.test_desk import env, public, web          # noqa: F401  (fixtures)
@@ -275,6 +275,9 @@ def test_the_drawing_follows_the_real_paper():
     assert "Most tapped: Technology." in page and "60% of readers tapped" in page and "All its stories are in the films." in page
     assert "only 5 readers so far" in page and page.index("More stories (2)") < page.index("The films (1)") < page.index("Page 4 · Business")
     assert "tm-sp" not in page and "Bid" not in page                                                                    # no ad spots
+    warm = lambda name: page.split(f"<span>{name}</span>")[0].rsplit("<div", 1)[1]
+    assert "data-heat" in warm("The films (1)") and "data-heat" not in warm("Page 3 · Technology")                       # heat lies on the parts, not on a page's heading
+    assert "data-heat" not in page.split('data-tip="AI, story 1:')[0].rsplit("<div", 1)[1]                               # five readers are no heat
 
 
 def test_the_map_is_on_home_before_anyone_has_read_anything(web, public):              # noqa: F811
@@ -284,3 +287,5 @@ def test_the_map_is_on_home_before_anyone_has_read_anything(web, public):       
     (folder.parent / "index.json").write_text(json.dumps({"dates": [folder.name]}))
     page = web.call("GET", "/admin/dashboard", cookie=web.login()).text
     assert page.count('id="map"') == 1 and "No numbers yet. They start with the first issue" in page
+    policy = web.call("GET", "/admin/dashboard", cookie=web.login()).headers["Content-Security-Policy"]
+    assert "data-heat=" not in page and paper_map.JS in page and server.sec.script_hash(paper_map.JS) in policy         # the browser may run what draws the heat
