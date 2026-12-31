@@ -12,7 +12,7 @@ const Shots={
  },
  place(){
   const host=$("shots");if(!host)return;
-  const seen=new Set(),articles=$$("#pages #lead,#pages .card,#pages .inbrief li[data-id]").filter(el=>{const id=el.id==='lead'?0:+el.dataset.id;if(seen.has(id))return false;seen.add(id);return true;});
+  const seen=new Set(),articles=$$("#pages #lead,#pages .card,#pages .inbrief li[data-id]").filter(el=>{const id=+el.dataset.id;if(seen.has(id))return false;seen.add(id);return true;});
   const anchor=articles[Math.min(5,articles.length)-1];if(!anchor)return;
   if(anchor.tagName==='LI'){const slot=document.createElement('li');slot.className='shot-list-slot';anchor.after(slot);slot.append(host);}else anchor.after(host);
  },

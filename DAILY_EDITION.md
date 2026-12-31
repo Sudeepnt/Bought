@@ -1,3 +1,9 @@
+## Front-page lead preference, 31 December 2026
+
+Choose a lead with clear international relevance and prefer a verified original-source
+image that reads well at front-page size. Use the sections for stories that mainly
+serve one country or market. Missing images may still use the standard text layout.
+
 ## Original-source checks from the December 31 edition
 
 The existing VPS preparation service screens the eligible pool in batches of

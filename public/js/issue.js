@@ -5,6 +5,7 @@ const getJSON=async u=>{const b=booted(u);if(b!==undefined)return b;const r=awai
 const clearObj=o=>Object.keys(o).forEach(k=>delete o[k]);
 let NEWSROOM_TOTALS=null, NEWSROOM_TOTALS_FAILED=false;
 const Data={
+ lead(){return S.find(story=>story.sz==="lead")||S[0]},
  async refreshTotals(){
   try{const r=await fetch("/api/newsroom/stats",{cache:"no-store"});if(!r.ok)throw Error("Totals unavailable");NEWSROOM_TOTALS=await r.json();NEWSROOM_TOTALS_FAILED=false;}catch{NEWSROOM_TOTALS_FAILED=true;}
   if($("engine"))$("engine").innerHTML=engineHTML(ISSUE_DAY);
@@ -41,7 +42,10 @@ const Data={
   }
   const videoCovered=new Set((d.videos||[]).flatMap(v=>(v.chapters||[]).map(ch=>ch.id)));
   clearObj(LAYOUT);CATS.forEach(c=>{const ids=S.filter(s=>s.cat===c.name&&!["lead","top"].includes(s.sz)&&(date<"2026-12-29"||!videoCovered.has(s.uid)));LAYOUT[c.name]={main:ids.filter(s=>s.sz!=="b").map(s=>s.id),briefs:ids.filter(s=>s.sz==="b").map(s=>s.id)}});
-  ORDER.length=0;ORDER.push(...S.filter(s=>["lead","top"].includes(s.sz)).map(s=>s.id),...CATS.flatMap(c=>[...LAYOUT[c.name].main,...LAYOUT[c.name].briefs]));
+  const lead=Data.lead();
+  ORDER.length=0;
+  if(lead)ORDER.push(lead.id);
+  ORDER.push(...S.filter(s=>s!==lead&&s.sz==="top").map(s=>s.id),...CATS.flatMap(c=>[...LAYOUT[c.name].main,...LAYOUT[c.name].briefs].filter(id=>id!==lead?.id)));
   NUMS.length=0;NUMS.push(...(d.nums||[]));BRIEF.length=0;BRIEF.push(...(d.brief||[]));
   clearObj(POLLS);Object.assign(POLLS,d.polls||{});clearObj(RX);Object.assign(RX,d.rx||{});
   P.read=new Set(store.get("bought-read-"+date,[]));

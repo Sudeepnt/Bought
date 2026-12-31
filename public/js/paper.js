@@ -102,8 +102,10 @@ const Paper={
   $("m-issue").textContent="Issue No. "+newspaperNo(ISSUE_DAY);Issue.nav();$("engine").innerHTML=engineHTML(ISSUE_DAY);
   if(!S.length){$("lead").innerHTML=`<p class="no-issue-note">Today's issue isn't out yet. The next one arrives at ${esc(PUBLISH_LABEL)}.</p>`;return}
   $("top-spot").innerHTML=spotHTML("top","banner");
-  const L=S[0];$("lead").style.setProperty("--c",catColor(L.cat));
-  $("lead").innerHTML=`${L.video?`<div class="media">${vidHTML(0,L,"auto")}</div>`:L.picture?`<div class="media">${picHTML(L,true)}</div>`:""}<div class="txt" data-id="0"><div class="kick"><span>Lead story · ${esc(L.kick)}</span>${fmtBadge(L)}</div><h2 class="hl${L.t.length>80?" long":""}"><a href="#paper" data-open="0">${esc(L.t)}</a></h2>${L.dek?`<p class="dek">${esc(L.dek)}</p>`:""}${byline(L)}<button type="button" class="cta" data-open="0">Read the full story</button></div>${POLLS[0]?`<div class="lead-poll">${pollHTML(0)}</div>`:""}`;
+  const L=Data.lead(),lead=$("lead");
+  lead.dataset.id=L.id;
+  lead.style.setProperty("--c",catColor(L.cat));
+  lead.innerHTML=`${L.video?`<div class="media">${vidHTML(L.id,L,"auto")}</div>`:L.picture?`<div class="media">${picHTML(L,true)}</div>`:""}<div class="txt" data-id="${L.id}"><div class="kick"><span>Lead story · ${esc(L.kick)}</span>${fmtBadge(L)}</div><h2 class="hl${L.t.length>80?" long":""}"><a href="#paper" data-open="${L.id}">${esc(L.t)}</a></h2>${L.dek?`<p class="dek">${esc(L.dek)}</p>`:""}${byline(L)}<button type="button" class="cta" data-open="${L.id}">Read the full story</button></div>${POLLS[L.id]?`<div class="lead-poll">${pollHTML(L.id)}</div>`:""}`;
   $("brief").innerHTML=BRIEF.map(([id,t])=>`<li><button type="button" data-open="${id}">${esc(t)}</button></li>`).join("");
   $("tops").innerHTML=[1,2,3].filter(id=>S[id]&&S[id].sz==="top").map((id,i)=>card(S[id],{sz:"top",rank:i+1})).join("");
   $("pulse").innerHTML=POLLS.pulse?`<div class="pulse-l"><span class="eyebrow">The Pulse</span><p>One question a day. Results update live.</p></div>${pollHTML("pulse")}`:"";
