@@ -64,6 +64,8 @@ def delivery_summary(posts, connections, cfg, latest=None):
         states = {p["status"] for p in items}
         if count == 3:
             why = "Delivered through Buffer" if any(json.loads(p["features"]).get("provider") == "buffer" for p in items) else "Delivered"
+            if c.get("state") == "reconnect":
+                why += ". Reconnect before the next release."
         elif "restricted" in states:
             why = "Check visibility or approval on the existing upload."
         elif "failed" in states:
@@ -130,6 +132,10 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
         out.update(state="connected" if ok else "keys_missing", needs=[] if ok else list(KEYS[platform]), can_check=ok,name=saved['name'] if saved else None)
         return out
     a = brand.publishing_account(desk, platform)
+    if platform == "reddit" and not a and not oauth.app_ready(login):
+        out.update(state="blocked", callback=None, can_check=False,
+                   detail="Reddit needs approved native video publishing for Bought’s own profile. Link posts are disabled for daily videos.")
+        return out
     if platform == "tiktok" and not a and not oauth.app_ready(login):
         # Direct app keys only unlock the private test uploader. The daily
         # publisher needs a verified partner route before it can send.

@@ -4,9 +4,36 @@ from __future__ import annotations
 from datetime import timedelta
 
 from . import accounts, brand, oauth, store
-from .platforms import PostError, http
+from .platforms import InstagramGrantError, PostError, http
 
 RETRY_AFTER = timedelta(minutes=5)
+
+
+def instagram_ready(net, now, *, due=False) -> bool:
+    """Check Unified Login hourly and before dispatch. Never upload on a failed check."""
+    a = accounts.get(net.desk, "instagram")
+    if not a or not a["settings"].get("unified_login"):
+        return True
+    if a["status"] != "connected" or not brand.matches("instagram", a):
+        return False
+    if a["tried_at"]:
+        elapsed = now - store.parse(a["tried_at"])
+        if a["error"] and elapsed < RETRY_AFTER:
+            return False
+        if not due and not a["error"] and elapsed < timedelta(hours=1):
+            return True
+    state, problem = "connected", None
+    try:
+        net.check()
+    except InstagramGrantError as e:
+        state, problem = "reconnect", str(e)
+    except (PostError, KeyError, TypeError, ValueError):
+        problem = "Instagram access check unavailable. The server will check again in five minutes."
+    # A simultaneous new sign-in must not be overwritten by the old check.
+    updated = net.desk.execute("""UPDATE social_accounts SET status=?, error=?, tried_at=?
+        WHERE platform='instagram' AND access_token=? AND status='connected'""",
+        (state, problem, store.stamp(now), a["access_token"])).rowcount
+    return bool(updated and not problem)
 
 
 def due(a: dict, now) -> bool:

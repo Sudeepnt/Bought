@@ -9,6 +9,8 @@ from urllib.parse import urljoin, urlsplit
 
 from . import store
 
+FIRST_DAILY_ROUNDUPS = "2026-12-27"
+
 LIMITS = {"bluesky": 300, "x": 280, "linkedin": 3000, "discord": 1900, "youtube": 4000, "pinterest": 480, "instagram": 2000, "threads": 480, "facebook": 3000,
           "reddit": 300, "tiktok": 140, "snapchat": 250}
 NO_LINK = ("instagram", "tiktok", "snapchat")        # links in these captions are not clickable: say where to find the story instead
@@ -91,7 +93,11 @@ def order_stories(stories: list, lifts: dict, rng: random.Random, explore: float
 def plan(desk, issue: dict, site: str, live_at: datetime, now: datetime, lifts: dict | None = None, rng: random.Random | None = None) -> int:
     """Plan the issue's posts on every enabled network. Safe to run again: what is planned already stays as it was. Returns how many are new."""
     rng = rng or random.Random()
-    cfg = store.settings(desk)
+    if issue.get("review_only") or issue.get("private_review"):
+        raise ValueError("Private reviews cannot become social posts")
+    if not issue.get("videos") and issue["issue"] >= FIRST_DAILY_ROUNDUPS:
+        raise ValueError("Three published roundup videos are required")
+    cfg = store.settings(desk, legacy_stories=not issue.get('videos'))
     if issue.get('videos'):
         return plan_roundups(desk, issue, site, live_at, now, cfg)
     explore = float(cfg["explore"])
@@ -120,11 +126,15 @@ def plan_roundups(desk, issue, site, live_at, now, cfg):
     """Exactly the three published films per enabled network, never per-story films."""
     from ..edition_contract import require_count, require_roundups
     require_count(issue['stories']); require_roundups(issue)
-    if issue.get('review_only'):
+    if issue.get('review_only') or issue.get('private_review'):
         raise ValueError('Private reviews cannot become social posts')
-    slots = sorted(int(x) for x in cfg['slots'].split(',') if x.strip().isdigit())
-    if len(slots) < 3:
-        raise ValueError('Three daily videos require at least three posting slots')
+    slots = store.video_slots(cfg['slots'], stored=True)
+    # Check the entire set before queuing the first upload, even across worker restarts.
+    sources = [urljoin(site.rstrip('/')+'/', v.get('playback') or v['video']) for v in issue['videos']]
+    if any(urlsplit(url).netloc != urlsplit(site).netloc or not url.startswith('https://') for url in sources):
+        raise ValueError('Social video must come from Bought storage')
+    if len({urlsplit(url).path for url in sources}) != 3 or len({v['video'] for v in issue['videos']}) != 3:
+        raise ValueError('Each posting slot needs its own distinct video')
     # Earlier planners queued text announcements for grouped papers with no
     # per-story movies. Supersede those unsent drafts, preserving posted history.
     desk.execute("UPDATE social_posts SET status='skipped',error='Replaced by three issue-level videos.' WHERE issue=? AND kind IN ('issue','story') AND status IN ('planned','failed')", (issue['issue'],))
@@ -133,10 +143,7 @@ def plan_roundups(desk, issue, site, live_at, now, cfg):
         if cfg[f'enabled_{platform}'] != '1':continue
         cap = min(3, int(cfg[f'max_{platform}']))
         for index, video in enumerate(issue['videos'][:cap]):
-            path = video.get('playback') or video['video']
-            url = urljoin(site.rstrip('/')+'/',path)
-            if urlsplit(url).netloc != urlsplit(site).netloc or not url.startswith('https://'):
-                raise ValueError('Social video must come from Bought storage')
+            url = sources[index]
             headline=f"Here's what happened in the last 24 hours: {video['title']}. {len(video['chapters'])} stories."
             text=clip(headline,LIMITS[platform]-LINK_LEN-50)+'\n\n'+tail(platform,{})
             media=dict(video=url,reel=url,poster=urljoin(site.rstrip('/')+'/',video.get('poster') or ''),

@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 from .admin_pages import e, ist, notes, safe_link, shell
-from .social import brand, learn, status as sstat, store
+from .social import brand, learn, schedule, status as sstat, store
 
 CSS = """<style>
 .sp td{font-size:13px}.sp .tx{max-width:380px;white-space:pre-line}.pill{display:inline-block;padding:0 7px;border-radius:99px;font-size:11.5px;background:#e6e0d2}
@@ -20,6 +20,8 @@ form.inline{display:inline}form.inline button{border:1px solid #bdb5a4;backgroun
 .daily-networks li{display:grid;grid-template-columns:90px 40px 1fr;align-items:baseline;gap:8px;border-top:1px solid var(--rule);padding:8px 0;font-size:13px}
 .daily-networks .pill{text-align:center}.daily-networks small{overflow-wrap:anywhere;color:var(--muted);font-size:13px}
 .pill.blocked,.pill.restricted{background:#f6dcd6;color:#7c2b1b}.pill.configured,.pill.sending{background:#efe3c4;color:#6a4d05}
+.video-clocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,164px),1fr));gap:12px;margin:12px 0}
+.video-clocks label{margin:0}.video-clocks input{display:block;width:100%;font-size:16px;margin:6px 0}
 </style>"""
 NAMES = sstat.LABELS
 FEATURE_NAMES = {"style": "text style", "category": "section", "hour": "hour (UTC)", "weekday": "weekday (0 = Monday)", "has_video": "has a video", "has_number": "number in the headline",
@@ -44,7 +46,29 @@ def _readiness(rows, conns, cfg, latest=None):
             '<p class="hint">Only distinct video uploads with delivery receipts count. Manual Snapchat drafts are listed separately below.</p></div>')
 
 
-def page(rows, conns, cfg, analysis, totals, message="", error="", community=None, latest=None) -> str:
+def _schedule(cfg, release):
+    if release is None:
+        return ""
+    notice = ""
+    try:
+        times = schedule.clocks(release, cfg["slots"])
+    except ValueError:
+        times = schedule.clocks(release, store.DEFAULTS["slots"])
+        notice = '<p role="alert">Saved times are invalid. Check and save the suggested times below.</p>'
+    fields = "".join(
+        f'<label>Video {i} · {at:%d %b}<input type="time" name="video_{i}" value="{at:%H:%M}" required></label>'
+        for i, at in enumerate(times, 1))
+    return f"""<div class="card" id="video-times"><h2>Daily video times · IST</h2>{notice}
+<p>Next regular release · {release:%d %b at %H:%M} IST. Each connected channel gets one video per slot.</p>
+<form method="post" action="/admin/social/settings">
+<input type="hidden" name="release_ist" value="{release:%H:%M}">
+<div class="video-clocks">{fields}</div>
+<p class="hint">Choose three times in order from release. The schedule follows the paper if publication moves.
+Saving changes future releases only. Posts already queued keep their times.</p>
+<button class="b g">Save video times</button></form></div>"""
+
+
+def page(rows, conns, cfg, analysis, totals, message="", error="", community=None, latest=None, release=None) -> str:
     on = cfg["auto_post"] == "1"
     switch = (f'<form method="post" action="/admin/social/settings" class="row"><input type="hidden" name="auto_post" value="{"0" if on else "1"}">'
               f'<button class="b {"r" if on else ""}">{"Stop posting" if on else "Start posting"}</button> '
@@ -106,7 +130,8 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
             acts += (f'<small><a href="{safe_link(media.get("reel") or media.get("video") or "")}" target="_blank" rel="noopener noreferrer">film</a></small><br>'
                      f'<form class="inline" method="post" action="/admin/social/mark"><input type="hidden" name="id" value="{p["id"]}"><button>Mark as posted</button></form>')
         elif p["status"] in ("planned", "failed"):
-            acts += f'<form class="inline" method="post" action="/admin/social/post"><input type="hidden" name="id" value="{p["id"]}"><button>Post now</button></form> '
+            if not (p["kind"] == "roundup" and p["platform"] == "reddit"):
+                acts += f'<form class="inline" method="post" action="/admin/social/post"><input type="hidden" name="id" value="{p["id"]}"><button>Post now</button></form> '
             acts += f'<form class="inline" method="post" action="/admin/social/skip"><input type="hidden" name="id" value="{p["id"]}"><button>Skip</button></form>'
         status = f'<span class="pill {p["status"]}">{p["status"]}</span>' + (f'<br><small>{e(p["error"])}</small>' if p["error"] else "")
         return (f'<tr><td>{ist(p["posted_at"] or p["scheduled_at"])}</td><td>{NAMES.get(p["platform"], e(p["platform"]))}<br><small>{e(p["kind"])} · {e(json.loads(p["features"]).get("style", ""))}</small></td>'
@@ -123,6 +148,7 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
     form = "".join(f'<label class="chk"><input type="checkbox" name="enabled_{p}" value="1"{" checked" if cfg[f"enabled_{p}"] == "1" else ""}> {NAMES[p]}, up to <input type="number" name="max_{p}" value="{e(cfg[f"max_{p}"])}" min="0" max="10" style="width:60px"> a day</label>' for p in store.PLATFORMS)
     body = f"""{notes(message, error)}<h1>Social</h1><p class="sub">The three published daily video briefings go to connected networks, with links back to the dated edition. Missing sign-ins and manual publishing remain visible below. Post metrics and genuine visits are recorded separately from link-preview robots.</p>
 {ready}<div class="card">{switch}<p class="row" style="margin-top:10px">{controls}</p></div>
+{_schedule(cfg, release)}
 <div class="card"><h2>Connections</h2><div class="conns">{nets}</div><p class="hint">With posting ON, due videos can publish as soon as a connection is verified. Test only reads the account. Secrets are never displayed.</p></div>
 {community_panel}
 <div class="card"><h2>Posts</h2><div class="wrap"><table class="sp stack"><tr><th>When (IST)</th><th>Network</th><th>Text</th><th>Status</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Shares</th><th class="n">Replies</th><th class="n">Clicks</th><th></th></tr>{table}</table></div>
@@ -130,6 +156,6 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
 <div class="two"><div class="card"><h2>What works <small>{analysis["posts_scored"]} posts with numbers</small></h2><p class="hint">Better than a typical post on the same network:</p><ul>{li(analysis["best"])}</ul><p class="hint">Worse:</p><ul>{li(analysis["worst"])}</ul>
 <p class="hint">Top posts:</p><ol>{top}</ol></div>
 <div class="card"><h2>For the editor's AI <small>paste into the daily chat</small></h2><textarea class="dg" readonly onclick="this.select()">{e(learn.words(analysis))}</textarea></div></div>
-<div class="card"><h2>Settings</h2><form method="post" action="/admin/social/settings">{form}<p class="hint">Minutes after the issue goes live, one per slot:</p><input type="text" name="slots" value="{e(cfg["slots"])}" style="max-width:260px">
+<div class="card"><h2>Channel settings</h2><form method="post" action="/admin/social/settings"><input type="hidden" name="channels" value="1">{form}
 <p class="hint">Share of posts that try something new instead of the best-known choice (0 to 1):</p><input type="text" name="explore" value="{e(cfg["explore"])}" style="max-width:100px"><p style="margin-top:12px"><button class="b">Save</button></p></form></div>"""
     return shell("Social", "social", body).replace("</head>", CSS + "</head>")

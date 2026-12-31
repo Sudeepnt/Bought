@@ -229,7 +229,13 @@ processes the video. It skips stale slots and previous editions.
   and investigate before any retry. The direct private test uploader remains
   blocked for daily videos.
 
-The existing social worker uses the configured slots after release. Review
+The existing social worker handles all daily uploads from the server. From
+31 December, use the Social page to change the three times shown in IST.
+The defaults follow actual public release by 15, 495 and 975 minutes. The
+clock shifts with the Chatham release offset and any delay. Saving times
+preserves existing rows and channel settings. Recovery spaces overdue videos
+on one channel by an hour or the configured gap if shorter, within the existing
+12-hour window. An unanswered upload is never counted as a receipt. Review
 `/admin/social` for each delivery and `python -m pipeline social check --platform youtube`
 for a read-only channel check. Use the private desk to initiate direct OAuth.
 Callback URLs follow `https://bought.media/oauth/<login>/callback`.
@@ -246,6 +252,10 @@ at `https://bought.media/oauth/meta/callback` and
 `https://bought.media/oauth/instagram/callback`, respectively. The Instagram
 system user selects the assigned professional account by username. Facebook
 and Instagram reconnections preserve each other's account records.
+The social worker checks the Unified Login profile and publishing quota hourly
+and before a due transfer. A revoked grant leaves the videos queued and shows
+the reconnect action. Temporary read failures wait five minutes. A new grant
+must pass the publishing check before it can replace a saved connection.
 
 Threads uses its own `BOUGHT_THREADS_APP_ID`, `BOUGHT_THREADS_APP_SECRET` and
 `BOUGHT_THREADS_USERNAME` with `https://bought.media/oauth/threads/callback`.

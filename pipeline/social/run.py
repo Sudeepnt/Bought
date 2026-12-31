@@ -6,7 +6,7 @@ import logging
 import fcntl
 from datetime import datetime, timedelta
 
-from . import accounts, brand, compose, learn, platforms as pf, session, store
+from . import accounts, brand, compose, learn, platforms as pf, schedule, session, store
 
 log = logging.getLogger("bought.social")
 STALE_HOURS = 12                      # a post that missed its slot by this long is dropped, not posted late
@@ -20,19 +20,26 @@ def plan_issue(desk, issue: dict, site: str, live_at: datetime, now: datetime) -
 
 
 def plan_live(desk, now: datetime, site: str, public_dir) -> int:
-    """Plan every issue that went live in the last 36 hours and has no posts yet."""
+    """Only the most recent public release is eligible. Never rebase its clock on a restart."""
     if not site:
         return 0
     store.migrate(desk)
-    new = 0
-    for r in desk.execute("SELECT date, live_at FROM issues WHERE state='live' AND live_at IS NOT NULL AND live_at>=?", (store.stamp(now - timedelta(hours=36)),)).fetchall():
-        try:
-            issue = json.loads((public_dir / "issues" / r["date"] / "issue.json").read_text())
-        except (OSError, ValueError):
-            continue
-        if not issue.get('videos') and desk.execute("SELECT 1 FROM social_posts WHERE issue=? LIMIT 1", (r['date'],)).fetchone():continue
-        new += plan_issue(desk, issue, site, store.parse(r["live_at"]), now)
-    return new
+    current = desk.execute("""SELECT date, live_at FROM issues WHERE state='live' AND live_at BETWEEN ? AND ?
+                              ORDER BY live_at DESC LIMIT 1""",
+                           (store.stamp(now - timedelta(hours=36)), store.stamp(now))).fetchone()
+    if not current:
+        return 0
+    date = current["date"]
+    try:
+        issue = json.loads((public_dir / "issues" / date / "issue.json").read_text())
+    except (OSError, ValueError):
+        return 0
+    if issue.get("issue") != date or issue.get("review_only") or issue.get("private_review"):
+        return 0
+    if not issue.get("videos") and (date >= compose.FIRST_DAILY_ROUNDUPS or
+            desk.execute("SELECT 1 FROM social_posts WHERE issue=? LIMIT 1", (date,)).fetchone()):
+        return 0
+    return plan_issue(desk, issue, site, store.parse(current["live_at"]), now)
 
 
 def post_one(desk, post, now: datetime, nets: dict) -> str:
@@ -49,14 +56,19 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
     if post["kind"] == "roundup":
         stale = store.parse(post["scheduled_at"]) < now - timedelta(hours=STALE_HOURS)
         if desk.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='issues'").fetchone():
-            live = desk.execute("SELECT date FROM issues WHERE state='live' AND live_at IS NOT NULL ORDER BY live_at DESC LIMIT 1").fetchone()
+            live = desk.execute("SELECT date FROM issues WHERE state='live' AND live_at<=? ORDER BY live_at DESC LIMIT 1",
+                                (store.stamp(now),)).fetchone()
             stale = stale or not live or live["date"] != post["issue"]
         if stale:
             desk.execute("UPDATE social_posts SET status='skipped',error='Outside the current public edition or posting window.' WHERE id=? AND status IN ('planned','failed')", (post["id"],))
             return "waiting"
         if isinstance(net, pf.Pinterest) and pf.env("BOUGHT_PINTEREST_STANDARD_ACCESS") != "1":
             return "waiting"
-    claimed = desk.execute("UPDATE social_posts SET status='sending',error=NULL WHERE id=? AND status IN ('planned','failed')", (post['id'],)).rowcount
+    features = json.loads(post["features"])
+    if post["kind"] == "roundup":
+        features["dispatched_at"] = store.stamp(now)
+    claimed = desk.execute("UPDATE social_posts SET status='sending',error=NULL,features=? WHERE id=? AND status IN ('planned','failed')",
+                           (json.dumps(features), post['id'])).rowcount
     if not claimed:
         return 'waiting'
     item = {"id": post["id"], "kind": post["kind"], "text": post["text"], "link": post["link"], "media": json.loads(post["media"]), "now": store.stamp(now).replace("Z", ".000Z")}
@@ -81,7 +93,6 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
     if res.get("pending") or res.get("restricted"):
         state = "restricted" if res.get("restricted") else "submitted"
         reason = "The provider has not confirmed a public video. Do not resend." if state == "restricted" else None
-        features = json.loads(post["features"])
         features["provider"] = "buffer" if getattr(net, "via_buffer", False) else post["platform"]
         for k in ("checks", "next_check", "asset_id", "channel_id"):
             features.pop(k, None)
@@ -168,8 +179,12 @@ def post_due(desk, now: datetime, nets: dict | None = None, limit: int = PER_TIC
     stale = store.stamp(now - timedelta(hours=STALE_HOURS))
     retryable = "(status='failed' AND ((platform='pinterest' AND error='Pinterest is still processing the video') OR (platform='bluesky' AND error LIKE 'Bluesky video%')))"
     out["skipped"] = desk.execute(f"UPDATE social_posts SET status='skipped', error='Missed its time by more than 12 hours.' WHERE (status='planned' OR {retryable}) AND scheduled_at<? AND platform!='snapchat'", (stale,)).rowcount
-    due = desk.execute(f"SELECT * FROM social_posts WHERE (status='planned' OR {retryable}) AND scheduled_at BETWEEN ? AND ? AND platform!='snapchat' ORDER BY scheduled_at LIMIT 40", (stale, store.stamp(now))).fetchall()
+    due = desk.execute(f"SELECT * FROM social_posts WHERE (status='planned' OR {retryable}) AND scheduled_at BETWEEN ? AND ? AND platform!='snapchat' ORDER BY scheduled_at,id LIMIT 40", (stale, store.stamp(now))).fetchall()
     waiting = {p["platform"] for p in due if p["kind"] == "roundup" and cfg.get("enabled_"+p["platform"]) == "1"}
+    ig = nets.get("instagram")
+    if isinstance(ig, pf.Instagram) and ig.desk is not None and cfg["enabled_instagram"] == "1":
+        if not session.instagram_ready(ig, now, due="instagram" in waiting):
+            nets = {name: net for name, net in nets.items() if name != "instagram"}
     try:
         pf.discover_buffer_channels([nets.get(name) for name in sorted(waiting)], now)
     except (pf.PostError, KeyError, TypeError, ValueError, AttributeError) as exc:
@@ -179,6 +194,8 @@ def post_due(desk, now: datetime, nets: dict | None = None, limit: int = PER_TIC
     for p in due:
         if attempted >= limit:
             break
+        if p["kind"] == "roundup" and not schedule.spaced(desk, p, now):
+            continue
         r = post_one(desk, p, now, nets)
         if r in out:
             out[r] += 1

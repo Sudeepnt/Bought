@@ -15,6 +15,16 @@ playlist. If a stream stops responding, recover automatically and offer a
 retry if the backup also fails. Test with a delayed playlist on the second
 card and check that the loading message clears when playback resumes.
 
+## Daily social timing — 31 December 2026
+
+Use the existing server publisher for all three daily videos on each approved
+Bought Media destination. Schedule one video at a time throughout the day.
+The initial times are 15, 495 and 975 minutes after actual publication, eight
+hours apart. The owner can change these times in Social. A late issue moves
+its slots with it. Keep previous receipts and do not batch missed videos on
+one account after a restart. No AI agent or open browser should be needed
+to upload the videos.
+
 ## Bought Media accounts only — 30 December 2026
 
 Use only Bought Media identities for social setup, authorization and video

@@ -14,7 +14,7 @@ import urllib.parse
 from dataclasses import dataclass
 
 from . import accounts, brand
-from .platforms import PostError, env, http
+from .platforms import PostError, env, http, instagram_publish_access
 
 GRAPH = (env("BOUGHT_META_GRAPH_VERSION") or "v23.0")
 INSTAGRAM_GRAPH = "https://graph.facebook.com/v27.0"
@@ -276,6 +276,8 @@ def connect(desk, now, login: str, site: str, code: str, verifier: str | None, r
             raise PostError(brand.reason(f["platform"]))
     scopes = FACEBOOK_PAGE_SCOPES if login == "meta" and env("BOUGHT_META_FACEBOOK_CONFIG_ID") else LOGINS[login].scopes
     scope = str(tokens.get("scope") or " ".join(scopes))
+    if login == "instagram":
+        instagram_publish_access(request, INSTAGRAM_GRAPH, {"id": found[0]["external_id"], "token": tokens["access_token"]})
     if login == "youtube":
         # Google's granular approval can succeed even with upload unchecked.
         # Keep the previous grant untouched if daily posting would fail.

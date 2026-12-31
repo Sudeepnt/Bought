@@ -646,6 +646,29 @@ def _wait_for_video(platform, read_status, sleep):
     raise PostError(f"{platform} is still processing the film. No publish request was sent.")
 
 
+class InstagramGrantError(PostError):
+    """Meta rejected the Instagram grant or returned a different professional account."""
+
+
+def instagram_publish_access(request, graph, selected):
+    """A non-expiring system-user credential can lose all permissions independently."""
+    if selected.get("id") != brand.IDS["instagram"] or not selected.get("token"):
+        raise InstagramGrantError(brand.reason("instagram"))
+    # Meta requires both instagram_basic and instagram_content_publish for this read.
+    url = f"{graph}/{selected['id']}/content_publishing_limit?fields=quota_usage"
+    code, result, _ = request("GET", url, headers={"Authorization": "Bearer " + selected["token"]})
+    result = result if isinstance(result, dict) else {}
+    error = result.get("error") or {}
+    if isinstance(error, dict) and (error.get("code") in (10, 190, 200) or
+            (error.get("code") == 100 and (error.get("error_subcode") == 33 or
+                                             "permission" in str(error.get("message", "")).lower()))):
+        raise InstagramGrantError("Reconnect @boughtmediahq with profile and publishing permissions in Meta.")
+    data = result.get("data")
+    if (code != 200 or not isinstance(data, list) or not data or not isinstance(data[0], dict)
+            or not isinstance(data[0].get("quota_usage"), int)):
+        raise PostError("Instagram publishing check unavailable. No upload was attempted.")
+
+
 class Instagram(Meta):
     name = "instagram"
     login = "meta"
@@ -658,9 +681,11 @@ class Instagram(Meta):
 
     def check(self) -> str:
         s = self.sel()
+        if self.account()["settings"].get("unified_login"):
+            instagram_publish_access(self.http, self.graph(), s)
         profile = self.gcall("GET", s["id"], "Instagram account", s["token"], {"fields": "id,username"})
-        if profile.get("id") != s["id"] or not profile.get("username"):
-            raise PostError("Instagram could not verify the selected profile.")
+        if profile.get("id") != s["id"] or brand.handle(profile.get("username")) != brand.HANDLES["instagram"]:
+            raise InstagramGrantError("Instagram could not verify @boughtmediahq. Check the selected profile.")
         return "@" + profile["username"]
 
     def post(self, post: dict) -> dict:

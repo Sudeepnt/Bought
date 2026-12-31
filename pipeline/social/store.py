@@ -32,8 +32,22 @@ PLATFORMS = ("discord", "bluesky", "x", "youtube", "pinterest", "linkedin", "ins
 MAX_PER_DAY = {p: 3 for p in PLATFORMS}
 # Three daily films per enabled network. Paid X posting remains separately gated.
 # Slots are minutes after the complete issue goes live.
-DEFAULTS = {"auto_post": "0", "allow_paid_x": "0", "slots": "15,120,270,480,720", "explore": "0.25",
+DEFAULTS = {"auto_post": "0", "allow_paid_x": "0", "slots": "15,495,975", "explore": "0.25",
             **{f"max_{p}": str(n) for p, n in MAX_PER_DAY.items()}, **{f"enabled_{p}": "1" for p in MAX_PER_DAY}}
+
+
+def video_slots(value: str, *, stored=False) -> tuple[int, ...]:
+    """Minutes since public release. Old desks could store extra per-story slots."""
+    parts = [s.strip() for s in value.split(",")]
+    error = "Choose three different times in release order within 24 hours of publication."
+    if stored and len(parts) > 3:
+        parts = parts[:3]
+    if len(parts) != 3 or any(not (s.isascii() and s.isdigit() and len(s) <= 4) for s in parts):
+        raise ValueError(error)
+    minutes = tuple(map(int, parts))
+    if not minutes[0] < minutes[1] < minutes[2] < 1440:
+        raise ValueError(error)
+    return minutes
 
 
 def stamp(now: datetime) -> str:
@@ -49,14 +63,18 @@ def migrate(desk) -> None:
     desk.execute("UPDATE social_posts SET status='skipped', error='Telegram is deferred.' WHERE platform='telegram' AND status='planned'")
 
 
-def settings(desk) -> dict:
+def settings(desk, *, legacy_stories=False) -> dict:
     migrate(desk)
     out = dict(DEFAULTS)
+    if legacy_stories:
+        out["slots"] = "15,120,270,480,720"
     out.update({r["key"]: r["value"] for r in desk.execute("SELECT key, value FROM social_settings")})
     return out
 
 
 def save_settings(desk, values: dict) -> None:
+    if "slots" in values:
+        values = {**values, "slots": ",".join(map(str, video_slots(values["slots"])))}
     migrate(desk)
     for k, v in values.items():
         if k in DEFAULTS:

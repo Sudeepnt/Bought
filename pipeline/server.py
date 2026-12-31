@@ -908,7 +908,7 @@ class Handler(RangeHandler):
 
     def _social_get(self, desk, common):
         from . import social_pages
-        from .social import learn as slearn, platforms as spf, status as sstat, store as sst
+        from .social import learn as slearn, platforms as spf, schedule, status as sstat, store as sst
         sst.migrate(desk)
         now = common["now"]
         rows = [{"p": p, "m": sst.latest_metrics(desk, p["id"]), "clicks": sst.clicks(desk, p["id"])} for p in sst.posts(desk, limit=160) if p["platform"] in sst.PLATFORMS]
@@ -925,7 +925,8 @@ class Handler(RangeHandler):
         community = social_accounts.get(desk,'discord_bot')
         latest = desk.execute("SELECT date FROM issues WHERE state='live' ORDER BY live_at DESC LIMIT 1").fetchone()
         return self._send(social_pages.page(rows, conns, sst.settings(desk), analysis, totals, common["message"], common["error"],
-                                           community=community, latest=latest["date"] if latest else None))
+                                           community=community, latest=latest["date"] if latest else None,
+                                           release=schedule.next_release(desk, now)))
 
     # ---------- X as a source (adapters/x.py): paid, so off until the owner adds a key and a budget ----------
     def _x_state(self, app, on, settings, now) -> dict:
@@ -1587,12 +1588,15 @@ def _social_post_impl(self, path, form, desk, now):
         saccounts.save(desk,now,'discord',name=setup['guild_name']+' · '+setup['delivery_channel_name'],access_token=hook,settings={'guild_id':guild})
         return go('Discord channels, welcome/rules and daily-video webhook are ready. Assign human moderators in Discord.')
     if path == "/admin/social/settings":
+        if "release_ist" in form or any(f"video_{i}" in form for i in range(1, 4)):
+            from .social import schedule
+            slots = schedule.offsets(schedule.next_release(desk, now), form)
+            sst.save_settings(desk, {"slots": slots})
+            return go("Video times saved for the next release. The existing queue stays unchanged.")
         vals = {k: form[k] for k in ("auto_post", "slots", "explore") if k in form}
-        if "slots" in vals and not all(x.strip().isdigit() for x in vals["slots"].split(",") if x.strip()):
-            raise ValueError("Slots are minutes, like 15,120,270.")
         if "explore" in vals:
             vals["explore"] = str(min(max(float(vals["explore"]), 0.0), 1.0))
-        if "slots" in form:                                    # the whole settings form: unchecked boxes are simply absent
+        if form.get("channels") == "1" or any(f"max_{p}" in form for p in sst.PLATFORMS):
             for p in sst.PLATFORMS:
                 vals[f"enabled_{p}"] = "1" if form.get(f"enabled_{p}") == "1" else "0"
                 if f"max_{p}" in form:
@@ -1600,14 +1604,8 @@ def _social_post_impl(self, path, form, desk, now):
         sst.save_settings(desk, vals)
         return go("Posting is on." if vals.get("auto_post") == "1" else "Posting is off." if vals.get("auto_post") == "0" else "Saved.")
     if path == "/admin/social/plan":
-        date = dk.working_date(desk, now)
-        date = max((r["date"] for r in desk.execute("SELECT date FROM issues WHERE state='live'")), default=date)
-        try:
-            issue = json.loads((dk.public_dir() / "issues" / date / "issue.json").read_text())
-        except (OSError, ValueError):
-            raise ValueError("No live issue to post from yet.") from None
-        n = srun.plan_issue(desk, issue, dk.get_settings(desk)["site_url"] or "http://localhost:8000", now, now)     # slots count from this click
-        return go(f"Planned {n} posts for {date}." if n else f"{date} already has its posts planned.")
+        n = srun.plan_live(desk, now, dk.get_settings(desk)["site_url"], dk.public_dir())
+        return go(f"Planned {n} posts for the current edition." if n else "No new eligible videos to plan.")
     if path in ("/admin/social/post", "/admin/social/skip"):
         p = desk.execute("SELECT * FROM social_posts WHERE id=?", (int(form.get("id", "0")),)).fetchone()
         if not p or p["status"] not in ("planned", "failed"):

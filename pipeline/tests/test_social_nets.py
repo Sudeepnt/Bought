@@ -168,6 +168,7 @@ def test_instagram_unified_only_saves_the_pinned_profile_and_keeps_the_page(desk
     r = Router(("GET", "/oauth/access_token", (200, {"access_token": "IG_TOKEN"})),
                ("GET", "/me/assigned_instagram_accounts", (200, {"data": [{"id": "I0", "username": "other"},
                                                                           {"id": "I1", "username": "BoughtMediaHQ"}]})),
+               ("GET", "/I1/content_publishing_limit?", (200, {"data": [{"quota_usage": 0}]})),
                ("GET", "/I1?", (200, {"id": "I1", "username": "BoughtMediaHQ"})))
     assert oauth.connect(desk, NOW, "instagram", SITE, "CODE", None, r) == ["instagram"]
     assert len(r.find("oauth/access_token")) == 1
@@ -177,6 +178,37 @@ def test_instagram_unified_only_saves_the_pinned_profile_and_keeps_the_page(desk
     assert accounts.selected(a)["token"] == "IG_TOKEN" and not a["expires_at"]
     assert nets(r, desk)["instagram"].check() == "@BoughtMediaHQ"
     assert accounts.get(desk, "facebook") == before
+
+
+def test_instagram_missing_publishing_permission_never_replaces_the_existing_connection(desk):
+    connect(desk, "instagram", settings={"choice": "I1", "choices": [{"id": "I1", "name": "@boughtmediahq"}], "unified_login": True})
+    before = accounts.get(desk, "instagram")
+    r = Router(("GET", "/oauth/access_token", (200, {"access_token": "new"})),
+               ("GET", "/me/assigned_instagram_accounts", (200, {"data": [{"id": "I1", "username": "BoughtMediaHQ"}]})),
+               ("GET", "/I1/content_publishing_limit?", (400, {"error": {"code": 10}})))
+    with pytest.raises(pf.InstagramGrantError, match="publishing permissions"):
+        oauth.connect(desk, NOW, "instagram", SITE, "CODE", None, r)
+    assert accounts.get(desk, "instagram") == before
+
+
+def test_instagram_hourly_check_transient_recovery_and_revoked_access(desk):
+    connect(desk, "instagram", settings={"choice": "I1", "choices": [{"id": "I1", "name": "@boughtmediahq"}], "unified_login": True})
+    answers = [(503, {}), (200, {"data": [{"quota_usage": 1}]}),
+               (400, {"error": {"code": 100, "error_subcode": 33, "message": "private response"}})]
+    r = Router(("GET", "/I1/content_publishing_limit?", lambda c: answers.pop(0)),
+               ("GET", "/I1?", (200, {"id": "I1", "username": "BoughtMediaHQ"})))
+    net = nets(r, desk)["instagram"]
+    assert not session.instagram_ready(net, NOW, due=True)
+    assert not session.instagram_ready(net, NOW + timedelta(minutes=4), due=True)
+    assert len(r.calls) == 1 and accounts.get(desk, "instagram")["status"] == "connected"
+    assert session.instagram_ready(net, NOW + timedelta(minutes=5))
+    assert session.instagram_ready(net, NOW + timedelta(minutes=58))
+    assert len(r.calls) == 3 and not accounts.get(desk, "instagram")["error"]
+    assert not session.instagram_ready(net, NOW + timedelta(hours=1), due=True)
+    row = status.row(desk, "instagram", NOW, SITE, nets(r, desk))
+    assert row["state"] == "reconnect" and "private response" not in row["detail"]
+    assert not session.instagram_ready(net, NOW + timedelta(hours=5))
+    assert len(r.calls) == 4 and all(c["method"] == "GET" for c in r.calls)
 
 
 def test_brand_logins_reject_a_different_profile(desk, monkeypatch):
