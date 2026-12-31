@@ -166,6 +166,10 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
             out.update(can_check=False, detail=NOTES["x"])
         if a["status"] == "reconnect":
             out["detail"] = a.get("error") or "The sign-in ended."
+        elif platform == "instagram" and settings.get("system_user_id"):
+            out["detail"] = a.get("error") or "Bought’s Instagram system user. Access is checked before every upload."
+            if a["expires_at"] and store.parse(a["expires_at"]) - now <= timedelta(days=2):
+                out.update(state="expiring", detail="Instagram renewal is due. Check the system user if this notice persists.")
         elif platform == "pinterest" and env("BOUGHT_PINTEREST_STANDARD_ACCESS") != "1":
             out.update(state="blocked", detail="Direct video Pins need Standard access. The public board can still be checked.")
         elif a["expires_at"] and not oauth.can_refresh(login) and store.parse(a["expires_at"]) - now < timedelta(days=DAYS_WARNING):

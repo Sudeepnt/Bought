@@ -1,0 +1,145 @@
+"""A system user must never redirect publishing, leak secrets, or broaden access."""
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from urllib.parse import parse_qs
+
+import pytest
+
+from pipeline import desk as dk, server, social_pages
+from pipeline.social import accounts, brand, instagram_service as service, learn, oauth, platforms, session, status, store
+
+NOW = datetime(2026, 12, 31, 17, tzinfo=timezone.utc)
+UID = "72381889991"
+TEST = "fixture_generated_grant"
+
+
+@pytest.fixture
+def desk(tmp_path, monkeypatch):
+    monkeypatch.setenv("BOUGHT_OUT", str(tmp_path / "out"))
+    monkeypatch.setenv("BOUGHT_PUBLIC", str(tmp_path / "public"))
+    monkeypatch.setenv("BOUGHT_META_APP_ID", "ourapp")
+    monkeypatch.setenv("BOUGHT_META_APP_SECRET", "fixture_secret")
+    monkeypatch.setenv("BOUGHT_INSTAGRAM_USERNAME", "@boughtmediahq")
+    monkeypatch.setenv("BOUGHT_INSTAGRAM_SYSTEM_USER_ID", UID)
+    database = dk.connect(tmp_path / "desk.db")
+    for net in ("instagram", "facebook", "threads"):
+        accounts.save(database, NOW, net, access_token="old_" + net)
+    yield database
+    database.close()
+
+
+class Graph:
+    def __init__(self, **data):
+        self.data = dict(app_id="ourapp", user_id=UID, type="SYSTEM_USER", scopes=list(service.SCOPE),
+                         is_valid=True, expires_at=0) | data
+        self.account = {"id": brand.IDS["instagram"], "username": brand.HANDLES["instagram"]}
+        self.quota = {"data": [{"quota_usage": 3}]}
+        self.refreshes = 0
+        self.failing = False
+        self.current = TEST
+
+    def __call__(self, method, url, headers, raw=None, body=None, timeout=None):
+        assert body is None
+        assert url.startswith(oauth.INSTAGRAM_GRAPH + "/")
+        assert self.current not in url and "fixture_secret" not in url
+        if url.endswith("/oauth/access_token"):
+            assert method == "POST"
+            self.refreshes += 1
+            params = parse_qs(raw.decode())
+            assert params["fb_exchange_token"] == [self.current]
+            assert params["set_token_expires_in_60_days"] == ["true"]
+            if self.failing:
+                raise platforms.PostError("Forbidden " + TEST)
+            self.current = "another_grant"
+            self.data["expires_at"] += 55 * 86400
+            return 200, {"access_token": self.current}, {}
+        if url.endswith("/debug_token"):
+            assert headers["Authorization"] == "Bearer ourapp|fixture_secret" and method == "POST"
+            assert parse_qs(raw.decode()) == {"input_token": [self.current], "method": ["GET"]}
+            return 200, {"data": self.data}, {}
+        assert method == "GET" and headers["Authorization"] == "Bearer " + self.current
+        if "/content_publishing_limit?" in url:
+            return 200, self.quota, {}
+        assert f"/{brand.IDS['instagram']}?" in url
+        return 200, self.account, {}
+
+
+def render(desk):
+    rows = status.rows(desk, NOW, "https://bought.media", platforms.all_platforms(desk=desk, now=NOW))
+    return social_pages.page([], rows, store.settings(desk), learn.analyse(desk, NOW), {})
+
+
+def test_available_only_for_pinned_identity(desk, monkeypatch):
+    monkeypatch.delenv("BOUGHT_INSTAGRAM_SYSTEM_USER_ID")
+    assert 'name="system_token"' not in render(desk)
+    with pytest.raises(ValueError):
+        service.connect(desk, NOW, TEST, lambda *a, **kw: pytest.fail("No request without a pinned system user"))
+    assert accounts.get(desk, "instagram")["access_token"] == "old_instagram"
+
+
+def test_form_saves_only_instagram_and_never_echoes_the_grant(desk, monkeypatch):
+    graph = Graph()
+    monkeypatch.setattr(platforms, "http", graph)
+    others = {k: accounts.get(desk, k) for k in ("threads", "facebook")}
+    assert 'type="password" name="system_token" autocomplete="off"' in render(desk)
+    result = server._social_post_impl(SimpleNamespace(_redirect=str), "/admin/social/credentials",
+        {"platform": "instagram", "system_token": TEST}, desk, NOW)
+    a = accounts.get(desk, "instagram")
+    assert brand.matches("instagram", a)
+    assert TEST not in str(a["settings"]) and TEST not in render(desk) + result
+    assert "Access is checked before every upload" in render(desk)
+    assert accounts.selected(a)["token"] == TEST and a["expires_at"] is None
+    assert session.sweep(desk, NOW + timedelta(days=100), graph) == [] and not graph.refreshes
+    assert all(accounts.get(desk, k) == v for k, v in others.items())
+
+
+@pytest.mark.parametrize("patch", [
+    {"user_id": "personal"}, {"app_id": "other"}, {"type": "USER"}, {"is_valid": False},
+    {"expires_at": None}, {"data_access_expires_at": 100}, {"expires_at": int(NOW.timestamp())},
+    {"scopes": []}, {"scopes": [*service.SCOPE, "ads_management"]}, {"scopes": [None, {}]},
+    {"wrong_profile": True}, {"wrong_id": True}, {"quota_denied": True}])
+def test_wrong_identity_permission_or_lifetime_is_never_saved(desk, patch):
+    graph = Graph(**patch)
+    if patch.get("wrong_profile"):
+        graph.account["username"] = "other"
+    if patch.get("wrong_id"):
+        graph.account["id"] = "other"
+    if patch.get("quota_denied"):
+        graph.quota = {"error": {"code": 10, "message": TEST}}
+    before = accounts.get(desk, "instagram")
+    with pytest.raises(ValueError) as err:
+        service.connect(desk, NOW, TEST, graph)
+    assert TEST not in str(err.value)
+    assert accounts.get(desk, "instagram") == before
+
+
+def test_refresh_checks_scope_and_identity_and_prevents_duplicate_renewal(desk):
+    graph = Graph(expires_at=int(NOW.timestamp()) + 60 * 86400)
+    service.connect(desk, NOW, TEST, graph)
+    late = NOW + timedelta(days=59)
+    assert session.sweep(desk, NOW, graph) == []
+    assert session.sweep(desk, late, graph) == ["instagram"]
+    assert accounts.get(desk, "instagram")["access_token"] == "another_grant"
+    assert session.sweep(desk, late, graph) == [] and graph.refreshes == 1
+
+
+def test_expiring_grant_still_works_during_early_renewal_failure(desk):
+    graph = Graph(expires_at=int(NOW.timestamp()) + 60 * 86400)
+    service.connect(desk, NOW, TEST, graph)
+    graph.failing = True
+    late = NOW + timedelta(days=59)
+    assert session.sweep(desk, late, graph) == []
+    assert session.instagram_ready(platforms.Instagram(desk=desk, now=late, request=graph), late, due=True)
+    assert session.sweep(desk, late + timedelta(minutes=1), graph) == [] and graph.refreshes == 1
+    assert session.sweep(desk, NOW + timedelta(days=60), graph) == []
+    a = accounts.get(desk, "instagram")
+    assert a["status"] == "reconnect" and TEST not in a["error"]
+
+
+def test_renewal_cannot_overwrite_concurrent_reconnect(desk):
+    graph = Graph(expires_at=int(NOW.timestamp()) + 60 * 86400)
+    service.connect(desk, NOW, TEST, graph)
+    prior = accounts.get(desk, "instagram")
+    accounts.save(desk, NOW, "instagram", access_token="changed")
+    assert not service.renew(desk, NOW + timedelta(days=59), prior, graph)
+    assert accounts.get(desk, "instagram")["access_token"] == "changed"

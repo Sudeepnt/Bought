@@ -295,6 +295,8 @@ def connect(desk, now, login: str, site: str, code: str, verifier: str | None, r
             raise PostError("Google did not grant offline access. Reconnect the Bought channel for daily publishing.")
     for f in found:
         # Long-lived Page grants have their own lifetime. Do not persist the parent login for Facebook.
+        if f["platform"] == "instagram":
+            f["settings"]["system_user_id"] = None
         grant = {"access_token": brand.facebook_page_token(f)} if f["platform"] == "facebook" else tokens
         accounts.save(desk, now, f["platform"], name=f["name"], external_id=f["external_id"], access_token=grant["access_token"], refresh_token=grant.get("refresh_token"),
                       expires_in=grant.get("expires_in"), refresh_expires_in=accounts.refresh_lifetime(grant),

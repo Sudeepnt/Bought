@@ -278,6 +278,17 @@ Threads uses its own `BOUGHT_THREADS_APP_ID`, `BOUGHT_THREADS_APP_SECRET` and
 The social worker refreshes the long-lived Threads token before expiry.
 Use the private desk to reconnect a revoked grant. Check the platform's media
 and the recorded post ID before retrying any ambiguous publishing attempt.
+For Instagram recovery, the optional non-admin employee route stays hidden
+until the publisher has a dedicated system user. Scope the user to this app
+and the Bought Instagram asset with Content and Insights. Do not request ads,
+payment, account-management, Page, inbox or administrator rights. Set only
+the approved numeric `BOUGHT_INSTAGRAM_SYSTEM_USER_ID` in the server's private
+Instagram environment alongside its current app and profile settings. Use the
+authenticated Social page for the token. Never paste it into a ticket or log.
+The server checks the app and user IDs, the three Instagram scopes, profile
+ID, username and publishing quota before saving. Expiring system tokens are
+renewed starting two days before expiry, with the same checks on replacement.
+The standard Unified Login connection remains available independently.
 The production worker published the 30 December Geopolitics and Launches
 videos to the Bought Media Page and @boughtmediahq on Instagram and Threads.
 All three APIs returned media IDs and metrics. Bought checks video readiness

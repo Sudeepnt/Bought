@@ -1569,6 +1569,9 @@ def _social_post_impl(self, path, form, desk, now):
             try:name=net.check()
             except spf.PostError:raise ValueError('Bluesky sign-in could not be verified; check the handle and app password') from None
             saccounts.save(desk,now,'bluesky',name=name,access_token=password,settings={'handle':handle})
+        elif platform == 'instagram':
+            from .social import instagram_service
+            instagram_service.connect(desk, now, form.get('system_token', '').strip())
         else:raise ValueError('Unknown credential connection')
         return go(f'{platform} connected and checked.')
     if path == '/admin/social/community':

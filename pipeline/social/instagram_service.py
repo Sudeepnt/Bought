@@ -1,0 +1,94 @@
+"""Optional Instagram service identity. Enabled only for a specific Meta system user.
+
+Keep the form and renewal unavailable until a Bought operator has assigned just
+the Instagram asset and its publishing app to a non-admin system user.
+"""
+from __future__ import annotations
+
+from datetime import timedelta
+import re
+
+from . import accounts, brand, oauth, platforms as pf, store
+
+PROFILE = "instagram"
+SCOPE = frozenset(oauth.LOGINS[PROFILE].scopes)
+
+
+def operator_id():
+    uid = pf.env("BOUGHT_INSTAGRAM_SYSTEM_USER_ID")
+    if (re.fullmatch(r"[1-9][0-9]{5,24}", uid) and all(oauth.creds(PROFILE))
+            and brand.handle(pf.env("BOUGHT_INSTAGRAM_USERNAME")) == brand.HANDLES[PROFILE]):
+        return uid
+    return None
+
+
+def verify(now, token, request):
+    """Check the app, operator, scopes, lifetime, destination and publishing ability before saving."""
+    uid = operator_id()
+    if not uid or not token or not token.isascii() or not token.isprintable() or " " in token:
+        raise pf.PostError("Use Bought’s configured Instagram system user.")
+    app, secret = oauth.creds(PROFILE)
+    graph = oauth.INSTAGRAM_GRAPH
+    # Method override keeps both credentials out of the request URL.
+    status, payload, _ = request("POST", graph + "/debug_token",
+        headers={**pf.FORM, "Authorization": "Bearer " + app + "|" + secret},
+        raw=pf.form({"method": "GET", "input_token": token}))
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if (status != 200 or not isinstance(data, dict) or data.get("is_valid") is not True
+            or data.get("app_id") != app or data.get("user_id") != uid
+            or data.get("type") != "SYSTEM_USER" or not isinstance(data.get("scopes"), list)
+            or frozenset(data["scopes"]) - {"public_profile"} != SCOPE):
+        raise pf.PostError("Verify the publisher app, system user and Instagram-only publishing permissions.")
+    lifetime = data.get("expires_at")
+    access = data.get("data_access_expires_at", 0)
+    if any(type(x) is not int or (x and x < now.timestamp() + 172800) for x in (lifetime, access)):
+        raise pf.PostError("This Instagram grant has no usable lifetime.")
+    lifetime = min((n for n in (lifetime, access) if n), default=0)
+    key = brand.IDS[PROFILE]
+    status, ig, _ = request("GET", f"{graph}/{key}?fields=id,username",
+                            headers={"Authorization": "Bearer " + token})
+    if (status != 200 or not isinstance(ig, dict) or ig.get("id") != key
+            or brand.handle(ig.get("username")) != brand.HANDLES[PROFILE]):
+        raise pf.PostError("Meta did not verify the Bought Instagram account.")
+    pf.instagram_publish_access(request, graph, {"id": key, "token": token})
+    return {"access_token": token, "expires_in": lifetime - int(now.timestamp()) if lifetime else None}
+
+
+def connect(desk, now, token, request=None):
+    try:
+        grant = verify(now, token, request or pf.http)
+    except (pf.PostError, AttributeError, OSError, TypeError, ValueError, KeyError):
+        # Never send a provider message or a credential to a redirect or a log.
+        raise ValueError("Instagram system user could not be verified. Check the app, profile and permissions.") from None
+    key, name = brand.IDS[PROFILE], "@" + brand.HANDLES[PROFILE]
+    accounts.save(desk, now, PROFILE, name=name, external_id=key, **grant, scopes=" ".join(sorted(SCOPE)),
+                  settings={"choices": [{"id": key, "name": name}], "choice": key, "unified_login": True,
+                            "system_user_id": operator_id(), "service_retry_at": None})
+
+
+def renew(desk, now, account, request):
+    """Refresh only expiring system tokens. A concurrent operator sign-in always wins."""
+    if (not account.get("expires_at") or not operator_id() or account["status"] != "connected"
+            or account["settings"].get("system_user_id") != operator_id()
+            or not brand.matches(PROFILE, account) or store.parse(account["expires_at"]) <= now):
+        raise pf.PostError("Reconnect the designated Instagram system user.")
+    app, secret = oauth.creds(PROFILE)
+    token = account["access_token"]
+    try:
+        code, payload, _ = request("POST", oauth.INSTAGRAM_GRAPH + "/oauth/access_token",
+            headers=pf.FORM, raw=pf.form({"method": "GET", "grant_type": "fb_exchange_token",
+                "fb_exchange_token": token, "set_token_expires_in_60_days": "true",
+                "client_id": app, "client_secret": secret}))
+        if code != 200:
+            raise pf.PostError("Renewal unavailable")
+        grant = verify(now, payload["access_token"], request)
+        expires = store.stamp(now + timedelta(seconds=grant["expires_in"]))
+        if expires <= account["expires_at"]:
+            raise pf.PostError("Lifetime not extended")
+    except (pf.PostError, AttributeError, OSError, TypeError, ValueError, KeyError):
+        raise pf.PostError("Instagram renewal failed. Check the system user and its permissions.") from None
+    return bool(desk.execute("""UPDATE social_accounts SET settings=json_remove(settings, '$.service_retry_at'),
+        access_token=?, expires_at=?, updated_at=?,
+        tried_at=?, error=NULL WHERE platform='instagram' AND status='connected' AND access_token=?
+        AND expires_at=?""", (grant["access_token"], expires, store.stamp(now), store.stamp(now),
+                              token, account["expires_at"])).rowcount)

@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from . import accounts, brand, oauth, store
+from . import instagram_service
 from .platforms import InstagramGrantError, PostError, http
 
 RETRY_AFTER = timedelta(minutes=5)
@@ -50,6 +51,12 @@ def fresh(desk, platform: str, now, request=http) -> dict | None:
         return a
     if not brand.matches(platform, a):
         raise PostError(brand.reason(platform))
+    if platform == "instagram" and a["settings"].get("system_user_id"):
+        if a.get("tried_at") and a.get("error") and now - store.parse(a["tried_at"]) < RETRY_AFTER:
+            raise PostError(a["error"])
+        if not instagram_service.renew(desk, now, a, request):
+            raise PostError("Instagram sign-in changed. The next run will use the new grant.")
+        return accounts.get(desk, platform)
     login = oauth.NETWORK_LOGIN[platform]
     if not oauth.can_refresh(login):
         accounts.mark_error(desk, now, platform, "The sign-in ended. Connect it again.", needs_reconnect=True)
@@ -70,6 +77,27 @@ def sweep(desk, now, request=http) -> list[str]:
     done = []
     for r in desk.execute("SELECT platform, expires_at, status, tried_at, error FROM social_accounts WHERE expires_at IS NOT NULL AND status='connected'").fetchall():
         if r["platform"] == "reddit" and not oauth.app_ready("reddit"):
+            continue
+        if r["platform"] == "instagram":
+            if now < store.parse(r["expires_at"]) - timedelta(days=2):
+                continue
+            a = accounts.get(desk, "instagram")
+            if not a or not a["settings"].get("system_user_id") or a["expires_at"] != r["expires_at"]:
+                continue
+            retry = a["settings"].get("service_retry_at")
+            if retry and now < store.parse(retry) and now < store.parse(a["expires_at"]):
+                continue
+            try:
+                if instagram_service.renew(desk, now, a, request):
+                    done.append("instagram")
+            except PostError as exc:
+                # An early refresh failure must never block an otherwise valid grant.
+                desk.execute("""UPDATE social_accounts SET settings=json_set(settings, '$.service_retry_at', ?),
+                    error=CASE WHEN expires_at<=? THEN ? ELSE error END,
+                    status=CASE WHEN expires_at<=? THEN 'reconnect' ELSE status END
+                    WHERE platform='instagram' AND access_token=? AND expires_at=? AND status='connected'""",
+                    (store.stamp(now + RETRY_AFTER), store.stamp(now), str(exc), store.stamp(now),
+                     a["access_token"], a["expires_at"]))
             continue
         login = oauth.NETWORK_LOGIN.get(r["platform"])
         if not login or not oauth.can_refresh(login):

@@ -98,6 +98,17 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
             extra += '<form method="post" action="/admin/social/credentials"><input type="hidden" name="platform" value="discord"><label>Incoming webhook URL <input type="password" name="webhook" autocomplete="off" required></label><button class="b g">Connect and test webhook</button></form>'
         if p=='bluesky':
             extra += '<form method="post" action="/admin/social/credentials"><input type="hidden" name="platform" value="bluesky"><label>Handle <input type="text" name="handle" autocomplete="off" required></label><label>App password <input type="password" name="app_password" autocomplete="off" required></label><button class="b g">Connect and test Bluesky</button></form>'
+        if p == 'instagram':
+            from .social import instagram_service
+            if instagram_service.operator_id():
+                extra += ('<details><summary>Use Bought’s Instagram system user</summary>'
+                          '<form method="post" action="/admin/social/credentials" autocomplete="off">'
+                          '<input type="hidden" name="platform" value="instagram">'
+                          '<label>Meta system user token for @boughtmediahq'
+                          '<input type="password" name="system_token" autocomplete="off" required></label>'
+                          '<small>The server checks the app, profile and permissions before saving. '
+                          'Scheduled videos can resume after a successful check.</small>'
+                          '<button class="b g">Verify and connect Instagram</button></form></details>')
         if c["choices"] and st in ("connected", "expiring"):
             what = {"pinterest": "Board", "facebook": "Page", "instagram": "Account"}.get(p, "Choice")
             opts = "".join(f'<option value="{e(x["id"])}"{" selected" if x["id"] == c["choice"] else ""}>{e(x["name"])}</option>' for x in c["choices"])
