@@ -205,9 +205,18 @@ processes the video. It skips stale slots and previous editions.
 - Direct X reads and posts stay off while `allow_paid_x=0`. A Buffer route
   uses its own free allowance. Direct Pinterest roundups stay blocked until
   the app actually has Standard access and `BOUGHT_PINTEREST_STANDARD_ACCESS=1`.
-- LinkedIn member login is disabled. Only a verified Bought Media organization
-  grant with a pinned `urn:li:organization:` identifier can target a Page.
-  Reddit needs approved native video access. Snapchat is a separate manual draft.
+- LinkedIn posts belong to the Bought Media company Page. A real LinkedIn
+  Super Admin must authorize that Page with Buffer. Keep member login disabled
+  in Bought. Never select the member profile as a publishing channel.
+  Confirm the company ID, Page URL and workspace channel independently.
+  Set `BOUGHT_LINKEDIN_AUTHOR` to `urn:li:organization:<company ID>` and
+  `CONNECT_BUFFER_LINKEDIN_CHANNEL_ID` to the explicit Buffer channel ID.
+  Set `BOUGHT_LINKEDIN_PAGE_SLUG` to the verified slug when Buffer returns
+  a vanity URL. The `auto` setting is disabled for LinkedIn. Test with
+  `python -m pipeline social check --platform linkedin` before activation.
+  A valid receipt needs the same company Page and video asset, automatic
+  delivery, sent status and a native LinkedIn post link.
+- Reddit needs approved native video access. Snapchat is a separate manual draft.
   Telegram is deferred.
 - TikTok daily uploads require a publishing partner. Keep this route off until
   an eligible Bought Media account is authorized in the brand Buffer workspace.

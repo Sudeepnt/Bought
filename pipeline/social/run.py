@@ -61,12 +61,14 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
         return 'waiting'
     item = {"id": post["id"], "kind": post["kind"], "text": post["text"], "link": post["link"], "media": json.loads(post["media"]), "now": store.stamp(now).replace("Z", ".000Z")}
     try:
-        if isinstance(net, pf.Buffer) and net.name == "tiktok":
-            item.update(issue=post["issue"], position=json.loads(post["features"]).get("position"))
+        if isinstance(net, pf.Buffer) and net.name in ("tiktok", "linkedin"):
+            item.update(issue=post["issue"], position=json.loads(post["features"]).get("position"), target=post["target"])
         if isinstance(net, pf.Net):
             if net.name != post["platform"]:
                 raise pf.PostError("The queued network does not match the publishing account.")
-            net.require_brand()
+            # The Buffer adapter also guards standalone calls before using a shared workspace.
+            if not isinstance(net, pf.Buffer):
+                net.require_brand()
         if post["kind"] == "roundup" and not pf.media.pick_video(post["platform"], item["media"]):
             raise pf.PostError("No native video is attached to this roundup.")
         res = net.post(item)
@@ -85,6 +87,8 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
             features.pop(k, None)
         if features["provider"] == "buffer":
             features.update(channel_id=net.channel, asset_id=res.get("asset_id"))
+            if net.name == "linkedin":
+                features["organization"] = brand.linkedin_organization()
         desk.execute("UPDATE social_posts SET status=?, external_id=?, url=?, features=?, error=? WHERE id=?",
                      (state, res["id"], res.get("url"), json.dumps(features), reason, post["id"]))
         return "waiting"
@@ -107,6 +111,12 @@ def reconcile_submitted(desk, now: datetime, nets: dict, limit: int = 12) -> dic
         if not net or not hasattr(net, "poll") or not net.configured():
             continue
         if provider != ("buffer" if getattr(net, "via_buffer", False) else p["platform"]):
+            continue
+        if provider == "buffer" and p["platform"] == "linkedin" and (
+                not features.get("asset_id") or features.get("channel_id") != net.channel
+                or features.get("organization") != brand.linkedin_organization()):
+            desk.execute("UPDATE social_posts SET status='restricted',error=? WHERE id=? AND status='submitted'",
+                         ("The LinkedIn company or video could not be matched to the original receipt.", p["id"]))
             continue
         if provider == "buffer" and features.get("channel_id", net.channel) != net.channel:
             continue

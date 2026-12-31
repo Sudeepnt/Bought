@@ -47,7 +47,7 @@ LOGINS = {l.key: l for l in (
           note="Paid per post. Callback must be saved in the X developer console exactly."),
     Login("linkedin", "LinkedIn", "https://www.linkedin.com/oauth/v2/authorization", "https://www.linkedin.com/oauth/v2/accessToken", ("w_organization_social",),
           "BOUGHT_LINKEDIN_CLIENT_ID", "BOUGHT_LINKEDIN_CLIENT_SECRET", networks=("linkedin",),
-          note="Bought Media company Page only. LinkedIn requires an individual administrator. Personal sign-in is disabled."),
+          note="A LinkedIn Super Admin can connect the Bought Media company Page in Buffer. Personal profiles are blocked."),
     Login("youtube", "YouTube", "https://accounts.google.com/o/oauth2/v2/auth", "https://oauth2.googleapis.com/token",
           ("https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"),
           "BOUGHT_GOOGLE_CLIENT_ID", "BOUGHT_GOOGLE_CLIENT_SECRET",

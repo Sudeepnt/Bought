@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import re
+from urllib.parse import unquote
 
 from . import accounts
 
@@ -52,6 +53,34 @@ def tiktok_video_id(url):
 def linkedin_organization():
     author = os.environ.get("BOUGHT_LINKEDIN_AUTHOR", "").strip()
     return author if re.fullmatch(r"urn:li:organization:[1-9][0-9]*", author) else ""
+
+
+def linkedin_company(channel):
+    """An explicit company identity, never a member profile or display-name lookup."""
+    organization = linkedin_organization()
+    if not organization or channel.get("type") != "page":
+        return False
+    number = organization.rsplit(":", 1)[1]
+    if channel.get("serviceId") not in (number, organization):
+        return False
+    name = channel.get("displayName") or channel.get("name")
+    if handle(name) != "bought media":
+        return False
+    page = re.fullmatch(r"https://(?:www\.)?linkedin\.com/company/([a-z0-9-]+)/?",
+                        str(channel.get("externalLink") or ""))
+    slug = os.environ.get("BOUGHT_LINKEDIN_PAGE_SLUG", "").strip()
+    return bool(page and (page[1] == number or (page[1] == slug and not slug.isdigit())))
+
+
+def linkedin_post_id(url):
+    """Normalize LinkedIn permalink variants so one video cannot count twice."""
+    link = unquote(str(url or "")).partition("?")[0].rstrip("/")
+    host = r"https://(?:www\.)?linkedin\.com/"
+    match = re.fullmatch(host + r"feed/update/urn:li:(?:activity|share|ugcPost):([1-9][0-9]*)", link)
+    slug = os.environ.get("BOUGHT_LINKEDIN_PAGE_SLUG", "").strip()
+    if not match and re.fullmatch(r"[a-z0-9-]+", slug):
+        match = re.fullmatch(host + r"posts/" + re.escape(slug) + r"_[\w-]*activity-([1-9][0-9]*)(?:-[\w-]+)?", link)
+    return match[1] if match else ""
 
 
 def facebook_page_token(account):

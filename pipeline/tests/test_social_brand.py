@@ -321,6 +321,8 @@ class BufferFixture:
                 assert pf.Buffer.BOARD_FIELDS in query
             if network == "tiktok":
                 assert "externalLink" in query
+            if network == "linkedin":
+                assert pf.Buffer.COMPANY_FIELDS in query
             result = {"channel": {"id": data["id"], "service": "twitter" if network == "x" else network,
                                   "organizationId": "org", "name": "Bought Media", "serviceId": brand.IDS.get(network),
                                   "metadata": {"boards": [self.board]} if network == "pinterest" else None,
@@ -337,6 +339,9 @@ class BufferFixture:
             result = {"post": {"id": data["id"], "channelId": data["id"].replace("post", "channel"),
                                "status": self.status, "assets": [self.asset], "externalLink": self.url,
                                "schedulingType": self.scheduling}}
+            if data["id"] == "post-linkedin":
+                assert "schedulingType channel { " + pf.Buffer.COMPANY_FIELDS in query
+                result["post"]["channel"] = self.channel_override
         else:
             raise AssertionError("Unexpected API request")
         return 200, {"data": result}, {}
@@ -435,6 +440,133 @@ def test_buffer_rejection_or_wrong_attachment_is_not_publication(desk, buffered,
     api.asset = {"type": kind, "id": asset_id}
     assert not run.reconcile_submitted(desk, NOW, nets)["posted"]
     assert store.posts(desk)[0]["status"] == expected
+
+
+@pytest.fixture
+def company(desk, buffered, monkeypatch):
+    api, _ = buffered
+    monkeypatch.setenv("CONNECT_BUFFER_LINKEDIN_CHANNEL_ID", "channel-linkedin")
+    monkeypatch.setenv("BOUGHT_LINKEDIN_AUTHOR", "urn:li:organization:8765")
+    monkeypatch.setenv("BOUGHT_LINKEDIN_PAGE_SLUG", "boughtmediahq")
+    api.channel_override = {"id": "channel-linkedin", "service": "linkedin", "organizationId": "org",
+                            "type": "page", "serviceId": "8765", "displayName": "Bought Media",
+                            "externalLink": "https://www.linkedin.com/company/boughtmediahq/"}
+    api.url = "https://www.linkedin.com/feed/update/urn:li:activity:12345/"
+    return api, pf.all_platforms(api, desk, NOW, fetch=never, sleep=never)
+
+
+def linkedin_roundup(desk, index=1, **media):
+    source = f"{SITE}/issues/{DAY}/shot-{index}-1080p.mp4"
+    key = store.add_post(desk, NOW, SITE, DAY, "linkedin", "roundup", source, "Topic {link}",
+                         f"{SITE}/#brief-{DAY}-{index}",
+                         {"title": "Business & Founders", "video": source, "portrait": True, "duration_s": 149, **media},
+                         {"position": str(index), "has_video": "1", "delivery_mode": "scheduled"}, NOW)
+    return desk.execute("SELECT * FROM social_posts WHERE id=?", (key,)).fetchone()
+
+
+@pytest.mark.parametrize("setting,value", [
+    ("CONNECT_BUFFER_LINKEDIN_CHANNEL_ID", "auto"), ("BOUGHT_LINKEDIN_AUTHOR", ""),
+    ("BOUGHT_LINKEDIN_AUTHOR", "urn:li:person:8765"), ("CONNECT_BUFFER_API_KEY", ""),
+    ("CONNECT_BUFFER_ORGANIZATION_ID", ""),
+])
+def test_linkedin_company_uses_only_explicit_buffer_settings(desk, company, monkeypatch, setting, value):
+    monkeypatch.setenv(setting, value)
+    monkeypatch.setenv("BOUGHT_LINKEDIN_ACCESS_TOKEN", "unused-direct-token")
+    nets = pf.all_platforms(never, desk, NOW)
+    assert isinstance(nets["linkedin"], pf.Buffer) and not nets["linkedin"].configured()
+    assert status.row(desk, "linkedin", NOW, SITE, nets)["state"] == "blocked"
+    assert run.post_one(desk, linkedin_roundup(desk), NOW, nets) == "waiting"
+
+
+@pytest.mark.parametrize("bad", [
+    {"type": "profile"}, {"type": "group"}, {"type": None},
+    {"serviceId": "urn:li:person:8765"}, {"serviceId": "8766"}, {"organizationId": "other"},
+    {"displayName": "Other company"}, {"id": "channel-personal"}, {"service": "twitter"},
+    {"externalLink": "https://www.linkedin.com/in/boughtmediahq/"},
+    {"externalLink": "https://www.linkedin.com/company/another/"},
+    {"externalLink": "https://www.linkedin.com.evil.example/company/boughtmediahq/"},
+    {"isDisconnected": True}, {"isQueuePaused": True}, {"isLocked": True},
+])
+def test_linkedin_blocks_unverified_accounts_before_upload(desk, company, bad):
+    api, nets = company
+    api.channel_override.update(bad)
+    assert run.post_one(desk, linkedin_roundup(desk), NOW, nets) == "failed"
+    assert not api.uploads and not api.creates
+
+
+@pytest.mark.parametrize("bad", [
+    {"video": SITE + "/issues/2026-12-29/shot-1.mp4"}, {"video": SITE + "/issues/" + DAY + "/../film.mp4"},
+    {"video": SITE + "/issues/" + DAY + "/shot-1.jpg"}, {"duration_s": 1801}, {"portrait": False},
+])
+def test_linkedin_requires_the_dated_original_video(desk, company, bad):
+    api, nets = company
+    assert run.post_one(desk, linkedin_roundup(desk, **bad), NOW, nets) == "failed"
+    assert not api.uploads and not api.creates
+
+
+def test_linkedin_rejects_wrong_newspaper_and_duplicate_calls(desk, company):
+    api, nets = company
+    item = linkedin_roundup(desk)
+    assert run.post_one(desk, dict(item, target=SITE + "/#brief-2026-12-30-2"), NOW, nets) == "failed"
+    assert run.post_one(desk, dict(item, link="https://other.example/"), NOW, nets) == "failed"
+    assert not api.uploads and not api.creates
+    api.channel_override.update(serviceId="urn:li:organization:8765", externalLink="https://www.linkedin.com/company/8765")
+    row = status.row(desk, "linkedin", NOW, SITE, nets)
+    assert row["via_buffer"] and row["name"] == "Bought Media company Page" and not row["can_connect"]
+    store.save_buffer_asset(desk, "org", json.loads(item["media"])["video"], api.asset["id"], NOW)
+    assert run.post_one(desk, item, NOW, nets) == "waiting"
+    assert run.post_one(desk, item, NOW, nets) == "waiting"
+    assert not api.uploads and len(api.creates) == 1
+    sent = api.creates[0]
+    assert sent["schedulingType"] == "automatic" and sent["channelId"] == "channel-linkedin"
+    assert sent["assets"] == [{"video": {"id": "video-one"}}]
+    assert item["link"] in sent["text"] and "Business & Founders" in sent["text"] and "Follow Bought Media" in sent["text"]
+    assert not status.delivery_summary(store.posts(desk), [row], store.settings(desk))["total"]
+    assert run.reconcile_submitted(desk, NOW, nets)["posted"] == 1
+    assert run.reconcile_submitted(desk, NOW, nets)["posted"] == 0
+    assert status.delivery_summary(store.posts(desk), [row], store.settings(desk))["total"] == 1
+
+
+@pytest.mark.parametrize("mode", ["reminder", "wrong_page", "member", "wrong_video", "image", "fake_link", "lost_asset"])
+def test_linkedin_revalidates_company_and_receipt_before_counting(desk, company, mode):
+    api, nets = company
+    item = linkedin_roundup(desk)
+    assert run.post_one(desk, item, NOW, nets) == "waiting"
+    if mode == "reminder":
+        api.scheduling = "notification"
+    elif mode == "wrong_page":
+        api.channel_override["serviceId"] = "4321"
+    elif mode == "member":
+        api.channel_override["type"] = "profile"
+    elif mode == "wrong_video":
+        api.asset["id"] = "video-two"
+    elif mode == "image":
+        api.asset["type"] = "image"
+    elif mode == "fake_link":
+        api.url = "https://other.example/feed/update/urn:li:activity:12345/"
+    elif mode == "lost_asset":
+        saved = json.loads(store.posts(desk)[0]["features"])
+        del saved["asset_id"]
+        desk.execute("UPDATE social_posts SET features=?", (json.dumps(saved),))
+    assert run.reconcile_submitted(desk, NOW, nets)["posted"] == 0
+    assert store.posts(desk)[0]["status"] == "restricted"
+    assert run.post_one(desk, item, NOW, nets) == "waiting" and len(api.creates) == 1
+
+
+def test_linkedin_counts_unique_company_videos_and_links_only(desk, company):
+    assert not brand.linkedin_post_id("https://www.linkedin.com/posts/personal_news-activity-12345-text")
+    assert not brand.linkedin_post_id("https://www.linkedin.com/in/boughtmediahq/")
+    for i, url in enumerate(("https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A100/",
+                             "https://linkedin.com/feed/update/urn:li:share:200",
+                             "https://www.linkedin.com/posts/boughtmediahq_news-activity-300-test?utm_source=share"), 1):
+        item = linkedin_roundup(desk, i)
+        f = dict(json.loads(item["features"]), provider="buffer", asset_id=f"asset-{i}",
+                 organization=brand.linkedin_organization(), channel_id="channel-linkedin")
+        desk.execute("UPDATE social_posts SET url=?,external_id=?,status='posted',features=? WHERE id=?",
+                     (url, f"post-{i}", json.dumps(f), item["id"]))
+    assert status.delivery_summary(store.posts(desk), [], store.settings(desk))["total"] == 3
+    desk.execute("UPDATE social_posts SET url='https://linkedin.com/feed/update/urn:li:activity:300' WHERE external_id='post-1'")
+    assert status.delivery_summary(store.posts(desk), [], store.settings(desk))["total"] == 2
 
 
 @pytest.fixture

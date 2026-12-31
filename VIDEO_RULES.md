@@ -1,3 +1,11 @@
+## LinkedIn distribution — 31 December 2026
+
+Publish the three current daily briefings as native videos on the verified
+Bought Media company Page. Each post should link back to its own briefing
+in the newspaper and invite readers to follow Bought Media. Never publish to
+a member profile. Keep an unconnected Page pending until the company and its
+publishing access are verified. Continue to skip TikTok while unavailable.
+
 ## Roundup loading and recovery — 31 December 2026
 
 Start the selected roundup promptly, including after an automatic advance,

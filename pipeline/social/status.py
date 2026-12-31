@@ -31,7 +31,7 @@ def delivery_summary(posts, connections, cfg, latest=None):
     for platform in DAILY_CHANNELS:
         c = by_name.get(platform, {})
         items = [p for p in daily if p["platform"] == platform]
-        videos, receipts, native_ids = set(), set(), set()
+        videos, receipts, native_ids, assets = set(), set(), set(), set()
         for p in items:
             if p["status"] != "posted" or not p["external_id"] or platform == "reddit":
                 continue
@@ -48,6 +48,14 @@ def delivery_summary(posts, connections, cfg, latest=None):
                 if (flags.get("provider") != "buffer" or not flags.get("asset_id") or not flags.get("channel_id")
                         or not native_id or native_id in native_ids):
                     continue
+                native_ids.add(native_id)
+            if platform == "linkedin" and flags.get("provider") == "buffer":
+                native_id = brand.linkedin_post_id(p["url"])
+                if (not flags.get("channel_id") or not flags.get("asset_id") or flags["asset_id"] in assets
+                        or not flags.get("organization") or flags["organization"] != brand.linkedin_organization()
+                        or not native_id or native_id in native_ids):
+                    continue
+                assets.add(flags["asset_id"])
                 native_ids.add(native_id)
             videos.add(video)
             receipts.add(p["external_id"])
@@ -68,7 +76,7 @@ def delivery_summary(posts, connections, cfg, latest=None):
             why = c["detail"]
         elif platform == "x" and cfg.get("allow_paid_x") != "1" and not c.get("via_buffer"):
             why = "Paid API off. Connect the Bought X channel in Buffer."
-        elif (platform in ("linkedin", "reddit") or (platform == "tiktok" and not c.get("via_buffer"))
+        elif (platform == "reddit" or (platform in ("linkedin", "tiktok") and not c.get("via_buffer"))
               or c.get("state") in ("blocked", "reconnect")):
             why = c.get("detail") or "Check publishing access."
         elif c.get("state") not in ("connected", "configured", "expiring"):
@@ -105,6 +113,10 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
                    detail="Complete the Buffer workspace settings. Direct posting is disabled for this route.")
         return out
     if out["via_buffer"]:
+        if platform == "linkedin":
+            out.update(state="configured", callback=None, name="Bought Media company Page",
+                       detail="Buffer checks the company Page ID before every upload. Personal profiles are blocked.")
+            return out
         name = brand.tiktok_buffer_handle() if platform == "tiktok" else brand.HANDLES[platform]
         out.update(state="configured", callback=None, name="@" + name,
                    detail="Buffer checks the Bought Media destination before upload. Test checks the live channel.")
