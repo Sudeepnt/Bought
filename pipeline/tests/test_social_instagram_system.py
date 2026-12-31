@@ -93,6 +93,15 @@ def test_form_saves_only_instagram_and_never_echoes_the_grant(desk, monkeypatch)
     assert all(accounts.get(desk, k) == v for k, v in others.items())
 
 
+def test_changed_system_user_stops_dispatch_before_network_access(desk, monkeypatch):
+    service.connect(desk, NOW, TEST, Graph())
+    monkeypatch.setenv("BOUGHT_INSTAGRAM_SYSTEM_USER_ID", "93451746223")
+    def unexpected(*args, **kwargs):
+        pytest.fail("No credential may be used after the operator changes.")
+    assert not session.instagram_ready(platforms.Instagram(desk=desk, now=NOW, request=unexpected), NOW, due=True)
+    assert accounts.get(desk, "instagram")["status"] == "reconnect"
+
+
 @pytest.mark.parametrize("patch", [
     {"user_id": "personal"}, {"app_id": "other"}, {"type": "USER"}, {"is_valid": False},
     {"expires_at": None}, {"data_access_expires_at": 100}, {"expires_at": int(NOW.timestamp())},

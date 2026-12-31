@@ -14,6 +14,10 @@ PROFILE = "instagram"
 SCOPE = frozenset(oauth.LOGINS[PROFILE].scopes)
 
 
+class GrantProblem(pf.PostError):
+    """An operator-safe message with no provider response or credential data."""
+
+
 def operator_id():
     uid = pf.env("BOUGHT_INSTAGRAM_SYSTEM_USER_ID")
     if (re.fullmatch(r"[1-9][0-9]{5,24}", uid) and all(oauth.creds(PROFILE))
@@ -26,7 +30,7 @@ def verify(now, token, request):
     """Check the app, operator, scopes, lifetime, destination and publishing ability before saving."""
     uid = operator_id()
     if not uid or not token or not token.isascii() or not token.isprintable() or " " in token:
-        raise pf.PostError("Use Bought’s configured Instagram system user.")
+        raise GrantProblem("Use Bought’s configured Instagram system user.")
     app, secret = oauth.creds(PROFILE)
     graph = oauth.INSTAGRAM_GRAPH
     # Method override keeps both credentials out of the request URL.
@@ -34,29 +38,39 @@ def verify(now, token, request):
         headers={**pf.FORM, "Authorization": "Bearer " + app + "|" + secret},
         raw=pf.form({"method": "GET", "input_token": token}))
     data = payload.get("data") if isinstance(payload, dict) else None
-    if (status != 200 or not isinstance(data, dict) or data.get("is_valid") is not True
-            or data.get("app_id") != app or data.get("user_id") != uid
-            or data.get("type") != "SYSTEM_USER" or not isinstance(data.get("scopes"), list)
-            or frozenset(data["scopes"]) - {"public_profile"} != SCOPE):
-        raise pf.PostError("Verify the publisher app, system user and Instagram-only publishing permissions.")
+    if status != 200 or not isinstance(data, dict) or data.get("is_valid") is not True:
+        raise GrantProblem("Meta could not validate the Instagram system user token.")
+    if data.get("app_id") != app:
+        raise GrantProblem("Use a credential issued for the Bought Media Publisher app.")
+    if data.get("user_id") != uid:
+        raise GrantProblem("The credential belongs to a different Meta user.")
+    if data.get("type") != "SYSTEM_USER":
+        raise GrantProblem("Meta did not identify this as a system user credential.")
+    if not isinstance(data.get("scopes"), list) or frozenset(data["scopes"]) - {"public_profile"} != SCOPE:
+        raise GrantProblem("Select only Instagram basic access, content publishing and insights.")
     lifetime = data.get("expires_at")
     access = data.get("data_access_expires_at", 0)
     if any(type(x) is not int or (x and x < now.timestamp() + 172800) for x in (lifetime, access)):
-        raise pf.PostError("This Instagram grant has no usable lifetime.")
+        raise GrantProblem("This Instagram grant has no usable lifetime.")
     lifetime = min((n for n in (lifetime, access) if n), default=0)
     key = brand.IDS[PROFILE]
     status, ig, _ = request("GET", f"{graph}/{key}?fields=id,username",
                             headers={"Authorization": "Bearer " + token})
     if (status != 200 or not isinstance(ig, dict) or ig.get("id") != key
             or brand.handle(ig.get("username")) != brand.HANDLES[PROFILE]):
-        raise pf.PostError("Meta did not verify the Bought Instagram account.")
-    pf.instagram_publish_access(request, graph, {"id": key, "token": token})
+        raise GrantProblem("Meta did not verify the Bought Instagram account.")
+    try:
+        pf.instagram_publish_access(request, graph, {"id": key, "token": token})
+    except pf.PostError:
+        raise GrantProblem("Meta did not confirm access to publish videos on @boughtmediahq.") from None
     return {"access_token": token, "expires_in": lifetime - int(now.timestamp()) if lifetime else None}
 
 
 def connect(desk, now, token, request=None):
     try:
         grant = verify(now, token, request or pf.http)
+    except GrantProblem as exc:
+        raise ValueError(str(exc)) from None
     except (pf.PostError, AttributeError, OSError, TypeError, ValueError, KeyError):
         # Never send a provider message or a credential to a redirect or a log.
         raise ValueError("Instagram system user could not be verified. Check the app, profile and permissions.") from None

@@ -47,6 +47,9 @@ def fresh(desk, platform: str, now, request=http) -> dict | None:
         return None
     if a["status"] == "reconnect":
         raise PostError(f"{platform} needs to be connected again on the desk: {a.get('error') or 'its sign-in ended'}")
+    if (platform == "instagram" and a["settings"].get("system_user_id")
+            and a["settings"]["system_user_id"] != instagram_service.operator_id()):
+        raise InstagramGrantError("Check the configured Instagram system user before reconnecting.")
     if not due(a, now):
         return a
     if not brand.matches(platform, a):
