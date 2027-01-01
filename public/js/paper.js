@@ -113,7 +113,7 @@ const Paper={
   $("front-spot").innerHTML=spotHTML("front","native");
   $("sections").innerHTML=CATS.map((c,ci)=>{
    const L=LAYOUT[c.name], n=ci+1, kicks=[...new Set(L.main.map(id=>S[id].kick))].slice(0,3);
-   const head=`<header class="pagehead rv"><span class="pg">${n+1}</span><div class="ph-t"><span class="ph-k">Page ${n+1} of ${PAGES.length}</span><h2>${c.name}</h2><p class="ph-index">${kicks.map(esc).join(" · ")} · ${L.main.length+L.briefs.length} stories</p></div>${c.spon?sponsorHTML(c.spon):""}</header>`;
+   const head=`<header class="pagehead rv"><span class="pg">${n+1}</span><div class="ph-t"><span class="ph-k">Page ${n+1} of ${PAGES.length}</span><h2>${c.name}</h2><p class="ph-index">${kicks.map(esc).join(" · ")} · ${L.main.length+L.briefs.length===1?"1 story":L.main.length+L.briefs.length+" stories"}</p></div>${c.spon?sponsorHTML(c.spon):""}</header>`;
    const cards=L.main.map(id=>card(S[id]));
    if(c.feed)cards.splice(3,0,spotHTML(c.feed,"native"));
    const briefs=L.briefs.length?`<div class="inbrief rv"><b>In brief</b><ul>${L.briefs.map(id=>`<li data-id="${id}"><a href="#paper" data-open="${id}">${esc(S[id].t)}</a> ${geographyHTML(S[id])}${S[id].dek?`<p class="brief-summary">${esc(S[id].dek)}</p>`:""}</li>`).join("")}</ul></div>`:"";
@@ -158,7 +158,7 @@ const Paper={
   const n=S.filter(s=>P.read.has(s.id)).length;$("done").hidden=n!==S.length;
   $$("#pages .page").forEach(pg=>{const ids=[...new Set($$("[data-id]",pg).map(e=>+e.dataset.id))].filter(x=>!isNaN(x)),r=ids.filter(x=>P.read.has(x)).length,note=pg.querySelector(".pe-note");
    const nc=ids.reduce((a,x)=>a+cmCount(x),0)+(pg.dataset.page==="7"?cmCount("issue"):0);
-   if(note)note.textContent=(nc?`${num(nc)} comments · `:"")+(ids.length?(r===ids.length?`All ${ids.length} stories on this page read`:`${r} of ${ids.length} read on this page`):`${n} of ${S.length} read in this issue`);
+   if(note)note.textContent=(nc?`${num(nc)} comments · `:"")+(ids.length?(r===ids.length?(r===1?"The story on this page is read":`All ${ids.length} stories on this page read`):`${r} of ${ids.length} read on this page`):`${n} of ${S.length} read in this issue`);
    const tab=document.querySelector(`#abp-tabs [data-page-go="${pg.dataset.page}"]`);if(tab)tab.classList.toggle("done",ids.length>0&&r===ids.length)});
  },
  markRead(id){
@@ -175,8 +175,13 @@ const Paper={
   return true;
  },
  applyFilter(f){
-  P.filter=f;const sel=$("pfilter");if(sel&&sel.value!==f)sel.value=f;
-  const covered=Shots.covered();
+  const sel=$("pfilter"),covered=Shots.covered();
+  if(sel){ /* a choice that fits no story of this issue is not offered */
+   const all=sel._all||(sel._all=[...sel.options]),fits={video:$$("#sections .card,#sections .inbrief li").some(c=>covered.has(S[+c.dataset.id]?.uid)),quick:!!document.querySelector("#sections .card.quick"),say:!!document.querySelector("#sections .card.has-say")};
+   if(f!=="all"&&!fits[f])f="all";
+   all.forEach(o=>{o.hidden=o.disabled=false});sel.replaceChildren(...all.filter(o=>o.value==="all"||fits[o.value]));sel.value=f;sel.parentElement.hidden=sel.options.length<2;
+  }
+  P.filter=f;
   const lab={video:covered.size?"video-covered":"video",quick:"2-minute",say:"have-your-say"}[f];
   $$("#sections .card").forEach(c=>{c.hidden=f==="video"?!covered.has(S[+c.dataset.id]?.uid):f==="quick"?!c.classList.contains("quick"):f==="say"?!c.classList.contains("has-say"):false});
   $$("#sections .g > .spot").forEach(a=>a.hidden=f!=="all");

@@ -88,7 +88,7 @@ function Today() {
           <p className="pe-note" role="status" aria-live="polite"></p>
           <div className="done" id="done" hidden><div className="seal">ALL<br />READ</div><h2>You're up to date.</h2><p>Next issue at <span data-next-time="">06:00 UTC</span>.</p></div>
           <section className="engine rv" id="engine" aria-label="How this issue was made"></section>
-          <footer className="foot"><span>© 2026 Bought. Stories link to their original sources.<span className="sampnote"> Comments, votes, advertisers and bids are sample data for now.</span></span><nav><button type="button" className="linkbtn" data-go="spec">For developers</button></nav></footer>
+          <footer className="foot"><span>© 2026 Bought. Stories link to their original sources.<span className="sampnote"> Comments, votes, advertisers and bids are sample data for now.</span></span><nav><a className="linkbtn" href="privacy.html">Privacy</a><button type="button" className="linkbtn" data-go="spec">For developers</button></nav></footer>
         </article>
       </div>
     </section>

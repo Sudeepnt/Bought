@@ -124,7 +124,7 @@ code{font:500 .86em var(--f-mono);background:color-mix(in srgb,var(--ink) 6%,tra
 .mast-top{display:flex;justify-content:space-between;gap:12px;font:500 11.5px var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .ed-name{display:inline-flex;align-items:center;gap:7px;color:var(--theme-ink)}
 .ed-name::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--theme)}
-.mast-word{margin:10px 0 2px;font-family:var(--f-display);font-weight:600;font-size:clamp(54px,9.5vw,100px);line-height:.92;letter-spacing:-.045em;font-variation-settings:"opsz" 144}
+.mast-word{margin:10px 0 .18em;font-family:var(--f-display);font-weight:600;font-size:clamp(54px,9.5vw,100px);line-height:.92;letter-spacing:-.045em;font-variation-settings:"opsz" 144}
 .mast-word span{color:var(--accent)}
 .mast-tag{margin:0;display:flex;align-items:center;gap:14px;font:italic 400 16px/1.4 var(--f-body);color:var(--muted)}
 .mast-tag::before,.mast-tag::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--rule-2) 30%,var(--rule-2) 70%,transparent)}

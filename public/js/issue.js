@@ -1,6 +1,13 @@
 /* Bought. Daily: loads a published issue into the page. The funnel writes issues/index.json and issues/<date>/issue.json (pipeline/funnel/publish.py). */
 
 let PUBLISH_LABEL="06:00 UTC", ISSUES=[], LATEST=null, PODCAST=null, ISSUE_STATS=null, ISSUE_META=null, LANG="en";
+/* "08:55 NZ-CHAT" is the desk's clock (pipeline/desk.py ZONES). Readers get it in their own time; any other label is shown as it is. */
+const PUBLISH_ZONES={IST:"Asia/Kolkata",UTC:"UTC","NZ-CHAT":"Pacific/Chatham"};
+function readerTime(label){
+ const m=/^(\d{1,2}):(\d{2}) (\S+)$/.exec(label||""),zone=m&&PUBLISH_ZONES[m[3]];if(!zone)return label;
+ try{const now=new Date(),at=z=>Date.parse(now.toLocaleString("en-US",{timeZone:z})),ahead=Math.round((at(zone)-at("UTC"))/6e4);
+  now.setUTCHours(0,+m[1]*60+ +m[2]-ahead,0,0);return now.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+" your time"}catch{return label}
+}
 const getJSON=async u=>{const b=booted(u);if(b!==undefined)return b;const r=await fetch(u,{cache:"no-cache"});if(!r.ok)throw new Error(u+" "+r.status);return r.json()};
 const clearObj=o=>Object.keys(o).forEach(k=>delete o[k]);
 let NEWSROOM_TOTALS=null, NEWSROOM_TOTALS_FAILED=false;
@@ -13,7 +20,7 @@ const Data={
  followLatest:true,checking:false,
  async refreshIndex(){
   const idx=await getJSON("issues/index.json");ISSUES=idx.dates||[];LATEST=idx.latest||ISSUES[0]||null;
-  PUBLIC_ISSUE_NUMBERS=idx.issue_numbers||{};if(idx.publish_label)PUBLISH_LABEL=idx.publish_label;
+  PUBLIC_ISSUE_NUMBERS=idx.issue_numbers||{};if(idx.publish_label)PUBLISH_LABEL=readerTime(idx.publish_label);
   TODAY=istISO();$$("[data-next-time]").forEach(el=>{el.textContent=PUBLISH_LABEL});return idx;
  },
  /* the list of issues, then the newest (or the one a shared link asks for) */

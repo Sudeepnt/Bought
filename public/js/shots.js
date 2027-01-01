@@ -35,7 +35,7 @@ const Shots={
   Shots.cancelSwipe?.();
   Shots.stop();$("shots")?.querySelectorAll("video").forEach(player=>player._hls?.destroy());$("shots")?.querySelectorAll("video[src]").forEach(player=>{player.removeAttribute("src");player.load();});Shots.observer?.disconnect();Shots.intersecting=false;
   const host=$("shots"),videos=Shots.videos();if(!host)return;host.classList.add("shots-inline");
-  const option=$("pfilter").querySelector('[value="video"]');option.hidden=option.disabled=!videos.length;
+  const option=$("pfilter").querySelector('[value="video"]');if(option)option.hidden=option.disabled=!videos.length; /* Paper.applyFilter takes it out when no story fits */
   host.hidden=false;
   if(!videos.length){host.innerHTML='<div class="watch-empty"><span class="eyebrow">Watch the news</span><h1>The next brief is on its way.</h1><p>You can read the newspaper or listen to this issue.</p><button class="btn" data-go="paper">Read the newspaper</button></div>';if(P.filter==="video")P.filter="all";return;}
   Shots.active=Math.min(Shots.active,videos.length-1);
