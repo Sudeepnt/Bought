@@ -83,6 +83,8 @@ def device(ua: str) -> str:
 
 def referrer(value: str, own_host: str) -> str:
     """Where the reader came from, as a bare site name. Nothing after the host is kept."""
+    if value == "newsletter":                    # a link in our own newsletter (?from=mail, public/js/stats.js)
+        return "Newsletter"
     host = (urlparse(value).hostname or "").lower().removeprefix("www.") if value else ""
     if not host or host == own_host.removeprefix("www.") or not HOST.fullmatch(host):
         return "Direct"

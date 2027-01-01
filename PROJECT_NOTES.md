@@ -417,3 +417,23 @@ stopping at 50, so Codex has a choice and spares. It shares its lock, list commi
 the publisher's records and Listen through two functions the worker also uses. Render benchmark in a cloud container with software drawing at
 full size (1440x2560, one core): 0.24 s per frame for light scenes, 0.95 s for heavy ones, so 0.7 to 2.7 hours for three films. Not yet
 measured on the VPS or with the approved renderer.
+
+## The co-founder's list (1 January 2027)
+
+Four things were added to Admin, Settings, so that what the paper does is written down where the owners can read it:
+
+- **Reports** (`pipeline/reports.py`, `/admin/reports`, `/admin/reports.csv`): today, 7, 30 or 90 UTC days against the days before. The goal numbers
+  stand first: visitors, visits that came from the newsletter, subscribed. Money is typed in by the month (`desk.db`, table `money`, `POST /admin/money`),
+  because nobody reports costs to the server. What is not measured is said on the page (newsletter opens, cost per AI step, uptime).
+- **Visits from the newsletter**: every link in the morning email ends in `?from=mail`. `public/js/stats.js` reports such a visit with `r: "newsletter"`
+  and takes the mark out of the address bar; `analytics.referrer` files it as "Newsletter". No name or address is involved (the privacy page says so).
+- **Algorithm** (`pipeline/algorithm_page.py`, `/admin/algorithm`): on what basis a story is chosen, with every number read from `engine/tuning.py`;
+  what is measured; the rules that can be changed from Admin; rules that could be added (none of those is built).
+- **Is it real?** (`pipeline/verify.py`, `pipeline/factcheck.yaml`): before the stories are picked, the fact-checkers on the list are read (at most every
+  six hours) and a story whose headline says much the same as one of their verdicts of the last 30 days is written to `verification.json`. The desk
+  setting `verify_mode` is `watch` (written down only, the default) or `on` (kept out: `verify.held` feeds `daily_prepare.ranked_pool`). The check itself
+  always looks at the whole pool (`hold=False`), or a held story would drop out of the check and come back. A fact-checker whose terms forbid automated
+  reading stays off in the list. Trouble here never stops the paper.
+- **SOPs** (`pipeline/sops.py`, `/admin/sops`, `SOPS.md`): the twelve core procedures in the co-founder's eleven-field form, each true of the running
+  system, with "partly" and the gap where something is not built. After changing one, run `python -m pipeline.sops > SOPS.md`.
+

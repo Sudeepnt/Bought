@@ -11,7 +11,9 @@ const Stats={
  visit(view){
   const first=store.get("bought-first",null);if(!first)store.set("bought-first",new Date().toISOString().slice(0,10));
   let zone="";try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch{}
-  Stats.send("visit",{n:!first,v:view,l:LANG,r:document.referrer||"",z:zone});
+  /* a link in our newsletter ends in ?from=mail: the visit is counted as one from the newsletter, and the mark leaves the address bar so a shared link does not carry it */
+  let mail=false;try{const u=new URL(location.href);mail=u.searchParams.get("from")==="mail";if(mail){u.searchParams.delete("from");history.replaceState(history.state,"",u.pathname+u.search+u.hash)}}catch{}
+  Stats.send("visit",{n:!first,v:view,l:LANG,r:mail?"newsletter":document.referrer||"",z:zone});
  },
  /* time on a story: from opening it to closing it (or leaving the tab) */
  start(id){Stats.stop();const s=S[id];if(!s||!s.uid)return;Stats.open={uid:s.uid,t:Date.now()};Stats.send("read",{s:s.uid})},

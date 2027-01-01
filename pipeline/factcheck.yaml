@@ -1,0 +1,15 @@
+# Fact-checkers whose published verdicts Bought cross-checks its stories against (pipeline/verify.py; the owner, 1 January 2027).
+# Only their headlines and links are read, to find a story that a fact-checker has already written about. Nothing of theirs is
+# published; Admin shows the headline and the link to the owner. Each feed answered and parsed on 2027-01-01 and robots.txt allows it.
+# A feed is off where the site's terms forbid automated reading or commercial use: ask them for permission first.
+feeds:
+  - {name: "Full Fact", url: "https://fullfact.org/feed/", region: "United Kingdom"}
+  - {name: "FactCheck.org", url: "https://www.factcheck.org/feed/", region: "United States"}
+  - {name: "Lead Stories", url: "https://leadstories.com/atom.xml", region: "United States, viral claims", note: "No terms page found."}
+  - {name: "Alt News", url: "https://www.altnews.in/feed/", region: "India"}
+  - {name: "Snopes", url: "https://www.snopes.com/feed/", region: "United States", enabled: false,
+     note: "OFF: the terms forbid automated systems without written permission."}
+  - {name: "Check Your Fact", url: "https://checkyourfact.com/feed", region: "United States", enabled: false,
+     note: "OFF: the terms forbid robots and other automated access."}
+  - {name: "Science Feedback", url: "https://science.feedback.org/feed/", region: "Science and health", enabled: false,
+     note: "OFF: the terms allow non-commercial use only."}

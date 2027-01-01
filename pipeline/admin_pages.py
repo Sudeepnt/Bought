@@ -84,7 +84,7 @@ label.chk{display:flex;align-items:center;gap:9px;margin:6px 0;font-size:14px}ma
 
 
 TABS = (("dash", "/dashboard", "Home"), ("structure", "/structure", "Structure"), ("social", "/social", "Social"), ("settings", "/settings", "Settings"))
-SETTINGS_TABS = (("settings", "/settings", "Times"), ("readers", "/readers", "Emails"), ("sources", "/sources", "Sources"), ("news", "/news", "All news"), ("ads", "/ads", "Ads"), ("backup", "/backup", "Backup"))
+SETTINGS_TABS = (("settings", "/settings", "Times"), ("readers", "/readers", "Emails"), ("sources", "/sources", "Sources"), ("news", "/news", "All news"), ("reports", "/reports", "Reports"), ("algorithm", "/algorithm", "Algorithm"), ("sops", "/sops", "SOPs"), ("ads", "/ads", "Ads"), ("backup", "/backup", "Backup"))
 
 
 def _links(items, active: str) -> str:

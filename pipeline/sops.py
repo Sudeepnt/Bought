@@ -161,7 +161,8 @@ SOPS = (
         "id": "SOP-003",
         "name": "News verification",
         "status": "partly",
-        "gap": "A cross-check against fact-checkers' published verdicts is being added",
+        "gap": "The cross-check against fact-checkers only writes down what it finds (watching). It keeps a story out of the paper only after the owner "
+               "switches it on in Admin, Settings, Algorithm. It compares headlines, so it can miss a false story and can mark a true one.",
         "objective": "Make sure every story in the paper is a real and current report from a known source, with enough of the original text to write from.",
         "trigger": "Together with the selection, on the best 200 stories first. Again when a story is replaced, when the paper is staged, and at the release.",
         "responsible": "The server does the page checks. The writer (Codex on the owner's Mac) reads each original report before writing. "
@@ -185,6 +186,7 @@ SOPS = (
             "The writer reads every report that is left, confirms what happened and when, and names any story that fails in "
             "`editorial-source-review.json`. That blocks the paper until the story is replaced (SOP-005).",
             "When the paper is staged and again at the release, the server checks the recorded original dates once more.",
+            "Before the stories are picked, the server reads the headlines of the fact-checkers on its list (Full Fact, FactCheck.org, Lead Stories, Alt News), at most every six hours. A story whose headline says much the same as one of their verdicts of the last 30 days is marked as disputed.",
         ],
         "rules": [
             "The time in a feed, the time of an edit, or the date of a video on the page cannot stand in for the time of publication.",
@@ -192,6 +194,7 @@ SOPS = (
             "A missing picture or clip does not fail a story.",
             "Allegations, opinions, a vendor's own test results and announcements are written as what they are.",
             "No source is invented and no old report is given a new date.",
+            "No AI judges whether a story is true. A disputed story is only written down while the check is watching, and kept out of the paper once it is switched on.",
         ],
         "outputs": [
             "The list of stories that passed.",
@@ -209,12 +212,14 @@ SOPS = (
             "Stories checked and stories passed.",
             "Stories that failed, for each reason.",
             "Stories the writer flagged after reading.",
+            "Stories compared with the fact-checkers, and stories marked as disputed.",
         ],
         "storage": [
             "`candidate-check.json` and `category-check.json` in the paper's folder.",
             "`source-screen/` in the paper's folder: one file for each page checked.",
             "`editorial-source-review.json` and `ready-source-dates.json` in the paper's folder.",
             "Admin, Structure shows the counts.",
+            "`verification.json` in the paper's folder, and `news.db`, tables `factchecks` and `factcheck_runs`. Admin: Settings, Algorithm, Is it real?",
         ],
     },
     {
@@ -497,8 +502,9 @@ SOPS = (
         "id": "SOP-009",
         "name": "KPI collection and storage",
         "status": "partly",
-        "gap": "There is no single KPI table. The numbers live in the three databases and the paper files named below. Opens and clicks "
-               "of the newsletter are not tracked, and costs are not recorded. There are no numbers for separate agents, because there are none.",
+        "gap": "There is no single KPI table. The numbers live in the three databases and the paper files named below. Opens of "
+               "the newsletter are not tracked; visits that start from a newsletter link are counted. Costs and revenue are typed in by the month "
+               "(Admin, Settings, Reports), because nobody reports them to the server. There are no numbers for separate agents, because there are none.",
         "objective": "Count how readers, subscribers, social posts and the pipeline itself behave, without identifying anyone, and keep the numbers where Admin can show them.",
         "trigger": "All the time: every page view and action on the site, every email sent, every reading of a social post's numbers, every stage of the daily pipeline.",
         "responsible": "The server.",

@@ -126,8 +126,8 @@ def test_read_the_whole_issue_stays_on_its_own_date():
     msg = mailer.issue_message(PAGE, "a@x.test", SITE, SITE + "/unsubscribe")
     for kind in ("plain", "html"):
         content = msg.get_body((kind,)).get_content()
-        assert f"{SITE}/#issue-{PAGE['issue']}" in content
-        assert f"{SITE}/#s-{PAGE['issue']}-a" in content
+        assert f"{SITE}/?from=mail#issue-{PAGE['issue']}" in content
+        assert f"{SITE}/?from=mail#s-{PAGE['issue']}-a" in content
 
 
 def test_one_edition_in_broadcast_mode(two_days):

@@ -26,7 +26,7 @@ READY_BEFORE = timedelta(hours=3)         # the paper must be checked and staged
 PREPARE_HOURS = range(6, 19)               # collecting starts this many hours before; stories are taken from the last 24 hours, so much earlier finds too few
 DEFAULTS = {"publish_time": "06:00", "publish_zone": "UTC", "prepare_hours": "12", "reader_hours": "4", "auto_fetch_minutes": "0", "site_url": os.environ.get("SITE_URL", ""), "mail_address": "", "mail_mode": "morning", "mail_morning": "07:00",
             "fast_lane": "1", "fast_lane_in_reader_hours": "0", "x_monthly_budget_usd": "0", "x_daily_cap_usd": "0", "reddit_approved": "0",
-            "engine_mode": "on", "engine_min_per_category": "4"}          # pipeline/engine/: on = it picks the paper (the owner, 1 January 2027); shadow = it only writes down what it would pick
+            "engine_mode": "on", "engine_min_per_category": "4", "verify_mode": "watch"}          # pipeline/engine/: on = it picks the paper (the owner, 1 January 2027); shadow = it only writes down what it would pick
 STAGES = ("review", "finalized", "building", "ready", "live")
 
 SCHEMA = """
@@ -144,6 +144,10 @@ def save_settings(desk, values: dict, now: datetime | None = None) -> dict:
         if values["engine_mode"] not in ("shadow", "on"):
             raise ValueError("the engine is shadow (it only watches) or on")
         clean["engine_mode"] = values["engine_mode"]
+    if "verify_mode" in values:                    # pipeline/verify.py: watch = disputed stories are only written down; on = they are kept out of the paper
+        if values["verify_mode"] not in ("watch", "on"):
+            raise ValueError("the fact-check is watch (it only writes down) or on")
+        clean["verify_mode"] = values["verify_mode"]
     if "engine_min_per_category" in values:
         n = int(values["engine_min_per_category"])
         if not 1 <= n <= 8:

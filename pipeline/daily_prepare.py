@@ -29,6 +29,7 @@ from .editorial import report_overlap, source_pool, store as context
 from .editorial.currency import RULE as DOLLAR_RULE
 from .editorial.source_dates import STRICT_FROM, in_window, instant
 from .engine import flow as engine
+from . import verify
 from .funnel import issue as funnel
 from .funnel.publish import unique_items
 from .ingest import LiveFetcher
@@ -103,8 +104,10 @@ def eligible(story, date, now, due=None):
             and not (parts.hostname == 'techmeme.com' or parts.hostname.endswith('.techmeme.com')))
 
 
-def ranked_pool(news, desk, date, now):
+def ranked_pool(news, desk, date, now, hold=True):
     used_ids, used_urls, used_titles = occupied(desk, date)
+    if hold:
+        used_ids = set(used_ids) | verify.held(desk, date)   # a story a fact-checker disputes, while that check is on
     board = dk.board(news, desk, date)
     candidates = board['chosen'] + board['left']
     candidates.sort(key=lambda s: (-(s.get('score') or 0), s['id']))
@@ -360,6 +363,10 @@ def freeze(news, desk, cfg, sources, date, now):
     elif not ids:
         # Rules only: routine intake/ranking has no model or desktop dependency.
         collect_if_due(news, desk, cfg, sources, date, now)
+        try:                                    # the fact-checkers' verdicts, before anything is picked. Trouble there never stops the paper
+            verify.run(news, desk, cfg, date, now, list(ranked_pool(news, desk, date, now, hold=False)))      # all of them, also those already held
+        except Exception:
+            log.exception('verify: the fact-check for %s could not run', date)
         # A wider checked pool than fifty lets the editor choose, and gives spares for a report that fails its review.
         with timing.Log(base).stage('source_checks', 'screen'):
             if date >= STRICT_FROM and engine.on(desk):

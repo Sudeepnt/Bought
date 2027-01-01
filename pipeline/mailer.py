@@ -467,7 +467,7 @@ def _footer_text(address: str) -> str:
 
 def issue_links(page: dict, site: str):
     """(story, link) grouped: the lead and top stories, then each section."""
-    url = lambda s: f"{site}/#s-{page['issue']}-{s['uid']}"
+    url = lambda s: f"{site}/?from=mail#s-{page['issue']}-{s['uid']}"      # from=mail: the site counts the visit as one from the newsletter (no name, no address)
     tops = [s for s in page["stories"] if s["sz"] in ("lead", "top")]
     groups = [(name, [s for s in page["stories"] if s["cat"] == name and s["sz"] not in ("lead", "top")]) for name in SECTION_ORDER]
     return [(s, url(s)) for s in tops], [(name, [(s, url(s)) for s in items]) for name, items in groups if items]
@@ -483,7 +483,7 @@ def issue_message(page: dict, to: str, site: str, unsubscribe_url: str, address:
     e = html.escape
     tops, groups = issue_links(page, site)
     day = issue_day(page["issue"])
-    issue_url = f"{site}/#issue-{page['issue']}"
+    issue_url = f"{site}/?from=mail#issue-{page['issue']}"
     lead = tops[0][0] if tops else page["stories"][0]
     msg = EmailMessage()
     msg["To"], msg["Message-ID"] = to, make_msgid()

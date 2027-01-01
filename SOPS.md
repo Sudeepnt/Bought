@@ -168,7 +168,7 @@ To switch the algorithm on or off and to change the fewest stories for every cat
 
 Status: partly
 
-Not built yet: A cross-check against fact-checkers' published verdicts is being added
+Not built yet: The cross-check against fact-checkers only writes down what it finds (watching). It keeps a story out of the paper only after the owner switches it on in Admin, Settings, Algorithm. It compares headlines, so it can miss a false story and can mark a true one.
 
 ### Objective
 
@@ -199,6 +199,7 @@ The server does the page checks. The writer (Codex on the owner's Mac) reads eac
 7. It compares the headline and the opening with the stories already chosen and with the previous three papers. A likely repeat of the same event is `possible_repeated_event`.
 8. The writer reads every report that is left, confirms what happened and when, and names any story that fails in `editorial-source-review.json`. That blocks the paper until the story is replaced (SOP-005).
 9. When the paper is staged and again at the release, the server checks the recorded original dates once more.
+10. Before the stories are picked, the server reads the headlines of the fact-checkers on its list (Full Fact, FactCheck.org, Lead Stories, Alt News), at most every six hours. A story whose headline says much the same as one of their verdicts of the last 30 days is marked as disputed.
 
 ### Business rules
 
@@ -207,6 +208,7 @@ The server does the page checks. The writer (Codex on the owner's Mac) reads eac
 - A missing picture or clip does not fail a story.
 - Allegations, opinions, a vendor's own test results and announcements are written as what they are.
 - No source is invented and no old report is given a new date.
+- No AI judges whether a story is true. A disputed story is only written down while the check is watching, and kept out of the paper once it is switched on.
 
 ### Outputs
 
@@ -229,6 +231,7 @@ The page checks cannot tell whether a claim is true. They show that a known sour
 - Stories checked and stories passed.
 - Stories that failed, for each reason.
 - Stories the writer flagged after reading.
+- Stories compared with the fact-checkers, and stories marked as disputed.
 
 ### Where results are recorded
 
@@ -236,6 +239,7 @@ The page checks cannot tell whether a claim is true. They show that a known sour
 - `source-screen/` in the paper's folder: one file for each page checked.
 - `editorial-source-review.json` and `ready-source-dates.json` in the paper's folder.
 - Admin, Structure shows the counts.
+- `verification.json` in the paper's folder, and `news.db`, tables `factchecks` and `factcheck_runs`. Admin: Settings, Algorithm, Is it real?
 
 ## SOP-004 Content creation and quality control
 
@@ -586,7 +590,7 @@ To check an unconfirmed send, to raise the limits when the list grows (review at
 
 Status: partly
 
-Not built yet: There is no single KPI table. The numbers live in the three databases and the paper files named below. Opens and clicks of the newsletter are not tracked, and costs are not recorded. There are no numbers for separate agents, because there are none.
+Not built yet: There is no single KPI table. The numbers live in the three databases and the paper files named below. Opens of the newsletter are not tracked; visits that start from a newsletter link are counted. Costs and revenue are typed in by the month (Admin, Settings, Reports), because nobody reports them to the server. There are no numbers for separate agents, because there are none.
 
 ### Objective
 

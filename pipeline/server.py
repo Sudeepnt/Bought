@@ -53,6 +53,7 @@ from serve_local import RangeHandler  # noqa: E402
 
 log = logging.getLogger(__name__)
 SESSION_HOURS = 12
+BACK = {"structure": "/structure", "algorithm": "/algorithm"}      # the page a settings form was sent from, and goes back to
 BACKEND = ROOT / "backend"
 BACKEND_PORT = int(os.environ.get("BOUGHT_BACKEND_PORT", "8787"))
 WEB = ROOT / "web"                  # the page itself, server-rendered by Next.js (web/); public/index.html when it is down
@@ -856,7 +857,7 @@ class Handler(RangeHandler):
         except ValueError:
             return self._send("Bad date", 400, "text/plain")
         now = app.clock()
-        news = app.news() if path in ("/admin/dashboard", "/admin/structure", "/admin/news", "/admin/news.csv") else None      # the other pages do not read the stories
+        news = app.news() if path in ("/admin/dashboard", "/admin/structure", "/admin/news", "/admin/news.csv", "/admin/reports", "/admin/reports.csv", "/admin/algorithm") else None      # the other pages do not read the stories
         s = dk.get_settings(desk)
         common = dict(date=date, stage=dk.stage(desk, date), settings=s, row=dk.issue_row(desk, date), job=app.running_job(desk), now=now, message=q.get("m", ""), error=q.get("e", ""))
         if path in ("/admin", "/admin/"):
@@ -886,6 +887,19 @@ class Handler(RangeHandler):
             except OverflowError:                            # a date at the very edge of the calendar
                 return self._send("Bad date", 400, "text/plain")
             return self._send(structure_page.page(found, common["message"], common["error"]))
+        if path in ("/admin/reports", "/admin/reports.csv"):
+            from . import reports
+            days = int(q["days"]) if q.get("days") in ("1", "7", "30", "90") else 30
+            found = reports.gather(desk, news, app.stats.connect(), now, days)
+            if path.endswith(".csv"):
+                return self._download(reports.as_csv(found).encode(), f'bought-report-{found["first"]}-{days}-days-UTC.csv')
+            return self._send(reports.page(found, date, common["message"], common["error"]))
+        if path == "/admin/algorithm":
+            from . import algorithm_page
+            return self._send(algorithm_page.page(algorithm_page.gather(desk, news, date, now, sum(1 for x in app.sources() if getattr(x, "enabled", True))), common["message"], common["error"]))
+        if path == "/admin/sops":
+            from . import sops
+            return self._send(sops.page(date))
         if path == "/admin/interest":                                # part of Home since the tabs were merged
             return self._redirect("/admin/dashboard#interest")
         if path == "/admin/backup":
@@ -1090,10 +1104,12 @@ class Handler(RangeHandler):
             if page >= d["pages"] or page >= 500:
                 break
             page += 1
-        data = out.getvalue().encode()
+        self._download(out.getvalue().encode(), "bought-news.csv")
+
+    def _download(self, data: bytes, name: str):
         self.send_response(200)
         self.send_header("Content-Type", "text/csv; charset=utf-8")
-        self.send_header("Content-Disposition", 'attachment; filename="bought-news.csv"')
+        self.send_header("Content-Disposition", f'attachment; filename="{name}"')
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
@@ -1530,7 +1546,7 @@ class Handler(RangeHandler):
         desk, now = app.desk(), app.clock()
         date = form.get("date") or dk.working_date(desk, now)
         # The Structure page always shows the coming paper, so its answer carries no date to stay pinned to
-        back = lambda page, **kw: self._redirect(f"/admin{page}?" + "&".join([*([] if page == "/structure" else [f"date={pages.quote(date)}"]), *(f"{k}={pages.quote(v)}" for k, v in kw.items())]))
+        back = lambda page, **kw: self._redirect(f"/admin{page}?" + "&".join([*([] if page in ("/structure", "/algorithm") else [f"date={pages.quote(date)}"]), *(f"{k}={pages.quote(v)}" for k, v in kw.items())]))
         try:
             datetime.strptime(date, "%Y-%m-%d")
             if path in ("/admin/readers/block", "/admin/readers/unblock", "/admin/readers/delete"):
@@ -1547,7 +1563,15 @@ class Handler(RangeHandler):
             if path == "/admin/settings":
                 dk.save_settings(desk, form)
                 app.write_label(desk)
-                return back("/structure" if form.get("back") == "structure" else "/settings", m="Saved.")
+                return back(BACK.get(form.get("back"), "/settings"), m="Saved.")
+            if path == "/admin/money":
+                from . import reports
+                days = form.get("days") if form.get("days") in ("1", "7", "30", "90") else "30"
+                try:
+                    reports.save_money(desk, form.get("month", ""), form)
+                except ValueError:
+                    return self._redirect(f"/admin/reports?days={days}&e={pages.quote('Type amounts as plain numbers, like 12 or 12.50.')}#money")
+                return self._redirect(f"/admin/reports?days={days}&m={pages.quote('Saved.')}#money")
             if path == "/admin/sources/x":
                 return self._x_post(form, desk, now)
             if path.startswith("/admin/social/"):
@@ -1555,7 +1579,7 @@ class Handler(RangeHandler):
         except (ValueError, PermissionError, KeyError, OSError) as e:
             if path.startswith("/admin/social/"):
                 return self._redirect(f"/admin/{'structure' if form.get('back') == 'structure' else 'social'}?e={pages.quote(str(e))}")
-            target = {"/admin/settings": "/structure" if form.get("back") == "structure" else "/settings", "/admin/sources/x": "/sources"}.get(path, "/dashboard")
+            target = {"/admin/settings": BACK.get(form.get("back"), "/settings"), "/admin/sources/x": "/sources"}.get(path, "/dashboard")
             return back(target, e=str(e))
         return self._send("Not found", 404, "text/plain")
 

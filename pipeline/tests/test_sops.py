@@ -54,8 +54,9 @@ def test_plain_writing(sop):
         assert text.count("`") % 2 == 0
 
 
-def test_verification_keeps_the_line_about_fact_checkers():
-    assert sops.SOPS[2]["gap"] == "A cross-check against fact-checkers' published verdicts is being added"
+def test_verification_says_how_far_the_fact_check_goes():
+    sop = sops.SOPS[2]
+    assert "only writes down what it finds" in sop["gap"] and any("Full Fact" in step for step in sop["procedure"]) and any("verification.json" in x for x in sop["storage"])
 
 
 def test_page_shows_all_twelve_without_a_script():
