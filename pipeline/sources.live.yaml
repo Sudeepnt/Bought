@@ -296,3 +296,61 @@ sources:
      note: "OFF: the terms did not load for us on 2026-12-30. Read them first."}
   - {name: "Global Voices", type: rss, url: "https://globalvoices.org/feed/", weight: 3, category: Tech geopolitics, origin: newsroom, keywords_required: true, enabled: false,
      note: "OFF: the terms did not load for us on 2026-12-30. Read them first."}
+
+  # More niche and reputed sources, asked for by the owner on 2027-01-01. Every feed answered and parsed that day, and robots.txt allows it. No rule against
+  # commercial use or automated reading was found on the sites that are on.
+  - {name: "Techdirt", type: rss, url: "https://www.techdirt.com/feed/", weight: 4, category: Tech geopolitics, origin: newsroom, keywords_required: true,
+     note: "No terms page found."}
+  - {name: "Troy Hunt", type: rss, url: "https://www.troyhunt.com/rss/", weight: 3, category: Technology, origin: primary,
+     note: "Licence: Creative Commons Attribution 4.0."}
+  - {name: "OMG! Ubuntu", type: rss, url: "https://www.omgubuntu.co.uk/feed", weight: 2, category: Product launches, origin: newsroom,
+     note: "No terms page found."}
+  - {name: "The Decoder", type: rss, url: "https://the-decoder.com/feed/", weight: 4, category: AI, origin: newsroom}
+  - {name: "Federal Reserve Board press releases", type: rss, url: "https://www.federalreserve.gov/feeds/press_all.xml", weight: 4, category: Tech business, origin: primary, keywords_required: true,
+     note: "Disclaimer: public domain unless marked."}
+  - {name: "APNIC Blog", type: rss, url: "https://blog.apnic.net/feed/", weight: 3, category: Technology, origin: primary,
+     note: "No terms page found."}
+  - {name: "DefenseScoop", type: rss, url: "https://defensescoop.com/feed/", weight: 4, category: Tech geopolitics, origin: newsroom,
+     note: "No terms page found."}
+  - {name: "METR", type: rss, url: "https://metr.org/feed.xml", weight: 4, category: AI, origin: primary,
+     note: "No terms page found."}
+  - {name: "World Trade Organization news", type: rss, url: "https://www.wto.org/library/rss/latest_news_e.xml", weight: 3, category: Tech business, origin: primary, keywords_required: true}
+  - {name: "gCaptain", type: rss, url: "https://gcaptain.com/feed/", weight: 2, category: Tech business, origin: newsroom, keywords_required: true,
+     note: "No terms page found."}
+  - {name: "European Central Bank press", type: rss, url: "https://www.ecb.europa.eu/rss/press.html", weight: 3, category: Tech business, origin: primary, keywords_required: true,
+     note: "Disclaimer: free use when the ECB is named as the source."}
+  - {name: "CNX Software", type: rss, url: "https://www.cnx-software.com/feed/", weight: 3, category: Technology, origin: newsroom,
+     note: "No terms page found."}
+  - {name: "Securelist (Kaspersky GReAT)", type: rss, url: "https://securelist.com/feed/", weight: 4, category: Technology, origin: primary}
+  - {name: "AI Now Institute", type: rss, url: "https://ainowinstitute.org/feed", weight: 3, category: AI, origin: primary,
+     note: "No terms page found."}
+  - {name: "noyb", type: rss, url: "https://noyb.eu/rss.xml", weight: 3, category: Tech geopolitics, origin: primary,
+     note: "No terms page found."}
+  - {name: "Vulcan Post", type: rss, url: "https://vulcanpost.com/feed/", weight: 2, category: Founders & startups, origin: newsroom, keywords_required: true,
+     note: "No terms page found."}
+  - {name: "UK Export Control Joint Unit", type: rss, url: "https://www.gov.uk/government/organisations/export-control-joint-unit.atom", weight: 3, category: Tech geopolitics, origin: primary, keywords_required: true,
+     note: "Open Government Licence."}
+  - {name: "Microsoft Security Blog", type: rss, url: "https://www.microsoft.com/en-us/security/blog/feed/", weight: 3, category: Technology, origin: primary}
+  - {name: "Microsoft On the Issues", type: rss, url: "https://blogs.microsoft.com/on-the-issues/feed/", weight: 3, category: Tech geopolitics, origin: primary, keywords_required: true}
+  - {name: "UK AI Security Institute", type: rss, url: "https://www.gov.uk/government/organisations/ai-security-institute.atom", weight: 4, category: AI, origin: primary,
+     note: "Open Government Licence."}
+
+  # The same day: these feeds work, but the site says no, or its terms did not load for us
+  - {name: "BetaKit", type: rss, url: "https://betakit.com/feed/", weight: 3, category: Founders & startups, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "Bank for International Settlements", type: rss, url: "https://www.bis.org/doclist/all_pressrels.rss", weight: 3, category: Tech business, origin: primary, keywords_required: true, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "Analytics India Magazine", type: rss, url: "https://analyticsindiamag.com/feed/", weight: 3, category: AI, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "Startup Daily", type: rss, url: "https://www.startupdaily.net/feed/", weight: 3, category: Founders & startups, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "PIIE (Peterson Institute)", type: rss, url: "https://www.piie.com/rss/update.xml", weight: 3, category: Tech business, origin: primary, keywords_required: true, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "Liberty Street Economics (New York Fed)", type: rss, url: "https://libertystreeteconomics.newyorkfed.org/feed/", weight: 3, category: Tech business, origin: primary, keywords_required: true, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "European Spaceflight", type: rss, url: "https://europeanspaceflight.com/feed/", weight: 3, category: Technology, origin: newsroom, enabled: false,
+     note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
+  - {name: "Amazon Science", type: rss, url: "https://www.amazon.science/index.rss", weight: 3, category: AI, origin: primary, enabled: false,
+     note: "OFF: the terms did not load for us on 2027-01-01. Read them first."}
+  - {name: "Raspberry Pi News", type: rss, url: "https://www.raspberrypi.com/news/feed/", weight: 3, category: Product launches, origin: primary, enabled: false,
+     note: "OFF: the terms did not load for us on 2027-01-01. Read them first."}
