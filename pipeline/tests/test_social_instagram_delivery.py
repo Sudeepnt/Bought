@@ -17,6 +17,7 @@ REJECTED = (400, {"error": {"code": -1, "error_subcode": 2207085, "message": "se
 class Meta:
     def __init__(self):
         self.uploads, self.requests, self.recent = 0, [], []
+        self.status_reads, self.next_page = 0, False
         self.state, self.answers, self.link = "FINISHED", [], REEL
 
     def __call__(self, method, url, headers=None, raw=None, **kwargs):
@@ -29,13 +30,14 @@ class Meta:
             if path.endswith("/" + ID):
                 return 200, {"id": ID, "username": "boughtmediahq"}, {}
             if path.endswith("/123"):
+                self.status_reads += 1
                 return 200, {"status_code": self.state}, {}
             if path.endswith("/456"):
                 if not self.link:
                     raise pf.PostError("lookup unavailable")
                 return 200, {"permalink": self.link}, {}
             if path.endswith("/media"):
-                return 200, {"data": self.recent}, {}
+                return 200, {"data": self.recent, "paging": {"next": "more"} if self.next_page else {}}, {}
         if method == "POST" and path.endswith("/" + ID + "/media"):
             self.uploads += 1
             return 200, {"id": "123"}, {}
@@ -153,3 +155,98 @@ def test_failed_link_lookup_does_not_lose_the_post(job):
     graph.link = None
     assert tick(1)["status"] == "posted"
     assert tick(9)["external_id"] == "456" and graph.requests == ["123"] and graph.uploads == 1
+
+
+def published_reel(**fields):
+    return {"id": "456", "caption": "Topic", "username": "boughtmediahq", "media_type": "VIDEO",
+            "media_product_type": "REELS", "timestamp": store.stamp(DUE + timedelta(minutes=3)),
+            "permalink": REEL, **fields}
+
+
+@pytest.mark.parametrize("failure", ["timeout", "rejected", "restart"])
+def test_saved_upload_can_recover_a_late_receipt_without_another_post(job, failure):
+    d, graph, tick = job
+    if failure == "restart":
+        d.execute("UPDATE social_posts SET status='sending'")
+    elif failure == "timeout":
+        graph.answers = [pf.PostError("connection lost")]
+        assert tick(1)["status"] == "restricted"
+    else:
+        graph.answers = [REJECTED, REJECTED]
+        tick(1)
+        assert tick(6)["status"] == "restricted"
+    original = graph.requests.copy()
+    graph.state, graph.recent = "PUBLISHED", [published_reel()]
+    assert tick(7)["status"] != "posted"
+    p = tick(25)
+    assert (p["status"], p["external_id"], p["url"]) == ("posted", "456", REEL)
+    assert p["posted_at"] == published_reel()["timestamp"]
+    assert not p["error"]
+    assert tick(90)["status"] == "posted"
+    assert graph.requests == original and graph.uploads == 1
+
+
+@pytest.mark.parametrize("reason", ["wrong_profile", "wrong_type", "duplicate", "wrong_link", "caption", "old", "future",
+                                    "wrong_kind", "stale", "disabled", "wrong_id", "ready_only", "pagination"])
+def test_no_credit_for_a_different_or_unverified_reel(job, reason):
+    d, graph, tick = job
+    graph.answers = [pf.PostError("lost connection")]
+    assert tick(1)["status"] == "restricted"
+    graph.state = "PUBLISHED"
+    data = published_reel()
+    if reason == "wrong_profile":
+        data["username"] = "someone_else"
+    elif reason == "wrong_type":
+        data["media_type"] = "IMAGE"
+    elif reason == "duplicate":
+        graph.recent.append(published_reel(id="789"))
+    elif reason == "wrong_link":
+        data["permalink"] = "https://not-our-link.invalid/"
+    elif reason == "caption":
+        data["caption"] += " other"
+    elif reason == "old":
+        data["timestamp"] = store.stamp(DUE - timedelta(minutes=1))
+    elif reason == "future":
+        data["timestamp"] = store.stamp(DUE + timedelta(hours=2))
+    elif reason == "wrong_kind":
+        data["media_product_type"] = "FEED"
+    elif reason == "stale":
+        d.execute("UPDATE issues SET state='ready'")
+    elif reason == "disabled":
+        store.save_settings(d, {"enabled_instagram": "0"})
+    elif reason == "wrong_id":
+        data["id"] = "123"
+    elif reason == "ready_only":
+        graph.state = "FINISHED"
+    elif reason == "pagination":
+        graph.next_page = True
+    graph.recent.append(data)
+    assert tick(25)["status"] == "restricted"
+    row = tick(100)
+    assert row["status"] == "restricted" and row["external_id"] == "123" and not row["posted_at"]
+    assert graph.requests == ["123"] and graph.uploads == 1
+
+
+def test_held_container_reads_are_bounded_and_never_publish(job):
+    d, graph, tick = job
+    graph.answers = [REJECTED, REJECTED]
+    tick(1)
+    tick(6)
+    before = graph.status_reads
+    for minute in (7, 12, 23, 24, 25, 30, 88, 89, 120, 180, 240, 360, 700):
+        assert tick(minute)["status"] == "restricted"
+    assert graph.status_reads == before + 2
+    assert graph.requests == ["123", "123"] and graph.uploads == 1
+
+
+def test_recovery_cannot_credit_an_earlier_reel_twice(job):
+    d, graph, tick = job
+    graph.answers = [pf.PostError("connection lost")]
+    assert tick(1)["status"] == "restricted"
+    earlier = store.add_post(d, DUE, "https://bought.media", "2026-12-31", "instagram", "roundup", "older", "Topic",
+                             "https://bought.media/#brief-2026-12-31-1", {}, {"position": "1"}, DUE - timedelta(days=1))
+    d.execute("UPDATE social_posts SET status='posted', external_id='456' WHERE id=?", (earlier,))
+    graph.state, graph.recent = "PUBLISHED", [published_reel()]
+    tick(25)
+    assert d.execute("SELECT status FROM social_posts WHERE issue=?", (DATE,)).fetchone()[0] == "restricted"
+    assert graph.requests == ["123"] and graph.uploads == 1

@@ -210,6 +210,7 @@ def test_admin_renders_manual_video_drafts_without_fake_metrics(desk):
  rows=[{'p':p,'m':None,'clicks':(0,0)} for p in store.posts(desk)]
  conns=status.rows(desk,NOW,'https://bought.media',platforms.all_platforms(desk=desk,now=NOW))
  html=social_pages.page(rows,conns,store.settings(desk),learn.analyse(desk,NOW),{})
- assert '36 video posts' in html and '0 posted' in html
+ assert len(rows)==36 and '0 confirmed video posts on 0 channels' in html
+ assert '0 scheduled' in html and '36 video posts in the queue' not in html
  assert html.count('Mark as posted')==3
  assert 'name="bot_token"' in html and 'Discord community · Not connected' in html

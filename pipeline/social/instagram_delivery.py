@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from . import accounts, brand, platforms as pf, schedule, session, store
 
 RECEIPT = re.compile(r"[1-9][0-9]{0,23}")
+PERMALINK = re.compile(r"https://(?:www\.)?instagram\.com/(?:reel|p)/[\w-]+/?")
 UNCONFIRMED = "Instagram publication unconfirmed. Check the Reel before retrying."
 
 
@@ -23,6 +24,70 @@ def _clear_for_retry(net, selected, post, since):
         if at >= since and (not item.get("caption") or item["caption"].strip() == caption):
             return False
     return True
+
+
+def recover_receipt(desk, net, now, stale_hours):
+    """Check one uncertain write on an idle tick. This path never publishes."""
+    cfg = store.settings(desk)
+    if (cfg["auto_post"] != "1" or cfg["enabled_instagram"] != "1"
+            or net.desk is not desk or net.name != "instagram" or not net.configured()):
+        return 0
+    recent = desk.execute("""
+        SELECT * FROM social_posts
+        WHERE platform='instagram' AND kind='roundup' AND status IN ('restricted','sending')
+          AND external_id IS NOT NULL AND posted_at IS NULL AND scheduled_at BETWEEN ? AND ?
+          AND issue=(SELECT date FROM issues WHERE state='live' AND live_at<=? ORDER BY live_at DESC LIMIT 1)
+        ORDER BY scheduled_at LIMIT 3
+    """, (store.stamp(now - timedelta(hours=stale_hours)), store.stamp(now), store.stamp(now))).fetchall()
+    for p in recent:
+        f = json.loads(p["features"])
+        container = p["external_id"]
+        checks = f.get("ig_receipt_checks", 0)
+        if (checks not in (0, 1) or f.get("provider") != "instagram"
+                or f.get("ig_account") != brand.IDS["instagram"] or not f.get("dispatched_at")
+                or not RECEIPT.fullmatch(container) or container != f.get("ig_container")):
+            continue
+        start = max(store.parse(p["scheduled_at"]), store.parse(f["dispatched_at"]))
+        last = store.parse(f.get("ig_receipt_at") or f.get("next_check") or f["dispatched_at"])
+        if now < max(start, last) + timedelta(minutes=60 if checks else 15):
+            continue
+        net.require_brand()
+        selected = net.sel()
+        if selected["id"] != f["ig_account"]:
+            return 0
+        # Persist the read limit across restarts, even when Meta is unavailable.
+        f.update(ig_receipt_checks=checks + 1, ig_receipt_at=store.stamp(now))
+        updated = json.dumps(f)
+        where = " WHERE id=? AND platform='instagram' AND status=? AND external_id=? AND features=?"
+        key = (p["id"], p["status"], container)
+        if not desk.execute("UPDATE social_posts SET features=?" + where, (updated, *key, p["features"])).rowcount:
+            return 0
+        state = net.gcall("GET", container, "Instagram upload status", selected["token"], {"fields": "status_code"})
+        if state.get("status_code") != "PUBLISHED" or state.get("id", container) != container:
+            return 0
+        result = net.gcall("GET", selected["id"] + "/media", "Instagram published Reels", selected["token"],
+                           {"fields": "id,timestamp,caption,username,media_type,media_product_type,permalink",
+                            "limit": 25, "since": int(start.timestamp())})
+        if not isinstance(result.get("data"), list) or (result.get("paging") or {}).get("next"):
+            return 0
+        caption = pf.with_link(p["text"], p["link"])[:2200].strip()
+        found = [item for item in result["data"] if (item.get("caption") or "").strip() == caption]
+        if not caption or len(found) != 1:
+            return 0
+        item = found[0]
+        at = datetime.fromisoformat(item["timestamp"].replace("Z", "+00:00"))
+        reel, link = item["id"], item["permalink"]
+        if (not start <= at <= now or not RECEIPT.fullmatch(reel) or reel == container
+                or brand.handle(item["username"]) != brand.HANDLES["instagram"]
+                or item["media_type"] != "VIDEO" or item["media_product_type"] != "REELS"
+                or not PERMALINK.fullmatch(link)):
+            return 0
+        # Never credit a Reel that already belongs to another post.
+        return desk.execute("""UPDATE social_posts SET status='posted',external_id=?,url=?,posted_at=?,error=NULL"""
+                            + where + """ AND text=? AND NOT EXISTS
+                            (SELECT 1 FROM social_posts WHERE platform='instagram' AND external_id=? AND status='posted')""",
+                            (reel, link, store.stamp(at), *key, updated, p["text"], reel)).rowcount
+    return 0
 
 
 def finish(desk, post, features, net, now, stale_hours):
@@ -108,7 +173,7 @@ def finish(desk, post, features, net, now, stale_hours):
                  (reel, store.stamp(now), *key))
     try:
         link = net.gcall("GET", reel, "Instagram Reel", selected["token"], {"fields": "permalink"}).get("permalink")
-        if re.fullmatch(r"https://(?:www\.)?instagram\.com/(?:reel|p)/[\w-]+/?", link or ""):
+        if PERMALINK.fullmatch(link or ""):
             desk.execute("UPDATE social_posts SET url=? WHERE id=? AND external_id=?", (link, post["id"], reel))
     except (pf.PostError, KeyError, TypeError, AttributeError, ValueError):
         pass

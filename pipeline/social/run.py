@@ -228,6 +228,11 @@ def post_due(desk, now: datetime, nets: dict | None = None, limit: int = PER_TIC
             attempted += 1
         elif r == "waiting" and desk.execute("SELECT status FROM social_posts WHERE id=?", (p["id"],)).fetchone()[0] in ("submitted", "restricted"):
             attempted += 1
+    if not attempted and isinstance(nets.get("instagram"), pf.Instagram):
+        try:
+            out["posted"] += instagram_delivery.recover_receipt(desk, nets["instagram"], now, STALE_HOURS)
+        except Exception as exc:
+            log.warning("Could not check a delayed Instagram receipt (%s)", type(exc).__name__)
     return out
 
 

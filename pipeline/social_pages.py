@@ -39,11 +39,14 @@ def _readiness(rows, conns, cfg, latest=None):
             f'<li><b>{e(NAMES[p])}</b><span class="pill {"posted" if count == 3 else "planned"}">{count}/3</span>'
             f'<small>{e(detail)}</small></li>' for p, count, detail in items)
         return f'<section><h3>{title} ({len(items)})</h3><ul>{lines}</ul></section>'
+    count = report["total"]
+    channels = report["channels"]
     return (f'<div class="card" id="social-readiness"><h2>Daily videos · {e(report["issue"] or "No edition yet")}</h2>'
-            f'<p>{report["queued"]} video posts in the queue including manual drafts · {report["total"]} posted across '
-            f'{len(sstat.DAILY_CHANNELS)} automatic destinations.</p><div class="daily-networks">'
+            f'<p>{count} confirmed video {"post" if count == 1 else "posts"} on '
+            f'{channels} {"channel" if channels == 1 else "channels"} · {report["scheduled"]} scheduled · '
+            f'{report["awaiting"]} awaiting receipts · {report["held"]} on hold</p><div class="daily-networks">'
             f'{group("Delivered all three", report["delivered"])}{group("Still to deliver", report["remaining"])}</div>'
-            '<p class="hint">Only distinct video uploads with delivery receipts count. Manual Snapchat drafts are listed separately below.</p></div>')
+            '<p class="hint">Only distinct videos with receipts count as confirmed. Scheduled totals exclude manual drafts and channels without publishing access.</p></div>')
 
 
 def _schedule(cfg, release):

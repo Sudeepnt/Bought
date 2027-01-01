@@ -28,6 +28,7 @@ def delivery_summary(posts, connections, cfg, latest=None):
     daily = [p for p in posts if p["issue"] == latest and p["kind"] == "roundup"]
     by_name = {c["platform"]: c for c in connections}
     result = {"issue": latest, "queued": len(daily), "delivered": [], "remaining": [], "total": 0}
+    result.update(channels=0, scheduled=0, held=0, awaiting=0)
     for platform in DAILY_CHANNELS:
         c = by_name.get(platform, {})
         items = [p for p in daily if p["platform"] == platform]
@@ -41,6 +42,9 @@ def delivery_summary(posts, connections, cfg, latest=None):
                 continue
             if flags.get("delivery_mode") == "manual" or flags.get("has_video") != "1":
                 continue
+            if platform == "instagram" and (flags.get("ig_container") == p["external_id"]
+                    or flags.get("ig_account", brand.IDS["instagram"]) != brand.IDS["instagram"]):
+                continue  # An upload reference or another account is never a Reel receipt.
             if platform == "youtube" and flags.get("provider") not in ("youtube", "buffer"):
                 continue  # Older uploads did not confirm public visibility.
             video = media.pick_video(platform, json.loads(p["media"]))
@@ -64,6 +68,15 @@ def delivery_summary(posts, connections, cfg, latest=None):
             receipts.add(p["external_id"])
         count = len(videos)
         result["total"] += count
+        result["channels"] += int(count > 0)
+        result["held"] += sum(p["status"] in ("restricted", "failed") for p in items)
+        result["awaiting"] += sum(p["status"] in ("sending", "submitted") for p in items)
+        if (cfg.get("auto_post") == "1" and cfg.get("enabled_" + platform) == "1"
+                and c.get("state") in ("connected", "configured", "expiring")
+                and (platform != "x" or c.get("via_buffer") or cfg.get("allow_paid_x") == "1")
+                and (platform not in ("linkedin", "tiktok") or c.get("via_buffer"))):
+            result["scheduled"] += sum(p["status"] == "planned"
+                                      and json.loads(p["features"]).get("delivery_mode") != "manual" for p in items)
         states = {p["status"] for p in items}
         if count == 3:
             why = "Delivered through Buffer" if any(json.loads(p["features"]).get("provider") == "buffer" for p in items) else "Delivered"
@@ -71,6 +84,9 @@ def delivery_summary(posts, connections, cfg, latest=None):
                 why += ". Reconnect before the next release."
             elif c.get("meta_hold"):
                 why += ". New videos are waiting for Meta access."
+        elif platform == "instagram" and any(p["status"] == "restricted" and
+                str(dict(p).get("error") or "").startswith("Instagram 2207085.") for p in items):
+            why = "Meta processed the upload but declined publication (2207085). Check the Reel before resending."
         elif "restricted" in states:
             why = "Check visibility or approval on the existing upload."
         elif "failed" in states:

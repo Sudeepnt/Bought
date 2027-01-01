@@ -841,3 +841,37 @@ def test_missing_connection_backoff_does_not_stop_working_channels(desk, auto_bu
     assert api.listings == 3 and len(api.creates) == 2
     assert all(p["status"] == "posted" for p in store.posts(desk) if p["platform"]=="youtube")
     assert not nets["x"].configured() and store.settings(desk)["allow_paid_x"] == "0"
+
+
+def test_dashboard_separates_confirmed_videos_from_blocked_channels_and_drafts(desk):
+    from pipeline import social_pages
+
+    store.save_settings(desk, {"auto_post": "1"})
+    for name in ("discord", "instagram", "reddit", "snapchat"):
+        for n in range(1, 4):
+            post(desk, name, n)
+    desk.execute("UPDATE social_posts SET status='posted', external_id=story WHERE platform='discord' AND story!='3'")
+    desk.execute("UPDATE social_posts SET status='restricted', error='Instagram 2207085. private' "
+                 "WHERE platform='instagram' AND story!='3'")
+    connections = [{"platform": p, "state": s} for p, s in
+                   [("discord", "connected"), ("instagram", "connected"), ("reddit", "blocked"), ("snapchat", "manual")]]
+    rows = store.posts(desk)
+    summary = status.delivery_summary(rows, connections, store.settings(desk))
+    assert summary["scheduled"] == 2 and summary["held"] == 2
+    assert summary["total"] == 2 and summary["awaiting"] == 0
+    html = social_pages._readiness([{"p": p} for p in rows], connections, store.settings(desk))
+    assert "2 confirmed video posts on 1 channel" in html and "2 scheduled" in html and "2 on hold" in html
+    assert "2207085" in html and "private" not in html and "12 video posts" not in html
+    store.save_settings(desk, {"auto_post": "0"})
+    assert not status.delivery_summary(rows, connections, store.settings(desk))["scheduled"]
+
+
+def test_dashboard_never_counts_an_instagram_upload_reference_as_a_reel(desk):
+    p = post(desk, "instagram")
+    desk.execute("""UPDATE social_posts SET status='posted', external_id='123',
+                 features=json_set(features,'$.ig_container','123') WHERE id=?""", (p["id"],))
+    assert status.delivery_summary(store.posts(desk), [], store.settings(desk))["total"] == 0
+    desk.execute("UPDATE social_posts SET external_id='456' WHERE id=?", (p["id"],))
+    assert status.delivery_summary(store.posts(desk), [], store.settings(desk))["total"] == 1
+    desk.execute("UPDATE social_posts SET features=json_set(features,'$.ig_account','other') WHERE id=?", (p["id"],))
+    assert status.delivery_summary(store.posts(desk), [], store.settings(desk))["total"] == 0
