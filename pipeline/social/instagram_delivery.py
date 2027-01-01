@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from datetime import datetime, timedelta
 
@@ -10,6 +11,19 @@ from . import accounts, brand, platforms as pf, schedule, session, store
 RECEIPT = re.compile(r"[1-9][0-9]{0,23}")
 PERMALINK = re.compile(r"https://(?:www\.)?instagram\.com/(?:reel|p)/[\w-]+/?")
 UNCONFIRMED = "Instagram publication unconfirmed. Check the Reel before retrying."
+
+
+def _note_rejection(error, retry, token):
+    """Keep Meta's short-lived support reference in the worker journal only."""
+    # Don't log the response, provider text, headers, credentials or media URL.
+    trace = error.get("fbtrace_id")
+    if (not isinstance(token, str) or not isinstance(trace, str) or not re.fullmatch(r"[A-Za-z0-9_-]{10,32}", trace)
+            or trace in token or token in trace):
+        trace = "unavailable"
+    transient = error.get("is_transient")
+    logging.getLogger("bought.social").warning(
+        "Instagram media_publish 2207085 attempt=%d transient=%s fbtrace_id=%s",
+        2 if retry else 1, transient if type(transient) is bool else "unknown", trace)
 
 
 def _clear_for_retry(net, selected, post, since):
@@ -162,11 +176,14 @@ def finish(desk, post, features, net, now, stale_hours):
         features.update(ig_retry=True, next_check=store.stamp(now + timedelta(minutes=5)))
         desk.execute("UPDATE social_posts SET status='submitted',features=?,error=?" + claimed,
                      (json.dumps(features), "Instagram 2207085. Checking the same upload in five minutes.", *key))
+        _note_rejection(error, retry, selected["token"])
         return
     reel = str(payload.get("id") or "")
     if code != 200 or error or not RECEIPT.fullmatch(reel) or reel == container:
         reason = "Instagram 2207085. Meta declined the saved upload twice. Check the connection." if rejected else UNCONFIRMED
         desk.execute("UPDATE social_posts SET status='restricted',error=?" + claimed, (reason, *key))
+        if rejected:
+            _note_rejection(error, retry, selected["token"])
         return "failed"
     # Retain the permanent receipt even if the permalink read fails.
     desk.execute("UPDATE social_posts SET status='posted',external_id=?,posted_at=?,error=NULL" + claimed,

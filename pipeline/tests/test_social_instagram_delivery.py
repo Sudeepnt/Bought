@@ -101,6 +101,33 @@ def test_2207085_is_rechecked_once_after_backoff(job):
     assert graph.requests == ["123", "123"] and graph.uploads == 1
 
 
+def test_support_references_stay_in_the_worker_log(job, caplog):
+    _, graph, tick = job
+    traces = ("A_test-empty_1", "B_test-empty_2")
+    graph.answers = [(400, {"error": {**REJECTED[1]["error"], "fbtrace_id": trace, "is_transient": False}})
+                     for trace in traces]
+    assert tick(1)["status"] == "submitted"
+    assert tick(5)["status"] == "submitted"
+    row = tick(6)
+    assert row["status"] == tick(15)["status"] == "restricted"
+    assert graph.uploads == 1 and graph.requests == ["123", "123"]
+    for attempt, trace in enumerate(traces, 1):
+        assert caplog.text.count(f"attempt={attempt} transient=False fbtrace_id={trace}") == 1
+        assert trace not in str(dict(row))
+    assert "sensitive_provider_text" not in caplog.text and "fake_credential" not in caplog.text
+
+
+@pytest.mark.parametrize("trace", [None, {}, 123, "bad\nline_injection", "a" * 33,
+                                   "fake_credential", "prefixfake_credential", "fake_creden"])
+def test_invalid_support_references_and_messages_are_never_logged(job, caplog, trace):
+    _, graph, tick = job
+    graph.answers = [(400, {"error": {**REJECTED[1]["error"], "fbtrace_id": trace,
+                                     "is_transient": "private diagnostic"}})]
+    assert tick(1)["status"] == "submitted" and tick(6)["status"] == "posted"
+    assert [r.getMessage() for r in caplog.records if r.name == "bought.social"] == [
+        "Instagram media_publish 2207085 attempt=1 transient=unknown fbtrace_id=unavailable"]
+
+
 @pytest.mark.parametrize("response", [pf.PostError("lost response"), (200, {}), (500, {}),
                                      (400, {"error": {"code": 100}}), (200, {"id": "123"})])
 def test_no_second_write_on_ambiguous_or_other_errors(job, response):
