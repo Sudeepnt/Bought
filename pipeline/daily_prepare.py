@@ -177,17 +177,14 @@ def screen_pool(news, desk, cfg, date, now, candidates, *, needed=50, keep=(), p
     so candidate-check.json stays the record of the full pool."""
     base = daily_release.root_for(date)
     path = base/'candidate-check.json'
-    before = path.read_bytes() if report and path.exists() else None
+    audit = base/report if report and path.exists() else path
     fetcher = LiveFetcher(cfg)
     try:
         return source_pool.screen(fetcher, candidates, base, date, now,
-                                  dk.due_at(date, dk.get_settings(desk)), needed=needed, already=keep,
+                                  dk.due_at(date, dk.get_settings(desk)), needed=needed, already=keep, audit=audit,
                                   recent=report_overlap.recent_reports(dk.public_dir(), date), preferred=preferred)
     finally:
         fetcher.close()
-        if before is not None:
-            path.replace(base/report)
-            path.write_bytes(before)
 
 
 def store_context(news, cfg, sources, date, now, ids, valid):
@@ -637,6 +634,50 @@ def choose_selection(date, ids, now, *, rejected=(), detail='Chosen and reviewed
         return True
 
 
+def refresh_shortfall(news, desk, cfg, date, now, review):
+    """Screen newly collected alternatives for the editor, never approve or replace the paper."""
+    if date < STRICT_FROM or not review.get('source_shortfall') or not review.get('checked_at'):
+        return
+    base = daily_release.root_for(date)
+    report = base/'candidate-check.json'
+    if not report.is_file() or (base/'editorial-plan.json').exists() or (base/'edition-ready.json').exists():
+        return
+    job = desk.execute("SELECT id, status, started_at, ended_at FROM jobs WHERE kind='intake' ORDER BY id DESC LIMIT 1").fetchone()
+    if not job or job['status'] != 'done' or not job['started_at'] or not job['ended_at']:
+        return
+    before = json.loads(report.read_text())
+    if before.get('issue') != date or not before.get('checked_at'):
+        return
+    try:
+        checked = max(instant(review['checked_at']), instant(before['checked_at']))
+        if not checked < instant(job['started_at']) <= instant(job['ended_at']) <= now:
+            return
+    except (ValueError, OverflowError):
+        return
+
+    # A full pass can take minutes. Keep the previous audit readable until
+    # every batch is complete. The normal preparation lock serializes passes.
+    rejected = set(review.get('previously_rejected_ids') or ())
+    candidates = [r for r in ranked_pool(news, desk, date, now) if r['id'] not in rejected]
+    if not candidates:
+        return
+    staged = base/'.shortfall-check.json'
+    try:
+        with timing.Log(base).stage('source_checks', 'new intake during source review'):
+            screen_pool(news, desk, cfg, date, now, candidates, needed=EDITOR_POOL, report=staged.name)
+        row = dk.issue_row(desk, date)
+        if (not row or row['held'] or row['state'] != 'finalized' or dk.is_live_on_site(date)
+                or (base/'editorial-plan.json').exists() or (base/'edition-ready.json').exists()
+                or dk.final_list(desk, date) != review['ranked_ids']
+                or json.loads((base/'editorial-source-review.json').read_text()) != review
+                or json.loads(report.read_text()) != before):
+            return
+        write_feed(before, base/'source-rechecks'/f"before-intake-{job['id']}.json")
+        staged.replace(report)
+    finally:
+        staged.unlink(missing_ok=True)
+
+
 def widen_pool(date, now, *, exclude=()):
     """Look for more checked reports when the pool cannot fill the paper. The list and its draft stay as they are."""
     with preparation_lock(wait=900):
@@ -750,6 +791,7 @@ def run(date=None, *, now=None):
                 frozen_ids = dk.final_list(desk, date)
                 if (len(frozen_ids) >= 50 and review.get('issue') == date
                         and review.get('ranked_ids') == frozen_ids and review.get('publication_blocked') is True):
+                    refresh_shortfall(news, desk, cfg, date, now, review)
                     return save_state(desk, date, 'blocked_source_review',
                         str(review.get('detail') or 'Original-source review has unresolved publication blockers')[:500],
                         current(), source_review=str(review_path), selected_count=len(frozen_ids))

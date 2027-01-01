@@ -41,6 +41,13 @@ no affected IDs stays private for editorial resolution. Review the actual
 development, evidence, and relevance of each candidate before approving
 the revised list. Metadata extraction alone does not establish those facts.
 
+If review finds too few distinct events or insufficient section coverage, record
+the reason in `source_shortfall` alongside `checked_at` in the blocked review.
+On the next completed desk intake the existing preparation worker checks the
+expanded pool once. It saves the previous audit under `source-rechecks/` and
+replaces `candidate-check.json` only after screening finishes. It leaves the
+frozen list, review and publication hold in place for the editor.
+
 The production publisher checks the exact 24-hour window at staging and
 release, binding the reviewed source times to the ready manifest. Keep the
 historical evidence for previous editions unchanged.

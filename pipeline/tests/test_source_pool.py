@@ -385,3 +385,109 @@ def test_replacement_preference_cannot_bypass_checks_or_repeat_a_kept_event(pool
     assert check['excluded']['a061'] == 'unavailable'
     assert check['event_matches']['a060']['id'] == 'a004'
     assert not dk.public_dir().exists()
+
+
+def _shortfall(pool):
+    news, desk, base, rows, add, visits = pool
+    prep.run(DAY, now=NOW)
+    ids = dk.final_list(desk, DAY)
+    review = dict(issue=DAY, ranked_ids=ids, publication_blocked=True, checked_at=dk.stamp(NOW),
+                  source_shortfall='not enough distinct events', detail='Event review is incomplete.')
+    write_feed(review, base/'editorial-source-review.json')
+    add(75)
+    return desk, base, review
+
+
+def _completed_intake(desk, *, status='done', start=NOW + timedelta(minutes=10)):
+    desk.execute("INSERT INTO jobs(kind,status,started_at,ended_at) VALUES ('intake',?,?,?)",
+                 (status, dk.stamp(start), dk.stamp(start+timedelta(minutes=2)) if status != 'running' else None))
+
+
+def test_review_shortfall_sees_new_intake_once_without_replacing_or_releasing(pool, monkeypatch):
+    desk, base, review = _shortfall(pool)
+    _completed_intake(desk)
+    monkeypatch.setattr(prep.funnel, 'intake', lambda *a, **kw: pytest.fail('already collected'))
+    before = {p: (base/p).read_bytes() for p in ('editorial-source-review.json', 'issue.json',
+              'editorial-input.json', 'intake-selection.json', 'intake-stats.json')}
+    check = base/'candidate-check.json'
+    old = check.read_bytes()
+    assert 'a075' not in json.loads(old)['dated_candidate_ids']
+    result = prep.run(DAY, now=NOW+timedelta(minutes=15))
+    assert result['status'] == 'blocked_source_review'
+    assert 'a075' in json.loads(check.read_bytes())['dated_candidate_ids']
+    assert all((base/p).read_bytes() == snapshot for p, snapshot in before.items())
+    assert dk.final_list(desk, DAY) == review['ranked_ids'] and not daily_release.pending(DAY)
+    assert not (base/'editorial-plan.json').exists() and not dk.is_live_on_site(DAY)
+    monkeypatch.setattr(prep.source_pool, 'screen', lambda *a, **kw: pytest.fail('same intake screened twice'))
+    assert prep.run(DAY, now=NOW+timedelta(minutes=20))['status'] == 'blocked_source_review'
+
+
+@pytest.mark.parametrize('reason', ['no_signal', 'earlier', 'failed', 'running', 'held', 'live', 'approved',
+                                    'stale_review', 'plan', 'future', 'untimed'])
+def test_no_recheck_without_active_shortfall_and_new_complete_intake(pool, monkeypatch, reason):
+    desk, base, review = _shortfall(pool)
+    if reason == 'no_signal':
+        review.pop('source_shortfall')
+    if reason == 'untimed':
+        review.pop('checked_at')
+    if reason == 'approved':
+        review['publication_blocked'] = False
+    if reason == 'stale_review':
+        review['ranked_ids'] = review['ranked_ids'][::-1]
+    if reason in ('held', 'live'):
+        dk.set_issue(desk, DAY, **({'held': 1} if reason == 'held' else {'state': 'live'}))
+    if reason == 'plan':
+        write_feed({'issue': DAY}, base/'editorial-plan.json')
+    write_feed(review, base/'editorial-source-review.json')
+    start = NOW + timedelta(minutes={'earlier': -20, 'future': 30}.get(reason, 5))
+    _completed_intake(desk, status=reason if reason in ('failed', 'running') else 'done', start=start)
+    check = base/'candidate-check.json'
+    old = check.read_bytes()
+    monkeypatch.setattr(prep.source_pool, 'screen', lambda *a, **kw: pytest.fail('unexpected source check'))
+    prep.run(DAY, now=NOW+timedelta(minutes=15))
+    assert check.read_bytes() == old
+
+
+def test_review_recheck_does_not_expose_a_partial_batch_or_overwrite_a_new_review(pool, monkeypatch):
+    desk, base, review = _shortfall(pool)
+    _completed_intake(desk)
+    before = (base/'candidate-check.json').read_bytes()
+    original = prep.source_pool.check_batch
+    calls = []
+    def during_check(*args, **kw):
+        calls.append(True)
+        assert (base/'candidate-check.json').read_bytes() == before
+        if len(calls) == 2:
+            write_feed({**review, 'detail': 'Updated by the editor'}, base/'editorial-source-review.json')
+        return original(*args, **kw)
+    monkeypatch.setattr(prep.source_pool, 'BATCH', 40)
+    monkeypatch.setattr(prep.source_pool, 'check_batch', during_check)
+    prep.run(DAY, now=NOW+timedelta(minutes=15))
+    assert len(calls) == 2
+    assert json.loads((base/'editorial-source-review.json').read_text())['detail'] == 'Updated by the editor'
+    assert (base/'candidate-check.json').read_bytes() == before
+    assert not daily_release.pending(DAY)
+
+
+def test_interrupted_review_scan_keeps_prior_audit_and_retries_with_next_pass(pool, monkeypatch):
+    desk, base, review = _shortfall(pool)
+    _completed_intake(desk)
+    before = (base/'candidate-check.json').read_bytes()
+    original = prep.source_pool.check_batch
+    calls = []
+    def stop_halfway(*args, **kw):
+        calls.append(True)
+        if len(calls) == 2:
+            raise OSError('disk unavailable')
+        return original(*args, **kw)
+    monkeypatch.setattr(prep.source_pool, 'BATCH', 40)
+    monkeypatch.setattr(prep.source_pool, 'check_batch', stop_halfway)
+    with pytest.raises(OSError, match='disk unavailable'):
+        prep.run(DAY, now=NOW+timedelta(minutes=15))
+    assert (base/'candidate-check.json').read_bytes() == before
+    assert not (base/'.shortfall-check.json').exists()
+    assert json.loads((base/'editorial-source-review.json').read_text()) == review
+    assert prep.run(DAY, now=NOW+timedelta(minutes=20))['status'] == 'blocked_source_review'
+    assert next((base/'source-rechecks').glob('before-intake-*.json')).read_bytes() == before
+    assert 'a075' in json.loads((base/'candidate-check.json').read_text())['dated_candidate_ids']
+    assert dk.final_list(desk, DAY) == review['ranked_ids'] and not daily_release.pending(DAY)

@@ -84,7 +84,7 @@ def check_batch(fetcher, batch, directory, now):
         return {item['id']: item for group in pool.map(one_host, groups.values()) for item in group}
 
 
-def screen(fetcher, candidates, base, date, now, due, *, needed=50, already=(), recent=(), preferred=()):
+def screen(fetcher, candidates, base, date, now, due, *, needed=50, already=(), recent=(), preferred=(), audit=None):
     """Keep going past the first batch. Reject duplicate reports only after a usable source wins."""
     directory = base / 'source-screen'
     directory.mkdir(parents=True, exist_ok=True)
@@ -139,7 +139,7 @@ def screen(fetcher, candidates, base, date, now, due, *, needed=50, already=(), 
         write_feed(dict(issue=date, checked_at=now.isoformat(), available=len(rows),
                         ranked_candidates=checked, substantial_context_ids=substantial,
                         dated_candidate_ids=list(accepted), excluded=skipped, event_matches=overlaps,
-                        exclusion_counts=dict(Counter(skipped.values()))), base/'candidate-check.json')
+                        exclusion_counts=dict(Counter(skipped.values()))), audit or base/'candidate-check.json')
         if len(accepted) >= needed:
             break
     return accepted
