@@ -101,18 +101,30 @@ def test_2207085_is_rechecked_once_after_backoff(job):
     assert graph.requests == ["123", "123"] and graph.uploads == 1
 
 
+@pytest.mark.parametrize("flag", [False, "false", None, 1, "true"])
+def test_no_second_write_for_nontransient_or_invalid_retry_flag(job, flag):
+    _, graph, tick = job
+    graph.answers = [(400, {"error": {**REJECTED[1]["error"], "is_transient": flag}})]
+    first = tick(1)
+    assert first["status"] == "restricted" and "2207085" in first["error"]
+    assert "twice" not in first["error"] and "ig_retry" not in first["features"]
+    for minute in (6, 20, 90, 150):
+        assert tick(minute)["status"] == "restricted"
+    assert graph.requests == ["123"] and graph.uploads == 1
+
+
 def test_support_references_stay_in_the_worker_log(job, caplog):
     _, graph, tick = job
     traces = ("A_test-empty_1", "B_test-empty_2")
-    graph.answers = [(400, {"error": {**REJECTED[1]["error"], "fbtrace_id": trace, "is_transient": False}})
-                     for trace in traces]
+    graph.answers = [(400, {"error": {**REJECTED[1]["error"], "fbtrace_id": trace, "is_transient": flag}})
+                     for trace, flag in zip(traces, (True, False))]
     assert tick(1)["status"] == "submitted"
     assert tick(5)["status"] == "submitted"
     row = tick(6)
     assert row["status"] == tick(15)["status"] == "restricted"
     assert graph.uploads == 1 and graph.requests == ["123", "123"]
     for attempt, trace in enumerate(traces, 1):
-        assert caplog.text.count(f"attempt={attempt} transient=False fbtrace_id={trace}") == 1
+        assert caplog.text.count(f"attempt={attempt} transient={attempt == 1} fbtrace_id={trace}") == 1
         assert trace not in str(dict(row))
     assert "sensitive_provider_text" not in caplog.text and "fake_credential" not in caplog.text
 
@@ -123,7 +135,7 @@ def test_invalid_support_references_and_messages_are_never_logged(job, caplog, t
     _, graph, tick = job
     graph.answers = [(400, {"error": {**REJECTED[1]["error"], "fbtrace_id": trace,
                                      "is_transient": "private diagnostic"}})]
-    assert tick(1)["status"] == "submitted" and tick(6)["status"] == "posted"
+    assert tick(1)["status"] == tick(6)["status"] == "restricted"
     assert [r.getMessage() for r in caplog.records if r.name == "bought.social"] == [
         "Instagram media_publish 2207085 attempt=1 transient=unknown fbtrace_id=unavailable"]
 
@@ -190,7 +202,7 @@ def published_reel(**fields):
             "permalink": REEL, **fields}
 
 
-@pytest.mark.parametrize("failure", ["timeout", "rejected", "restart"])
+@pytest.mark.parametrize("failure", ["timeout", "rejected", "nontransient", "restart"])
 def test_saved_upload_can_recover_a_late_receipt_without_another_post(job, failure):
     d, graph, tick = job
     if failure == "restart":
@@ -198,6 +210,9 @@ def test_saved_upload_can_recover_a_late_receipt_without_another_post(job, failu
     elif failure == "timeout":
         graph.answers = [pf.PostError("connection lost")]
         assert tick(1)["status"] == "restricted"
+    elif failure == "nontransient":
+        graph.answers = [(400, {"error": {**REJECTED[1]["error"], "is_transient": False}})]
+        assert tick(1)["status"] == "restricted" and graph.requests == ["123"]
     else:
         graph.answers = [REJECTED, REJECTED]
         tick(1)

@@ -172,7 +172,9 @@ def finish(desk, post, features, net, now, stale_hours):
     payload = response if isinstance(response, dict) else {}
     error = payload.get("error") if isinstance(payload.get("error"), dict) else {}
     rejected = code == 400 and error.get("code") == -1 and error.get("error_subcode") == 2207085 and not payload.get("id")
-    if rejected and not retry:
+    # Older responses omitted is_transient. A present flag must explicitly
+    # permit retry. Held uploads still get the two read-only receipt checks.
+    if rejected and not retry and error.get("is_transient", True) is True:
         features.update(ig_retry=True, next_check=store.stamp(now + timedelta(minutes=5)))
         desk.execute("UPDATE social_posts SET status='submitted',features=?,error=?" + claimed,
                      (json.dumps(features), "Instagram 2207085. Checking the same upload in five minutes.", *key))
@@ -180,7 +182,7 @@ def finish(desk, post, features, net, now, stale_hours):
         return
     reel = str(payload.get("id") or "")
     if code != 200 or error or not RECEIPT.fullmatch(reel) or reel == container:
-        reason = "Instagram 2207085. Meta declined the saved upload twice. Check the connection." if rejected else UNCONFIRMED
+        reason = "Instagram 2207085. Meta declined publication. Check for a Reel before resending." if rejected else UNCONFIRMED
         desk.execute("UPDATE social_posts SET status='restricted',error=?" + claimed, (reason, *key))
         if rejected:
             _note_rejection(error, retry, selected["token"])
