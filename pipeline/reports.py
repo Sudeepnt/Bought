@@ -185,7 +185,7 @@ def page(d: dict, date: str = "", message: str = "", error: str = "") -> str:
     span = d["first"] if d["days"] == 1 else f'{d["first"]} to {d["last"]}'
     delta = dash_pages._delta
     goal = (dash_pages.kpi("Visitors", c["visitors"], delta(_pct(c["visitors"], p["visitors"])), tip="People who opened the site, counted once a day each.")
-            + dash_pages.kpi("Came from the newsletter", c["mail"], f'<em>{"no visits yet" if d["mail_share"] is None else f"{d['mail_share']}% of all visits"}</em>',
+            + dash_pages.kpi("Came from the newsletter", c["mail"], "<em>" + ("no visits yet" if d["mail_share"] is None else f"{d['mail_share']}% of all visits") + "</em>",
                              tip="Visits that started from a link in our own email. Counted from the day this report went live.")
             + dash_pages.kpi("Subscribed", s["now"], f'<em>{num(s["joined"])} joined, {num(s["left"])} left</em>', tip="People who get the newsletter now.")
             + dash_pages.kpi("New subscribers", s["joined"], delta(_pct(s["joined"], s["joined_before"]))))
