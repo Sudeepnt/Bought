@@ -399,7 +399,8 @@ def test_private_reader_page_reports_active_relay_and_real_send_allowance(web, e
     assert not any(s in page for s in ("private-user", "secret-example", "private-error", "recipient1@"))
     assert web.call("GET", "/admin/readers").body == b""
     monkeypatch.setenv("BOUGHT_MAIL_MONTHLY_CAP", "13")
-    assert "0 newsletter sends available now" in web.call("GET", "/admin/readers", cookie=web.cookie).text
+    full = web.call("GET", "/admin/readers", cookie=web.cookie).text
+    assert "0 newsletter sends available now" in full and "exceed the monthly limit" in full
     monkeypatch.setenv("BOUGHT_MAIL_DAILY_CAP", "invalid")
     assert "Delivery is paused" in web.call("GET", "/admin/readers", cookie=web.cookie).text
 

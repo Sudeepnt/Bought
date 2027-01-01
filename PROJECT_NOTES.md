@@ -339,6 +339,9 @@ On 1 January 2027 the live newsletter used Amazon SES in Mumbai via SMTP as `dai
 Both the mail timer's service and the site load the private SES override after the base Resend settings.
 Preserve that order on deployment. Each newsletter recipient gets one email through one provider.
 The VPS permits 1,000 sends per rolling 24 hours and 30,000 per UTC month, reserving ten sends against each limit.
+With one daily issue, that supports 967 readers in a 31-day month before other usage. Review the limit at 900 readers.
+Admin → Settings → Emails shows the configured relay, most recent send counts and current allowance. The displayed
+limits come from Bought. The SES account can have a different quota. The rolling day excludes events exactly 24 hours old.
 Signups use no mail allowance. Check the effective service settings and the Amazon SES account dashboard when verifying capacity.
 Never put credentials in the repository.
 Signup is immediate (2026-12-10); former pending readers are activated on startup. Blocklisted, bounced and complained addresses cannot subscribe. One-click unsubscribe and one email per reader per issue (email_log) remain. Bounces and complaints: SES -> SNS topic ->

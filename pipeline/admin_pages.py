@@ -176,6 +176,9 @@ def _newsletter_status(info: dict, subscribers: int, mode: str) -> str:
                     f' &nbsp; UTC month · {limits["month_left"]:,} of {limits["month_max"]:,} left</p>')
         if subscribers > min(limits["day_max"], limits["month_max"]):
             body.append('<div class="note warn">The list exceeds the sending allowance for one full issue.</div>')
+        elif subscribers > limits["sustainable"]:
+            body.append(f'<div class="note warn">At the current list size, daily sends for a full month would exceed the monthly limit. '
+                        f'This month’s allowance covers {limits["sustainable"]:,} readers every day.</div>')
     else:
         body.append('<div class="note warn">Check the server’s sending limits. Delivery is paused.</div>')
     body.append('<p class="hint">Bought sets these limits. Signups use no email allowance.</p></div></div></section>')

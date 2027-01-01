@@ -10,6 +10,7 @@ Without a host, people can subscribe but no issue can be sent until mail is set 
 from __future__ import annotations
 
 import base64
+from calendar import monthrange
 import hashlib
 import hmac
 import html
@@ -60,12 +61,18 @@ def _allowance(desk, now: datetime, kind: str) -> dict | None:
     except (TypeError, ValueError):
         return None
     if window == "rolling_24h":
-        day = now - timedelta(hours=24)
-    used = lambda since: desk.execute("SELECT COUNT(*) FROM mail_out WHERE at>=?", (stamp(since),)).fetchone()[0]
+        # A send at yesterday's exact scheduled instant has aged out. Counting
+        # it again would push a full batch one timer tick later every day.
+        daily_used = desk.execute("SELECT COUNT(*) FROM mail_out WHERE at>?",
+                                  (stamp(now - timedelta(hours=24)),)).fetchone()[0]
+    else:
+        daily_used = desk.execute("SELECT COUNT(*) FROM mail_out WHERE at>=?", (stamp(day),)).fetchone()[0]
+    monthly_used = desk.execute("SELECT COUNT(*) FROM mail_out WHERE at>=?", (stamp(month),)).fetchone()[0]
     keep = reserve if kind == "issue" else 0
     day_max, month_max = max(0, daily - keep), max(0, monthly - keep)
-    day_left, month_left = max(0, day_max - used(day)), max(0, month_max - used(month))
+    day_left, month_left = max(0, day_max - daily_used), max(0, month_max - monthly_used)
     return dict(rolling=window == "rolling_24h", day_max=day_max, month_max=month_max,
+                sustainable=min(day_max, month_max // monthrange(now.year, now.month)[1]),
                 day_left=day_left, month_left=month_left, remaining=min(day_left, month_left))
 
 

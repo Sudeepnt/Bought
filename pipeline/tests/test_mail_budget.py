@@ -69,6 +69,51 @@ def test_invalid_mail_budget_fails_closed(tmp_path, monkeypatch):
     assert mailer.budget(desk(tmp_path), NOW) == 0
 
 
+def test_the_last_time_zone_does_not_lose_a_minute_each_day_at_capacity(tmp_path, monkeypatch):
+    monkeypatch.setenv("BOUGHT_MAIL_DAILY_WINDOW", "rolling_24h")
+    monkeypatch.setenv("BOUGHT_MAIL_DAILY_CAP", "11")
+    monkeypatch.setenv("BOUGHT_MAIL_RESERVE", "10")
+    d, box = desk(tmp_path), Box()
+    reader(d, "late@example.invalid", tz="Pacific/Honolulu")
+    start = datetime(2027, 1, 1, 19, 0, tzinfo=timezone.utc)
+    for i in range(31):
+        target = start + timedelta(days=i)
+        page = {**PAGE, "issue": target.date().isoformat()}
+        live = target - timedelta(hours=23, minutes=50)
+        if i:
+            assert mailer.budget(d, target - timedelta(seconds=1)) == 0
+        result = mailer.send_morning(d, page, "https://bought.test", target, live,
+                                     morning="09:00", publish_zone="NZ-CHAT", box=box)
+        assert result["sent"] == 1 and mailer.budget(d, target) == 0
+    assert len(box.sent) == 31
+
+
+def test_month_and_calendar_day_still_include_midnight(tmp_path, monkeypatch):
+    monkeypatch.setenv("BOUGHT_MAIL_DAILY_CAP", "11")
+    monkeypatch.setenv("BOUGHT_MAIL_MONTHLY_CAP", "12")
+    monkeypatch.setenv("BOUGHT_MAIL_RESERVE", "10")
+    monkeypatch.setenv("BOUGHT_MAIL_DAILY_WINDOW", "utc_day")
+    d = desk(tmp_path)
+    first = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    mailer.note_sent(d, first, "issue")
+    assert mailer.budget(d, first + timedelta(hours=23)) == 0
+    monkeypatch.setenv("BOUGHT_MAIL_DAILY_WINDOW", "rolling_24h")
+    assert mailer.budget(d, first + timedelta(days=1)) == 1
+    mailer.note_sent(d, first + timedelta(days=1), "issue")
+    assert mailer.budget(d, first + timedelta(days=2)) == 0
+    assert mailer.budget(d, first.replace(month=2)) == 1
+
+
+def test_full_month_capacity_accounts_for_its_actual_length(tmp_path, monkeypatch):
+    monkeypatch.setenv("BOUGHT_MAIL_DAILY_CAP", "1000")
+    monkeypatch.setenv("BOUGHT_MAIL_MONTHLY_CAP", "30000")
+    monkeypatch.setenv("BOUGHT_MAIL_RESERVE", "10")
+    d = desk(tmp_path)
+    first = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    assert mailer.delivery_summary(d, first)["limits"]["sustainable"] == 967
+    assert mailer.delivery_summary(d, first.replace(month=2))["limits"]["sustainable"] == 990
+
+
 def test_ses_morning_reaches_more_than_100_without_duplicates(tmp_path, monkeypatch):
     monkeypatch.setenv("BOUGHT_MAIL_DAILY_CAP", "1000")
     monkeypatch.setenv("BOUGHT_MAIL_MONTHLY_CAP", "30000")
