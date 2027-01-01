@@ -305,7 +305,6 @@ sources:
      note: "Licence: Creative Commons Attribution 4.0."}
   - {name: "OMG! Ubuntu", type: rss, url: "https://www.omgubuntu.co.uk/feed", weight: 2, category: Product launches, origin: newsroom,
      note: "No terms page found."}
-  - {name: "The Decoder", type: rss, url: "https://the-decoder.com/feed/", weight: 4, category: AI, origin: newsroom}
   - {name: "Federal Reserve Board press releases", type: rss, url: "https://www.federalreserve.gov/feeds/press_all.xml", weight: 4, category: Tech business, origin: primary, keywords_required: true,
      note: "Disclaimer: public domain unless marked."}
   - {name: "APNIC Blog", type: rss, url: "https://blog.apnic.net/feed/", weight: 3, category: Technology, origin: primary,
@@ -321,7 +320,6 @@ sources:
      note: "Disclaimer: free use when the ECB is named as the source."}
   - {name: "CNX Software", type: rss, url: "https://www.cnx-software.com/feed/", weight: 3, category: Technology, origin: newsroom,
      note: "No terms page found."}
-  - {name: "Securelist (Kaspersky GReAT)", type: rss, url: "https://securelist.com/feed/", weight: 4, category: Technology, origin: primary}
   - {name: "AI Now Institute", type: rss, url: "https://ainowinstitute.org/feed", weight: 3, category: AI, origin: primary,
      note: "No terms page found."}
   - {name: "noyb", type: rss, url: "https://noyb.eu/rss.xml", weight: 3, category: Tech geopolitics, origin: primary,
@@ -336,6 +334,8 @@ sources:
      note: "Open Government Licence."}
 
   # The same day: these feeds work, but the site says no, or its terms did not load for us
+  - {name: "Securelist (Kaspersky GReAT)", type: rss, url: "https://securelist.com/feed/", weight: 4, category: Technology, origin: primary, enabled: false,
+     note: "OFF: robots.txt closes the feed (Disallow: */feed). Ask them for permission first."}
   - {name: "BetaKit", type: rss, url: "https://betakit.com/feed/", weight: 3, category: Founders & startups, origin: newsroom, enabled: false,
      note: "OFF: the site's terms allow personal or non-commercial use only, or forbid automated reading. Ask them for permission first."}
   - {name: "Bank for International Settlements", type: rss, url: "https://www.bis.org/doclist/all_pressrels.rss", weight: 3, category: Tech business, origin: primary, keywords_required: true, enabled: false,

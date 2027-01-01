@@ -58,7 +58,7 @@ Steps 2 (3D shots) and 3 (a quiz under the news) are planned, not built.
 
 ## Seeing it first: sources, signals, trends (2026-11-27)
 
-205 sources (147 on; 36 niche ones added 2026-12-30 and 20 more on 2027-01-01, each after its feed, robots.txt and terms were checked; 42 of them the "More blogs" block of 2026-11-29, whose header lists the sites left out and why) in
+204 sources (145 on; 36 niche ones added 2026-12-30 and 18 more on 2027-01-01, each after its feed, robots.txt and terms were checked; 42 of them the "More blogs" block of 2026-11-29, whose header lists the sites left out and why) in
 `pipeline/sources.live.yaml`, each with an `origin` (primary, newsroom, aggregator, social, tip), a `lane` (fast or
 normal) and `enabled`; paid or restricted ones (X, Reddit, feeds whose terms limit use or couldn't be read) ship off. The desk's **Sources** page only lists
 the ones switched on (since 2026-12-30). Edits saved there before (`desk.db`, `pipeline/sourcelist.py`) and keys
