@@ -856,7 +856,7 @@ class Handler(RangeHandler):
         except ValueError:
             return self._send("Bad date", 400, "text/plain")
         now = app.clock()
-        news = app.news() if path in ("/admin/dashboard", "/admin/news", "/admin/news.csv") else None      # the other pages do not read the stories
+        news = app.news() if path in ("/admin/dashboard", "/admin/structure", "/admin/news", "/admin/news.csv") else None      # the other pages do not read the stories
         s = dk.get_settings(desk)
         common = dict(date=date, stage=dk.stage(desk, date), settings=s, row=dk.issue_row(desk, date), job=app.running_job(desk), now=now, message=q.get("m", ""), error=q.get("e", ""))
         if path in ("/admin", "/admin/"):
@@ -879,6 +879,9 @@ class Handler(RangeHandler):
             return self._log_page(desk, q, common)
         if path == "/admin/dashboard":
             return self._dashboard(desk, news, q, common)
+        if path == "/admin/structure":
+            from . import structure_page
+            return self._send(structure_page.page(structure_page.gather(desk, news, app.stats.connect(), s, date, now), common["message"], common["error"]))
         if path == "/admin/interest":                                # part of Home since the tabs were merged
             return self._redirect("/admin/dashboard#interest")
         if path == "/admin/backup":
@@ -1539,22 +1542,22 @@ class Handler(RangeHandler):
             if path == "/admin/settings":
                 dk.save_settings(desk, form)
                 app.write_label(desk)
-                return back("/settings", m="Saved.")
+                return back("/structure" if form.get("back") == "structure" else "/settings", m="Saved.")
             if path == "/admin/sources/x":
                 return self._x_post(form, desk, now)
             if path.startswith("/admin/social/"):
                 return self._social_post(path, form, desk, now)
         except (ValueError, PermissionError, KeyError, OSError) as e:
             if path.startswith("/admin/social/"):
-                return self._redirect(f"/admin/social?e={pages.quote(str(e))}")
-            target = {"/admin/settings": "/settings", "/admin/sources/x": "/sources"}.get(path, "/dashboard")
+                return self._redirect(f"/admin/{'structure' if form.get('back') == 'structure' else 'social'}?e={pages.quote(str(e))}")
+            target = {"/admin/settings": "/structure" if form.get("back") == "structure" else "/settings", "/admin/sources/x": "/sources"}.get(path, "/dashboard")
             return back(target, e=str(e))
         return self._send("Not found", 404, "text/plain")
 
 
 def _social_post_impl(self, path, form, desk, now):
     from .social import accounts as saccounts, learn as slearn, platforms as spf, run as srun, status as sstat, store as sst
-    go = lambda m: self._redirect(f"/admin/social?m={pages.quote(m)}")
+    go = lambda m: self._redirect(f"/admin/{'structure' if form.get('back') == 'structure' else 'social'}?m={pages.quote(m)}")
     if path in ("/admin/social/credentials", "/admin/social/community"):
         # Some browsers fill the desk login even when a form asks them not to.
         # Never forward that login to a provider, including for a token check.

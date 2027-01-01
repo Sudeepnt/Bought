@@ -62,7 +62,7 @@ details.card>summary,details.more>summary{cursor:pointer;font-weight:650;font-si
 # A table marked "stack" becomes a list: each row a block, each number with its column's name (data-l) beside it.
 PHONE = """@media (max-width:640px){
 html{-webkit-text-size-adjust:100%}main{padding:14px 12px 56px}.card{padding:15px 14px;margin-bottom:12px}h1{font-size:24px}
-header.top .in{padding:0 12px;gap:0 4px}header.top b{font-size:19px}header.top nav{gap:0}header.top a{padding:15px 9px 13px}header.top button{padding:14px 0;font-size:13.5px}
+header.top .in{padding:0 8px;gap:0 2px}header.top .in>b{display:none}header.top nav{gap:0;min-width:0}header.top a{padding:15px 8px 13px;font-size:15px;white-space:nowrap}header.top button{padding:14px 4px;font-size:13.5px}
 .subnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin-bottom:14px}.subnav a{padding:11px 4px;border-radius:10px;text-align:center}
 input,select,textarea,textarea.dg{font-size:16px;min-width:0}input,select{min-height:46px}input[type=checkbox]{flex:none;width:22px;height:22px;min-height:0;margin:0}
 main .card input:not([type=checkbox]):not([type=radio]),main .filters input,main .filters select,main .card select{width:100%!important;max-width:none!important}
@@ -80,10 +80,10 @@ label.chk{display:flex;align-items:center;gap:9px;margin:6px 0;font-size:14px}ma
 .stack.people .tag{margin:0}.acts .del{display:grid;place-items:center;width:44px;padding:0}
 .stack.grid9 tr{display:grid;align-items:stretch;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.stack.grid9 td,.stack.grid9 td:first-child{position:static;padding:9px 4px 8px;border-radius:8px;text-align:center;font-size:16px;font-weight:600;background:#f5f6f8;white-space:normal}
 .stack.grid9 td:first-child{grid-column:1/-1;padding:0 0 2px;text-align:left;background:none}.stack.grid9 td:first-child small{display:inline;margin-left:8px;font-size:12.5px}.stack.grid9 td[data-l]::before{content:none}.stack.grid9 td[data-l]::after{content:attr(data-l);display:block;font-size:12px;font-weight:400;line-height:1.25;color:#344054}
-}@media (max-width:350px){header.top a{padding:15px 6px 13px;font-size:14px}header.top b{font-size:17px}.range a{padding:11px 7px;font-size:13px}}"""
+}@media (max-width:350px){header.top a{padding:15px 5px 13px;font-size:14px}header.top button{font-size:13px}.range a{padding:11px 7px;font-size:13px}}"""
 
 
-TABS = (("dash", "/dashboard", "Home"), ("social", "/social", "Social"), ("settings", "/settings", "Settings"))
+TABS = (("dash", "/dashboard", "Home"), ("structure", "/structure", "Structure"), ("social", "/social", "Social"), ("settings", "/settings", "Settings"))
 SETTINGS_TABS = (("settings", "/settings", "Times"), ("readers", "/readers", "Emails"), ("sources", "/sources", "Sources"), ("news", "/news", "All news"), ("ads", "/ads", "Ads"), ("backup", "/backup", "Backup"))
 
 
@@ -120,7 +120,7 @@ addEventListener('popstate',()=>{if(document.querySelector('[data-part]'))go(loc
 
 
 def shell(title: str, active: str, body: str, date="", refresh=False) -> str:
-    """Three tabs. Everything that is looked at now and then lives under Settings, which has its own row of links."""
+    """Four tabs. Everything that is looked at now and then lives under Settings, which has its own row of links."""
     inside = active in {k for k, *_ in SETTINGS_TABS}
     sub = f'<nav class="subnav" aria-label="Settings">{_links(SETTINGS_TABS, active)}</nav>' if inside else ""
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{e(title)} · Bought. admin</title>{'<meta http-equiv="refresh" content="10">' if refresh else ''}<style>{CSS}</style></head><body>

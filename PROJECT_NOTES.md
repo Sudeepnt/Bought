@@ -124,6 +124,21 @@ A list changes in its place: put the filter and the list in one element marked `
 fetches a same-page link or GET form and swaps only that element, keeping Back and reload working. All news and Emails use it. A page script
 that dresses rows must listen for the `part` event and bind by delegation, as `READERS_JS` does.
 
+## Structure: the owner's map of the whole workflow (1 January 2027)
+
+`/admin/structure` (`pipeline/structure_page.py`) draws the owner's map as connected nodes: trigger time, scraping algorithm, 1000 bucket, data repo
+(accepted, rejected), 200 bucket, 65 bucket, 15 backup, AI solution (paraphrase, video creation), today's news, publish, socials, newspaper, the KPIs,
+category placement, news deleted?, get from backup, admin. No script: nodes are links, details open with `:target`, a phone gets the same steps as a list.
+- `gather()` only reads what the edition already recorded: `intake-stats.json`, `candidate-check.json` (`exclusion_counts` are the rejection reasons, by
+  rule, no AI), the engine's record, `spares.json`, `preparation.json`, the replacement records, stats.db, the social tables and the model.
+- A node with a setting changes the real one: its form posts to `/admin/settings` or `/admin/social/settings` with `back=structure`, which only decides
+  where the answer returns. Trigger time is `prepare_hours`, Newspaper is `publish_utc`, Socials are the three video times, the algorithm node is
+  `engine_mode` and `engine_min_per_category`, Emails is `mail_morning`. Every time is UTC.
+- 200 to 65 stays with the algorithm, not AI (agreed in the handoff): AI only writes. Keep 200, because each category keeps 20 places in it and only
+  about a third of the checked stories passed the source checks in the practice run.
+- Said on the nodes as not built yet: one shared KPI table (the numbers are read together from separate files), category order decided by the
+  algorithm (its suggestion is shown, the paper keeps the fixed order), a timed wait for a picture and a swap after the paper is online.
+
 ## The Bought engine (designed with the owner 2026-12-30; it picks the paper since 2027-01-01, the owner's decision)
 
 One engine decides, by the same score, what we collect, what goes in the paper and what we post. Plain statistics on the VPS, no AI model.
