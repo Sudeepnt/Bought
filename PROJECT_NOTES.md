@@ -129,8 +129,13 @@ that dresses rows must listen for the `part` event and bind by delegation, as `R
 `/admin/structure` (`pipeline/structure_page.py`) draws the owner's map as connected nodes: trigger time, scraping algorithm, 1000 bucket, data repo
 (accepted, rejected), 200 bucket, 65 bucket, 15 backup, AI solution (paraphrase, video creation), today's news, publish, socials, newspaper, the KPIs,
 category placement, news deleted?, get from backup, admin. No script: nodes are links, details open with `:target`, a phone gets the same steps as a list.
-- `gather()` only reads what the edition already recorded: `intake-stats.json`, `candidate-check.json` (`exclusion_counts` are the rejection reasons, by
-  rule, no AI), the engine's record, `spares.json`, `preparation.json`, the replacement records, stats.db, the social tables and the model.
+- `gather()` reads what the edition already recorded: `candidate-check.json` (`exclusion_counts` are the rejection reasons, by rule, no AI; the pages
+  really opened are `ranked_candidates`), the engine's record, `spares.json`, the replacement records (only `prepared_spare` ones count as spares),
+  stats.db, the social tables and the model. `intake-stats.json` counts the whole stored pool, so one paper's own numbers are its `scrape` block
+  (`skipped_items` are items dropped at the feed, not known ones) and the stories stored in the 24 hours before its collection. The state on the AI
+  node is the coming paper's own `preparation.json`; the bucket numbers are the newest checked edition's, and the page says so when that is an earlier one.
+- Sentences about the 200 bucket, the 65 and the spares differ with `engine_mode`: spares and same-category swaps exist only while the algorithm picks.
+- An independent review on 1 January 2027 found the mistakes fixed above; its probes are the cases in `tests/test_structure.py`.
 - A node with a setting changes the real one: its form posts to `/admin/settings` or `/admin/social/settings` with `back=structure`, which only decides
   where the answer returns. Trigger time is `prepare_hours`, Newspaper is `publish_utc`, Socials are the three video times, the algorithm node is
   `engine_mode` and `engine_min_per_category`, Emails is `mail_morning`. Every time is UTC.

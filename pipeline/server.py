@@ -881,7 +881,11 @@ class Handler(RangeHandler):
             return self._dashboard(desk, news, q, common)
         if path == "/admin/structure":
             from . import structure_page
-            return self._send(structure_page.page(structure_page.gather(desk, news, app.stats.connect(), s, date, now), common["message"], common["error"]))
+            try:
+                found = structure_page.gather(desk, news, app.stats.connect(), s, date, now)
+            except OverflowError:                            # a date at the very edge of the calendar
+                return self._send("Bad date", 400, "text/plain")
+            return self._send(structure_page.page(found, common["message"], common["error"]))
         if path == "/admin/interest":                                # part of Home since the tabs were merged
             return self._redirect("/admin/dashboard#interest")
         if path == "/admin/backup":
@@ -1525,7 +1529,8 @@ class Handler(RangeHandler):
         app, form = self.app, self._form()
         desk, now = app.desk(), app.clock()
         date = form.get("date") or dk.working_date(desk, now)
-        back = lambda page, **kw: self._redirect(f"/admin{page}?date={date}" + "".join(f"&{k}={pages.quote(v)}" for k, v in kw.items()))
+        # The Structure page always shows the coming paper, so its answer carries no date to stay pinned to
+        back = lambda page, **kw: self._redirect(f"/admin{page}?" + "&".join([*([] if page == "/structure" else [f"date={pages.quote(date)}"]), *(f"{k}={pages.quote(v)}" for k, v in kw.items())]))
         try:
             datetime.strptime(date, "%Y-%m-%d")
             if path in ("/admin/readers/block", "/admin/readers/unblock", "/admin/readers/delete"):
