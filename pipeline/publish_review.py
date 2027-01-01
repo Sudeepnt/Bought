@@ -17,6 +17,7 @@ from .review_edition import english, validate_article
 from .roundups import probe
 from .funnel.publish import public_issue_numbers, write_json
 from .edition_contract import require_count, require_explanations
+from .editorial.currency import has_dollars, require_dollar_labels
 from .editorial.source_dates import STRICT_FROM, require_dates
 from .video_delivery import prepare as prepare_video_delivery
 
@@ -53,6 +54,25 @@ def validate(root, issue, now, *, chapter_count=5):
         raise ValueError('Original source dates must cover the issue')
     if issue >= STRICT_FROM:
         require_dates(dates, stories, now, now)
+        # Check the assembled text too, including a resumed or edited private review.
+        for uid, story in stories.items():
+            fields = [story["t"], story["dek"], *story["body"], story["why"], *story.get("gist", [])]
+            fields.extend(part for value, context, i in page["nums"] if i == story["id"] for part in (value, context))
+            fields.extend(text for i, text in page["brief"] if i == story["id"])
+            if not has_dollars(fields):
+                continue
+            refs = evidence.get("source_evidence", {}).get(uid, {})
+            if not refs.get("primary"):
+                raise ValueError(f"Missing original source evidence for {uid}")
+            source = json.loads(Path(refs["primary"]).read_text())
+            if source.get("id") != uid:
+                raise ValueError(f"Wrong original source evidence for {uid}")
+            original = source.get("excerpt", "")
+            if not source.get("source_accessible") and refs.get("secondary"):
+                support = json.loads(Path(refs["secondary"]).read_text())
+                if support.get("id") == uid:
+                    original = support["summary"]
+            require_dollar_labels(uid, original, *fields)
     else:
         for value in dates.values():
             stamp = datetime.fromisoformat(value.replace('Z', '+00:00'))

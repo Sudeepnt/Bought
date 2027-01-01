@@ -1,7 +1,9 @@
 """Source-backed figures and completeness checks for the fixed newspaper layout."""
 import re
+from .editorial.currency import DOLLAR_FIGURE
 
-FIGURE = re.compile(r'[$£€]\s?\d[\d,.]*(?:\s*(?:trillion|billion|million|[TBMK]\b))?\+?|\b\d[\d,]*(?:\.\d+)?\s*(?:%|GB\b|MB\b|requests\b|models\b|pull requests\b)', re.I)
+FIGURE = re.compile(DOLLAR_FIGURE + r'\+?|[£€]\s?\d[\d,.]*(?:\s*(?:trillion|billion|million|[TBMK]\b))?\+?'
+                    r'|\b\d[\d,]*(?:\.\d+)?\s*(?:%|GB\b|MB\b|requests\b|models\b|pull requests\b)', re.I)
 
 
 def numbers(stories):

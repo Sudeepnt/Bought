@@ -26,6 +26,7 @@ from . import daily_release, db, desk as dk, sourcelist
 from .config import load_config
 from .edition_contract import require_count
 from .editorial import report_overlap, source_pool, store as context
+from .editorial.currency import RULE as DOLLAR_RULE
 from .editorial.source_dates import STRICT_FROM, in_window, instant
 from .engine import flow as engine
 from .funnel import issue as funnel
@@ -432,7 +433,8 @@ def prepare_inputs(news, desk, cfg, sources, date, ids, now, *, revision=None):
     result = dict(issue=date, edition_type='daily', language='en', ranked_ids=ids, stories=stories,
                   intake_stats=json.loads((base/'intake-stats.json').read_text()),
                   output_plan=str(base/'editorial-plan.json'),
-                  instructions='Verify original publication dates and evidence. Paraphrase substantive English articles with subject-first headlines, country/economy tags, What happened and Why it matters. Follow VIDEO_RULES.md for three rendered roundups of the top 30. Do not publish or send mail from the editorial worker.')
+                  instructions='Verify original publication dates and evidence. Paraphrase substantive English articles with subject-first headlines, country/economy tags, What happened and Why it matters. '
+                               f'{DOLLAR_RULE} Follow VIDEO_RULES.md for three rendered roundups of the top 30. Do not publish or send mail from the editorial worker.')
     spares = [s for s in engine.load_spares(base, date) if s['id'] not in ids]
     if spares:
         # Not part of the edition: ranked_ids and stories stay exactly the paper's 50.

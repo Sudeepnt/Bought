@@ -18,6 +18,7 @@ import shutil
 import unicodedata
 from zoneinfo import ZoneInfo
 
+from .editorial.currency import require_dollar_labels
 from .editorial.source_dates import STRICT_FROM, instant
 from .funnel.publish import build_page
 from .roundups import probe
@@ -225,8 +226,9 @@ def build(plan_path, output, *, audio=True):
     issue = plan["issue"]
     dest = root / "issues" / issue
     dest.mkdir(parents=True, exist_ok=True)
-    video_ids = {c.get('id') or c.get('slug') for episode in plan['episodes']
-                 for c in json.loads(Path(episode['timeline']).read_text())['chunks'][1:]}
+    chapters = {c.get('id') or c.get('slug'): c for episode in plan['episodes']
+                for c in json.loads(Path(episode['timeline']).read_text())['chunks'][1:]}
+    video_ids = set(chapters)
     for s in plan["stories"]:
         source = json.loads(Path(s["evidence"]).read_text())
         if issue >= STRICT_FROM and plan.get('edition_type') == 'daily':
@@ -236,6 +238,7 @@ def build(plan_path, output, *, audio=True):
                 raise ValueError(f"Article does not match the dated source evidence: {s['id']}")
             if source.get('source_published_at') and instant(source['source_published_at']) != instant(s['source_date']):
                 raise ValueError(f"Article date differs from its original publication time: {s['id']}")
+        original = source.get("excerpt", "")
         if not source.get("source_accessible"):
             secondary = Path(s.get("secondary_evidence") or "")
             if not secondary.is_file():
@@ -243,8 +246,15 @@ def build(plan_path, output, *, audio=True):
             supporting = json.loads(secondary.read_text())
             if supporting.get("id") != s["id"] or not supporting.get("summary"):
                 raise ValueError("Secondary evidence does not support this story")
+            original = supporting["summary"]
         if s["source_url"].split("?")[0].rstrip("/") != source["canonical_url"].split("?")[0].rstrip("/"):
             raise ValueError("Source URL does not match intake evidence")
+        if plan.get("edition_type") == "daily":
+            a, chapter = s["article"], chapters.get(s["id"], {})
+            figures = [f for f in plan.get("front_figures") or [] if f["uid"] == s["id"]]
+            require_dollar_labels(s["id"], original, s["title"], a["dek"], *a["body"], a["why"],
+                                  *a.get("gist", []), *(f[key] for f in figures for key in ("value", "context")),
+                                  *(chapter.get(key) for key in ("headline", "text", "fact", "caveat", "evidence_text")))
     items, pictures = feed_items(plan["stories"], video_ids, issue)
     feed = dict(generated_at=datetime.now(timezone.utc).isoformat(), editor_layout=True,
                 prime=items, cards=[], glance=[])

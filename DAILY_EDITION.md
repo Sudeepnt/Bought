@@ -1,3 +1,12 @@
+## Dollar amounts, 1 January 2027
+
+Keep the original report's currency attached to each figure in the headline,
+article, front page, narration and video cards. Expand `$1bn` to `$1 billion`.
+Do not infer `A$`, `US$` or any other currency from the outlet or location.
+Preserve an explicit label such as `NZ$90m` as `NZ$90 million`. Check the
+saved source text before recording. If a draft fails, fix the wording and
+recheck that story and its derived material before staging.
+
 ## Front-page lead preference, 31 December 2026
 
 Choose a lead with clear international relevance and prefer a verified original-source

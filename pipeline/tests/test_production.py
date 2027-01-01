@@ -119,6 +119,19 @@ def test_a_true_article_passes_and_keeps_its_number():
     assert d["figure"] == dict(value="1,200", context="Pumps Acme sold in March.") and d["article"]["references"] == []
 
 
+def test_article_and_film_cannot_infer_a_dollar_prefix_from_an_aggregator_or_geography():
+    story = dict(STORY, title="Acme sells pumps for A$3.50", source="Australia")
+    with pytest.raises(ed.Rejected, match="dollar label"):
+        ed.check_article(article(dek="Acme priced its pumps at A$3.50."), story)
+    with pytest.raises(ed.Rejected, match="dollar label"):
+        ed.check_article(article(figure_context="Pumps costing US$3.50."), story)
+    good = ed.check_article(article(dek="Acme priced its pumps at $3.50."), story)
+    line = dict(id="a1", text="Acme wants to open new shops so farmers can buy a replacement pump nearby, saving them a long drive to the nearest town.",
+                fact="A$3.50 per pump", caveat="Price according to the company")
+    with pytest.raises(ed.Rejected, match="dollar label"):
+        ed.check_film([line], [(story, good)])
+
+
 @pytest.mark.parametrize("change,why", [
     (dict(dek="Acme sold 1,300 pumps in March."), "1300"), (dict(subject="Bolt"), "copied exactly"), (dict(body=["Short."]), "Full article"),
     (dict(why=" "), "Why it matters"), (dict(title="Акме sells pumps in many towns"), "plain English"), (dict(geography=""), "geography"),

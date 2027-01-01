@@ -15,6 +15,8 @@ Owner correction, 29 December: release at 08:55 Pacific/Chatham, ready three hou
 
 ## Reporting and articles
 
+- [ ] Compare each monetary amount, scale and currency with the original report across headlines, text, front-page figures and scripts. Keep bare `$` when the source uses `$` alone and retain explicit prefixes where given.
+
 - [ ] At least 50 distinct, current, source-backed articles BEFORE daily video preparation/assembly AND before publication. No public preview exception; small studies stay private.
 - [ ] When a source, link, date or evidence fails, skip that report and try another from the wider scraped pool; collect more candidates when needed. Correct invalid private frozen choices without asking again, record each replacement, and recheck affected media and category fit. Keep the issue private only if 50 qualifying reports still cannot be verified.
 - [ ] Reject duplicate IDs, article URLs and reports, recycled previously published material, unsupported claims, inaccessible/thin evidence and promotional/off-topic filler.

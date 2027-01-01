@@ -266,3 +266,21 @@ def test_missing_adaptive_segment_blocks_publication(review):
     save(root,page)
     with pytest.raises(ValueError,match='Missing or unsafe'):pr.publish(root,public,DAY,NOW)
     assert json.loads((public/'issues/index.json').read_text())['latest']=='2026-12-10'
+
+
+def test_assembled_review_rechecks_dollar_labels_before_encoding(review, monkeypatch):
+    root, _, page = review
+    monkeypatch.setattr(pr, "STRICT_FROM", DAY)
+    source = root / "source.json"
+    source.write_text(json.dumps(dict(id="1", source_accessible=True, excerpt="The retailer lost $1bn.")))
+    (root / "review-evidence.json").write_text(json.dumps(dict(english_reviewed=True,
+        source_dates={s["uid"]: NOW.isoformat() for s in page["stories"]},
+        source_evidence={"1": dict(primary=str(source))})))
+    page.update(nums=[["A$1 billion", "Sales", 1]], brief=[])
+    page["stories"][1]["t"] = "Sales fell by $1 billion"
+    save(root, page)
+    with pytest.raises(ValueError, match="dollar label"):
+        pr.validate(root, DAY, NOW)
+    page["nums"][0][0] = "$1 billion"
+    save(root, page)
+    pr.validate(root, DAY, NOW)
