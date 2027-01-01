@@ -483,6 +483,7 @@ def issue_message(page: dict, to: str, site: str, unsubscribe_url: str, address:
     e = html.escape
     tops, groups = issue_links(page, site)
     day = issue_day(page["issue"])
+    issue_url = f"{site}/#issue-{page['issue']}"
     lead = tops[0][0] if tops else page["stories"][0]
     msg = EmailMessage()
     msg["To"], msg["Message-ID"] = to, make_msgid()
@@ -499,7 +500,7 @@ def issue_message(page: dict, to: str, site: str, unsubscribe_url: str, address:
     lines += [f"- {s['t']}\n  {link}" for s, link in tops]
     for name, items in groups:
         lines += ["", name.upper()] + [f"- {s['t']}\n  {link}" for s, link in items]
-    lines += ["", f"Read the whole issue: {site}/", "", f"Unsubscribe: {unsubscribe_url}"] + ([address] if address else [])
+    lines += ["", f"Read the whole issue: {issue_url}", "", f"Unsubscribe: {unsubscribe_url}"] + ([address] if address else [])
     msg.set_content("\n".join(lines) + "\n")
     row = lambda s, link, size: f'<p style="margin:0 0 4px;font:{size}px/1.3 Georgia,serif"><a href="{e(link)}" style="color:#1d1b18;text-decoration:none">{e(s["t"])}</a></p><p style="margin:0 0 16px;font:12px Arial,sans-serif;color:#8a8378">{e(s["src"][0])}</p>'
     body = "".join(row(s, link, 24 if n == 0 else 18) + (f'<p style="margin:-10px 0 18px;font:15px/1.5 Georgia,serif;color:#55504a">{e(s["dek"])}</p>' if n == 0 and s["dek"] else "") for n, (s, link) in enumerate(tops))
@@ -509,7 +510,7 @@ def issue_message(page: dict, to: str, site: str, unsubscribe_url: str, address:
 <p style="margin:0;font:bold 36px Georgia,serif;color:#1d1b18">Bought<span style="color:#b4432b">.</span></p><p style="margin:4px 0 22px;font:12px Arial,sans-serif;color:#8a8378">{e(day)}</p>
 {f'<p>{e(intro)}</p>' if intro else ''}
 {body}
-<p style="margin:24px 0"><a href="{e(site)}/" style="display:inline-block;padding:10px 18px;background:#1d1b18;color:#fbf8f1;text-decoration:none;font:bold 13px Arial,sans-serif;border-radius:4px">Read the whole issue</a></p>
+<p style="margin:24px 0"><a href="{e(issue_url)}" style="display:inline-block;padding:10px 18px;background:#1d1b18;color:#fbf8f1;text-decoration:none;font:bold 13px Arial,sans-serif;border-radius:4px">Read the whole issue</a></p>
 <p style="margin:0;font:12px/1.6 Arial,sans-serif;color:#8a8378"><a href="{e(unsubscribe_url)}" style="color:#8a8378">Unsubscribe</a>{("<br>" + e(address)) if address else ""}</p>
 </td></tr></table></td></tr></table></body></html>''', subtype="html")
     return msg
@@ -664,7 +665,7 @@ def send_morning(desk, page: dict, site: str, now: datetime, live_at: datetime, 
 
 
 def run_morning(desk, public: Path, now: datetime | None = None, box=None, pause: float = 0.0) -> dict:
-    """What the VPS timer runs every few minutes: find the live issue, send it to everyone whose morning has come. Quiet when there is nothing to do."""
+    """Deliver the live issue matching each reader's local morning."""
     from . import desk as dk
     now = now or now_utc()
     settings = dk.get_settings(desk)
@@ -675,28 +676,66 @@ def run_morning(desk, public: Path, now: datetime | None = None, box=None, pause
     index = public / "issues" / "index.json"
     if not index.exists():
         return {"skipped": "no live issue"}
-    date = json.loads(index.read_text()).get("latest")
-    row = desk.execute("SELECT live_at FROM issues WHERE date=? AND state='live'", (date,)).fetchone() if date else None
+    catalogue = json.loads(index.read_text())
+    date = catalogue.get("latest")
+    current = _run_live_issue(desk, public, date, settings, now, box, pause)
+    if "skipped" in current or settings["mail_mode"] != "morning" or settings["publish_zone"] != "NZ-CHAT":
+        return current
+
+    # The next Chatham paper can be public before 09:00 in Niue and American
+    # Samoa, or before a Hawaii retry. Only the immediately preceding, still
+    # listed paper can overlap. due_subscribers insists it is today locally.
+    previous = (datetime.strptime(date, "%Y-%m-%d").date() - timedelta(days=1)).isoformat()
+    dates = catalogue.get("dates")
+    if not isinstance(dates, list) or previous not in dates or date not in dates:
+        return current
+    earlier = _run_live_issue(desk, public, previous, settings, now, box, pause, overlap=True)
+    if not earlier.get("due"):
+        return current
+    if not current.get("due"):
+        return earlier
+    totals = {key: current.get(key, 0) + earlier.get(key, 0)
+              for key in ("sent", "failed", "due", "held_back", "pending")}
+    return dict(totals, issues=[current, earlier])
+
+
+def _run_live_issue(desk, public, date, settings, now, box, pause, *, overlap=False):
+    row = desk.execute("SELECT live_at FROM issues WHERE date=? AND state='live' AND held=0",
+                       (date,)).fetchone() if date else None
     live_at = parse_stamp(row["live_at"]) if row else None
     page_file = public / "issues" / str(date) / "issue.json"
     if not live_at or not page_file.exists():
-        return {"skipped": "the latest issue is not live on the desk"}
-    page = json.loads(page_file.read_text())
+        return {"skipped": "the issue is not live on the desk"}
+    authorized_only = settings.get("publish_zone") == "NZ-CHAT" or settings["mail_mode"] == "at_publish"
+    if authorized_only and not live_at <= now <= live_at + MAX_ISSUE_AGE:
+        return {"skipped": "no current automatic subscriber edition"}
+    try:
+        page = json.loads(page_file.read_text())
+    except (OSError, ValueError):
+        if not overlap:
+            raise
+        return {"skipped": "overlapping issue unreadable"}
+    if not isinstance(page, dict) or page.get("issue") != date:
+        return {"skipped": "the public issue date does not match"}
     if page.get("review_only"):
         return {"skipped": "review preview is published without subscriber email"}
-    if settings['publish_zone'] == 'NZ-CHAT':
-        if not page.get('subscriber_email_authorized'):
-            return {'skipped': 'no current automatic subscriber edition'}
+    if authorized_only:
+        if page.get("subscriber_email_authorized") is not True:
+            return {"skipped": "no current automatic subscriber edition"}
         from .edition_contract import require_count, require_explanations
-        require_count(page['stories']); require_explanations(page['stories'])
-    if settings['mail_mode']=='at_publish':
-        if not page.get('subscriber_email_authorized') or now<live_at or now-live_at>MAX_ISSUE_AGE:
-            return {'skipped':'no current automatic subscriber edition'}
-        from .edition_contract import require_count, require_explanations
-        require_count(page['stories']);require_explanations(page['stories'])
-        res=send_issue(desk,page,settings['site_url'],now,box=box,address=settings['mail_address'],pause=pause,retry_after=RETRY_AFTER)
+        try:
+            require_count(page["stories"])
+            require_explanations(page["stories"])
+        except (KeyError, ValueError, TypeError, IndexError, AttributeError):
+            if not overlap:
+                raise
+            return {"skipped": "overlapping issue failed validation"}
+    if settings["mail_mode"] == "at_publish":
+        res = send_issue(desk, page, settings["site_url"], now, box=box, address=settings["mail_address"],
+                         pause=pause, retry_after=RETRY_AFTER)
     else:
-        res = send_morning(desk, page, settings["site_url"], now, live_at, settings["mail_morning"], settings["publish_zone"], box=box, address=settings["mail_address"], pause=pause)
+        res = send_morning(desk, page, settings["site_url"], now, live_at, settings["mail_morning"],
+                           settings["publish_zone"], box=box, address=settings["mail_address"], pause=pause)
     if res["sent"]:
         desk.execute("UPDATE issues SET emailed_at=? WHERE date=?", (stamp(now), date))
     return res

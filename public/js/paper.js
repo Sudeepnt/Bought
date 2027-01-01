@@ -344,6 +344,11 @@ const Issue={
   if(!ISSUES.includes(d)||d===ISSUE_DAY){Issue.nav();return}
   Sheet.close();Reader.close();Ov.close();
   if(!await Data.load(d)){toast("That issue could not be loaded.");Issue.nav();return}
+  // A newsletter link should not keep its old date after switching issues.
+  if(location.hash.startsWith("#issue-")){
+   const url=new URL(location.href);url.hash=d===LATEST?"":"issue-"+d;
+   history.replaceState(history.state,"",url);
+  }
   Theme.edition(wdOf(d));document.body.classList.toggle("archive",d!==LATEST);
   Paper.render();Issue.settle();
   scrollTo({top:0,behavior:"instant"});Pager.i=-1;Pager.spy();

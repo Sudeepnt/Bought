@@ -74,14 +74,15 @@ if(!ADS_DORMANT)setInterval(()=>{tickCountdowns();tickAuction();Adv.tickSold();M
 
 $("lang").addEventListener("change",e=>Data.setLang(e.target.value));
 
-/* boot: the newest published issue, or the one a shared link names (#s-<date>-<story id>) */
+/* The newsletter and shared stories can point to an earlier published issue. */
 (async()=>{
  const h=location.hash.slice(1), link=h.match(/^s-(\d{4}-\d{2}-\d{2})-(\w+)$/),brief=h.match(/^brief-(\d{4}-\d{2}-\d{2})-([1-3])$/);
+ const edition=h.match(/^issue-(\d{4}-\d{2}-\d{2})$/);
  const comment=h.match(/^c-(\d{4}-\d{2}-\d{2})-([\w-]+)-([a-f0-9]{32})$/);
  try{
  Theme.paint();
  if(!await Live.boot()&&!ADS_DORMANT)initAuction();ADV.date=AU.dates[0];Me.restore();   /* the prototype remembers a sign-in in this browser */
- await Data.boot(link?.[1]||brief?.[1]||comment?.[1]);
+ await Data.boot(edition?.[1]||link?.[1]||brief?.[1]||comment?.[1]);
  Theme.edition(wdOf(ISSUE_DAY));document.body.classList.toggle("archive",!!LATEST&&ISSUE_DAY!==LATEST);
  Paper.render();Radio.init();Spec.render();
  Motion.init();Shell.init();Pager.init();
