@@ -35,7 +35,7 @@ CSS = """
 :root{--ink:#16181d;--muted:#667085;--rule:#e4e7ec;--paper:#fff;--desk:#fff;--soft:#f5f6f8;--red:#b4432b;--green:#2f7a4f;--amber:#a3730c}
 *{box-sizing:border-box}body{margin:0;background:var(--desk);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 a{color:inherit}header.top{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--rule)}header.top .in{max-width:1120px;margin:0 auto;padding:0 20px;display:flex;gap:4px 22px;align-items:center}
-header.top .utc{background:var(--ink);color:#fff;text-align:center;font-size:13px;line-height:1.2;padding:5px 12px;font-variant-numeric:tabular-nums;letter-spacing:.02em}header.top .utc b{font-size:17px;font-weight:700;font-family:inherit}
+[data-part][aria-busy=true]{opacity:.5;transition:opacity .2s .15s}header.top .utc{background:var(--ink);color:#fff;text-align:center;font-size:13px;line-height:1.2;padding:5px 12px;font-variant-numeric:tabular-nums;letter-spacing:.02em}header.top .utc b{font-size:17px;font-weight:700;font-family:inherit}
 header.top b{font:700 21px Georgia,serif}header.top b i{color:#d8513f;font-style:normal}header.top nav{display:flex;gap:4px}
 header.top a{padding:16px 12px 14px;border-bottom:2px solid transparent;text-decoration:none;font-size:15px;font-weight:600;color:var(--muted)}header.top a.on{color:var(--ink);border-color:var(--ink)}header.top a:hover{color:var(--ink)}
 header.top form{margin-left:auto}header.top button{background:none;border:0;color:var(--muted);padding:8px 0;cursor:pointer;font:inherit;font-size:14px;white-space:nowrap}header.top button:hover{color:var(--ink)}
@@ -103,12 +103,28 @@ def clock_bar(now: datetime | None = None) -> str:
             f'<script>{CLOCK_JS}</script>')
 
 
+# A list changes in its place (the owner, 1 January 2027): inside an element marked data-part, a link or a GET form that stays on the
+# same page fetches it and swaps only that element. The address changes too, so Back and a reload still work. Anything that
+# goes wrong falls back to loading the page. After a swap the page hears a "part" event.
+SWAP_JS = """(()=>{let busy=null;const here=u=>u.origin===location.origin&&u.pathname===location.pathname;
+async function go(url,push,top){const box=document.querySelector('[data-part]');if(!box)return location.assign(url);if(busy)busy.abort();const mine=busy=new AbortController();box.setAttribute('aria-busy','true');
+try{const r=await fetch(url,{signal:mine.signal,credentials:'same-origin'});if(!r.ok||!here(new URL(r.url)))return location.assign(url);
+const doc=new DOMParser().parseFromString(await r.text(),'text/html'),fresh=doc.querySelector('[data-part]');if(!fresh)return location.assign(url);
+box.replaceWith(fresh);document.title=doc.title;if(push)history.pushState({},'',url);if(top&&fresh.getBoundingClientRect().top<0)fresh.scrollIntoView();document.dispatchEvent(new Event('part'))}
+catch(e){if(e.name!=='AbortError')location.assign(url)}}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-part] a[href]');if(!a||a.target||a.hasAttribute('download')||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+const u=new URL(a.href);if(!here(u))return;e.preventDefault();go(u.pathname+u.search,true,!!a.closest('.pager'))});
+document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closest('[data-part] form');if(!f||e.defaultPrevented||(f.getAttribute('method')||'get').toLowerCase()!=='get')return;
+const u=new URL(f.action);if(!here(u))return;e.preventDefault();go(u.pathname+'?'+new URLSearchParams(new FormData(f)),true,false)});
+addEventListener('popstate',()=>{if(document.querySelector('[data-part]'))go(location.pathname+location.search,false,false)})})();"""
+
+
 def shell(title: str, active: str, body: str, date="", refresh=False) -> str:
     """Three tabs. Everything that is looked at now and then lives under Settings, which has its own row of links."""
     inside = active in {k for k, *_ in SETTINGS_TABS}
     sub = f'<nav class="subnav" aria-label="Settings">{_links(SETTINGS_TABS, active)}</nav>' if inside else ""
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{e(title)} · Bought. admin</title>{'<meta http-equiv="refresh" content="10">' if refresh else ''}<style>{CSS}</style></head><body>
-<header class="top">{clock_bar()}<div class="in"><b>Bought<i>.</i><span> admin</span></b><nav aria-label="Main">{_links(TABS, "settings" if inside else active)}</nav><form method="post" action="/admin/logout"><button>Sign out</button></form></div></header><main>{sub}{body}</main><style>{PHONE}</style></body></html>"""
+<header class="top">{clock_bar()}<div class="in"><b>Bought<i>.</i><span> admin</span></b><nav aria-label="Main">{_links(TABS, "settings" if inside else active)}</nav><form method="post" action="/admin/logout"><button>Sign out</button></form></div></header><main>{sub}{body}</main><style>{PHONE}</style><script>{SWAP_JS}</script></body></html>"""
 
 
 def notes(message="", error="") -> str:
@@ -148,15 +164,14 @@ fetch("/admin/readers/import",{method:"POST",headers:{"Content-Type":"text/csv"}
 
 
 READERS_JS = r"""(function(){var dn=null;try{dn=new Intl.DisplayNames(["en"],{type:"region"})}catch(e){}
-document.querySelectorAll("[data-cc]").forEach(function(el){var c=el.getAttribute("data-cc");if(!c)return;var n=c;try{n=(dn&&dn.of(c))||c}catch(e){}
-var f=String.fromCodePoint.apply(null,c.split("").map(function(x){return 127397+x.charCodeAt(0)}));el.textContent=f+" "+n+(el.dataset.n?" ("+el.dataset.n+")":"")});
-var pick=document.getElementById("rd-country"),said=document.getElementById("rd-count");
-function count(){var o=pick.selectedOptions[0];said.textContent=(pick.value?o.textContent.replace(/ \([\d,]+\)$/,""):"All countries")+": "+o.dataset.n+" signed up, "+o.dataset.on+" subscribed"}
-pick.addEventListener("change",count);count();
+function dress(){document.querySelectorAll("[data-cc]:not([data-done])").forEach(function(el){var c=el.getAttribute("data-cc");el.setAttribute("data-done","");if(!c)return;var n=c;try{n=(dn&&dn.of(c))||c}catch(e){}
+var f=String.fromCodePoint.apply(null,c.split("").map(function(x){return 127397+x.charCodeAt(0)}));el.textContent=f+" "+n+(el.dataset.n?" ("+el.dataset.n+")":"")});count()}
+function count(){var pick=document.getElementById("rd-country"),said=document.getElementById("rd-count"),o=pick.selectedOptions[0];said.textContent=(pick.value?o.textContent.replace(/ \([\d,]+\)$/,""):"All countries")+": "+o.dataset.n+" signed up, "+o.dataset.on+" subscribed"}
+document.addEventListener("change",function(ev){if(ev.target.id==="rd-country")count()});document.addEventListener("part",dress);dress();
 var dlg=document.getElementById("rd-delete");
-document.querySelectorAll("[data-del]").forEach(function(b){b.addEventListener("click",function(){dlg.querySelector("form").reset();dlg.querySelector("[name=email]").value=b.dataset.del;dlg.querySelector("b").textContent=b.dataset.del;dlg.showModal();dlg.querySelector("[name=password]").focus()})});
+document.addEventListener("click",function(ev){var b=ev.target.closest("[data-del]");if(!b)return;dlg.querySelector("form").reset();dlg.querySelector("[name=email]").value=b.dataset.del;dlg.querySelector("b").textContent=b.dataset.del;dlg.showModal();dlg.querySelector("[name=password]").focus()});
 dlg.querySelector("[data-close]").addEventListener("click",function(){dlg.close()});
-document.querySelectorAll("form[data-confirm]").forEach(function(f){f.addEventListener("submit",function(ev){if(!confirm(f.getAttribute("data-confirm")))ev.preventDefault()})})})()"""
+document.addEventListener("submit",function(ev){var f=ev.target.closest("form[data-confirm]");if(f&&!confirm(f.getAttribute("data-confirm")))ev.preventDefault()})})()"""
 
 
 BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5"/></svg>'
@@ -248,10 +263,8 @@ def readers_page(over: dict, lst: dict, mail_ready: bool, delete_ready: bool, da
               f'<form method="post" action="/admin/readers/delete"><input type="hidden" name="email" value="">{hidden}{ask}<div class="row" style="margin-top:16px"><button class="b danger">Delete</button><button type="button" class="b g" data-close>Cancel</button></div></form></dialog>')
     body = f"""{notes(message, error)}<h1>Emails</h1><p class="sub">Everyone who signed up for the daily email: {over["total"]:,} in all. <b>Subscribed</b> readers are emailed in their own morning. Anyone who clicks Unsubscribe in an email stops at once, and a blocked address is never emailed and can never sign up again.</p>{note}
 {files}
-<div class="stats">{stats}</div>
-<div class="card"><h2>Readers</h2>{filt}<div class="wrap"><table class="stack people"><tr><th>Email</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Active since</th><th class="n">Issues sent</th><th></th></tr>{rows}</table></div>{pager}</div>
-<div class="card"><h2>Block an address</h2><p class="hint" style="font-size:13.5px;margin-bottom:8px">For an address that caused a problem, or one you never want on the list. It does not need to be on the list already.</p>
-<form method="post" action="/admin/readers/block" class="row" data-confirm="Block this address? It will never be emailed and cannot sign up again."><input type="email" name="email" required placeholder="name@example.com" style="max-width:300px"><button class="b danger">Block</button></form></div>
+<div data-part><div class="stats">{stats}</div>
+<div class="card"><h2>Readers</h2>{filt}<div class="wrap"><table class="stack people"><tr><th>Email</th><th>Country</th><th>Time zone</th><th>Status</th><th>Signed up</th><th>Active since</th><th class="n">Issues sent</th><th></th></tr>{rows}</table></div>{pager}</div></div>
 {delete}
 <script>{LIST_JS}</script><script>{READERS_JS}</script>"""
     css = "<style>.acts .b.danger{background:none;color:#8f2517;border:1px solid var(--rule)}.acts .del{border:0;padding:4px 6px;color:#9b3a26;line-height:0}.acts .del:hover{background:#fdecea}.del svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}dialog{border:1px solid var(--rule);border-radius:10px;background:var(--paper);color:var(--ink);width:min(400px,calc(100vw - 32px));padding:20px}dialog::backdrop{background:rgba(29,27,24,.45)}dialog b{word-break:break-all}dialog input{width:100%}.stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.stat{display:block;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;text-decoration:none;color:inherit;min-width:120px}.stat span{display:block;font-size:12px;color:var(--muted)}.stat b{font-size:20px}.stat.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}form.inl{display:inline}.b.danger{background:#9b3a26;color:#fff}.tag.st-confirmed{background:#e7f6ec;color:#1f5535}.tag.st-blocked,.tag.st-complained,.tag.st-bounced{background:#fdecea;color:#8f2517}.tag.st-pending{background:#f5e8c8;color:#7a5a12}td.acts{white-space:nowrap}</style>"

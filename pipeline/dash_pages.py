@@ -258,8 +258,8 @@ def news_page(d: dict, date: str) -> str:
              + (f'<a class="b g" href="{e(link(page=d["page"] + 1))}">Older ›</a>' if d["page"] < d["pages"] else "") + "</span></div>")
     csv = "/admin/news.csv?" + urlencode({k: v for k, v in {"show": d["show"], "q": d["q"], "source": d["source"], "section": d["section"]}.items() if v})
     body = f"""<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1>All news</h1><p class="sub">Every story the funnel has stored, what happened to it, and how readers took it. Newest first.</p></div><a class="b g" href="{e(csv)}">Download as CSV</a></div>
-<div class="chips">{chips}</div>
+<div data-part><div class="chips">{chips}</div>
 <form method="get" action="/admin/news" class="filters"><input type="hidden" name="show" value="{e(d["show"])}"><input type="search" name="q" value="{e(d["q"])}" placeholder="Search headlines and summaries" aria-label="Search">
 <select name="section" aria-label="Section">{opt(d["sections"], d["section"], "All sections")}</select><select name="source" aria-label="Source">{opt(d["sources"], d["source"], "All sources")}</select><button class="b">Show</button>{f'<a class="b g" href="/admin/news?show={e(d["show"])}">Clear</a>' if d["q"] or d["source"] or d["section"] else ""}</form>
-<div class="card">{table_html}{pager}</div>"""
+<div class="card">{table_html}{pager}</div></div>"""
     return _tip_page("All news", "news", body, date)

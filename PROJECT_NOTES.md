@@ -116,6 +116,14 @@ An issue's date is the paper's own zone and can be a day ahead of UTC, so `inter
 Home's heat map is one map, not four views: `paper_map.heat()` mixes seen, time, taps and copies (weights in `MEASURES`) into 0 to 100, and touched
 squares glow on top. It is drawn even with no readers.
 
+The same day the owner also took off the pages: Connections, the Discord community box and every button on a post (Post now, Skip, Mark as posted)
+on Social, and "Block an address" on Emails (search the reader, use Block in the row). Posts are a plain list: when, network, what, status. The routes
+behind the removed parts (`/admin/social/connect/...`, `check`, `credentials`, `community`, `post`, `skip`, `mark`, `/admin/readers/block`) still
+work, so a connection is changed in the code or by calling its route; nothing on a page leads there.
+A list changes in its place: put the filter and the list in one element marked `data-part`, and `SWAP_JS` (in every page, hash in `DESK_CSP`)
+fetches a same-page link or GET form and swaps only that element, keeping Back and reload working. All news and Emails use it. A page script
+that dresses rows must listen for the `part` event and bind by delegation, as `READERS_JS` does.
+
 ## The Bought engine (designed with the owner 2026-12-30; it picks the paper since 2027-01-01, the owner's decision)
 
 One engine decides, by the same score, what we collect, what goes in the paper and what we post. Plain statistics on the VPS, no AI model.

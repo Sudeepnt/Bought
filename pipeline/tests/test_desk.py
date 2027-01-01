@@ -933,3 +933,16 @@ def test_every_admin_page_starts_with_the_utc_clock():
     assert page.index('<div class="utc">') < page.index('<nav aria-label="Main">') and f"<script>{admin_pages.CLOCK_JS}</script>" in page
     assert server.sec.script_hash(admin_pages.CLOCK_JS) in server.DESK_CSP        # or the clock would stand still
     assert admin_pages.utc("2026-11-11T06:30:00Z") == "11 Nov 06:30 UTC" and "India" not in admin_pages.clock(datetime(2027, 1, 1, 7, 10, tzinfo=timezone.utc))
+
+
+def test_lists_change_in_place_and_emails_has_no_separate_block_box(env, web):
+    from pipeline import admin_pages, server
+    assert server.sec.script_hash(admin_pages.SWAP_JS) in server.DESK_CSP
+    cookie = web.login()
+    for path in ("/admin/news", "/admin/readers"):
+        page = web.call("GET", path, cookie=cookie).text
+        assert page.count("<div data-part>") == 1 and f"<script>{admin_pages.SWAP_JS}</script>" in page, path
+        part = page[page.index("<div data-part>"):]
+        assert 'method="get"' in part or "<form" in part, path          # the filter sits inside the part that is swapped
+    readers = web.call("GET", "/admin/readers", cookie=cookie).text
+    assert "Block an address" not in readers and 'name="status"' in readers[readers.index("<div data-part>"):]

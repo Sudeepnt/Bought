@@ -186,7 +186,7 @@ def test_meta_checkpoint_holds_only_unattempted_slots_then_resumes_once(desk, na
     summary = status.delivery_summary(store.posts(desk), [blocked], store.settings(desk), day)
     assert (name, 0, blocked["detail"]) in summary["remaining"]
     html = social_pages.page([], [blocked], store.settings(desk), learn.analyse(desk, first), {})
-    assert "/admin/social/check" in html and "do not print" not in html and "fixture" not in html
+    assert "/admin/social/check" not in html and "do not print" not in html and "fixture" not in html      # no Connections on the page; the check itself is below
     assert timeline() == ["planned"] * 3 and len(other) == 1 and not uploads
     denied = False
     tick(first + timedelta(minutes=14))

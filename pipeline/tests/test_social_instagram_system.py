@@ -81,14 +81,15 @@ def test_form_saves_only_instagram_and_never_echoes_the_grant(desk, monkeypatch)
     graph = Graph()
     monkeypatch.setattr(platforms, "http", graph)
     others = {k: accounts.get(desk, k) for k in ("threads", "facebook")}
-    assert 'type="password" name="system_token" autocomplete="new-password"' in render(desk)
+    assert 'name="system_token"' not in render(desk)             # Connections is off the Social page (the owner, 1 January 2027); the route still saves
     handler = SimpleNamespace(_redirect=str, app=SimpleNamespace(password_ok=lambda value: False))
     result = server._social_post_impl(handler, "/admin/social/credentials",
         {"platform": "instagram", "system_token": TEST}, desk, NOW)
     a = accounts.get(desk, "instagram")
     assert brand.matches("instagram", a)
     assert TEST not in str(a["settings"]) and TEST not in render(desk) + result
-    assert "Access is checked before every upload" in render(desk)
+    row = status.row(desk, "instagram", NOW, "https://bought.media", platforms.all_platforms(desk=desk, now=NOW))
+    assert "Access is checked before every upload" in row["detail"]
     assert accounts.selected(a)["token"] == TEST and a["expires_at"] is None
     assert session.sweep(desk, NOW + timedelta(days=100), graph) == [] and not graph.refreshes
     assert all(accounts.get(desk, k) == v for k, v in others.items())

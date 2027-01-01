@@ -212,5 +212,8 @@ def test_admin_renders_manual_video_drafts_without_fake_metrics(desk):
  html=social_pages.page(rows,conns,store.settings(desk),learn.analyse(desk,NOW),{})
  assert len(rows)==36 and '0 confirmed video posts on 0 channels' in html
  assert '0 scheduled' in html and '36 video posts in the queue' not in html
- assert html.count('Mark as posted')==3
- assert 'name="bot_token"' in html and 'Discord community · Not connected' in html
+ # The owner took Connections, the Discord community box and the buttons on each post off the page on 1 January 2027:
+ # posting runs by its timetable, and connections are changed in the code. The routes behind them still work.
+ assert 'Mark as posted' not in html and 'Post now' not in html and '/admin/social/skip' not in html
+ assert 'name="bot_token"' not in html and 'Discord community' not in html and '<h2>Connections</h2>' not in html
+ assert html.count('<td class="tx">')==36
