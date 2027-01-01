@@ -61,9 +61,39 @@ Country.init();
 $("subform").addEventListener("submit",async e=>{e.preventDefault();const v=$("email").value.trim(),t=$("toast-sub");t.hidden=false;
  if(!/^\S+@\S+\.\S+$/.test(v)){t.textContent="Enter a full email address, like you@company.com.";return}
  t.textContent="Signing you up…";
- try{const r=await fetch("api/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:v,country:Country.value(),timezone:Country.zone()})}),d=await r.json();t.textContent=d.message||d.error||"Couldn't sign you up. Please try again."}
+ try{const r=await fetch("api/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:v,country:Country.value(),timezone:Country.zone()})}),d=await r.json();t.textContent=d.message||d.error||"Couldn't sign you up. Please try again.";if(d.ok)Invite.done()}
  catch{t.textContent="Couldn't sign you up right now. Please try again later."}
 });
+/* The invitation to subscribe (the owner, 1 January 2027): once, a few seconds after the paper has opened, in a browser that has not
+   subscribed. Whether it has is remembered in this browser only ("bought.subscribed"); no address, cookie or id is kept for it.
+   It closes by its cross, a click beside it or Esc, and then stays away for a week ("bought.invite"). Never over a story, a film,
+   another view or a private preview. */
+const Invite=(()=>{
+ const WAIT=3000,REST=7*864e5;let el=null,before=null;
+ const quiet=()=>VIEW!=="paper"||READER_ID!==null||!$("sheetwrap").hidden||!$("ov").hidden||(ISSUE_META&&ISSUE_META.review_only)||!$("toast-sub").hidden||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"");   /* the box below already in use counts as busy */
+ const due=()=>!store.get("bought.subscribed",false)&&Date.now()-store.get("bought.invite",0)>REST;
+ const key=e=>{if(e.key==="Escape")close()};
+ function close(){if(!el)return;store.set("bought.invite",Date.now());document.removeEventListener("keydown",key);el.remove();el=null;if(before&&before.focus)before.focus({preventScroll:true})}
+ function done(){store.set("bought.subscribed",true)}
+ async function send(e){e.preventDefault();const v=el.querySelector("input").value.trim(),t=el.querySelector(".invite-say");
+  if(!/^\S+@\S+\.\S+$/.test(v)){t.textContent="Enter a full email address, like you@company.com.";return}
+  t.textContent="Signing you up…";
+  try{const r=await fetch("api/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:v,country:Country.value(),timezone:Country.zone()})}),d=await r.json();
+   if(!el)return;t.textContent=d.message||d.error||"Couldn't sign you up. Please try again.";if(d.ok){done();el.querySelector("form").hidden=true;setTimeout(close,2200)}}
+  catch{if(el)t.textContent="Couldn't sign you up right now. Please try again later."}}
+ function open(){if(el||!due()||quiet())return;before=document.activeElement;
+  el=document.createElement("div");el.className="invite";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-labelledby","invite-h");el.tabIndex=-1;
+  el.innerHTML='<div class="invite-card"><button type="button" class="invite-x" aria-label="Close">×</button><h2 id="invite-h">Get the newspaper in your email</h2>'
+   +'<p>The last 24 hours in tech, AI and business, in your inbox every morning.</p><form novalidate><label for="invite-email" class="vh">Email address</label>'
+   +'<input id="invite-email" type="email" placeholder="you@company.com" autocomplete="email"><button class="btn" type="submit">Subscribe</button></form>'
+   +'<p class="invite-say" role="status" aria-live="polite"></p><p class="invite-note">Unsubscribe any time. <a href="privacy.html">Privacy</a></p></div>';
+  el.addEventListener("click",e=>{if(e.target===el||e.target.closest(".invite-x"))close()});el.querySelector("form").addEventListener("submit",send);
+  document.addEventListener("keydown",key);document.body.appendChild(el);requestAnimationFrame(()=>{if(el){el.classList.add("on");el.focus({preventScroll:true})}})}
+ function init(){if(!due())return;const go=()=>setTimeout(open,WAIT);
+  if(document.hidden)document.addEventListener("visibilitychange",function seen(){if(!document.hidden){document.removeEventListener("visibilitychange",seen);go()}});else go()}
+ return{init,done,open,close};
+})();
+Invite.init();
 document.addEventListener("visibilitychange",()=>{if(document.hidden)Vids.stop();else if(READER_ID===null&&VIEW==="paper")Vids.wake()});
 addEventListener("resize",()=>{Toasts.place();clearTimeout(window._bal);window._bal=setTimeout(()=>Paper.balance(),150)},{passive:true});
 

@@ -353,3 +353,20 @@ def test_the_newest_issue_counts_even_when_its_date_is_a_day_ahead_of_utc(paper)
     known = interest_data.json.loads(index.read_text())
     index.write_text(interest_data.json.dumps({**known, "dates": [*known["dates"], ahead]}))
     assert interest_data.issue_dates(7, NOW) == [ahead, *dates]
+
+
+def test_the_invitation_to_subscribe_is_remembered_in_the_browser_only():
+    """Its behaviour in a browser is web/tests/subscribe-invite.mjs; this holds the parts that must not drift."""
+    import hashlib
+    root = dk.ROOT / "public"
+    js, css, page = (root / "js/main.js").read_text(), (root / "styles.css").read_text(), (root / "index.html").read_text()
+    invite = js[js.index("const Invite=("):js.index("Invite.init();")]
+    assert '"bought.subscribed"' in invite and '"bought.invite"' in invite and "REST=7*864e5" in invite and "WAIT=3000" in invite
+    assert "document.cookie" not in invite and "api/hit" not in invite and invite.count("fetch(") == 1 and 'fetch("api/subscribe"' in invite      # only the subscribe call leaves the browser
+    assert 'role","dialog"' in invite and 'aria-label="Close"' in invite and 'e.key==="Escape"' in invite and "e.target===el" in invite        # cross, Esc, a click beside it
+    assert "review_only" in invite and 'VIEW!=="paper"' in invite and "READER_ID!==null" in invite                                           # never over a preview, a view or a story
+    assert "if(d.ok)Invite.done()" in js                                                                                                       # the box at the end of the paper counts too
+    assert ".invite{position:fixed" in css and "@media (max-width:560px){.invite{place-items:end center" in css
+    for name in ("js/main.js", "styles.css"):
+        assert f"{name}?v={hashlib.sha256((root / name).read_bytes()).hexdigest()[:12]}" in page, name
+    assert "your browser remembers" in (root / "privacy.html").read_text()

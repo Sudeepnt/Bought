@@ -1395,3 +1395,17 @@ input::placeholder,textarea::placeholder{color:var(--input-hint);opacity:1}
 .watch-card:is(:fullscreen,.watch-expanded) .watch-video{touch-action:manipulation}
 .watch-seek-feedback{position:absolute;top:50%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;background:#000a;border-radius:999px;padding:16px;color:#fff;font:600 16px var(--f-ui)}
 .watch-seek-feedback[data-side="left"]{left:25%}.watch-seek-feedback[data-side="right"]{left:75%}.watch-seek-feedback[hidden]{display:none}
+/* The invitation to subscribe: a small card, a sheet from the bottom on a phone. */
+.invite{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:rgba(20,18,15,.3);opacity:0;transition:opacity .16s ease;outline:0}
+.invite.on{opacity:1}
+.invite-card{position:relative;box-sizing:border-box;width:min(430px,100%);background:var(--sheet);color:var(--ink);border:1px solid var(--rule);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.28);padding:24px 22px 18px;transform:translateY(10px);transition:transform .16s ease}
+.invite.on .invite-card{transform:none}
+.invite h2{font:600 25px/1.15 var(--f-display);margin:0 36px 8px 0;text-wrap:balance}
+.invite-card>p{margin:0 0 14px;font:400 17px/1.4 var(--f-body)}
+.invite form{display:flex;gap:8px;flex-wrap:wrap}
+.invite input{flex:1 1 200px;min-width:0;font:16px var(--f-ui);color:var(--ink);background:var(--paper);border:1px solid var(--rule-2);border-radius:999px;padding:11px 14px}
+.invite-x{position:absolute;top:6px;right:6px;width:42px;height:42px;border:0;background:none;color:var(--muted);font:400 28px/1 var(--f-ui);cursor:pointer;border-radius:50%}
+.invite-x:hover,.invite-x:focus-visible{color:var(--ink);background:var(--page-2)}
+.invite-card>p.invite-say{font:500 14.5px/1.35 var(--f-ui);margin:10px 0 0;min-height:1.35em}
+.invite-card>p.invite-note{font:13px/1.35 var(--f-ui);color:var(--muted);margin:6px 0 0}.invite-note a{color:inherit}
+@media (max-width:560px){.invite{place-items:end center;padding:0}.invite-card{width:100%;border-radius:16px 16px 0 0;border-bottom:0;padding:22px 18px calc(16px + env(safe-area-inset-bottom));transform:translateY(24px)}.invite .btn{flex:1 1 100%}}

@@ -169,6 +169,8 @@ Rival bidders, the clock ("Prototype controls" fast-forward and close), payments
 
 ## Country beside the newsletter email
 
+The invitation to subscribe (`Invite` in `js/main.js`, the owner, 1 January 2027): three seconds after the paper opens, a browser that has not subscribed gets one small card (a sheet from the bottom on a phone) with the email field. It closes by its cross, a click beside it or Esc and then stays away for a week; after a subscription, from it or from the box below, it never shows again. Both are remembered in the browser only (`bought.invite`, `bought.subscribed`), never on the server. It does not appear over a story, a film, another view or a private preview, and it does not take the keyboard. Check it with `node web/tests/subscribe-invite.mjs <url>`.
+
 A small pill between the email field and Subscribe shows the reader's country (flag and code) and is a drop-down: a real `<select id="country">` sits invisibly over the pill, so phone and desktop pickers, typing to jump and the keyboard work. The guess comes from `GET api/geo` (the IP address looked up in `pipeline/geo.py`, on our own machine), else the browser's time zone (so local testing, where the address is 127.0.0.1, still shows the right country); the reader can change it. `Country` in `js/main.js`; the country is sent with the email and kept in `subscribers.country` (shown in the desk's Email page). The markup is also in `web/pages/index.tsx` (the Next.js page, which needs `npm --prefix web run build`). The list is made by `python -m pipeline.geo update`.
 
 

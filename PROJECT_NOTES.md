@@ -124,6 +124,13 @@ A list changes in its place: put the filter and the list in one element marked `
 fetches a same-page link or GET form and swaps only that element, keeping Back and reload working. All news and Emails use it. A page script
 that dresses rows must listen for the `part` event and bind by delegation, as `READERS_JS` does.
 
+## Invitation to subscribe on the paper (the owner, 1 January 2027)
+
+`Invite` in `public/js/main.js`, styles at the end of `public/styles.css`, built in script so both page copies get it. One small pop-up three seconds
+after the paper opens, only in a browser that has not subscribed. The browser alone remembers (`bought.subscribed`, and `bought.invite` for a week
+after it was closed): no IP, cookie or id is stored for it, which is what the privacy page says. Details in UI_NOTES.md. Its browser test is
+`node web/tests/subscribe-invite.mjs <url>`; `test_interest.py` holds the parts that must not drift.
+
 ## Structure: the owner's map of the whole workflow (1 January 2027)
 
 `/admin/structure` (`pipeline/structure_page.py`) draws the owner's map as connected nodes: trigger time, scraping algorithm, 1000 bucket, data repo
