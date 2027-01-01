@@ -378,6 +378,32 @@ def test_the_ads_database_rides_in_every_copy_and_the_dashboard_says_when_it_doe
     assert "are not safely saved" not in page() and "are in the copy too" in page()
 
 
+def test_private_reader_page_reports_active_relay_and_real_send_allowance(web, env, monkeypatch):
+    for key, value in {
+        "SMTP_HOST": "email-smtp.ap-south-1.amazonaws.com", "SMTP_FROM": "Bought <daily@bought.media>",
+        "SMTP_USER": "private-user", "SMTP_PASS": "secret-example",
+        "MAIL_DAILY_CAP": "1000", "MAIL_MONTHLY_CAP": "30000", "MAIL_RESERVE": "10",
+        "MAIL_DAILY_WINDOW": "rolling_24h",
+    }.items():
+        monkeypatch.setenv("BOUGHT_" + key, value)
+    for i, state in enumerate(("sent", "sent", "sent", "failed", "sending")):
+        env.desk.execute("INSERT INTO email_log VALUES(?,?,?,?,?)",
+                         ("2026-11-10", f"recipient{i}@x.test", state, "private-error", dk.stamp(NOW)))
+        if state == "sent":
+            mailer.note_sent(env.desk, NOW, "issue")
+    page = web.call("GET", "/admin/readers", cookie=web.cookie).text
+    assert "Amazon SES" in page and "daily@bought.media" in page
+    assert "2026-11-10 · 3 sent · 1 failed · 1 unconfirmed" in page
+    assert "Rolling 24 hours · 987 of 990 left" in page and "UTC month · 29,987 of 29,990 left" in page
+    assert f"{mailer.budget(env.desk, NOW)} newsletter sends available now" in page
+    assert not any(s in page for s in ("private-user", "secret-example", "private-error", "recipient1@"))
+    assert web.call("GET", "/admin/readers").body == b""
+    monkeypatch.setenv("BOUGHT_MAIL_MONTHLY_CAP", "13")
+    assert "0 newsletter sends available now" in web.call("GET", "/admin/readers", cookie=web.cookie).text
+    monkeypatch.setenv("BOUGHT_MAIL_DAILY_CAP", "invalid")
+    assert "Delivery is paused" in web.call("GET", "/admin/readers", cookie=web.cookie).text
+
+
 def test_the_readers_page_lists_blocks_and_unblocks_over_the_desk(web, env):
     for e, c, tz in (("in@x.test", "IN", "Asia/Kolkata"), ("us@x.test", "US", ""), ("<b>x</b>@x.test", "", "")):
         try:

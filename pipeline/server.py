@@ -864,7 +864,10 @@ class Handler(RangeHandler):
             return self._redirect("/admin/dashboard")
         if path == "/admin/readers":
             lst = readers.listing(desk, q.get("status", ""), q.get("country", ""), q.get("q", ""), q.get("page") or 1)
-            return self._send(pages.readers_page(over=readers.overview(desk), lst=lst, mail_ready=mailer.can_send(), delete_ready=app.has_delete_password(), **common))
+            ready = mailer.can_send()
+            return self._send(pages.readers_page(over=readers.overview(desk), lst=lst, mail_ready=ready,
+                              delivery=mailer.delivery_summary(desk, now) if ready else None,
+                              delete_ready=app.has_delete_password(), **common))
         if path in ("/admin/readers/subscribers.csv", "/admin/readers/send-log.csv"):
             return self._mail_csv(desk, path)
         if path == "/admin/settings":

@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 from datetime import datetime, time as dtime, timedelta, timezone
 from email.message import EmailMessage
-from email.utils import make_msgid
+from email.utils import make_msgid, parseaddr
 from zoneinfo import ZoneInfo
 
 from . import geo
@@ -40,6 +40,12 @@ DAY_CAP, MONTH_CAP, RESERVE = 100, 3000, 10
 
 def budget(desk, now: datetime, kind: str = "issue") -> int:
     """How many more messages may go out. Issue sends leave a small reserve for other mail."""
+    limits = _allowance(desk, now, kind)
+    return limits["remaining"] if limits else 0
+
+
+def _allowance(desk, now: datetime, kind: str) -> dict | None:
+    """Use the same limits and time windows in the sender and on the private Emails page."""
     now = now.astimezone(timezone.utc)
     day, month = now.replace(hour=0, minute=0, second=0, microsecond=0), now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     # SES quotas apply to a rolling 24-hour period. Keep the Resend limits
@@ -52,12 +58,31 @@ def budget(desk, now: datetime, kind: str = "issue") -> int:
         if min(daily, monthly, reserve) < 0 or window not in ("utc_day", "rolling_24h"):
             raise ValueError("invalid mail budget")
     except (TypeError, ValueError):
-        return 0
+        return None
     if window == "rolling_24h":
         day = now - timedelta(hours=24)
     used = lambda since: desk.execute("SELECT COUNT(*) FROM mail_out WHERE at>=?", (stamp(since),)).fetchone()[0]
     keep = reserve if kind == "issue" else 0
-    return max(0, min(daily - keep - used(day), monthly - keep - used(month)))
+    day_max, month_max = max(0, daily - keep), max(0, monthly - keep)
+    day_left, month_left = max(0, day_max - used(day)), max(0, month_max - used(month))
+    return dict(rolling=window == "rolling_24h", day_max=day_max, month_max=month_max,
+                day_left=day_left, month_left=month_left, remaining=min(day_left, month_left))
+
+
+def delivery_summary(desk, now: datetime) -> dict:
+    """Local configuration and recorded sends only. No SMTP traffic or login details."""
+    config = smtp_config()
+    host = config["host"].lower().strip().rstrip(".")
+    provider = "Resend" if host == "smtp.resend.com" else "SMTP"
+    if re.fullmatch(r"email-smtp\.[a-z0-9-]+\.amazonaws\.com", host):
+        provider = "Amazon SES"
+    latest = desk.execute("""
+        SELECT issue, SUM(status='sent') AS sent, SUM(status='failed') AS failed,
+               SUM(status='sending') AS pending
+        FROM email_log WHERE issue=(SELECT MAX(issue) FROM email_log) GROUP BY issue
+    """).fetchone()
+    return dict(provider=provider, sender=parseaddr(config["from"])[1],
+                limits=_allowance(desk, now, "issue"), latest=dict(latest) if latest else None)
 
 
 def note_sent(desk, now: datetime, kind: str) -> None:
@@ -443,7 +468,7 @@ def send_issue(desk, page: dict, site: str, now: datetime, box=None, address: st
     try:
         room = budget(desk, now)
         for r in rows:
-            if sent + failed >= room:                 # the free plan's allowance is used up: nothing more today
+            if sent + failed >= room:                 # keep this pass within the configured allowance
                 break
             if not claim(desk, date, r['email'], now, retry_after=retry_after):
                 continue
@@ -559,7 +584,7 @@ def send_morning(desk, page: dict, site: str, now: datetime, live_at: datetime, 
         room = budget(desk, now)
         out["held_back"] = max(0, len(rows) - room)
         for r in rows:
-            if out["sent"] + out["failed"] >= room:   # the free plan's allowance is used up: the rest wait (checked before claiming, so they stay due)
+            if out["sent"] + out["failed"] >= room:   # stop before claiming so the remaining readers stay due
                 break
             if not claim(desk, date, r["email"], now):
                 continue

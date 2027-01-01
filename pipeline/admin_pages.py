@@ -154,7 +154,36 @@ def _flag(code: str, empty: str = "Not known") -> str:
     return f'<span data-cc="{e(code)}">{e(code)}</span>' if code else f'<span class="hint">{e(empty)}</span>'
 
 
-def readers_page(over: dict, lst: dict, mail_ready: bool, delete_ready: bool, date: str, message: str, error: str, **_) -> str:
+def _newsletter_status(info: dict, subscribers: int, mode: str) -> str:
+    limits, latest = info["limits"], info["latest"]
+    body = ['<section class="card" id="newsletter-delivery"><h2>Newsletter delivery</h2>',
+            '<div class="row" style="align-items:flex-start;gap:12px"><div style="flex:1 1 300px;overflow-wrap:anywhere">',
+            f'Configured for <b>{e(info["provider"])}</b> · {e(info["sender"])}']
+    if mode not in ("morning", "at_publish"):
+        body.append('<div class="note warn">Automatic newsletter delivery is off.</div>')
+    if latest:
+        line = f'{e(latest["issue"])} · {latest["sent"]:,} sent'
+        if latest["failed"]:
+            line += f' · {latest["failed"]:,} failed'
+        if latest["pending"]:
+            line += f' · {latest["pending"]:,} unconfirmed'
+        body.append(f'<p class="hint">Latest send · {line}</p>')
+    body.append('</div><div style="flex:1 1 370px">')
+    if limits:
+        window = "Rolling 24 hours" if limits["rolling"] else "UTC day"
+        body.append(f'<b>{limits["remaining"]:,} newsletter sends available now</b>'
+                    f'<p class="hint">{window} · {limits["day_left"]:,} of {limits["day_max"]:,} left'
+                    f' &nbsp; UTC month · {limits["month_left"]:,} of {limits["month_max"]:,} left</p>')
+        if subscribers > min(limits["day_max"], limits["month_max"]):
+            body.append('<div class="note warn">The list exceeds the sending allowance for one full issue.</div>')
+    else:
+        body.append('<div class="note warn">Check the server’s sending limits. Delivery is paused.</div>')
+    body.append('<p class="hint">Bought sets these limits. Signups use no email allowance.</p></div></div></section>')
+    return "".join(body)
+
+
+def readers_page(over: dict, lst: dict, mail_ready: bool, delete_ready: bool, date: str, message: str, error: str,
+                 delivery=None, **extra) -> str:
     """Everyone who signed up: the list as a file, counts by status, a searchable list, and delete / block / unblock."""
     from .readers import LABEL, STATUS_ORDER
     cur = {"status": lst["status"], "country": lst["country"], "q": lst["q"]}
@@ -163,6 +192,8 @@ def readers_page(over: dict, lst: dict, mail_ready: bool, delete_ready: bool, da
     note = ""
     if not mail_ready:
         note = '<div class="note warn"><b>Mail is not set up on this server.</b> New readers are subscribed immediately, but daily emails cannot go out until SMTP is configured.</div>'
+    elif delivery:
+        note = _newsletter_status(delivery, over["status"]["confirmed"], extra["settings"]["mail_mode"])
     files = """<div class="card" id="list-file"><h2>Mailing list file</h2><div class="row"><a class="b" href="/admin/readers/subscribers.csv">Download subscribers.csv</a><a class="b g" href="/admin/readers/send-log.csv">Download send-log.csv</a></div>
 <label for="list-in">Import a file</label><input type="file" id="list-in" accept=".csv,text/csv"><p class="hint" id="list-out" role="status" style="margin-top:8px" hidden></p>
 <p class="hint" style="margin-top:8px">Importing only adds people. Anyone already here, or who unsubscribed or was blocked, stays as they are.</p></div>"""
