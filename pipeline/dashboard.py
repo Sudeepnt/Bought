@@ -138,7 +138,8 @@ NEWS_FILTERS = {
     "ignored": ("You ignored", "reject_reason = 'desk:ignored'"),
     "old": ("Too old", "status='expired' AND reject_reason IS NULL"),
 }
-PAGE = 100
+PAGE = 20                 # All news opens with this many and grows by as many with each "Show more" (the owner, 1 January 2027; it was 100 at once)
+MOST = 25                 # times, so at most 500 on the page; beyond that the search and the filters narrow it
 
 
 def what_happened(r) -> tuple[str, str]:
@@ -162,7 +163,8 @@ def what_happened(r) -> tuple[str, str]:
     return "Waiting", "now"
 
 
-def all_news(news, stats, q: dict) -> dict:
+def all_news(news, stats, q: dict, every: bool = False) -> dict:
+    """One screen of All news: the newest `page` * PAGE. With `every`, the download's walk through all of them, 100 at a time."""
     show = q.get("show", "")
     if show not in NEWS_FILTERS:
         show = ""
@@ -186,7 +188,12 @@ def all_news(news, stats, q: dict) -> dict:
         page = max(1, int(q.get("page", "1")))
     except ValueError:
         page = 1
-    rows = news.execute(f"SELECT * FROM articles WHERE {sql} ORDER BY fetched_at DESC, published_at DESC LIMIT ? OFFSET ?", (*args, PAGE, (page - 1) * PAGE)).fetchall()
+    if every:
+        size, limit, skip = 100, 100, (page - 1) * 100
+    else:
+        page = min(page, MOST)
+        size, limit, skip = PAGE, page * PAGE, 0             # the newest page * PAGE: the list grows, it does not turn
+    rows = news.execute(f"SELECT * FROM articles WHERE {sql} ORDER BY fetched_at DESC, published_at DESC LIMIT ? OFFSET ?", (*args, limit, skip)).fetchall()
     ids = [r["id"] for r in rows]
     seen = {r["story"]: r for r in stats.execute(f"SELECT story, SUM(reads) reads, SUM(readers) readers, SUM(secs) secs, SUM(timed) timed, SUM(shares) shares, SUM(sources) sources FROM stories WHERE story IN ({','.join('?' * len(ids))}) GROUP BY story", ids)} if ids else {}
     items = []
@@ -197,7 +204,8 @@ def all_news(news, stats, q: dict) -> dict:
                       "link": r["canonical_url"], "fetched_at": r["fetched_at"], "published_at": r["published_at"], "score": r["score"], "what": label, "tone": tone,
                       "reads": s["reads"] if s else 0, "readers": s["readers"] if s else 0, "avg_secs": round(s["secs"] / s["timed"]) if s and s["timed"] else None,
                       "shares": s["shares"] if s else 0, "sources": s["sources"] if s else 0})
-    counts = {k: news.execute(f"SELECT COUNT(*) FROM articles WHERE {cond}").fetchone()[0] for k, (_, cond) in NEWS_FILTERS.items()}
-    return {"items": items, "total": total, "page": page, "pages": max(1, -(-total // PAGE)), "show": show, "q": text, "source": source, "section": section if cats else "",
+    one = news.execute("SELECT " + ", ".join(f"COALESCE(SUM({cond}), 0)" for _, cond in NEWS_FILTERS.values()) + " FROM articles").fetchone()      # every chip's number in one pass
+    counts = dict(zip(NEWS_FILTERS, one))
+    return {"items": items, "total": total, "page": page, "pages": max(1, -(-total // size)), "more": not every and len(items) < total and page < MOST, "show": show, "q": text, "source": source, "section": section if cats else "",
             "counts": counts, "sources": [r[0] for r in news.execute("SELECT DISTINCT source FROM articles ORDER BY source")],
             "sections": sorted(set(fp.SECTIONS.values()))}

@@ -1082,7 +1082,7 @@ class Handler(RangeHandler):
         w.writerow(["id", "headline", "section", "source", "link", "published_at", "scraped_at", "what_happened", "readers", "opens", "avg_seconds", "shares", "to_source"])
         page, stats = 1, self.app.stats.connect()
         while True:
-            d = dash.all_news(news, stats, {**q, "page": str(page)})
+            d = dash.all_news(news, stats, {**q, "page": str(page)}, every=True)
             for x in d["items"]:
                 # a cell starting with = + - @ would run as a formula in a spreadsheet
                 safe = lambda v: "'" + v if isinstance(v, str) and v[:1] in "=+-@\t\r" else v

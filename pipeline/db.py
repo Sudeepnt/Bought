@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS articles (
     reject_reason TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_articles_status ON articles(status);
+CREATE INDEX IF NOT EXISTS idx_articles_fetched ON articles(fetched_at);      -- All news lists the newest first
 CREATE TABLE IF NOT EXISTS selections (        -- an article may appear in several slots
     slot       TEXT NOT NULL,
     rank       INTEGER NOT NULL,

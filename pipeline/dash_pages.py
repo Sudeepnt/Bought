@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 from . import admin_pages as pages
 from . import charts as ch
 from .charts import num
-from .dashboard import NEWS_FILTERS
+from .dashboard import NEWS_FILTERS, PAGE
 
 
 TIP_JS = r"""
@@ -252,10 +252,9 @@ def news_page(d: dict, date: str) -> str:
                     f'<td class="n" data-l="Readers">{num(s["readers"]) if s["reads"] else "–"}</td><td class="n" data-l="Opens">{num(s["reads"]) if s["reads"] else "–"}</td><td class="n" data-l="Avg time">{secs(s["avg_secs"])}</td><td class="n" data-l="Shares">{num(s["shares"]) if s["shares"] else "–"}</td></tr>')
     table_html = (f'<div class="wrap"><table class="stack"><tr><th>Story</th><th>What happened</th><th>Scraped</th><th class="n">Readers</th><th class="n">Opens</th><th class="n">Avg time</th><th class="n">Shares</th></tr>{"".join(rows)}</table></div>'
                   if rows else '<p class="empty">No story matches.</p>')
-    first = (d["page"] - 1) * 100 + 1 if d["total"] else 0
-    pager = (f'<div class="pager"><span>{num(first)}–{num(first + len(d["items"]) - 1 if d["items"] else 0)} of {num(d["total"])}</span><span class="row">'
-             + (f'<a class="b g" href="{e(link(page=d["page"] - 1))}">‹ Newer</a>' if d["page"] > 1 else "")
-             + (f'<a class="b g" href="{e(link(page=d["page"] + 1))}">Older ›</a>' if d["page"] < d["pages"] else "") + "</span></div>")
+    more = (f'<a class="b g" href="{e(link(page=d["page"] + 1))}">Show {PAGE} more</a>' if d["more"]
+            else '<span>Search or pick a section to see older ones.</span>' if len(d["items"]) < d["total"] else "")
+    pager = f'<div class="pager more"><span>Showing {num(len(d["items"]))} of {num(d["total"])}</span>{more}</div>' if d["total"] else ""
     csv = "/admin/news.csv?" + urlencode({k: v for k, v in {"show": d["show"], "q": d["q"], "source": d["source"], "section": d["section"]}.items() if v})
     body = f"""<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1>All news</h1><p class="sub">Every story the funnel has stored, what happened to it, and how readers took it. Newest first.</p></div><a class="b g" href="{e(csv)}">Download as CSV</a></div>
 <div data-part><div class="chips">{chips}</div>

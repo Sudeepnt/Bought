@@ -212,3 +212,31 @@ def test_charts_pick_round_axes_and_escape_tooltips():
     svg = charts.columns([("2026-11-05", [3, 2])], [("A", charts.S1), ("B", charts.S2)], lambda k, v: '<x> & "y"', "t")
     assert 'data-tip="&lt;x&gt; &amp; &quot;y&quot;"' in svg
     assert charts.bars([(f"s{i}", 10 - i) for i in range(10)]).count('class="hb"') == 8      # the rest fold into Other
+
+
+def test_all_news_opens_short_and_grows_and_the_download_still_has_everything(env, web):      # noqa: F811
+    import csv, io
+    from pipeline import dashboard as dash
+    news = web.app.news()
+    have = news.execute("SELECT COUNT(*) FROM articles").fetchone()[0]
+    for n in range(70 - have):
+        at = f"2026-11-0{1 + n % 5}T0{n % 10}:00:{n % 60:02d}Z"
+        news.execute("INSERT INTO articles (id,canonical_url,source,category,source_weight,title,summary,published_at,fetched_at,score) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                     (f"more{n:012x}", f"https://news.test/more/{n}", "Paper", "AI", 3, f"Extra story {n}", "s", at, at, 1.0))
+    news.commit()
+    stats = web.app.stats.connect()
+    first = dash.all_news(news, stats, {})
+    assert dash.PAGE == 20 and len(first["items"]) == 20 and first["total"] == 70 and first["more"]
+    second = dash.all_news(news, stats, {"page": "2"})
+    assert [x["id"] for x in second["items"][:20]] == [x["id"] for x in first["items"]] and len(second["items"]) == 40      # it grows; nothing is lost from the top
+    last = dash.all_news(news, stats, {"page": "9"})
+    assert len(last["items"]) == 70 and not last["more"]
+    assert sum(first["counts"].values()) >= first["counts"][""] == 70 and set(first["counts"]) == set(dash.NEWS_FILTERS)
+    cookie = web.login()
+    page = web.call("GET", "/admin/news", cookie=cookie).text
+    assert page.count('<td class="hl">') == 20 and "Showing 20 of 70" in page and 'class="pager more"' in page and ">Show 20 more</a>" in page and "page=2" in page
+    page = web.call("GET", "/admin/news?page=4", cookie=cookie).text
+    assert page.count('<td class="hl">') == 70 and "Showing 70 of 70" in page and "Show 20 more" not in page
+    rows = list(csv.reader(io.StringIO(web.call("GET", "/admin/news.csv", cookie=cookie).text)))
+    assert len(rows) == 71 and len({r[0] for r in rows[1:]}) == 70                                                         # the download: every story once
+    assert "idx_articles_fetched" in {r[1] for r in news.execute("PRAGMA index_list(articles)")}

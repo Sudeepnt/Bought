@@ -123,6 +123,9 @@ work, so a connection is changed in the code or by calling its route; nothing on
 A list changes in its place: put the filter and the list in one element marked `data-part`, and `SWAP_JS` (in every page, hash in `DESK_CSP`)
 fetches a same-page link or GET form and swaps only that element, keeping Back and reload working. All news and Emails use it. A page script
 that dresses rows must listen for the `part` event and bind by delegation, as `READERS_JS` does.
+All news opens with the newest 20 (`dashboard.PAGE`) and `page=N` means the newest N x 20, so "Show 20 more" (`.pager.more`) grows the list where the reader
+is; it stops at 500 (`MOST`) and points to the search. The download walks everything with `all_news(..., every=True)`. The chips' numbers come from one
+pass over the table, and `idx_articles_fetched` keeps newest-first cheap.
 
 ## Invitation to subscribe on the paper (the owner, 1 January 2027)
 

@@ -105,7 +105,7 @@ def clock_bar(now: datetime | None = None) -> str:
 
 # A list changes in its place (the owner, 1 January 2027): inside an element marked data-part, a link or a GET form that stays on the
 # same page fetches it and swaps only that element. The address changes too, so Back and a reload still work. Anything that
-# goes wrong falls back to loading the page. After a swap the page hears a "part" event.
+# goes wrong falls back to loading the page. After a swap the page hears a "part" event. A "Show more" link (.pager.more) keeps the reader where they are.
 SWAP_JS = """(()=>{let busy=null;const here=u=>u.origin===location.origin&&u.pathname===location.pathname;
 async function go(url,push,top){const box=document.querySelector('[data-part]');if(!box)return location.assign(url);if(busy)busy.abort();const mine=busy=new AbortController();box.setAttribute('aria-busy','true');
 try{const r=await fetch(url,{signal:mine.signal,credentials:'same-origin'});if(!r.ok||!here(new URL(r.url)))return location.assign(url);
@@ -113,7 +113,7 @@ const doc=new DOMParser().parseFromString(await r.text(),'text/html'),fresh=doc.
 box.replaceWith(fresh);document.title=doc.title;if(push)history.pushState({},'',url);if(top&&fresh.getBoundingClientRect().top<0)fresh.scrollIntoView();document.dispatchEvent(new Event('part'))}
 catch(e){if(e.name!=='AbortError')location.assign(url)}}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-part] a[href]');if(!a||a.target||a.hasAttribute('download')||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-const u=new URL(a.href);if(!here(u))return;e.preventDefault();go(u.pathname+u.search,true,!!a.closest('.pager'))});
+const u=new URL(a.href);if(!here(u))return;e.preventDefault();go(u.pathname+u.search,true,!!a.closest('.pager:not(.more)'))});
 document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closest('[data-part] form');if(!f||e.defaultPrevented||(f.getAttribute('method')||'get').toLowerCase()!=='get')return;
 const u=new URL(f.action);if(!here(u))return;e.preventDefault();go(u.pathname+'?'+new URLSearchParams(new FormData(f)),true,false)});
 addEventListener('popstate',()=>{if(document.querySelector('[data-part]'))go(location.pathname+location.search,false,false)})})();"""
