@@ -6,7 +6,7 @@ import logging
 import fcntl
 from datetime import datetime, timedelta
 
-from . import accounts, brand, compose, learn, platforms as pf, reddit_video, schedule, session, store
+from . import accounts, brand, compose, instagram_delivery, learn, platforms as pf, reddit_video, schedule, session, store
 
 log = logging.getLogger("bought.social")
 STALE_HOURS = 12                      # a post that missed its slot by this long is dropped, not posted late
@@ -107,6 +107,9 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
             features.update(channel_id=net.channel, asset_id=res.get("asset_id"))
             if net.name == "linkedin":
                 features["organization"] = brand.linkedin_organization()
+        if features["provider"] == "instagram" and res.get("instagram_account"):
+            features.update(ig_account=res["instagram_account"], ig_container=res["id"],
+                            next_check=store.stamp(now + timedelta(minutes=1)))
         desk.execute("UPDATE social_posts SET status=?, external_id=?, url=?, features=?, error=? WHERE id=?",
                      (state, res["id"], res.get("url"), json.dumps(features), reason, post["id"]))
         return "waiting"
@@ -125,6 +128,16 @@ def reconcile_submitted(desk, now: datetime, nets: dict, limit: int = 12) -> dic
         features = json.loads(p["features"])
         provider = features.get("provider", "buffer")
         if features.get("next_check", "") > store.stamp(now):
+            continue
+        if provider == p["platform"] == "instagram" and isinstance(net, pf.Instagram):
+            checked += 1
+            try:
+                outcome = instagram_delivery.finish(desk, p, features, net, now, STALE_HOURS)
+                if outcome in result:
+                    result[outcome] += 1
+            except Exception as exc:
+                # Do not log an exception payload or retry a possibly successful write.
+                log.warning("Instagram delivery %s paused (%s)", p["id"], type(exc).__name__)
             continue
         if not net or not hasattr(net, "poll") or not net.configured():
             continue

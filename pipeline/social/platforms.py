@@ -737,6 +737,12 @@ class Instagram(Meta):
         if not vurl:
             raise PostError("Instagram: this story has no film")
         c = self.gcall("POST", f"{s['id']}/media", "Instagram upload", s["token"], {"media_type": "REELS", "video_url": vurl, "caption": with_link(post["text"], post["link"])[:2200], "share_to_feed": "true"})
+        # Saving this receipt lets the next worker finish the same upload. Never
+        # count a ready container as a published Reel or hold up other channels.
+        if post.get("kind") == "roundup" and post.get("id") and self.desk is not None:
+            if not isinstance(c, dict) or not re.fullmatch(r"[1-9][0-9]{0,23}", str(c.get("id") or "")):
+                raise PostError("Instagram did not return an upload reference. No publish request was sent.")
+            return {"id": str(c["id"]), "pending": True, "instagram_account": s["id"]}
 
         def read_status():
             result = self.gcall("GET", c["id"], "Instagram upload status", s["token"], {"fields": "status_code"})
