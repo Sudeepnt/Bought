@@ -166,7 +166,7 @@ def _newsletter_status(info: dict, subscribers: int, mode: str) -> str:
         if latest["failed"]:
             line += f' · {latest["failed"]:,} failed'
         if latest["pending"]:
-            line += f' · {latest["pending"]:,} unconfirmed'
+            line += f' · {latest["pending"]:,} awaiting a mail server receipt'
         body.append(f'<p class="hint">Latest send · {line}</p>')
     body.append('</div><div style="flex:1 1 370px">')
     if limits:

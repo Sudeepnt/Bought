@@ -393,7 +393,7 @@ def test_private_reader_page_reports_active_relay_and_real_send_allowance(web, e
             mailer.note_sent(env.desk, NOW, "issue")
     page = web.call("GET", "/admin/readers", cookie=web.cookie).text
     assert "Amazon SES" in page and "daily@bought.media" in page
-    assert "2026-11-10 · 3 sent · 1 failed · 1 unconfirmed" in page
+    assert "2026-11-10 · 3 sent · 1 failed · 1 awaiting a mail server receipt" in page
     assert "Rolling 24 hours · 987 of 990 left" in page and "UTC month · 29,987 of 29,990 left" in page
     assert f"{mailer.budget(env.desk, NOW)} newsletter sends available now" in page
     assert not any(s in page for s in ("private-user", "secret-example", "private-error", "recipient1@"))

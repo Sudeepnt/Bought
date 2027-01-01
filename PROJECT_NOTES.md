@@ -342,7 +342,13 @@ The VPS permits 1,000 sends per rolling 24 hours and 30,000 per UTC month, reser
 With one daily issue, that supports 967 readers in a 31-day month before other usage. Review the limit at 900 readers.
 Admin → Settings → Emails shows the configured relay, most recent send counts and current allowance. The displayed
 limits come from Bought. The SES account can have a different quota. The rolling day excludes events exactly 24 hours old.
-Signups use no mail allowance. Check the effective service settings and the Amazon SES account dashboard when verifying capacity.
+The mail worker refreshes its [SMTP connection](https://docs.aws.amazon.com/ses/latest/dg/troubleshoot-smtp.html)
+every 100 accepted messages and continues with the same batch. This is independent of its daily allowance.
+Each recipient is checked against the active subscription again as the worker claims the send. An opt-out, block,
+permanent bounce or complaint during a batch stops later claims. If the SMTP server disconnects after it asks for the
+message body and before its final receipt, the claim stays in `sending` and one slot is reserved. Review provider
+records before considering any resend. A definite rejection can still be retried. Signups use no mail allowance.
+Check the effective service settings and the Amazon SES account dashboard when verifying capacity.
 Never put credentials in the repository.
 Signup is immediate (2026-12-10); former pending readers are activated on startup. Blocklisted, bounced and complained addresses cannot subscribe. One-click unsubscribe and one email per reader per issue (email_log) remain. Bounces and complaints: SES -> SNS topic ->
 `POST /api/mail-events/<BOUGHT_SES_WEBHOOK_SECRET>`. Set `BOUGHT_SES_TOPIC_ARN` to the exact SNS topic before subscribing it. Bought verifies each SNS signature against a certificate fetched over HTTPS from that region's SNS host before confirming a subscription or suppressing a reader. Keep the SES path secret separate from `BOUGHT_MAIL_WEBHOOK_SECRET`, which is the Resend Svix signing secret used at `/api/mail-events`. Hard bounces and complaints become status bounced / complained and are never mailed or re-subscribed.

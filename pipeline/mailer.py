@@ -95,7 +95,7 @@ def delivery_summary(desk, now: datetime) -> dict:
 def note_sent(desk, now: datetime, kind: str) -> None:
     desk.execute("INSERT INTO mail_out VALUES (?,?)", (stamp(now), kind))
 
-         # a failed send is tried again, but not on every run
+
 SECTION_ORDER = ("AI", "Technology", "Business", "Founders", "Launches", "Geopolitics")
 
 
@@ -109,19 +109,56 @@ def can_send() -> bool:
     return bool(c["host"] and c["from"])
 
 
+class _MissingReceipt(Exception):
+    """The relay may have accepted the message. A retry could send a duplicate."""
+
+
+class _ReceiptGuard:
+    """Keep smtplib's normal protocol and distinguish a lost final DATA reply."""
+    _in_body = False
+
+    def getreply(self):
+        code, detail = super().getreply()
+        self._in_body = code == 354  # The relay is ready to receive the message body.
+        return code, detail
+
+    def data(self, msg):
+        try:
+            code, detail = super().data(msg)
+        except OSError as exc:
+            if self._in_body:
+                raise _MissingReceipt from exc
+            raise
+        if code != 250 and not 400 <= code < 600:
+            raise _MissingReceipt
+        return code, detail
+
+
+class _SMTP(_ReceiptGuard, smtplib.SMTP):
+    pass
+
+
+class _SMTPSSL(_ReceiptGuard, smtplib.SMTP_SSL):
+    pass
+
+
 class Mailbox:
-    """One SMTP connection, reopened once if the server drops it mid-batch."""
+    """Reconnect once if the server drops the connection before the body."""
+
+    # Rotate long-lived relay sessions without limiting the size of the batch.
+    MESSAGES_PER_CONNECTION = 100
 
     def __init__(self, config=None):
         self.c = config or smtp_config()
+        self._accepted = 0
         self.conn = None
 
     def _open(self):
         c = self.c
         if c["port"] == 465:
-            s = smtplib.SMTP_SSL(c["host"], c["port"], timeout=30, context=ssl.create_default_context())
+            s = _SMTPSSL(c["host"], c["port"], timeout=30, context=ssl.create_default_context())
         else:
-            s = smtplib.SMTP(c["host"], c["port"], timeout=30)
+            s = _SMTP(c["host"], c["port"], timeout=30)
             s.ehlo()
             if s.has_extn("starttls"):
                 s.starttls(context=ssl.create_default_context())
@@ -136,11 +173,23 @@ class Mailbox:
     def send(self, msg: EmailMessage) -> None:
         if msg["From"] is None:
             msg["From"] = self.c["from"]
+        if self._accepted >= self.MESSAGES_PER_CONNECTION:
+            self.close()
         for attempt in (0, 1):
             try:
-                self.conn = self.conn or self._open()
+                if self.conn is None:
+                    self.conn = self._open()
+                    self._accepted = 0
                 self.conn.send_message(msg)
+                self._accepted += 1
                 return
+            except _MissingReceipt:
+                conn, self.conn = self.conn, None
+                try:
+                    conn.close()
+                except OSError:
+                    pass
+                raise
             except (smtplib.SMTPServerDisconnected, ConnectionError, TimeoutError):
                 self.conn = None
                 if attempt:
@@ -470,29 +519,52 @@ def send_issue(desk, page: dict, site: str, now: datetime, box=None, address: st
     """Send to every subscribed reader not yet sent this issue. Each send is logged, so rerunning after a crash never sends twice."""
     date = page["issue"]
     rows = desk.execute("SELECT s.* FROM subscribers s WHERE s.status='confirmed' AND s.email NOT IN (SELECT email FROM email_log WHERE issue=? AND status IN ('sent','sending'))", (date,)).fetchall()
+    return _dispatch(desk, rows, page, site, now, box, address, pause, retry_after)
+
+
+def _dispatch(desk, rows, page, site, now, box, address, pause, retry_after, *, morning=False):
+    date = page["issue"]
+    result = {"sent": 0, "failed": 0}
+    if morning:
+        result.update(issue=date, due=len(rows))
+    if not rows:
+        return result
+    room = budget(desk, now)
+    if morning:
+        result["held_back"] = max(0, len(rows) - room)
     mine = box or Mailbox()
-    sent = failed = 0
     try:
-        room = budget(desk, now)
         for r in rows:
-            if sent + failed >= room:                 # keep this pass within the configured allowance
+            if not room:
                 break
-            if not claim(desk, date, r['email'], now, retry_after=retry_after):
+            email = r["email"]
+            if not claim(desk, date, email, now, retry_after, reader=r):
                 continue
+            room -= 1
             try:
-                mine.send(issue_message(page, r["email"], site, f"{site}/unsubscribe?t={r['token']}", address))
+                mine.send(issue_message(page, email, site, f"{site}/unsubscribe?t={r['token']}", address))
+            except _MissingReceipt:
+                # Keep the claim and reserve one send. Never replay an uncertain submission.
+                note_sent(desk, now, "unconfirmed")
+                status, error = "sending", "SMTP receipt missing. Check the provider before retrying."
+                result["pending"] = result.get("pending", 0) + 1
+            except Exception as ex:
+                status, error = "failed", f"{type(ex).__name__}: {ex}"[:300]
+                result["failed"] += 1
+            else:
+                # A database failure after acceptance must not turn into a retry.
                 note_sent(desk, now, "issue")
-                desk.execute("INSERT OR REPLACE INTO email_log VALUES (?,?,?,?,?)", (date, r["email"], "sent", None, stamp(now)))
-                sent += 1
-            except Exception as ex:                  # one bad address must not stop the rest
-                desk.execute("INSERT OR REPLACE INTO email_log VALUES (?,?,?,?,?)", (date, r["email"], "failed", f"{type(ex).__name__}: {ex}"[:300], stamp(now)))
-                failed += 1
+                status, error = "sent", None
+                result["sent"] += 1
+            desk.execute("""UPDATE email_log SET status=?, error=?
+                            WHERE issue=? AND email=? AND status='sending' AND at=?""",
+                         (status, error, date, email, stamp(now)))
             if pause:
                 time.sleep(pause)
     finally:
         if not box:
             mine.close()
-    return {"sent": sent, "failed": failed}
+    return result
 
 
 # ---------- the morning send: each reader gets the issue in their own morning ----------
@@ -570,45 +642,25 @@ def due_subscribers(desk, date: str, live_at: datetime, now: datetime, morning: 
     return due
 
 
-def claim(desk, date: str, email: str, now: datetime, retry_after: timedelta = RETRY_AFTER) -> bool:
-    """Write "sending" in the log BEFORE the mail goes out. Only one run can win it, and a run that dies mid-send leaves the row behind, so
-    the next run skips that address: at worst one reader misses an issue, never gets it twice. A failed send is claimed again after a pause."""
-    if desk.execute("INSERT OR IGNORE INTO email_log VALUES (?,?,?,?,?)", (date, email, "sending", None, stamp(now))).rowcount:
-        return True
-    return desk.execute("UPDATE email_log SET status='sending', error=NULL, at=? WHERE issue=? AND email=? AND status='failed' AND at<=?",
-                        (stamp(now), date, email, stamp(now - retry_after))).rowcount > 0
+def claim(desk, date: str, email: str, now: datetime, retry_after: timedelta = RETRY_AFTER, *, reader=None) -> bool:
+    """Only claim a still-active subscription. Check the snapshot and reserve the
+    send in the same statement, including when retrying an earlier rejection."""
+    token = reader["token"] if reader is not None else None
+    confirmed = reader["confirmed_at"] if reader is not None else None
+    return desk.execute("""
+        INSERT INTO email_log (issue, email, status, error, at)
+        SELECT ?, email, 'sending', NULL, ? FROM subscribers
+        WHERE email=? AND status='confirmed' AND (? IS NULL OR (token=? AND confirmed_at IS ?))
+        ON CONFLICT(issue, email) DO UPDATE SET status='sending', error=NULL, at=excluded.at
+        WHERE email_log.status='failed' AND email_log.at<=?
+    """, (date, stamp(now), email, token, token, confirmed, stamp(now - retry_after))).rowcount > 0
 
 
 def send_morning(desk, page: dict, site: str, now: datetime, live_at: datetime, morning: str = "07:00", publish_zone: str = "UTC",
                  box=None, address: str = "", pause: float = 0.0) -> dict:
     date = page["issue"]
     rows = due_subscribers(desk, date, live_at, now, morning, publish_zone)
-    out = {"issue": date, "due": len(rows), "sent": 0, "failed": 0}
-    if not rows:
-        return out
-    mine = box or Mailbox()
-    try:
-        room = budget(desk, now)
-        out["held_back"] = max(0, len(rows) - room)
-        for r in rows:
-            if out["sent"] + out["failed"] >= room:   # stop before claiming so the remaining readers stay due
-                break
-            if not claim(desk, date, r["email"], now):
-                continue
-            try:
-                mine.send(issue_message(page, r["email"], site, f"{site}/unsubscribe?t={r['token']}", address))
-                note_sent(desk, now, "issue")
-                desk.execute("UPDATE email_log SET status='sent', error=NULL, at=? WHERE issue=? AND email=?", (stamp(now), date, r["email"]))
-                out["sent"] += 1
-            except Exception as ex:                  # one bad address must not stop the rest
-                desk.execute("UPDATE email_log SET status='failed', error=?, at=? WHERE issue=? AND email=?", (f"{type(ex).__name__}: {ex}"[:300], stamp(now), date, r["email"]))
-                out["failed"] += 1
-            if pause:
-                time.sleep(pause)
-    finally:
-        if not box:
-            mine.close()
-    return out
+    return _dispatch(desk, rows, page, site, now, box, address, pause, RETRY_AFTER, morning=True)
 
 
 def run_morning(desk, public: Path, now: datetime | None = None, box=None, pause: float = 0.0) -> dict:
