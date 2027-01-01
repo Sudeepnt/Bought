@@ -121,6 +121,21 @@ def gather(desk, news, stats, settings: dict, date: str, now: datetime) -> dict:
                         "status": str(prep.get("status") or ""), "detail": str(prep.get("detail") or ""), "selected": prep.get("selected_count"), "swaps": swaps}
         break
     d["repo"] = {k: news.execute(f"SELECT COUNT(*) FROM articles WHERE {where}").fetchone()[0] for k, (_, where) in NEWS_FILTERS.items()}
+    # intake-stats.json counts the whole stored pool, so one paper's own numbers are its collection run and the 24 hours it draws from
+    d["day"] = None
+    if d["edition"]:
+        intake = d["edition"]["intake"]
+        try:
+            until = datetime.strptime(str(intake.get("intake_at") or intake.get("snapshot_at")), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        except ValueError:
+            until = now
+        one = lambda where: news.execute(f"SELECT COUNT(*) FROM articles WHERE fetched_at>=? AND fetched_at<=? AND ({where})",
+                                         (dk.stamp(until - timedelta(hours=24)), dk.stamp(until + timedelta(minutes=5)))).fetchone()[0]
+        kept = one("status IN ('new','selected_prime','selected_card','selected_glance','used')")
+        left = {label: one(NEWS_FILTERS[k][1]) for k, label in (("off", "Off the subject"), ("duplicate", "Duplicates"), ("old", "Too old"), ("ignored", "Ignored by you"))}
+        run = intake.get("scrape") if isinstance(intake.get("scrape"), dict) else {}
+        d["day"] = {"kept": kept, "left": left, "stored": kept + sum(left.values()), "read": run.get("items_seen"), "new": run.get("new_items"),
+                    "known": run.get("skipped_items"), "feeds": run.get("feeds_attempted"), "feeds_failed": run.get("feeds_failed")}
     since = (now.astimezone(timezone.utc).date() - timedelta(days=6)).isoformat()
     row = stats.execute("SELECT COALESCE(SUM(visitors),0), COALESCE(SUM(reads),0), COALESCE(SUM(shares),0) FROM daily WHERE day>=?", (since,)).fetchone()
     d["web"] = {"visitors": row[0], "reads": row[1], "shares": row[2],
@@ -183,17 +198,16 @@ def _path(a: str, b: str, how: str) -> str:
 def _said(d: dict) -> dict:
     """The one line under each node's name."""
     ed, m, s = d["edition"] or {}, d["model"], d["social"]
-    intake = ed.get("intake") or {}
-    left_out = sum(int(intake.get(k) or 0) for k in ("off_brief", "duplicates", "expired"))
+    today = d.get("day") or {}
     state = "Published" if d["stage"] == "live" else STATES.get(ed.get("status", "").split(":")[0], ed.get("status", "").replace("_", " ").capitalize() or "Not started yet")
     out = {
         "bought": "bought.media",
         "trigger": utc(d["start"]),
         "algo": "picks the paper" if m["mode"] == "on" else "only watching",
-        "b1000": f'{num(intake["read"])} collected' if intake else "nothing yet",
-        "repo": f'{num(d["repo"][""])} stored',
-        "accepted": num(intake.get("on_brief")) if intake else "–",
-        "rejected": num(left_out) if intake else "–",
+        "b1000": (f'{num(today["read"])} read · {num(today["new"] or 0)} new' if today.get("read") is not None else f'{num(today["stored"])} stored' if today else "nothing yet"),
+        "repo": f'{num(d["repo"][""])} stored in all',
+        "accepted": f'{num(today["kept"])} in 24 hours' if today else "–",
+        "rejected": f'{num(sum(today["left"].values()))} in 24 hours' if today else "–",
         "b200": (f'{num(ed["passed"])} of {num(ed.get("bucket") or ed.get("available"))} passed' if ed.get("passed") and (ed.get("bucket") or ed.get("available"))
                  else f'{num(ed.get("bucket") or ed.get("available"))} checked' if ed.get("bucket") or ed.get("available") else "–"),
         "b65": f'{num(ed["picked"] + ed["spares"])} picked' if ed.get("picked") else f'{num(ed["selected"])} picked' if ed.get("selected") else "–",
@@ -256,7 +270,7 @@ MAC = '<p class="todo">The writing and the films are still made on your Mac. If 
 
 def panels(d: dict) -> str:
     ed, m, s, st = d["edition"] or {}, d["model"], d["social"], d["settings"]
-    intake, on = ed.get("intake") or {}, ed.get("date")
+    today, on = d.get("day") or {}, ed.get("date")
     of = f" for the paper of {day(on)}" if on else ""
     lead = int(st["prepare_hours"])
     hours = "".join(f'<option value="{h}"{" selected" if h == lead else ""}>{utc(d["due"] - timedelta(hours=h), True)} · {h} hours before the paper</option>' for h in dk.PREPARE_HOURS)
@@ -276,24 +290,26 @@ def panels(d: dict) -> str:
                  + _form("/admin/settings", f'<label for="em">Who picks the stories</label><select id="em" name="engine_mode"><option value="on"{" selected" if m["mode"] == "on" else ""}>The algorithm</option>'
                          f'<option value="shadow"{" selected" if m["mode"] != "on" else ""}>The usual ranking (the algorithm only watches)</option></select>'
                          f'<label for="el">Fewest stories for every category</label><input id="el" type="number" min="1" max="8" name="engine_min_per_category" value="{e(str(m["least"]))}">')),
-        "b1000": ("1000 news bucket", f'<p>Everything the collection brought in{of}. 1,000 is the aim; this is what really came.</p>'
-                  + _facts([("Collected", num(intake.get("read")) if intake else "nothing yet"), ("From sources", num(intake.get("sources")) if intake else None), ("Different stories", num(intake.get("unique")) if intake else None)])
+        "b1000": ("1000 news bucket", f'<p>What the collection read{of}. 1,000 is the aim; this is what really came.</p>'
+                  + _facts([("Items read from the feeds", num(today["read"]) if today.get("read") is not None else "nothing yet" if not today else None),
+                            ("New stories stored", num(today["new"]) if today.get("new") is not None else None), ("Already known", num(today["known"]) if today.get("known") is not None else None),
+                            ("Feeds read", f'{num(today["feeds"] - (today["feeds_failed"] or 0))} of {num(today["feeds"])}' if today.get("feeds") else None),
+                            ("Stored in the 24 hours before", num(today["stored"]) if today else None)])
                   + '<p><a href="/admin/sources">The sources</a> · <a href="/admin/news">All news</a></p>'),
         "repo": ("Data repo", '<p>Every collected story is stored with what happened to it and the rule that decided it. No AI takes part.</p>'
                  + _facts([(label, num(d["repo"][k])) for k, (label, _) in NEWS_FILTERS.items()]) + '<p><a href="/admin/news">Open All news</a></p>'),
-        "accepted": ("Accepted", f'<p>Stories that fit the paper{of}: on the subject, not a duplicate, inside the last 24 hours.</p>'
-                     + _facts([("Fit the paper", num(intake.get("on_brief")) if intake else "–"), ("Passed the source checks", num(ed.get("passed")) if ed.get("passed") else None)])
+        "accepted": ("Accepted", f'<p>Stories stored in the 24 hours before collecting{of} that fit the paper: on the subject, not a duplicate, not too old.</p>'
+                     + _facts([("Fit the paper", num(today["kept"]) if today else "–"), ("Passed the source checks", num(ed.get("passed")) if ed.get("passed") else None)])
                      + '<p><a href="/admin/news?show=waiting">See them</a></p>'),
-        "rejected": ("Rejected", f'<p>Stories left out{of}, each with its reason.</p>'
-                     + _facts([("Off the subject", num(intake.get("off_brief")) if intake else "–"), ("Duplicates", num(intake.get("duplicates")) if intake else None),
-                               ("Too old", num(intake.get("expired")) if intake else None), *failed])
+        "rejected": ("Rejected", f'<p>Stories from the same 24 hours that were left out{of}, each by a rule. The source checks on the best 200 come after.</p>'
+                     + _facts([*[(k, num(v)) for k, v in (today.get("left") or {}).items()], *[(f"Source check: {k}", v) for k, v in failed]])
                      + '<p><a href="/admin/news?show=off">Off the subject</a> · <a href="/admin/news?show=duplicate">Duplicates</a> · <a href="/admin/news?show=old">Too old</a></p>'),
         "b200": ("200 news bucket", '<p>The best 200, with 20 places kept for each category. Their original pages are opened and checked for a date, enough text and a repeated event.</p>'
                  + _facts([("Could be used", num(ed.get("usable") or ed.get("available")) if ed else "–"), ("Checked first", num(ed.get("bucket")) if ed.get("bucket") else None),
                            ("Passed the checks", num(ed.get("passed")) if ed.get("passed") else None), *failed])),
         "b65": ("65 news bucket", '<p>The algorithm picks these from the stories that passed: every category gets its least number, then the best of the rest, with variety of sources and subjects.</p>'
                 + _facts([("For the paper", num(ed.get("picked") or ed.get("selected")) if ed else "–"), ("Spares", num(ed.get("spares")) if ed else None),
-                          *[(c, n) for c, n in (ed.get("sizes") or {}).items()]])),
+                          *[(f"Places planned for {c}", n) for c, n in (ed.get("sizes") or {}).items()]])),
         "backup15": ("15 news backup", '<p>Up to 15 spare stories, written and checked like the others and kept private. A spare only takes the place of a story of its own category.</p>'
                      + _facts([("Ready now", num(ed.get("spares", 0)) if ed else "–"), ("Used in this paper", num(ed.get("swaps", 0)) if ed else None)])),
         "ai": ("AI solution", '<p>AI only writes. It gets the picked stories with their sources and cannot change which stories were picked.</p>'

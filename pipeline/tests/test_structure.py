@@ -71,11 +71,26 @@ def test_the_numbers_come_from_what_the_edition_recorded(env, web):      # noqa:
     date = dk.working_date(desk, NOW)
     base = daily_release.root_for(date)
     base.mkdir(parents=True)
-    (base / "intake-stats.json").write_text(json.dumps({"read": 1042, "sources": 131, "unique": 990, "duplicates": 52, "expired": 30, "off_brief": 210, "on_brief": 750}))
+    # the stored pool's totals (read 9000) are not one paper's numbers: the run's own counters and the last 24 hours are
+    (base / "intake-stats.json").write_text(json.dumps({"read": 9000, "on_brief": 7000, "off_brief": 1500, "intake_at": dk.stamp(NOW),
+                                                        "scrape": {"items_seen": 1042, "new_items": 310, "skipped_items": 732, "feeds_attempted": 131, "feeds_failed": 4}}))
+    from pipeline import db
+    news = db.connect(dk.data_dir() / "news.db")
+    already = news.execute("SELECT COUNT(*) FROM articles WHERE status LIKE 'selected%' OR status='new'").fetchone()[0]      # the fixture's own fresh stories
+    def story(n, status, reason, hours):
+        at = dk.stamp(NOW - timedelta(hours=hours))
+        news.execute("INSERT INTO articles (id,canonical_url,source,category,source_weight,title,summary,published_at,fetched_at,score,status,reject_reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                     (f"{n:016x}", f"https://news.test/{n}", "Paper", "AI", 3, f"Story {n}", "s", at, at, 1.0, status, reason))
+    for n in range(7):
+        story(n, "new", None, 2)
+    story(20, "rejected", "rules:off brief", 3), story(21, "rejected", "duplicate_of:0", 3), story(22, "rejected", "rules:not news", 5)
+    story(30, "new", None, 40), story(31, "rejected", "rules:off brief", 40)          # older than the 24 hours: not this paper's
+    news.commit()
     (base / "candidate-check.json").write_text(json.dumps({"available": 410, "dated_candidate_ids": ["x"] * 88, "exclusion_counts": {"thin_source": 31, "unavailable": 12}}))
     (base / "spares.json").write_text(json.dumps({"issue": date, "spares": [{"id": str(n)} for n in range(15)]}))
     (base / "preparation.json").write_text(json.dumps({"status": "awaiting_editorial", "selected_count": 50}))
     page = web.call("GET", "/admin/structure", cookie=web.login()).text
-    for words in ("1,042 collected", ">750<", ">292<", "88 of 410 passed", "15 ready", "Waiting for the writing", "Too little text on the original page", "The original page could not be opened"):
+    for words in ("1,042 read · 310 new", f"{already + 7} in 24 hours", "3 in 24 hours", "127 of 131", "88 of 410 passed", "15 ready", "Waiting for the writing", "Too little text on the original page", "The original page could not be opened"):
         assert words in page, words
+    assert "9,000" not in page and "7,000" not in page
     assert "Not built yet" in page          # what the map shows but the server does not do yet is said on the node
