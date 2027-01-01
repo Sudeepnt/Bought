@@ -67,3 +67,27 @@ def test_configured_ses_budget_uses_rolling_day(tmp_path, monkeypatch):
 def test_invalid_mail_budget_fails_closed(tmp_path, monkeypatch):
     monkeypatch.setenv("BOUGHT_MAIL_DAILY_CAP", "unlimited")
     assert mailer.budget(desk(tmp_path), NOW) == 0
+
+
+def test_ses_morning_reaches_more_than_100_without_duplicates(tmp_path, monkeypatch):
+    monkeypatch.setenv("BOUGHT_MAIL_DAILY_CAP", "1000")
+    monkeypatch.setenv("BOUGHT_MAIL_MONTHLY_CAP", "30000")
+    monkeypatch.setenv("BOUGHT_MAIL_DAILY_WINDOW", "rolling_24h")
+    monkeypatch.setenv("BOUGHT_MAIL_RESERVE", "10")
+    d, box = desk(tmp_path), Box()
+    for i in range(250):
+        for _ in range(2):
+            mailer.subscribe(d, f"reader{i}@example.invalid", LIVE - timedelta(days=1), timezone="UTC")
+    nine = LIVE.replace(hour=9)
+
+    def tick(at):
+        return mailer.send_morning(d, PAGE, "https://bought.test", at, LIVE,
+                                   morning="09:00", publish_zone="NZ-CHAT", box=box)
+
+    assert mailer.budget(d, nine) == 990
+    assert tick(nine - timedelta(seconds=1))["sent"] == 0
+    initial = tick(nine)
+    assert initial["sent"] == 250 and initial["held_back"] == initial["failed"] == 0
+    assert tick(nine + timedelta(minutes=1))["sent"] == 0
+    assert len(set(box.sent)) == len(box.sent) == 250
+    assert mailer.budget(d, nine) == 740

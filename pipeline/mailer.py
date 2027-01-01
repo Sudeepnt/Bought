@@ -1,8 +1,8 @@
 """Email: immediate subscription, the daily issue, and unsubscribing.
 
-Sends over plain SMTP, so any mail service works. Right now we use Resend (host smtp.resend.com, port 587, user "resend", password = the Resend API key,
-BOUGHT_SMTP_FROM on a domain verified in Resend; before that, only onboarding@resend.dev to the account owner works). Amazon SES is the other option (host email-smtp.<region>.amazonaws.com, port 587, the SMTP user and password
-made in the SES console, not the AWS keys). Set these before anything can go out:
+The VPS newsletter uses Amazon SES over SMTP with the dedicated credentials from
+the SES console. The mail service loads the SES overrides after the base settings.
+Resend remains available separately. Configure the following before sending:
   BOUGHT_SMTP_HOST, BOUGHT_SMTP_FROM   (e.g. "Bought. <issue@yourdomain.com>")
   BOUGHT_SMTP_PORT (default 587), BOUGHT_SMTP_USER, BOUGHT_SMTP_PASS
 Without a host, people can subscribe but no issue can be sent until mail is set up.

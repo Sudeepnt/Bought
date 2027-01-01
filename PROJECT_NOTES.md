@@ -335,7 +335,12 @@ videos and pictures are on Cloudflare R2 and are not backed up here. Backups:
 
 ### Morning email (2026-12-05)
 
-Sending: `pipeline/mailer.py` over SMTP. 2026-12-09: using Resend for now (~100 transactional mails a day; SES is still under consideration): `BOUGHT_SMTP_HOST=smtp.resend.com`, `PORT=587`, `USER=resend`, `PASS=<Resend API key>`. The owner chose `BOUGHT_SMTP_FROM="Bought. <daily@bought.media>"`; use it only after `bought.media` is verified in Resend (the key lives only in /etc/bought/bought.env, never in git). Tested from onboarding@resend.dev to the owner. Amazon SES notes (mail.bought.media sub-domain, Easy DKIM, custom MAIL FROM, DMARC) apply if we switch back. Settings: `BOUGHT_SMTP_HOST/PORT/USER/PASS/FROM`.
+On 1 January 2027 the live newsletter used Amazon SES in Mumbai via SMTP as `daily@bought.media`.
+Both the mail timer's service and the site load the private SES override after the base Resend settings.
+Preserve that order on deployment. Each newsletter recipient gets one email through one provider.
+The VPS permits 1,000 sends per rolling 24 hours and 30,000 per UTC month, reserving ten sends against each limit.
+Signups use no mail allowance. Check the effective service settings and the Amazon SES account dashboard when verifying capacity.
+Never put credentials in the repository.
 Signup is immediate (2026-12-10); former pending readers are activated on startup. Blocklisted, bounced and complained addresses cannot subscribe. One-click unsubscribe and one email per reader per issue (email_log) remain. Bounces and complaints: SES -> SNS topic ->
 `POST /api/mail-events/<BOUGHT_SES_WEBHOOK_SECRET>`. Set `BOUGHT_SES_TOPIC_ARN` to the exact SNS topic before subscribing it. Bought verifies each SNS signature against a certificate fetched over HTTPS from that region's SNS host before confirming a subscription or suppressing a reader. Keep the SES path secret separate from `BOUGHT_MAIL_WEBHOOK_SECRET`, which is the Resend Svix signing secret used at `/api/mail-events`. Hard bounces and complaints become status bounced / complained and are never mailed or re-subscribed.
 New SES accounts are in a sandbox until production access is granted (owner requests it). A postal address for the footer (`mail_address` desk setting) is still needed by law. Newsletter design stays in Python
