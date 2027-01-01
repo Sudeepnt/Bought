@@ -1,12 +1,12 @@
 """What the desk's Dashboard and All news pages show, read from the databases this server keeps (news.db, desk.db,
 stats.db) and the ads backend.
 
-Days are IST days, like everywhere else on the desk.
+Days are UTC days, like every time the desk shows (the owner, 1 January 2027). Visits before that day were counted by Indian days and hours.
 """
 from __future__ import annotations
 
 import shutil
-from datetime import date as Date, datetime, timedelta
+from datetime import date as Date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from deploy.backup import snapshots
@@ -14,12 +14,12 @@ from deploy.backup import snapshots
 from . import desk as dk
 from .funnel import publish as fp
 
-IST = ZoneInfo("Asia/Kolkata")
+UTC = timezone.utc
 RANGES = (7, 30, 90)
 
 
 def ist_day(now: datetime) -> str:
-    return now.astimezone(IST).strftime("%Y-%m-%d")
+    return now.astimezone(UTC).strftime("%Y-%m-%d")
 
 
 def day_list(today: str, days: int) -> list[str]:
@@ -28,14 +28,14 @@ def day_list(today: str, days: int) -> list[str]:
 
 
 def utc_bounds(day: str) -> tuple[str, str]:
-    """An IST day as the UTC stamps the databases store."""
-    start = datetime.fromisoformat(day).replace(tzinfo=IST)
+    """A UTC day as the stamps the databases store."""
+    start = datetime.fromisoformat(day).replace(tzinfo=UTC)
     return dk.stamp(start), dk.stamp(start + timedelta(days=1))
 
 
 def ist_day_of(stamp: str) -> str:
     try:
-        return datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=ZoneInfo("UTC")).astimezone(IST).strftime("%Y-%m-%d")
+        return datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=ZoneInfo("UTC")).astimezone(UTC).strftime("%Y-%m-%d")
     except (TypeError, ValueError):
         return ""
 
@@ -123,7 +123,7 @@ def server(desk, now: datetime) -> dict:
     root = dk.ROOT / "backups"
     backup = max((stamp for stamp, _ in snapshots(root)), default=None)
     failed = desk.execute("SELECT COUNT(*) n, MAX(id) last FROM jobs WHERE status IN ('failed','stopped') AND started_at >= ?", (dk.stamp(now - timedelta(days=7)),)).fetchone()
-    return {"disk_used": disk.used, "disk_total": disk.total, "backup_at": backup.astimezone(IST) if backup else None,
+    return {"disk_used": disk.used, "disk_total": disk.total, "backup_at": backup.astimezone(UTC) if backup else None,
             "failed_week": failed["n"], "failed_last": failed["last"]}
 
 

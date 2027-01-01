@@ -24,9 +24,8 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
-from zoneinfo import ZoneInfo
 
-IST = ZoneInfo("Asia/Kolkata")
+UTC = timezone.utc            # days and hours are UTC since 1 January 2027 (the owner); rows before that were counted by Indian time
 KINDS = {"visit", "view", "read", "time", "listen", "share", "source", "front", "boxes", "comments", "copy"}
 VIEWS = {"paper", "radio", "advertise", "spec"}
 BOT = re.compile(r"bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|wget|python|httpclient|java/|go-http|facebookexternalhit|embedly|whatsapp|telegram", re.I)
@@ -242,7 +241,7 @@ class Collector:
         return salts[day]
 
     def _write(self, conn, hit: dict, salts: dict) -> None:
-        local = hit["at"].astimezone(IST)
+        local = hit["at"].astimezone(UTC)
         day, hour = local.strftime("%Y-%m-%d"), local.hour
         visitor = hashlib.sha256(f"{self._salt(conn, day, salts)}|{hit['ip']}|{hit['ua']}".encode()).hexdigest()[:24]
         first = lambda what: conn.execute("INSERT OR IGNORE INTO seen VALUES (?,?,?)", (day, visitor, what)).rowcount == 1
@@ -358,7 +357,7 @@ class Collector:
 
     def _forget(self, conn, now: datetime) -> None:
         """Yesterday's visitors stay countable for late hits around midnight; anything older is deleted for good."""
-        keep = (now.astimezone(IST).date().toordinal() - 1)
+        keep = (now.astimezone(UTC).date().toordinal() - 1)
         cutoff = datetime.fromordinal(keep).strftime("%Y-%m-%d")
         for table in DAILY_ONLY:
             conn.execute(f"DELETE FROM {table} WHERE day < ?", (cutoff,))

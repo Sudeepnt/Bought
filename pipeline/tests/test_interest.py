@@ -224,7 +224,7 @@ def test_reader_interest_is_part_of_home(web, public):              # noqa: F811
     r = web.call("GET", "/admin/interest", cookie=web.login())
     assert r.status == 303 and r.headers["Location"] == "/admin/dashboard#interest"
     page = web.call("GET", "/admin/dashboard?days=7", cookie=web.login()).text
-    assert page.count('id="interest"') == page.count('id="engine"') == 1 and 'class="on">7 days' in page
+    assert page.count('id="interest"') == 1 and 'id="engine"' not in page and 'class="on">7 days' in page
 
 
 def test_the_page_script_can_report_cards_through_the_public_address(env, web, public):      # noqa: F811
@@ -271,7 +271,7 @@ def test_the_first_reader_already_shows_and_few_are_called_few(paper):
     front(paper, (A, 0, 0, 2, 4))
     paper.flush()
     page = paper_map.card(interest_data.paper(now=NOW))
-    assert "Most tapped: Lead story." in page and "[[30, 1.0]]" in page and "Only 1 reader so far, so this can still change a lot." in page
+    assert "Readers like Lead story most." in page and "[[30, 1.0]]" in page and 'type="radio"' not in page and "Only 1 reader so far, so this can still change a lot." in page
 
 
 def test_copying_counts_once_per_reader_and_never_carries_the_text(paper):
@@ -302,7 +302,7 @@ def test_the_drawing_follows_the_real_paper():
     parts["p2"].update(tapped=60)
     parts["p1.1"]["readers"] = 0
     page = paper_map.card({"issue": "2026-12-30", "layout": lay, "issues": 3, "parts": parts})
-    assert "Most tapped: Technology." in page and "60% of readers tapped" in page and "All its stories are in the films." in page
+    assert "Readers like Technology most." in page and "60% of readers tapped" in page and "All its stories are in the films." in page
     assert "AI, story 1: nothing measured yet" in page and "so far, so this can" not in page and page.index("More stories (2)") < page.index("The films (1)") < page.index("Page 4 · Business")
     assert "tm-sp" not in page and "Bid" not in page                                                                    # no ad spots
     warm = lambda name: page.split(f"<span>{name}</span>")[0].rsplit("<div", 1)[1]
@@ -328,3 +328,28 @@ def test_on_a_phone_every_number_keeps_its_name():
     row = {"stories": 3, "seen": 40, **{key: .5 for key, *_ in ip.COLUMNS}}
     grid = ip.heat([("AI", row), ("Business", {**row, "seen": 2, "opened": None})])
     assert all(grid.count(f'data-l="{label}"') == 2 for _, label, *_ in ip.COLUMNS), "the column titles are hidden there"
+
+
+def test_one_map_shows_colour_without_any_taps_and_stays_drawn_when_empty(paper):
+    page = paper_map.card(interest_data.paper(now=NOW))
+    assert 'class="tm"' in page and 'data-heat="' not in page and "No readers have been counted in these days yet" in page       # the paper is drawn, only not coloured
+    boxes(paper, ("lead", 1, 0, 0, 9, []), ("brief", 1, 0, 0, 3, []))          # looked at, never touched
+    front(paper, (A, 0, 0, 2, 4))
+    paper.flush()
+    d = interest_data.paper(now=NOW)
+    warmth = paper_map.heat(d["parts"], ["lead", "brief", "numbers"])
+    assert warmth["lead"] == 1.0 and 0 < warmth["brief"] < 1 and "numbers" not in warmth
+    page = paper_map.card(d)
+    assert sum(v > 0 for v in paper_map.heat(d["parts"], d["parts"]).values()) == 2 and "&quot;v&quot;: 1.0" in page        # parts nobody got to stay cold
+    assert "Readers like Lead story most." in page and "9.0s on screen" in page and "tapped" not in page.split("pm-list")[-1]
+    assert "Taps</label>" not in page and 'id="pm-' not in page
+
+
+def test_the_newest_issue_counts_even_when_its_date_is_a_day_ahead_of_utc(paper):
+    from datetime import timedelta
+    dates = interest_data.issue_dates(7, NOW)
+    ahead = (NOW + timedelta(days=1)).strftime("%Y-%m-%d")
+    index = interest_data.Path(interest_data.dk.public_dir()) / "issues" / "index.json"
+    known = interest_data.json.loads(index.read_text())
+    index.write_text(interest_data.json.dumps({**known, "dates": [*known["dates"], ahead]}))
+    assert interest_data.issue_dates(7, NOW) == [ahead, *dates]

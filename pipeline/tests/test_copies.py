@@ -282,7 +282,7 @@ def test_download_check_and_import_over_the_desk(web, env):
         if dk.get_settings(env.desk).get("copy_downloaded_at"):
             break
         time.sleep(0.05)
-    assert "Last downloaded: 11 Nov 12:00 IST" in web.call("GET", "/admin/backup", cookie=web.cookie).text
+    assert "Last downloaded: 11 Nov 06:30 UTC" in web.call("GET", "/admin/backup", cookie=web.cookie).text
 
     mailer.subscribe(env.desk, "late@example.com", NOW)
     r = web.call("POST", "/admin/copy/check", file.read_bytes(), cookie=web.cookie, ctype="application/zip")

@@ -3,12 +3,11 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
 
 from .. import desk as dk
 from . import store
 
-IST = ZoneInfo("Asia/Kolkata")
+SHOWN = timezone.utc          # the clock the Social page shows and takes: UTC, like all of Admin (the owner, 1 January 2027)
 RECOVERY_GAP = timedelta(hours=1)
 
 
@@ -16,24 +15,24 @@ def next_release(desk, now: datetime) -> datetime:
     """The next regular public release, including the newspaper zone's daylight saving."""
     settings = dk.get_settings(desk)
     date = dk.working_date(desk, now)
-    return dk.due_at(date, settings).astimezone(IST)
+    return dk.due_at(date, settings).astimezone(SHOWN)
 
 
 def clocks(release: datetime, slots: str) -> list[datetime]:
     base = release.astimezone(timezone.utc)
-    return [(base + timedelta(minutes=n)).astimezone(IST) for n in store.video_slots(slots, stored=True)]
+    return [(base + timedelta(minutes=n)).astimezone(SHOWN) for n in store.video_slots(slots, stored=True)]
 
 
 def offsets(release: datetime, form: dict) -> str:
     """Save only offsets, so a delayed newspaper can never cause an early upload."""
-    local = release.astimezone(IST)
-    if form.get("release_ist") != local.strftime("%H:%M"):
+    local = release.astimezone(SHOWN)
+    if form.get("release_at") != local.strftime("%H:%M"):
         raise ValueError("The release time changed. Refresh Social and check the new times.")
     minutes = []
     for i in range(1, 4):
         clock = form.get(f"video_{i}", "")
         if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", clock):
-            raise ValueError("Choose all three video times in IST.")
+            raise ValueError("Choose all three video times in UTC.")
         hour, minute = map(int, clock.split(":"))
         minutes.append(((hour - local.hour) * 60 + minute - local.minute) % 1440)
     value = ",".join(map(str, minutes))

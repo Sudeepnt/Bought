@@ -4,7 +4,6 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from html import escape as e
 from urllib.parse import quote as _quote
-from zoneinfo import ZoneInfo
 
 from . import desk as dk
 
@@ -16,15 +15,15 @@ def safe_link(url: str) -> str:
     return e(url) if str(url).startswith(("https://", "http://")) else "#"
 
 
-def ist(value) -> str:
-    """A stored UTC time, as the desk reads it."""
+def utc(value) -> str:
+    """A stored time, as the desk shows it: always UTC (the owner, 1 January 2027)."""
     if not value:
         return "–"
     try:
         d = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
     except ValueError:
         return e(str(value))
-    return d.astimezone(ZoneInfo("Asia/Kolkata")).strftime("%d %b %H:%M IST")
+    return d.strftime("%d %b %H:%M UTC")
 
 
 def day(date: str) -> str:
@@ -36,6 +35,7 @@ CSS = """
 :root{--ink:#16181d;--muted:#667085;--rule:#e4e7ec;--paper:#fff;--desk:#fff;--soft:#f5f6f8;--red:#b4432b;--green:#2f7a4f;--amber:#a3730c}
 *{box-sizing:border-box}body{margin:0;background:var(--desk);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 a{color:inherit}header.top{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--rule)}header.top .in{max-width:1120px;margin:0 auto;padding:0 20px;display:flex;gap:4px 22px;align-items:center}
+header.top .utc{background:var(--ink);color:#fff;text-align:center;font-size:13px;line-height:1.2;padding:5px 12px;font-variant-numeric:tabular-nums;letter-spacing:.02em}header.top .utc b{font-size:17px;font-weight:700;font-family:inherit}
 header.top b{font:700 21px Georgia,serif}header.top b i{color:#d8513f;font-style:normal}header.top nav{display:flex;gap:4px}
 header.top a{padding:16px 12px 14px;border-bottom:2px solid transparent;text-decoration:none;font-size:15px;font-weight:600;color:var(--muted)}header.top a.on{color:var(--ink);border-color:var(--ink)}header.top a:hover{color:var(--ink)}
 header.top form{margin-left:auto}header.top button{background:none;border:0;color:var(--muted);padding:8px 0;cursor:pointer;font:inherit;font-size:14px;white-space:nowrap}header.top button:hover{color:var(--ink)}
@@ -71,7 +71,7 @@ main form.inline button,.acts button{min-height:44px;padding:8px 13px;font-size:
 label.chk{display:flex;align-items:center;gap:9px;margin:6px 0;font-size:14px}main .card label.chk input[type=number]{flex:none;width:62px!important;margin-left:auto}
 .card:not(.wrap)>table{display:block;overflow-x:auto}.card.wrap table{table-layout:fixed}.card.wrap td{overflow-wrap:anywhere}td.hl{min-width:0}td small,td.hl small,.tag,.pill{font-size:12px}
 .range a{padding:11px 10px}.kpi em,.kpi span{font-size:12px}.chips{margin-top:12px}.chips a{padding:11px 13px}.filters button.b,.card>form.row>button.b{flex:1}.empty{padding:8px 0}.cw.half{overflow:visible}.cw.half .chart{min-width:0}.cw.half .chart .ax{font-size:20px}
-.pm{display:flex;flex-wrap:wrap;gap:0 6px}.pm>label{flex:1 1 0;margin:0 0 14px;padding:12px 2px;text-align:center}.pm>*{min-width:0}.pm>div,.pm>p{flex:0 0 100%}.scale{font-size:12.5px}
+.scale{font-size:12.5px}
 .stats{display:grid;grid-template-columns:1fr 1fr}.stat{min-width:0}.toast{bottom:calc(18px + env(safe-area-inset-bottom))}
 .wrap:has(>.stack){overflow:visible}.stack,.stack tbody,.stack td{display:block}.stack tr:first-child{display:none!important}.stack tr{display:flex;flex-wrap:wrap;gap:5px 14px;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--rule)}.stack tr:last-child{border-bottom:0}
 .stack td,.stack td.n{padding:0;border:0;text-align:left;font-size:13.5px}.stack td[data-l]::before{content:attr(data-l) " ";color:var(--muted);font-size:12.5px}.stack td.hl,.stack td.tx,.stack td.empty{flex:0 0 100%;max-width:none}.stack td.end{flex:0 0 100%}.stack td.end:empty{display:none}
@@ -91,12 +91,24 @@ def _links(items, active: str) -> str:
     return "".join(f'<a href="/admin{p}" class="{"on" if k == active else ""}">{t}</a>' for k, p, t in items)
 
 
+# The clock at the very top: UTC to the second (the owner, 1 January 2027). The server says what time it is, the page only counts on
+# from there, so a phone with a wrong clock still shows the right time.
+CLOCK_JS = """(()=>{const el=document.getElementById('utc'),off=Number(el.dataset.at)-Date.now(),D=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],p=n=>String(n).padStart(2,'0');
+const tick=()=>{const d=new Date(Date.now()+off);el.textContent=D[d.getUTCDay()]+' '+d.getUTCDate()+' '+M[d.getUTCMonth()]+' '+d.getUTCFullYear()+' · '+p(d.getUTCHours())+':'+p(d.getUTCMinutes())+':'+p(d.getUTCSeconds())};tick();setInterval(tick,250)})();"""
+
+
+def clock_bar(now: datetime | None = None) -> str:
+    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    return (f'<div class="utc">UTC time · <b id="utc" data-at="{int(now.timestamp() * 1000)}">{now.strftime("%a")} {now.day} {now.strftime("%b %Y · %H:%M:%S")}</b></div>'
+            f'<script>{CLOCK_JS}</script>')
+
+
 def shell(title: str, active: str, body: str, date="", refresh=False) -> str:
     """Three tabs. Everything that is looked at now and then lives under Settings, which has its own row of links."""
     inside = active in {k for k, *_ in SETTINGS_TABS}
     sub = f'<nav class="subnav" aria-label="Settings">{_links(SETTINGS_TABS, active)}</nav>' if inside else ""
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{e(title)} · Bought. admin</title>{'<meta http-equiv="refresh" content="10">' if refresh else ''}<style>{CSS}</style></head><body>
-<header class="top"><div class="in"><b>Bought<i>.</i><span> admin</span></b><nav aria-label="Main">{_links(TABS, "settings" if inside else active)}</nav><form method="post" action="/admin/logout"><button>Sign out</button></form></div></header><main>{sub}{body}</main><style>{PHONE}</style></body></html>"""
+<header class="top">{clock_bar()}<div class="in"><b>Bought<i>.</i><span> admin</span></b><nav aria-label="Main">{_links(TABS, "settings" if inside else active)}</nav><form method="post" action="/admin/logout"><button>Sign out</button></form></div></header><main>{sub}{body}</main><style>{PHONE}</style></body></html>"""
 
 
 def notes(message="", error="") -> str:
@@ -215,7 +227,7 @@ def readers_page(over: dict, lst: dict, mail_ready: bool, delete_ready: bool, da
 
     rows = "".join(
         f'<tr><td>{e(r["email"])}</td><td>{_flag(r["country"] or "")}</td><td>{e(r["timezone"] or "")}</td><td class="st"><span class="tag st-{e(r["status"])}">{e(LABEL.get(r["status"], r["status"]))}</span></td>'
-        f'<td data-l="Signed up">{ist(r["created_at"])}</td><td data-l="Active since">{ist(r["confirmed_at"])}</td><td class="n" data-l="Issues sent">{r["sent"] or 0}</td><td class="acts">{acts(r)}</td></tr>' for r in lst["rows"]
+        f'<td data-l="Signed up">{utc(r["created_at"])}</td><td data-l="Active since">{utc(r["confirmed_at"])}</td><td class="n" data-l="Issues sent">{r["sent"] or 0}</td><td class="acts">{acts(r)}</td></tr>' for r in lst["rows"]
     ) or '<tr><td colspan="8" class="empty">No one matches.</td></tr>'
     nums = lambda total, on: f' data-n="{total:,}" data-on="{on:,}"'
     unknown = next((c for c in over["countries"] if not c["c"]), {"total": 0, "confirmed": 0})
@@ -273,8 +285,8 @@ def ads_page(running, status, data, date, stage, settings, row, job, now, messag
 
 
 def clock(at: datetime) -> str:
-    """One moment, in UTC and in India."""
-    return f'{at.astimezone(timezone.utc).strftime("%a %H:%M")} UTC <small>{at.astimezone(ZoneInfo("Asia/Kolkata")).strftime("%a %H:%M")} India</small>'
+    """One moment, in UTC."""
+    return f'{at.astimezone(timezone.utc).strftime("%a %H:%M")} UTC'
 
 
 def times(date: str, settings: dict) -> list[tuple[str, datetime]]:
@@ -309,7 +321,7 @@ def settings_page(date, stage, settings, row, job, now, message, error) -> str:
 
 
 def log_page(job, text, date, stage, settings, row, now, message, error) -> str:
-    title = f'{e(job["kind"])} · {ist(job["started_at"])} · {e(job["status"])}' if job else "No such job"
+    title = f'{e(job["kind"])} · {utc(job["started_at"])} · {e(job["status"])}' if job else "No such job"
     return shell("Log", "dash", f'<h1>{title}</h1><pre>{e(text) or "Nothing written yet."}</pre>', date, refresh=bool(job and job["status"] == "running"))
 
 

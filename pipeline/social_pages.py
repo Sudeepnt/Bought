@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from .admin_pages import e, ist, notes, safe_link, shell
+from .admin_pages import e, utc, notes, safe_link, shell
 from .social import brand, learn, schedule, status as sstat, store
 
 CSS = """<style>
@@ -61,10 +61,10 @@ def _schedule(cfg, release):
     fields = "".join(
         f'<label>Video {i} · {at:%d %b}<input type="time" name="video_{i}" value="{at:%H:%M}" required></label>'
         for i, at in enumerate(times, 1))
-    return f"""<div class="card" id="video-times"><h2>Daily video times · IST</h2>{notice}
-<p>Next regular release · {release:%d %b at %H:%M} IST. Each connected channel gets one video per slot.</p>
+    return f"""<div class="card" id="video-times"><h2>Daily video times · UTC</h2>{notice}
+<p>Next regular release · {release:%d %b at %H:%M} UTC. Each connected channel gets one video per slot.</p>
 <form method="post" action="/admin/social/settings">
-<input type="hidden" name="release_ist" value="{release:%H:%M}">
+<input type="hidden" name="release_at" value="{release:%H:%M}">
 <div class="video-clocks">{fields}</div>
 <p class="hint">Choose three times in order from release. The schedule follows the paper if publication moves.
 Saving changes future releases only. Posts already queued keep their times.</p>
@@ -146,7 +146,7 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
                 acts += f'<form class="inline" method="post" action="/admin/social/post"><input type="hidden" name="id" value="{p["id"]}"><button>Post now</button></form> '
             acts += f'<form class="inline" method="post" action="/admin/social/skip"><input type="hidden" name="id" value="{p["id"]}"><button>Skip</button></form>'
         status = f'<span class="pill {p["status"]}">{p["status"]}</span>' + (f'<br><small>{e(p["error"])}</small>' if p["error"] else "")
-        return (f'<tr><td>{ist(p["posted_at"] or p["scheduled_at"])}</td><td>{NAMES.get(p["platform"], e(p["platform"]))}<br><small>{e(p["kind"])} · {e(json.loads(p["features"]).get("style", ""))}</small></td>'
+        return (f'<tr><td>{utc(p["posted_at"] or p["scheduled_at"])}</td><td>{NAMES.get(p["platform"], e(p["platform"]))}<br><small>{e(p["kind"])} · {e(json.loads(p["features"]).get("style", ""))}</small></td>'
                 f'<td class="tx">{first}</td><td>{status}<br>{link}</td><td class="n" data-l="Views">{_n(m["views"]) if m else "–"}</td><td class="n" data-l="Likes">{_n(m["likes"]) if m else "–"}</td>'
                 f'<td class="n" data-l="Shares">{_n(m["shares"]) if m else "–"}</td><td class="n" data-l="Replies">{_n(m["replies"]) if m else "–"}</td><td class="n" data-l="Clicks">{clicks}<br><small>+{bots} bots</small></td><td class="end">{acts}</td></tr>')
     table = "".join(row(r) for r in rows) or '<tr><td colspan="10" class="empty">Nothing planned yet. Posts are planned when an issue goes live, or click "Plan today\'s posts".</td></tr>'
@@ -163,7 +163,7 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
 {_schedule(cfg, release)}
 <div class="card"><h2>Connections</h2><div class="conns">{nets}</div><p class="hint">With posting ON, due videos can publish as soon as a connection is verified. Test only reads the account. Secrets are never displayed.</p></div>
 {community_panel}
-<div class="card"><h2>Posts</h2><div class="wrap"><table class="sp stack"><tr><th>When (IST)</th><th>Network</th><th>Text</th><th>Status</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Shares</th><th class="n">Replies</th><th class="n">Clicks</th><th></th></tr>{table}</table></div>
+<div class="card"><h2>Posts</h2><div class="wrap"><table class="sp stack"><tr><th>When (UTC)</th><th>Network</th><th>Text</th><th>Status</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Shares</th><th class="n">Replies</th><th class="n">Clicks</th><th></th></tr>{table}</table></div>
 <p class="hint">Views come from X, YouTube, Instagram, Threads, Facebook, Pinterest and TikTok. Discord, LinkedIn and Snapchat give none back, so those posts are judged by clicks on our link where the caption has one.</p></div>
 <div class="two"><div class="card"><h2>What works <small>{analysis["posts_scored"]} posts with numbers</small></h2><p class="hint">Better than a typical post on the same network:</p><ul>{li(analysis["best"])}</ul><p class="hint">Worse:</p><ul>{li(analysis["worst"])}</ul>
 <p class="hint">Top posts:</p><ol>{top}</ol></div>

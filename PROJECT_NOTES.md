@@ -107,6 +107,15 @@ Every 100 points used brings 100 more free ones, repeating: `bought_ad_reward` (
 - Bought began as a separate Vinext/React app (video broadcast marketplace with a magazine). On 2026-11-05 its non-UI code moved into `backend/`; on 2026-11-06 its pages were deleted (commit 9b937f1) and the newspaper repo (Bt-Newspaper) was merged into this one with its history. The old app is in git history before 9b937f1 if anything needs looking up.
 - Bt-Newspaper on GitHub is the newspaper's old repo; this repo replaces it.
 
+## Admin shows UTC only (the owner, 1 January 2027)
+
+Every time on an Admin page is UTC, never Indian time: `admin_pages.utc()` for a stored time, `clock_bar()` for the live clock at the very top of each page
+(the server gives the time, `CLOCK_JS` counts on, so a wrong phone clock does not matter; its hash is in `DESK_CSP`). Days and hours of visits are UTC days
+and hours from that date (`analytics.UTC`, `dashboard.UTC`); rows before it were counted by Indian time and were not converted. Download names end in `-UTC`.
+An issue's date is the paper's own zone and can be a day ahead of UTC, so `interest_data.issue_dates` always takes the newest published issue.
+Home's heat map is one map, not four views: `paper_map.heat()` mixes seen, time, taps and copies (weights in `MEASURES`) into 0 to 100, and touched
+squares glow on top. It is drawn even with no readers.
+
 ## The Bought engine (designed with the owner 2026-12-30; it picks the paper since 2027-01-01, the owner's decision)
 
 One engine decides, by the same score, what we collect, what goes in the paper and what we post. Plain statistics on the VPS, no AI model.
@@ -150,7 +159,7 @@ Built in `pipeline/engine/` (parts 2, 3, 4, 6 and the ranking for 5)
 - Home's heat map of the paper is `paper_map.py`: the Advertise page's newspaper drawing without ad spots, laid out like the newest issue, with a glow (green, yellow,
   red; the owner's choice, no blue). `stats.js` counts the parts as `boxes`: seen, time, touched, copied from, and which of 12 x 8 squares was touched. Never what was
   copied, and nothing about one reader is kept after a day. `interest_data.paper()` reads them. The Advertise page itself stays hidden.
-- `engine/page.py section(desk)` is the part for Home.
+- `engine/page.py section(desk)` is its card of what it learned and picked. The owner took it off Home on 1 January 2027; nothing shows it now.
 - Our own posts feed the learning (`outside.post_rows`, read only): each network's films are compared with each other by the numbers `social/learn.py`
   already scores, and a film's result is shared by the stories it shows (`POST_WEIGHT`). A network with no numbers says nothing, so this grows by itself as more
   networks report. The posts are the three films, and the films are the paper's first 30 stories, so with the engine on it also decides what is posted.
@@ -159,7 +168,7 @@ Built in `pipeline/engine/` (parts 2, 3, 4, 6 and the ranking for 5)
 Still remaining
 - [x] Turned on by the owner on 1 January 2027, after a practice run on that day's real news in a cloud container (71 of 127 sources reachable there, 163 eligible
   stories, 57 passed the source checks): 50 stories and 7 spares, 43 of the 50 the same as the usual ranking; the other 7 changed for a working picture or variety.
-- [ ] Owner: look at "What the algorithm has learned" on Home after a few papers. Confirm the minimum per category.
+- [ ] Owner: confirm the minimum per category.
 - [x] Social analytics: connected on 1 January 2027 (see above). Every network whose numbers Codex connects is read from then on, with no further change here.
 - [ ] Parts 1, 5 (choosing the format, network and hour) and 7.
 
@@ -252,7 +261,7 @@ processes the video. It skips stale slots and previous editions.
   blocked for daily videos.
 
 The existing social worker handles all daily uploads from the server.
-Use the Social page to change the three times shown in IST. The staggered
+Use the Social page to change the three times shown in UTC. The staggered
 schedule starts with the 1 January 2027 edition.
 The defaults follow actual public release by 15, 495 and 975 minutes. The
 clock shifts with the Chatham release offset and any delay. Saving times

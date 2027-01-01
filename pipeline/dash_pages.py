@@ -4,14 +4,12 @@ from __future__ import annotations
 from datetime import datetime
 from html import escape as e
 from urllib.parse import urlencode
-from zoneinfo import ZoneInfo
 
 from . import admin_pages as pages
 from . import charts as ch
 from .charts import num
 from .dashboard import NEWS_FILTERS
 
-IST = ZoneInfo("Asia/Kolkata")
 
 TIP_JS = r"""
 const tip=document.getElementById("tip");
@@ -133,7 +131,7 @@ def alerts(items: list[tuple[str, str]]) -> str:
 
 
 def copy_facts(info: dict) -> list[list[str]]:
-    made = datetime.strptime(info["made_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=ZoneInfo("UTC")).astimezone(IST).strftime("%a %d %b %Y, %H:%M IST") if info.get("made_at") else "–"
+    made = datetime.strptime(info["made_at"], "%Y-%m-%dT%H:%M:%SZ").strftime("%a %d %b %Y, %H:%M UTC") if info.get("made_at") else "–"
     n = lambda v: "–" if v is None else num(v)
     return [["Made", made], ["Size", size(info["bytes"])], ["Files", num(info["files"])], ["Databases", num(info["databases"])],
             ["Stories stored", n(info["stories"])], ["Subscribers", n(info["subscribers"])], ["Published issues", num(info["issues"])],
@@ -141,21 +139,21 @@ def copy_facts(info: dict) -> list[list[str]]:
 
 
 def copy_card(copy: dict) -> str:
-    last = pages.ist(copy["last"]) if copy.get("last") else "Never from this page"
+    last = pages.utc(copy["last"]) if copy.get("last") else "Never from this page"
     point = copy.get("point")
     undo = ""
     if point:
         what = "the last import" if point.get("label") == "before-import" else "the last undo"
         undo = (f'<form method="post" action="/admin/copy/undo" id="copy-undo" class="row" style="margin-top:14px"><button class="b g">Undo {what}</button>'
-                f'<span class="hint">Puts back what this server held before {what} ({pages.ist(point.get("made_at"))}).</span></form>')
+                f'<span class="hint">Puts back what this server held before {what} ({pages.utc(point.get("made_at"))}).</span></form>')
     supa = copy.get("supa")
     supa_line = ""
     if supa:
         if supa["error"] or supa["stale"]:
             why = supa["error"] or ("Not saved yet." if not supa["ok_at"] else "Not saved for more than 2 days.")
-            supa_line = f'<p class="note warn" style="margin:0 0 12px"><b>Ads and sign-in accounts (Supabase) are not safely saved.</b> {e(why)}{" Last good copy: " + e(pages.ist(supa["ok_at"])) + "." if supa["ok_at"] else ""}</p>'
+            supa_line = f'<p class="note warn" style="margin:0 0 12px"><b>Ads and sign-in accounts (Supabase) are not safely saved.</b> {e(why)}{" Last good copy: " + e(pages.utc(supa["ok_at"])) + "." if supa["ok_at"] else ""}</p>'
         else:
-            supa_line = f'<p class="hint" style="font-size:13.5px;margin-bottom:12px">Ads, wallets and sign-in accounts (Supabase) are in the copy too: saved {e(pages.ist(supa["ok_at"]))}, and again with every download and every night.</p>'
+            supa_line = f'<p class="hint" style="font-size:13.5px;margin-bottom:12px">Ads, wallets and sign-in accounts (Supabase) are in the copy too: saved {e(pages.utc(supa["ok_at"]))}, and again with every download and every night.</p>'
     return f"""<div class="card copy" id="copy"><h2>Keep a copy <small>everything on this server, in one file</small></h2>
 <p class="hint" style="font-size:13.5px;margin-bottom:12px">One zip with every database (subscribers, the desk, every stored story, reader counts), every issue the funnel made and the site published, the videos, pictures, podcasts, translations and logs, plus a checksum for each file. If this server is lost, set up a new one and import the file here: it comes back exactly as it was when the copy was made. Not in the file: the desk password and the keys in bought.env (R2, mail, payments, sign-in code), so keep those in your password manager. Ad accounts, bids and wallets live in Supabase (their rows are saved into the copy, see below), and ad and issue videos in Cloudflare R2, which don't depend on this server.</p>
 {supa_line}<div class="row"><a class="b" href="/admin/copy/export" data-export>Download a copy</a><span class="hint">Last downloaded: {e(last)}</span></div>
@@ -201,7 +199,7 @@ def paper_card(date: str, stage: str, prep: dict, settings: dict, now: datetime)
 
 
 def dashboard(r: dict, flow: dict, subs: dict, ads: dict, warnings: list, days: int, publish_hour: int, now: datetime, date: str,
-              paper: str = "", paper_map: str = "", interest: tuple = ("", ""), learned: str = "", production: str = "", message: str = "", error: str = "") -> str:
+              paper: str = "", paper_map: str = "", interest: tuple = ("", ""), production: str = "", message: str = "", error: str = "") -> str:
     """Home: what needs you, the next paper, the main numbers, what readers like. Everything else waits under "More numbers"."""
     series = r["series"]
     rng = "".join(f'<a href="/admin/dashboard?days={d}" class="{"on" if d == days else ""}">{d} days</a>' for d in (7, 30, 90))
@@ -217,7 +215,7 @@ def dashboard(r: dict, flow: dict, subs: dict, ads: dict, warnings: list, days: 
     ])
     less = [["First-time browser visits", num(r["people"])], ["Published stories", f'{num(flow["used"])} in {num(flow["issues"])} issue{"" if flow["issues"] == 1 else "s"}'],
             ["Ads", f'{pts(ads["bought_minor"])} points sold · {num(ads["advertisers"])} advertisers' if ads.get("live") else "Off"]]
-    hours_chart = ch.columns([(f"{h:02d}", [v]) for h, v in enumerate(r["hours"])], [("Visits", ch.S1)], lambda k, v: f"{k}:00–{k}:59 India time · {num(v[0])} visits", "Visits by hour, India time", height=200, label_every=3, mark=publish_hour, width=560)
+    hours_chart = ch.columns([(f"{h:02d}", [v]) for h, v in enumerate(r["hours"])], [("Visits", ch.S1)], lambda k, v: f"{k}:00–{k}:59 UTC · {num(v[0])} visits", "Visits by hour, UTC", height=200, label_every=3, mark=publish_hour, width=560)
     dims = r["dims"]
     lang_names = {"en": "English", "hi": "Hindi", "ta": "Tamil", "te": "Telugu", "bn": "Bengali", "mr": "Marathi", "kn": "Kannada", "ml": "Malayalam", "gu": "Gujarati", "es": "Spanish", "fr": "French", "de": "German", "ja": "Japanese", "zh": "Chinese", "ar": "Arabic", "pt": "Portuguese"}
     named = lambda key, names: [(names.get(k, k), v) for k, v in dims.get(key, [])]
@@ -228,10 +226,9 @@ def dashboard(r: dict, flow: dict, subs: dict, ads: dict, warnings: list, days: 
 <div class="kpis">{kpis}</div>
 {paper_map}
 {interest[0]}
-<div class="gap"></div>{learned}
 <details class="more"><summary>More numbers</summary>
 {interest[1]}
-<div class="two"><div class="card"><h2>When readers come <small>visits by hour, India time; the line is when the paper goes online</small></h2>{hours_chart}</div>
+<div class="two"><div class="card"><h2>When readers come <small>visits by hour, UTC; the line is when the paper goes online</small></h2>{hours_chart}</div>
 <div class="card"><h2>Where they come from</h2>{ch.bars(dims.get("from", []))}</div></div>
 <div class="three"><div class="card"><h2>Device</h2>{ch.bars(dims.get("device", []))}</div><div class="card"><h2>Reading language</h2>{ch.bars(named("lang", lang_names))}</div><div class="card"><h2>Time zones</h2>{ch.bars(dims.get("zone", []))}</div></div>
 {production}
@@ -250,8 +247,8 @@ def news_page(d: dict, date: str) -> str:
     opt = lambda values, chosen, blank: f'<option value="">{blank}</option>' + "".join(f'<option{" selected" if v == chosen else ""}>{e(v)}</option>' for v in values)
     rows = []
     for s in d["items"]:
-        rows.append(f'<tr><td class="hl"><a href="{pages.safe_link(s["link"])}" target="_blank" rel="noopener noreferrer">{e(s["title"])}</a><small>{e(s["section"])} · {e(s["source"])} · published {pages.ist(s["published_at"])}</small></td>'
-                    f'<td><span class="pill {s["tone"]}">{e(s["what"])}</span></td><td data-l="Scraped">{pages.ist(s["fetched_at"])}</td>'
+        rows.append(f'<tr><td class="hl"><a href="{pages.safe_link(s["link"])}" target="_blank" rel="noopener noreferrer">{e(s["title"])}</a><small>{e(s["section"])} · {e(s["source"])} · published {pages.utc(s["published_at"])}</small></td>'
+                    f'<td><span class="pill {s["tone"]}">{e(s["what"])}</span></td><td data-l="Scraped">{pages.utc(s["fetched_at"])}</td>'
                     f'<td class="n" data-l="Readers">{num(s["readers"]) if s["reads"] else "–"}</td><td class="n" data-l="Opens">{num(s["reads"]) if s["reads"] else "–"}</td><td class="n" data-l="Avg time">{secs(s["avg_secs"])}</td><td class="n" data-l="Shares">{num(s["shares"]) if s["shares"] else "–"}</td></tr>')
     table_html = (f'<div class="wrap"><table class="stack"><tr><th>Story</th><th>What happened</th><th>Scraped</th><th class="n">Readers</th><th class="n">Opens</th><th class="n">Avg time</th><th class="n">Shares</th></tr>{"".join(rows)}</table></div>'
                   if rows else '<p class="empty">No story matches.</p>')

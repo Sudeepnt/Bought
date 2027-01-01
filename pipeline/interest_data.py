@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import desk as dk
-from .analytics import DATE, IST
+from .analytics import DATE
 
 FILM_ONLY_FROM = "2026-12-29"            # from this issue a story told in a film has no card of its own (public/js/issue.js)
 SECTION_NAMES = ("Front page", "AI", "Technology", "Business", "Founders", "Launches", "Geopolitics", "Back page")
@@ -44,9 +44,10 @@ def _issue(date: str) -> dict | None:
 
 
 def issue_dates(days: int, now: datetime | None = None) -> list[str]:
-    """Published issues from the last `days` days (IST), newest first."""
-    today = (now or datetime.now(timezone.utc)).astimezone(IST).date()
-    low, high = (today - timedelta(days=days - 1)).isoformat(), today.isoformat()
+    """Published issues from the last `days` days (UTC), newest first. An issue carries the date of the paper's own zone, which can be
+    a day ahead of UTC when it goes online, so the newest published one always counts."""
+    today = (now or datetime.now(timezone.utc)).astimezone(timezone.utc).date()
+    low, high = (today - timedelta(days=days - 1)).isoformat(), (today + timedelta(days=1)).isoformat()
     try:
         dates = json.loads((Path(dk.public_dir()) / "issues" / "index.json").read_text())["dates"]
     except (OSError, ValueError, KeyError, TypeError):

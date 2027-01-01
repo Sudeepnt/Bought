@@ -36,7 +36,6 @@ import urllib.request
 from urllib.parse import parse_qs, urlparse
 
 from . import admin_pages as pages
-from .engine import page as engine_page
 from . import analytics, copies, readers, subscriber_file, supabase_backup, dashboard as dash, dash_pages, interest_data, interest_page, paper_map
 from . import db, desk as dk, discussion, geo, mailer, daily_release, reader_activity
 from . import keys, security as sec, story_videos
@@ -70,7 +69,7 @@ SITE_HEADERS = {
     "Permissions-Policy": "camera=(self), microphone=(self), geolocation=(), payment=(self \"https://api.razorpay.com\"), interest-cohort=()",
     "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
 }
-DESK_CSP = sec.desk_csp([sec.script_hash(pages.LOGIN_JS), sec.script_hash(dash_pages.TIP_JS), sec.script_hash(dash_pages.COPY_JS), sec.script_hash(paper_map.JS), sec.script_hash(pages.LIST_JS), sec.script_hash(pages.READERS_JS)])
+DESK_CSP = sec.desk_csp([sec.script_hash(pages.LOGIN_JS), sec.script_hash(pages.CLOCK_JS), sec.script_hash(dash_pages.TIP_JS), sec.script_hash(dash_pages.COPY_JS), sec.script_hash(paper_map.JS), sec.script_hash(pages.LIST_JS), sec.script_hash(pages.READERS_JS)])
 DESK_PORT = int(os.environ.get("BOUGHT_DESK_PORT", "8100"))
 
 
@@ -1012,14 +1011,14 @@ class Handler(RangeHandler):
             warnings.append(("warning", "The server has not made its daily backup for 2 days."))
         stop = news.execute("SELECT at FROM usage_events WHERE platform='x' AND event LIKE 'stopped at the cap%' AND at>=? ORDER BY at DESC LIMIT 1", (dk.stamp(now - timedelta(days=1)),)).fetchone()
         if stop:
-            warnings.append(("warning", f'X reads stopped at the budget cap ({pages.ist(stop["at"])}).'))
+            warnings.append(("warning", f'X reads stopped at the budget cap ({pages.utc(stop["at"])}).'))
         supa = supabase_backup.status(now)
         if supa and (supa["error"] or supa["stale"]):
             warnings.append(("warning", 'Ads and sign-in accounts are not safely saved. See <a href="/admin/backup">Backup</a>.'))
         body = dash_pages.dashboard(
             r=dash.readers(stats, today, days), flow=flow, subs=dash.subscribers(desk, today, days), ads=ads, warnings=warnings, days=days,
-            publish_hour=due.astimezone(dash.IST).hour, now=now, date=common["date"], paper=dash_pages.paper_card(common["date"], common["stage"], prep, s, now),
-            paper_map=paper_map.card(interest_data.paper(days, now)), interest=interest_page.section(interest_data.story_facts(days, now), interest_data.depth(days, now)), learned=engine_page.section(desk), production=production_panel.card(common["date"]),
+            publish_hour=due.astimezone(timezone.utc).hour, now=now, date=common["date"], paper=dash_pages.paper_card(common["date"], common["stage"], prep, s, now),
+            paper_map=paper_map.card(interest_data.paper(days, now)), interest=interest_page.section(interest_data.story_facts(days, now), interest_data.depth(days, now)), production=production_panel.card(common["date"]),
             message=common["message"], error=common["error"])
         return self._send(body)
 
@@ -1046,10 +1045,10 @@ class Handler(RangeHandler):
         """The mailing list or the send log as a CSV file (pipeline/subscriber_file.py)."""
         subs = path.endswith("subscribers.csv")
         data = (subscriber_file.export_subscribers if subs else subscriber_file.export_log)(desk).encode()
-        stamp = self.app.clock().astimezone(dash.IST).strftime("%Y-%m-%d-%H%M")
+        stamp = self.app.clock().astimezone(timezone.utc).strftime("%Y-%m-%d-%H%M")
         self.send_response(200)
         self.send_header("Content-Type", "text/csv; charset=utf-8")
-        self.send_header("Content-Disposition", f'attachment; filename="bought-{"subscribers" if subs else "send-log"}-{stamp}-IST.csv"')
+        self.send_header("Content-Disposition", f'attachment; filename="bought-{"subscribers" if subs else "send-log"}-{stamp}-UTC.csv"')
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -1123,7 +1122,7 @@ class Handler(RangeHandler):
             return self._redirect("/admin/backup?e=" + pages.quote(f"The copy could not be made: {e}"))
         finally:
             app.copy_lock.release()
-        name = f"bought-copy-{now.astimezone(dash.IST).strftime('%Y-%m-%d-%H%M')}-IST.zip"
+        name = f"bought-copy-{now.astimezone(timezone.utc).strftime('%Y-%m-%d-%H%M')}-UTC.zip"
         token = q.get("t", "")
         f = open(dest, "rb")
         size = os.fstat(f.fileno()).st_size
@@ -1601,7 +1600,7 @@ def _social_post_impl(self, path, form, desk, now):
         saccounts.save(desk,now,'discord',name=setup['guild_name']+' · '+setup['delivery_channel_name'],access_token=hook,settings={'guild_id':guild})
         return go('Discord channels, welcome/rules and daily-video webhook are ready. Assign human moderators in Discord.')
     if path == "/admin/social/settings":
-        if "release_ist" in form or any(f"video_{i}" in form for i in range(1, 4)):
+        if "release_at" in form or any(f"video_{i}" in form for i in range(1, 4)):
             from .social import schedule
             slots = schedule.offsets(schedule.next_release(desk, now), form)
             sst.save_settings(desk, {"slots": slots})

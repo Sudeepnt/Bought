@@ -518,8 +518,7 @@ class FixtureFetcher:
 # ---------- orchestration ----------
 
 def _day_start(now: datetime) -> str:
-    from zoneinfo import ZoneInfo
-    return iso(now.astimezone(ZoneInfo("Asia/Kolkata")).replace(hour=0, minute=0, second=0, microsecond=0))
+    return iso(now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0))
 
 
 def _domain(url: str) -> str:

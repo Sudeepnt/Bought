@@ -922,3 +922,14 @@ def test_saving_the_times_shows_them_back(env, web):
     assert r.status == 303 and r.headers["Location"].startswith("/admin/settings?")
     page = web.call("GET", "/admin/settings", cookie=cookie).text
     assert 'name="publish_utc" value="19:10"' in page and '<option value="10" selected>' in page and "09:10 UTC" in page and 'value="09:00"' in page
+
+
+def test_every_admin_page_starts_with_the_utc_clock():
+    from datetime import datetime, timezone
+    from pipeline import admin_pages, server
+    bar = admin_pages.clock_bar(datetime(2027, 1, 1, 5, 4, 9, tzinfo=timezone.utc))
+    assert "UTC time" in bar and ">Fri 1 Jan 2027 · 05:04:09</b>" in bar and 'data-at="1798779849000"' in bar
+    page = admin_pages.shell("Home", "dash", "x")
+    assert page.index('<div class="utc">') < page.index('<nav aria-label="Main">') and f"<script>{admin_pages.CLOCK_JS}</script>" in page
+    assert server.sec.script_hash(admin_pages.CLOCK_JS) in server.DESK_CSP        # or the clock would stand still
+    assert admin_pages.utc("2026-11-11T06:30:00Z") == "11 Nov 06:30 UTC" and "India" not in admin_pages.clock(datetime(2027, 1, 1, 7, 10, tzinfo=timezone.utc))

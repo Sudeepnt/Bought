@@ -344,12 +344,12 @@ def test_bad_slots_keep_settings_intact(desk, value):
     assert store.settings(desk) == before
 
 
-def test_admin_shows_ist_and_adjusts_for_chatham_dst(desk):
-    for at, expected in ((NOW, ("00:55", "08:55", "16:55")), (NOW + timedelta(days=161), ("01:55", "09:55", "17:55"))):
+def test_admin_shows_utc_and_adjusts_for_chatham_dst(desk):
+    for at, expected in ((NOW, ("19:25", "03:25", "11:25")), (NOW + timedelta(days=161), ("20:25", "04:25", "12:25"))):
         release_at = schedule.next_release(desk, at)
         html = social_pages._schedule(store.settings(desk), release_at)
         assert all(f'name="video_{n}" value="{v}"' in html for n, v in enumerate(expected, 1))
-        assert 'type="checkbox"' not in html and "IST" in html
+        assert 'type="checkbox"' not in html and "UTC" in html and "IST" not in html
 
 
 def test_timer_form_never_changes_existing_queue_channel_or_spend_flags(desk):
@@ -359,7 +359,7 @@ def test_timer_form_never_changes_existing_queue_channel_or_spend_flags(desk):
     original = store.settings(desk)
     times = [p["scheduled_at"] for p in store.posts(desk)]
     def save(**overrides):
-        form = dict(release_ist="00:40", video_1="03:40", video_2="09:55", video_3="00:03")
+        form = dict(release_at="19:10", video_1="22:10", video_2="04:25", video_3="18:33")
         return server._social_post_impl(SimpleNamespace(_redirect=str), "/admin/social/settings",
                                         {**form, **overrides}, desk, NOW)
     assert "saved" in save()
@@ -367,7 +367,7 @@ def test_timer_form_never_changes_existing_queue_channel_or_spend_flags(desk):
     assert store.settings(desk) == expected
     assert run.plan_live(desk, NOW + timedelta(hours=2), SITE, dk.public_dir()) == 0
     assert times == [p["scheduled_at"] for p in store.posts(desk)]
-    for change in ({"video_2": "03:40"}, {"video_2": "24:00"}, {"video_3": ""}, {"release_ist": "01:40"}):
+    for change in ({"video_2": "22:10"}, {"video_2": "24:00"}, {"video_3": ""}, {"release_at": "20:10"}):
         with pytest.raises(ValueError):
             save(**change)
     assert store.settings(desk) == expected

@@ -8,7 +8,7 @@ from test_desk import D, NOW, add, app_for, env, public, web  # noqa: F401  (pyt
 
 PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1"
 MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15"
-AT = datetime(2026, 11, 6, 6, 30, tzinfo=timezone.utc)        # 12:00 IST on 6 Nov
+AT = datetime(2026, 11, 6, 6, 30, tzinfo=timezone.utc)        # days and hours are counted in UTC
 
 
 def collector(tmp_path):
@@ -34,7 +34,7 @@ def test_a_reader_counts_once_a_day_however_often_they_come(tmp_path):
     dims = {(r["dim"], r["value"]): r["n"] for r in db.execute("SELECT * FROM dims WHERE day='2026-11-06'")}
     assert dims[("device", "Phone")] == 2 and dims[("device", "Computer")] == 1
     assert dims[("from", "Google")] == 1 and dims[("from", "Direct")] == 2
-    assert tuple(db.execute("SELECT visitors, visits FROM hours WHERE day='2026-11-06' AND hour=12").fetchone()) == (3, 7)
+    assert tuple(db.execute("SELECT visitors, visits FROM hours WHERE day='2026-11-06' AND hour=6").fetchone()) == (3, 7)
 
 
 def test_nothing_that_identifies_a_reader_is_stored(tmp_path):
@@ -133,10 +133,10 @@ def test_home_has_the_main_numbers_and_the_rest_moved_to_settings(env, web, monk
     cookie = web.login()
     r = web.call("GET", "/admin/dashboard?days=7", cookie=cookie)
     assert r.status == 200
-    for words in ("<h1>Home</h1>", "Next paper", "Write and make films", "Visitors today", "First-time browser visits", "Email subscribers", "News collected today", "What readers like", "What the algorithm has learned", "When readers come", "Where they come from", "Hacker News", "Device", "Reading language",
+    for words in ("<h1>Home</h1>", "Next paper", "Write and make films", "Visitors today", "First-time browser visits", "Email subscribers", "News collected today", "What readers like", "UTC time", "When readers come", "Where they come from", "Hacker News", "Device", "Reading language",
                   "Time zones", "More numbers", "Mail is not set up"):
         assert words in r.text, words
-    for words in ("Estimated visitors per day", "What they open", "Top stories", "from source to reader", "Seen first", "<h2>Sources", "<h2>Issues", "<h2>Email", "Keep a copy", "<h2>Ads", "<h2>Server"):
+    for words in ("What the algorithm has learned", " IST", "India time", "Estimated visitors per day", "What they open", "Top stories", "from source to reader", "Seen first", "<h2>Sources", "<h2>Issues", "<h2>Email", "Keep a copy", "<h2>Ads", "<h2>Server"):
         assert words not in r.text, words
     assert "<img src=x" not in r.text
     csp = r.headers["Content-Security-Policy"]
