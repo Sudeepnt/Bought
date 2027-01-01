@@ -207,6 +207,7 @@ def newsroom(pool, monkeypatch):  # noqa: F811
             i = int(r["id"][1:])
             news.execute("UPDATE articles SET category=?, image_url=? WHERE id=?", (cats[i % len(cats)], f"https://img.test/{i}.jpg", r["id"]))
     more(65)
+    dk.save_settings(desk, {"engine_mode": "shadow"})           # most of these tests start from watching; the ones about picking turn it on
     monkeypatch.setattr(flow, "usable_picture", lambda urls, agent, fetch=None: bool(urls))
     monkeypatch.setattr(flow, "refresh", lambda *a, **k: {"trust": 0.0, "stories": 0})
     return news, desk, base, rows, more, visits
@@ -244,6 +245,7 @@ def test_shadow_run_writes_the_same_files_as_a_run_without_the_engine(newsroom, 
 
 def test_a_fault_in_the_engine_never_costs_an_issue(newsroom, monkeypatch):
     news, desk, base, rows, more, visits = newsroom
+    real = flow.plan_for
     monkeypatch.setattr(flow, "plan_for", lambda *a: 1 / 0)
     assert prep.run(DAY, now=NOW)["status"] == "awaiting_editorial" and flow.record(DAY) is None
     usual = dk.final_list(desk, DAY)
@@ -253,6 +255,14 @@ def test_a_fault_in_the_engine_never_costs_an_issue(newsroom, monkeypatch):
     dk.save_settings(desk, {"engine_mode": "on"})
     prep.run(DAY, now=NOW)
     assert dk.final_list(desk, DAY) == usual and "spares" not in read(base, "editorial-input.json")
+    (base / "issue.json").unlink()
+    (base / "editorial-input.json").unlink()
+    desk.execute("DELETE FROM issues")
+    monkeypatch.setattr(flow, "plan_for", real)
+    monkeypatch.setattr(flow, "select", lambda *a: 1 / 0)       # a fault after the plan, while picking
+    assert prep.run(DAY, now=NOW)["status"] == "awaiting_editorial"
+    assert dk.final_list(desk, DAY) == usual and "spares" not in read(base, "editorial-input.json")
+    assert read(base, "intake-selection.json")["chosen_by"] == "rules"
 
 
 def start(newsroom, n=65, bad=0):
@@ -377,9 +387,11 @@ def test_a_dead_spare_is_not_used(newsroom, monkeypatch):
 
 # ---------------------------------------------------------------- settings, the admin section, outside the paper
 
-def test_settings_are_checked_and_start_as_watching(pool):  # noqa: F811
+def test_settings_are_checked_and_the_engine_picks_unless_turned_off(pool):  # noqa: F811
     desk = pool[1]
-    assert flow.mode(desk) == "shadow" and flow.minimum(desk) == 4
+    assert flow.on(desk) and flow.minimum(desk) == 4            # on since 1 January 2027, the owner's decision
+    dk.save_settings(desk, {"engine_mode": "shadow"})
+    assert flow.mode(desk) == "shadow" and not flow.on(desk)
     for bad in ({"engine_mode": "yes"}, {"engine_min_per_category": "9"}, {"engine_min_per_category": "0"}):
         with pytest.raises(ValueError):
             dk.save_settings(desk, bad)
@@ -399,7 +411,7 @@ def test_learning_from_facts_uses_the_features_saved_with_the_issue(pool):  # no
 
 def test_the_section_is_short_escaped_and_only_reads(newsroom):
     news, desk, base, *_ = newsroom
-    assert "Nothing yet" in page.section(desk) and not flow.folder().exists()
+    assert "has not learned from readers yet" in page.section(desk) and not flow.folder().exists()
     news.execute("UPDATE articles SET title='<script>alert(1)</script> chips ' || id")
     prep.run(DAY, now=NOW)
     model = world({"fusion": 1.8})
@@ -433,6 +445,30 @@ def test_social_ranking_follows_readers_until_posts_have_numbers():
     posts = [dict(title="Post", category="AI", source="Other", rel=3.0), dict(title="Post", category="AI", source="Good", rel=.1)] * 150
     assert [r["id"] for r in outside.rank_for_social(stories, model, posts)] == ["a", "b"]
     assert outside.rank_for_social(stories, None)
+
+
+def test_our_own_posts_count_as_evidence_film_by_film(pool):  # noqa: F811
+    from pipeline.social import store
+    news, desk = pool[0], pool[1]
+    store.migrate(desk)
+    ids = [r["id"] for r in news.execute("SELECT id FROM articles ORDER BY id LIMIT 6")]
+    def post(platform, n, chapters, views):
+        desk.execute("INSERT INTO social_posts (issue,platform,kind,story,token,text,link,target,media,features,status,scheduled_at,posted_at,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                     (DAY, platform, "roundup", f"v{n}", f"{platform}{n}", "t", "l", "x", json.dumps({"chapters": [{"id": i} for i in chapters]}), "{}", "posted", "2026-12-30T00:00:00Z", "2026-12-30T00:00:00Z", "2026-12-30T00:00:00Z"))
+        pid = desk.execute("SELECT last_insert_rowid()").fetchone()[0]
+        desk.execute("INSERT INTO social_metrics VALUES (?,?,?,?,?,?,'{}')", (pid, "2026-12-30T01:00:00Z", views, 0, 0, 0))
+    for n, (chapters, views) in enumerate(((ids[:2], 9000), (ids[2:4], 1000), (ids[4:], 1000))):
+        post("youtube", n, chapters, views)
+        post("discord", n, chapters, 0)                         # a network that gives no numbers back says nothing
+    known = lambda issue, uid: {f"id:{uid}": 1.0}
+    rows = outside.post_rows(desk, NOW.date(), known)
+    assert len(rows) == 6 and {r["issue"] for r in rows} == {DAY}
+    y = {next(iter(r["x"])): r["y"] for r in rows}
+    assert y[f"id:{ids[0]}"] > 0 > y[f"id:{ids[2]}"] and abs(sum(r["y"] for r in rows)) < 1e-9       # against the other films, not against nothing
+    assert abs(sum(r["w"] for r in rows) - 3 * T.POST_WEIGHT) < 1e-9
+    assert outside.post_rows(desk, NOW.date(), lambda issue, uid: None) == []
+    model = flow.refresh(news, NOW, facts=[], desk=desk)
+    assert model["posts"] == 3 and model["stories"] == 0
 
 
 def test_reader_facts_contract(pool):  # noqa: F811

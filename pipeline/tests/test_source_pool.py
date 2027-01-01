@@ -188,6 +188,7 @@ def test_approved_changes_do_not_allow_publication_of_an_old_selection(pool):
 
 def test_failed_replacement_preserves_existing_draft(pool):
     news, desk, base, rows, add, visits = pool
+    dk.save_settings(desk, dict(engine_mode='shadow'))        # the usual ranking's replacements; the engine's are in test_engine.py
     prep.run(DAY, now=NOW)
     ids = dk.final_list(desk, DAY)
     write_feed(dict(issue=DAY, ranked_ids=ids, publication_blocked=True, invalid_source_ids=ids[:20]),
@@ -367,6 +368,7 @@ def test_distinct_coverage_across_publishers_and_recent_editions(pool):
 
 def test_replacement_preference_cannot_bypass_checks_or_repeat_a_kept_event(pool):
     news, desk, base, rows, add, visits = pool
+    dk.save_settings(desk, dict(engine_mode='shadow'))        # the usual ranking's replacements; the engine's are in test_engine.py
     describe_event(news, rows, 4, 'Meridian acquires Helsinki robotics group Argo for $30 million',
                    'Meridian will buy the robotics firm Argo in Helsinki for $30 million in cash.')
     describe_event(news, rows, 60, 'Argo robotics team joins Meridian in $30 million Helsinki deal',

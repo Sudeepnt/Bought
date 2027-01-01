@@ -19,6 +19,32 @@ def guidance(model) -> dict:
     return out
 
 
+def post_rows(desk, today, features_of) -> list:
+    """Our own posts as further evidence for the learning: [{issue, x, y, w}]. A film's result is compared with the other films
+    on the same network (social/learn.py scores them), and shared by the stories it shows. A network that gives no numbers back
+    says nothing. features_of(issue, story id) -> that story's features, or None. Reads only."""
+    import json
+    from datetime import date
+    from ..social import learn as posts
+    films = {}
+    for r in posts.scored(desk):
+        if r["post"]["kind"] == "roundup":
+            films.setdefault(r["platform"], []).append(r)
+    out = []
+    for rows in films.values():
+        if len(rows) < 3 or not any(r["raw"] > 0 for r in rows):
+            continue
+        lifts = [max(-1.0, min(T.LIFT_CAP - 1, r["rel"] - 1)) for r in rows]
+        middle = sum(lifts) / len(lifts)
+        for r, lift in zip(rows, lifts):
+            p = r["post"]
+            ids = [c.get("id") for c in (json.loads(p["media"] or "{}").get("chapters") or []) if isinstance(c, dict)]
+            xs = [x for x in (features_of(p["issue"], i) for i in ids if i) if x]
+            age = max(0, (today - date.fromisoformat(p["issue"])).days)
+            out += [{"issue": p["issue"], "x": x, "y": lift - middle, "w": T.POST_WEIGHT / len(xs) * 0.5 ** (age / T.HALF_LIFE_DAYS), "post": p["id"]} for x in xs]
+    return out
+
+
 def rank_for_social(stories: list, model, numbers=(), brief=None) -> list:
     """Stories likeliest to do well as posts, best first: [{id, score, from_readers, from_posts}]. Not connected to anything yet.
 

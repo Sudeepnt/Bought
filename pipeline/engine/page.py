@@ -21,19 +21,28 @@ def _rows(items: list) -> str:
     return "".join(f'<tr><td>{e(s["title"])}<br><small>{e(s["category"])} · {e(s["source"])}</small></td><td>{e(s["why"])}</td></tr>' for s in items[:5])
 
 
+def _count(items: list) -> dict:
+    out = {}
+    for s in items:
+        out[s["category"]] = out.get(s["category"], 0) + 1
+    return out
+
+
 def section(desk) -> str:
     """HTML for one card. Read only."""
     model, how = flow.load_model() or {}, flow.mode(desk)
     status = ("<b>On.</b> The algorithm picks the stories." if how == "on" else "<b>Watching only.</b> It writes down what it would pick. The paper is still made the usual way.")
     out = f'<div class="card" id="engine"><h2>What the algorithm has learned</h2><p>{status}</p>'
-    if not model.get("stories"):
-        return out + '<p class="hint">Nothing yet. It learns from stories that readers saw on the front page, and none have been counted so far.</p></div>'
-    more, less = _learned(model)
-    out += (f'<p>From {model["stories"]:,} stories in {model["issues"]:,} issue{"s" if model["issues"] != 1 else ""}, seen {model["views"]:,} times. '
-            f'It keeps some papers aside and guesses what readers liked there. From how often that came true, reader interest now has {round(100 * model["trust"] * model.get("proven", 0))}% of its full say.</p>')
-    out += f"<p><b>Readers do more with:</b> {more}</p>" if more else ""
-    out += f"<p><b>Readers do less with:</b> {less}</p>" if less else ""
-    out += "" if more or less else '<p class="hint">No clear favourites yet.</p>'
+    if not model.get("stories") and not model.get("posts"):
+        out += ('<p class="hint">It has not learned from readers yet, because no stories have been counted on the front page so far. Until then it goes by '
+                'source trust and freshness, keeps every category in the paper and avoids repeating one source or subject.</p>')
+    else:
+        more, less = _learned(model)
+        out += (f'<p>From {model["stories"]:,} stories in {model["issues"]:,} issue{"s" if model["issues"] != 1 else ""}, seen {model["views"]:,} times. '
+                f'{"It also learns from " + format(model["posts"], ",") + " of our own social posts that have numbers. " if model.get("posts") else ""}It keeps some papers aside and guesses what readers liked there. From how often that came true, reader interest now has {round(100 * model["trust"] * model.get("proven", 0))}% of its full say.</p>')
+        out += f"<p><b>Readers do more with:</b> {more}</p>" if more else ""
+        out += f"<p><b>Readers do less with:</b> {less}</p>" if less else ""
+        out += "" if more or less else '<p class="hint">No clear favourites yet.</p>'
     last = next(iter(flow.latest_records()), None)
     r = flow.record(last) if last else None
     if r and r["mode"] == "shadow":
@@ -47,5 +56,6 @@ def section(desk) -> str:
             out += f'<p class="hint">{r["unchecked"]} of its picks were never opened that day, so some might have failed the source check.</p>'
     elif r:
         out += (f'<h2>{e(dk.datetime.strptime(last, "%Y-%m-%d").strftime("%-d %B"))}: what it picked</h2><p>{len(r["picked"])} stories and {len(r["spares"])} spares, '
-                f'from {r["usable"]:,} usable stories.</p><table>{_rows(r["picked"])}</table>')
+                f'from {r["usable"]:,} usable stories: the best {r["bucket"]:,} were checked first, and {r.get("passed", 0):,} passed the source checks.</p>'
+                f'<p>{e(", ".join(f"{c} {n}" for c, n in _count(r["picked"]).items()))}</p><table>{_rows(r["picked"])}</table>')
     return out + "</div>"

@@ -97,8 +97,27 @@ def _past_features(news, fact: dict, saved: dict, brief) -> dict:
     return describe(title, fact.get("category") or (row["category"] if row else ""), source, brief=brief, outlets=n)
 
 
-def refresh(news, now: datetime, facts=None, brief=None, force=False) -> dict:
-    """Learn again, once a day. With no reader facts yet the model says so and changes nothing."""
+def _post_rows(news, desk, today, saved: dict, brief) -> list:
+    """What our own social posts add (outside.post_rows). Trouble there never stops the learning."""
+    from .outside import post_rows
+
+    def features(issue, uid):
+        if issue not in saved:
+            saved[issue] = (record(issue) or {}).get("features") or {}
+        if uid in saved[issue]:
+            return saved[issue][uid]
+        row = news.execute("SELECT title, category, source FROM articles WHERE id=?", (uid,)).fetchone()
+        return describe(row["title"], category(row["category"]), row["source"], brief=brief) if row else None
+    try:
+        return post_rows(desk, today, features)
+    except Exception:
+        log.exception("engine: the social posts' numbers could not be read")
+        return []
+
+
+def refresh(news, now: datetime, facts=None, brief=None, force=False, desk=None) -> dict:
+    """Learn again, once a day. With no reader facts yet the model says so and changes nothing. With the desk it also
+    learns from our own posts' numbers."""
     today = now.astimezone(timezone.utc).date()
     old = load_model()
     if old and old.get("day") == today.isoformat() and not force and facts is None:
@@ -118,8 +137,10 @@ def refresh(news, now: datetime, facts=None, brief=None, force=False) -> dict:
     for r in learn.rewards(facts):
         w = learn.weight(r, today)
         rows.append({"issue": r["issue"], "x": _past_features(news, r["fact"], saved, brief), "y": r["y"], "w": w})
-    counted = learn.exposed(facts)
-    model = {"day": today.isoformat(), "at": dk.stamp(now), "stories": len(rows), "issues": len({f["issue"] for f in counted}),
+    counted, stories = learn.exposed(facts), len(rows)
+    posts = _post_rows(news, desk, today, saved, brief) if desk is not None else []
+    rows += posts
+    model = {"day": today.isoformat(), "at": dk.stamp(now), "stories": stories, "posts": len({r["post"] for r in posts}), "issues": len({f["issue"] for f in counted}),
              "views": sum(f.get("seen") or 0 for f in facts if f.get("tracked")), "not_counted": len(facts) - len(counted), **learn.fit(rows)}
     write_feed(model, folder() / "model.json")
     return model
@@ -130,7 +151,7 @@ def refresh(news, now: datetime, facts=None, brief=None, force=False) -> dict:
 def plan_for(news, desk, rows, date, now) -> dict:
     from ..funnel.brief import load_brief
     brief = load_brief()
-    model = refresh(news, now, brief=brief)
+    model = refresh(news, now, brief=brief, desk=desk)
     before = next((record(d) for d in latest_records(before=date)), None) or {}
     ranked = pick.score(candidates(news, rows, now, brief), model)
     return {"model": model, "ranked": ranked, "bucket": pick.bucket(ranked), "sizes": pick.sizes(before.get("sizes"), model, minimum(desk))}

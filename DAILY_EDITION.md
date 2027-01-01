@@ -53,8 +53,9 @@ holds and published issues do not trigger this recovery.
 
 ## Prepared spares — owner instruction, 30 December 2026
 
-This applies when `editorial-input.json` has a `spares` list, which happens only
-after the owner sets `engine_mode` to `on`. Without that list, nothing here applies.
+This applies when `editorial-input.json` has a `spares` list. The owner turned the
+algorithm on on 1 January 2027 (`engine_mode` is `on`; Admin, Settings, Times, "Who
+picks the stories"), so expect that list every day. Without it, nothing here applies.
 It describes an edition Codex assembles itself. When the server makes the edition, follow the brief instead
 (PRODUCTION.md, What Codex does each day).
 

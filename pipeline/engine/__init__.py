@@ -8,8 +8,8 @@
   page.py      the section on the admin page
   outside.py   ranking for social posts and advice for the collector, by the same model
 
-Plain Python and statistics; no AI model. Setting `engine_mode` (desk.db): "shadow" (default) only writes down what it would
-have picked, in data/engine/; "on" lets it pick. Source, date, duplicate and evidence checks always come before the score.
+Plain Python and statistics; no AI model. Setting `engine_mode` (desk.db): "on" (default since 1 January 2027) picks the paper; "shadow" only writes down
+what it would have picked, in data/engine/. Source, date, duplicate and evidence checks always come before the score.
 
 Where the ideas come from (formulas written here, no code copied):
   Li, Chu, Langford, Schapire, "A Contextual-Bandit Approach to Personalized News Article Recommendation" (arXiv 1003.0146):

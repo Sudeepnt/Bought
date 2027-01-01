@@ -219,7 +219,15 @@ def engine_selection(news, desk, cfg, sources, date, now):
         return screen_pool(news, desk, cfg, date, now, rows, preferred=wanted, needed=len(rows) if only else 50,
                            report='category-check.json' if only else None)
 
-    ids, spares, valid = engine.select(news, desk, cfg, sources, plan, date, now, screen)
+    try:
+        ids, spares, valid = engine.select(news, desk, cfg, sources, plan, date, now, screen)
+    except IntakeInProgress:
+        raise
+    except Exception:                           # a fault in the picking must not cost an issue either. Too few passing reports
+                                                # fail the usual selection in the same way, so that refusal stays what it was
+        log.exception('engine: could not pick %s, using the usual selection', date)
+        engine.save_spares(daily_release.root_for(date), date, now, [])
+        return source_backed_selection(news, desk, cfg, sources, date, now, wanted=editor_pool()), dict(chosen_by='rules')
     if len(ids) < 50:
         raise ValueError(f'Only {len(valid)} of {len(candidates)} candidates have current, distinct '
                          'original reporting with substantial original-page text. Need 50. '

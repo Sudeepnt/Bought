@@ -30,6 +30,7 @@ POSITIONS = (1, 5, 10, 20, 30)   # places in the paper that are compared with ea
 # ---------- learning ----------
 DAYS = 60
 HALF_LIFE_DAYS = 14.0
+POST_WEIGHT = 0.3            # one of our own posts with numbers counts this much, shared by the stories its film shows (a well-seen story counts up to 1)
 HALF_SEEN = 50.0             # a story seen by this many readers counts half as much as one seen by very many
 RIDGE = 6.0                  # pulls every feature toward "no difference": it takes about this many stories to believe half of an effect
 MIN_STORIES = 3              # a topic, name or source is learned only from this many stories

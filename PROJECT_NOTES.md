@@ -58,7 +58,7 @@ Steps 2 (3D shots) and 3 (a quiz under the news) are planned, not built.
 
 ## Seeing it first: sources, signals, trends (2026-11-27)
 
-176 sources (127 on; 36 niche ones added 2026-12-30; 42 of them the "More blogs" block of 2026-11-29, whose header lists the sites left out and why) in
+205 sources (147 on; 36 niche ones added 2026-12-30 and 20 more on 2027-01-01, each after its feed, robots.txt and terms were checked; 42 of them the "More blogs" block of 2026-11-29, whose header lists the sites left out and why) in
 `pipeline/sources.live.yaml`, each with an `origin` (primary, newsroom, aggregator, social, tip), a `lane` (fast or
 normal) and `enabled`; paid or restricted ones (X, Reddit, feeds whose terms limit use or couldn't be read) ship off. The desk's **Sources** page only lists
 the ones switched on (since 2026-12-30). Edits saved there before (`desk.db`, `pipeline/sourcelist.py`) and keys
@@ -107,7 +107,7 @@ Every 100 points used brings 100 more free ones, repeating: `bought_ad_reward` (
 - Bought began as a separate Vinext/React app (video broadcast marketplace with a magazine). On 2026-11-05 its non-UI code moved into `backend/`; on 2026-11-06 its pages were deleted (commit 9b937f1) and the newspaper repo (Bt-Newspaper) was merged into this one with its history. The old app is in git history before 9b937f1 if anything needs looking up.
 - Bt-Newspaper on GitHub is the newspaper's old repo; this repo replaces it.
 
-## The Bought engine (designed with the owner 2026-12-30; it only watches until the owner turns it on)
+## The Bought engine (designed with the owner 2026-12-30; it picks the paper since 2027-01-01, the owner's decision)
 
 One engine decides, by the same score, what we collect, what goes in the paper and what we post. Plain statistics on the VPS, no AI model.
 
@@ -138,7 +138,8 @@ Safety: trust, date, duplicate and evidence checks always come before the score;
 ranking (shows what it would have picked) and takes over only when the owner says so.
 
 Built in `pipeline/engine/` (parts 2, 3, 4, 6 and the ranking for 5)
-- Desk settings `engine_mode` (`shadow` by default, or `on`) and `engine_min_per_category` (4). There is no switch on the Settings page yet.
+- Desk settings `engine_mode` (`on` by default since 1 January 2027, or `shadow` = it only watches) and `engine_min_per_category` (4). The switch is "Who picks the stories"
+  on Settings, Times. A fault while planning or picking falls back to the usual selection for that paper (`daily_prepare.engine_selection`), so it never costs an issue.
 - In shadow, only `data/engine/` is written: `model.json` (what was learned) and `issues/DATE.json` (what it would have picked, and why). When on, `daily_prepare` also
   uses it to pick, writes `spares.json` beside the private issue, adds `spares` to the editor's input and checks the collector's sources in order of interest.
 - The learning reads `interest_data.story_facts()`. Without it, or without readers, the score is today's score.
@@ -149,11 +150,17 @@ Built in `pipeline/engine/` (parts 2, 3, 4, 6 and the ranking for 5)
 - Home's heat map of the paper is `paper_map.py`: the Advertise page's newspaper drawing without ad spots, laid out like the newest issue, with a glow (green, yellow,
   red; the owner's choice, no blue). `stats.js` counts the parts as `boxes`: seen, time, touched, copied from, and which of 12 x 8 squares was touched. Never what was
   copied, and nothing about one reader is kept after a day. `interest_data.paper()` reads them. The Advertise page itself stays hidden.
-- `engine/page.py section(desk)` is the part for Home. `engine/outside.py rank_for_social()` is not connected to anything.
+- `engine/page.py section(desk)` is the part for Home.
+- Our own posts feed the learning (`outside.post_rows`, read only): each network's films are compared with each other by the numbers `social/learn.py`
+  already scores, and a film's result is shared by the stories it shows (`POST_WEIGHT`). A network with no numbers says nothing, so this grows by itself as more
+  networks report. The posts are the three films, and the films are the paper's first 30 stories, so with the engine on it also decides what is posted.
+  `outside.rank_for_social()` is for single-story posts, which are not made now; nothing calls it.
 
 Still remaining
-- [ ] Owner: compare its picks with the paper for some days, then turn it on. Confirm the minimum per category.
-- [ ] Social analytics: the numbers of our own posts, per network. Codex is doing the connections; feed them in once they are there.
+- [x] Turned on by the owner on 1 January 2027, after a practice run on that day's real news in a cloud container (71 of 127 sources reachable there, 163 eligible
+  stories, 57 passed the source checks): 50 stories and 7 spares, 43 of the 50 the same as the usual ranking; the other 7 changed for a working picture or variety.
+- [ ] Owner: look at "What the algorithm has learned" on Home after a few papers. Confirm the minimum per category.
+- [x] Social analytics: connected on 1 January 2027 (see above). Every network whose numbers Codex connects is read from then on, with no further change here.
 - [ ] Parts 1, 5 (choosing the format, network and hour) and 7.
 
 ## Planned: engagement stats and badges (requested, not built)
