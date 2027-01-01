@@ -28,6 +28,10 @@ FEATURE_NAMES = {"style": "text style", "category": "section", "hour": "hour (UT
                  "len_bucket": "headline length", "position": "story position", "kind": "kind", "platform": "network"}
 
 
+# A click in the box for the editor's AI selects all of it. It was an onclick on the box itself, which the Admin's security
+# rule never ran (inline handlers are refused), so the click did nothing. The script's fingerprint is in server.DESK_CSP.
+SELECT_JS = "document.addEventListener('click',e=>{const t=e.target.closest('textarea.dg[readonly]');if(t)t.select()});"
+
 def _n(v) -> str:
     return "–" if v is None else f"{v:,}"
 
@@ -101,7 +105,7 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
 <div class="card" id="posts"><h2>Posts <small>planned and sent by the timetable, nothing to press</small></h2><div class="wrap"><table class="sp stack"><tr><th>When (UTC)</th><th>Network</th><th>What</th><th>Status</th></tr>{table}</table></div></div>
 <div class="two"><div class="card"><h2>What works <small>{analysis["posts_scored"]} posts with numbers</small></h2><p class="hint">Better than a typical post on the same network:</p><ul>{li(analysis["best"])}</ul><p class="hint">Worse:</p><ul>{li(analysis["worst"])}</ul>
 <p class="hint">Top posts:</p><ol>{top}</ol></div>
-<div class="card"><h2>For the editor's AI <small>paste into the daily chat</small></h2><textarea class="dg" readonly onclick="this.select()">{e(learn.words(analysis))}</textarea></div></div>
+<div class="card"><h2>For the editor's AI <small>paste into the daily chat</small></h2><textarea class="dg" readonly>{e(learn.words(analysis))}</textarea></div></div><script>{SELECT_JS}</script>
 <div class="card"><h2>Channel settings</h2><form method="post" action="/admin/social/settings"><input type="hidden" name="channels" value="1">{form}
 <p class="hint">Share of posts that try something new instead of the best-known choice (0 to 1):</p><input type="text" name="explore" value="{e(cfg["explore"])}" style="max-width:100px"><p style="margin-top:12px"><button class="b">Save</button></p></form></div>"""
     return shell("Social", "social", body).replace("</head>", CSS + "</head>")

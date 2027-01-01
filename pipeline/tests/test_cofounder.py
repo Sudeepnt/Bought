@@ -134,3 +134,14 @@ def test_the_sops_are_in_admin_under_settings(env, web):      # noqa: F811
     for tab in ("Reports", "Algorithm", "SOPs"):
         assert f">{tab}</a>" in home
     assert web.call("GET", "/admin/sops").status == 303
+
+
+def test_no_admin_page_carries_a_handler_the_security_rule_refuses(env, web):      # noqa: F811
+    """An on...= attribute never runs in Admin (inline handlers are refused), so it is a button that does nothing."""
+    from pipeline import server, social_pages
+    cookie = web.login()
+    for path in ("dashboard", "structure", "social", "settings", "readers", "news", "reports", "algorithm", "sops", "backup"):
+        page = web.call("GET", f"/admin/{path}", cookie=cookie).text
+        assert not re.search(r"<[a-z][^>]*\son[a-z]+=", page), path
+    assert server.sec.script_hash(social_pages.SELECT_JS) in server.DESK_CSP and social_pages.SELECT_JS in web.call("GET", "/admin/social", cookie=cookie).text
+

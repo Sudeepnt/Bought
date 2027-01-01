@@ -45,6 +45,7 @@ from .funnel import publish as fp
 from . import r2
 from .production import panel as production_panel
 from .social import run as social_run, store as social_store
+from . import social_pages
 from . import source_pages as spages, sourcelist, tips as tipbox
 
 ROOT = dk.ROOT
@@ -70,7 +71,7 @@ SITE_HEADERS = {
     "Permissions-Policy": "camera=(self), microphone=(self), geolocation=(), payment=(self \"https://api.razorpay.com\"), interest-cohort=()",
     "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
 }
-DESK_CSP = sec.desk_csp([sec.script_hash(pages.LOGIN_JS), sec.script_hash(pages.CLOCK_JS), sec.script_hash(pages.SWAP_JS), sec.script_hash(dash_pages.TIP_JS), sec.script_hash(dash_pages.COPY_JS), sec.script_hash(paper_map.JS), sec.script_hash(pages.LIST_JS), sec.script_hash(pages.READERS_JS)])
+DESK_CSP = sec.desk_csp([sec.script_hash(pages.LOGIN_JS), sec.script_hash(pages.CLOCK_JS), sec.script_hash(pages.SWAP_JS), sec.script_hash(dash_pages.TIP_JS), sec.script_hash(dash_pages.COPY_JS), sec.script_hash(paper_map.JS), sec.script_hash(pages.LIST_JS), sec.script_hash(pages.READERS_JS), sec.script_hash(social_pages.SELECT_JS)])
 DESK_PORT = int(os.environ.get("BOUGHT_DESK_PORT", "8100"))
 
 
@@ -930,7 +931,6 @@ class Handler(RangeHandler):
         return self._send("Not found", 404, "text/plain")
 
     def _social_get(self, desk, common):
-        from . import social_pages
         from .social import learn as slearn, platforms as spf, schedule, status as sstat, store as sst
         sst.migrate(desk)
         now = common["now"]
