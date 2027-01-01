@@ -32,6 +32,25 @@ def test_three_real_roundups_per_network_and_idempotent_replanning(desk):
  assert desk.execute("SELECT status FROM social_posts WHERE kind='issue'").fetchone()[0]=='skipped'
 
 
+def test_instagram_captions_identify_the_issue_and_its_own_chapters(desk):
+    p = paper()
+    compose.plan(desk, p, 'https://bought.media', NOW, NOW)
+    rows = desk.execute("SELECT text FROM social_posts WHERE platform='instagram' ORDER BY scheduled_at").fetchall()
+    assert len(rows) == 3
+    for i, row in enumerate(rows):
+        caption = row['text']
+        assert f"Topic {i} · 26 December 2026 · 10 stories" in caption
+        assert f"Company {i*10} news" in caption and f"Company {i*10+1} news" in caption
+        assert f"Company {i*10+2} news" not in caption
+        assert "Read the full newspaper at bought.media" in caption and len(caption) <= compose.LIMITS['instagram']
+    assert "26 December 2026" not in desk.execute("SELECT text FROM social_posts WHERE platform='facebook'").fetchone()[0]
+    p['issue'] = '2026-12-27'
+    p['stories'][0]['t'] = '@other {link}'
+    p['stories'][1]['t'] = 'See https://example.invalid'
+    changed = compose.instagram_caption(p, p['videos'][0])
+    assert '27 December 2026' in changed and '@other' not in changed and '{link}' not in changed and 'https://' not in changed
+
+
 def test_private_and_incomplete_papers_cannot_be_social_roundups(desk):
  p=paper();p['review_only']=True
  with pytest.raises(ValueError,match='Private'):compose.plan(desk,p,'https://bought.media',NOW,NOW)

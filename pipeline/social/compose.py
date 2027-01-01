@@ -122,6 +122,21 @@ def plan(desk, issue: dict, site: str, live_at: datetime, now: datetime, lifts: 
     return new
 
 
+def instagram_caption(issue, video):
+    """Identify each day's Reel even when the section and story count repeat."""
+    day = datetime.strptime(issue["issue"], "%Y-%m-%d").strftime("%d %B %Y").lstrip("0")
+    title = clip(video["title"], 180)
+    parts = [f'{title} · {day} · {len(video["chapters"])} stories']
+    # Only include complete headlines from this film's own published chapters.
+    by_id = {s["uid"]: s for s in issue["stories"]}
+    for chapter in video["chapters"][:2]:
+        headline = (by_id[chapter["id"]].get("t") or "").strip()
+        if (0 < len(headline) <= 200 and not re.search(r"[@#{}\r\n]|https?://|www\.", headline, re.I)
+                and headline not in parts):
+            parts.append(headline)
+    return "\n\n".join(parts + [tail("instagram", {})])
+
+
 def plan_roundups(desk, issue, site, live_at, now, cfg):
     """Exactly the three published films per enabled network, never per-story films."""
     from ..edition_contract import require_count, require_roundups
@@ -147,8 +162,11 @@ def plan_roundups(desk, issue, site, live_at, now, cfg):
         cap = min(3, int(cfg[f'max_{platform}']))
         for index, video in enumerate(issue['videos'][:cap]):
             url = sources[index]
-            headline=f"Here's what happened in the last 24 hours: {video['title']}. {len(video['chapters'])} stories."
-            text=clip(headline,LIMITS[platform]-LINK_LEN-50)+'\n\n'+tail(platform,{})
+            if platform == "instagram":
+                text = instagram_caption(issue, video)
+            else:
+                headline=f"Here's what happened in the last 24 hours: {video['title']}. {len(video['chapters'])} stories."
+                text=clip(headline,LIMITS[platform]-LINK_LEN-50)+'\n\n'+tail(platform,{})
             media=dict(video=url,reel=url,poster=urljoin(site.rstrip('/')+'/',video.get('poster') or ''),
                        title=video['title'],duration_s=video['duration_s'],portrait=True,chapters=video['chapters'])
             target=f"{site.rstrip('/')}/#brief-{issue['issue']}-{index+1}"
