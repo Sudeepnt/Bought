@@ -437,3 +437,13 @@ Four things were added to Admin, Settings, so that what the paper does is writte
 - **SOPs** (`pipeline/sops.py`, `/admin/sops`, `SOPS.md`): the twelve core procedures in the co-founder's eleven-field form, each true of the running
   system, with "partly" and the gap where something is not built. After changing one, run `python -m pipeline.sops > SOPS.md`.
 
+## Which stories count as published (2 January 2027)
+
+The daily release (`daily_release`, `publish_review.publish`) puts a paper online without touching the news store, so `status='used'` was never set and
+Admin showed "Published 0" with 36,000 stories stored. The papers that are online are the truth now: `desk.mark_published(news, desk)` gives every story
+of every live paper (the desk's list and the public `issue.json`, together) the mark `reject_reason = 'issue:DATE'`, and takes it away from a story that
+was removed from that paper. It writes only when a paper changed (a fingerprint in `news.db`, table `notes`), so the Admin pages that read stories call
+it on every load. Admin counts a story as published by that mark (`dashboard.PUBLISHED`), whatever its status is by then: a published story older than
+two days turns `expired` like any other and must not show as "Too old". A story on a fixed list that is not online yet shows "Picked for DATE"
+(`desk.picked_for`). In SQL, write `COALESCE(reject_reason,'')` before `LIKE`: with a bare NULL, `NOT (...)` drops the row.
+

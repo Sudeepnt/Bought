@@ -89,8 +89,8 @@ def news_flow(news, today: str, days: int) -> dict:
             per_day[d] += 1
     count = lambda q: news.execute(q).fetchone()[0]
     return {"per_day": [(d, per_day[d]) for d in span], "today": per_day.get(today, 0), "scraped": count("SELECT COUNT(*) FROM articles"),
-            "used": count("SELECT COUNT(*) FROM articles WHERE status='used'"),
-            "issues": count("SELECT COUNT(DISTINCT reject_reason) FROM articles WHERE status='used' AND reject_reason LIKE 'issue:%'"),
+            "used": count(f"SELECT COUNT(*) FROM articles WHERE {PUBLISHED}"),
+            "issues": count("SELECT COUNT(DISTINCT reject_reason) FROM articles WHERE reject_reason LIKE 'issue:%'"),
             "failing": [r[0] for r in news.execute("""SELECT source FROM fetch_state s WHERE COALESCE(last_error,'') <> ''
                 AND EXISTS (SELECT 1 FROM articles a WHERE a.source = s.source) ORDER BY source""")]}
 
@@ -129,11 +129,12 @@ def server(desk, now: datetime) -> dict:
 
 # ---------- every news ----------
 
+PUBLISHED = "(COALESCE(reject_reason,'') LIKE 'issue:%' OR status='used')"      # in a paper that is online: desk.mark_published writes the mark
 NEWS_FILTERS = {
     "": ("Everything", "1"),
-    "published": ("Published", "status='used'"),
-    "waiting": ("Waiting for an issue", "status IN ('new','selected_prime','selected_card','selected_glance')"),
-    "off": ("Off brief", "reject_reason LIKE 'rules:%'"),
+    "published": ("Published", PUBLISHED),
+    "waiting": ("Waiting for a paper", f"status IN ('new','selected_prime','selected_card','selected_glance') AND NOT ({PUBLISHED})"),
+    "off": ("Off the subject", "reject_reason LIKE 'rules:%'"),
     "duplicate": ("Duplicates", "reject_reason LIKE 'duplicate_of%'"),
     "ignored": ("You ignored", "reject_reason = 'desk:ignored'"),
     "old": ("Too old", "status='expired' AND reject_reason IS NULL"),
@@ -142,20 +143,27 @@ PAGE = 20                 # All news opens with this many and grows by as many w
 MOST = 25                 # times, so at most 500 on the page; beyond that the search and the filters narrow it
 
 
-def what_happened(r) -> tuple[str, str]:
-    """(label, tone) for one stored story."""
+def _day(value: str) -> str:
+    d = Date.fromisoformat(value)
+    return f"{d.strftime('%a')} {d.day} {d.strftime('%b')}"
+
+
+def what_happened(r, picked: dict | None = None) -> tuple[str, str]:
+    """(label, tone) for one stored story. picked: {id: date} of the papers whose list is fixed but not online yet."""
     reason, status = r["reject_reason"] or "", r["status"]
-    if status == "used":
-        if reason.startswith("issue:") and len(reason) == 16:
-            d = Date.fromisoformat(reason[6:])
-            return f"Published {d.strftime('%a')} {d.day} {d.strftime('%b')}", "ok"
-        return "Published", "ok"
+    if reason.startswith("issue:") or status == "used":      # the mark of a paper that is online (desk.mark_published), whatever the status is by now
+        try:
+            return f"Published {_day(reason[6:])}", "ok"
+        except ValueError:
+            return "Published", "ok"
+    if picked and r["id"] in picked:
+        return f"Picked for {_day(picked[r['id']])}", "now"
     if reason.startswith("duplicate_of"):
         return "Duplicate", "muted"
     if reason == "desk:ignored":
         return "You ignored it", "muted"
     if reason.startswith("rules:"):
-        return "Off brief: " + reason.split(":", 1)[1], "muted"
+        return "Off the subject: " + reason.split(":", 1)[1], "muted"
     if status == "expired":
         return "Too old", "muted"
     if status.startswith("selected_"):
@@ -163,7 +171,7 @@ def what_happened(r) -> tuple[str, str]:
     return "Waiting", "now"
 
 
-def all_news(news, stats, q: dict, every: bool = False) -> dict:
+def all_news(news, stats, q: dict, every: bool = False, picked: dict | None = None) -> dict:
     """One screen of All news: the newest `page` * PAGE. With `every`, the download's walk through all of them, 100 at a time."""
     show = q.get("show", "")
     if show not in NEWS_FILTERS:
@@ -198,7 +206,7 @@ def all_news(news, stats, q: dict, every: bool = False) -> dict:
     seen = {r["story"]: r for r in stats.execute(f"SELECT story, SUM(reads) reads, SUM(readers) readers, SUM(secs) secs, SUM(timed) timed, SUM(shares) shares, SUM(sources) sources FROM stories WHERE story IN ({','.join('?' * len(ids))}) GROUP BY story", ids)} if ids else {}
     items = []
     for r in rows:
-        label, tone = what_happened(r)
+        label, tone = what_happened(r, picked)
         s = seen.get(r["id"])
         items.append({"id": r["id"], "title": fp.clean_headline(r["title"], r["source"]), "source": r["source"], "section": fp.SECTIONS.get(r["category"], r["category"]),
                       "link": r["canonical_url"], "fetched_at": r["fetched_at"], "published_at": r["published_at"], "score": r["score"], "what": label, "tone": tone,

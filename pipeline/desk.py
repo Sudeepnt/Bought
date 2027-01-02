@@ -10,6 +10,7 @@ The editor's choices live in their own database (desk.db), so a new intake can n
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sqlite3
@@ -317,6 +318,66 @@ def click_publish(news, desk, date: str, now: datetime) -> list:
     news.executemany("UPDATE articles SET status='used', reject_reason=? WHERE id=?", [(f"issue:{date}", i) for i in ids])
     set_issue(desk, date, state="building", publish_clicked_at=stamp(now), error=None)
     return ids
+
+
+# ---------- which stories were published ----------
+# A paper goes online without anyone pressing Publish (daily_release), and that path wrote nothing about its stories into the
+# news store. So Admin counted no published story at all and called them "too old" (the owner, 2 January 2027). The papers that
+# are online are the truth: every story in one of them carries reject_reason "issue:DATE", whatever its status becomes later
+# (a story older than two days turns "expired" like any other). Admin reads that mark and nothing else.
+
+def published_lists(desk) -> dict:
+    """{date: set of story ids} for every paper that is online: the desk's record of it and the public file, together."""
+    out = {}
+    for r in desk.execute("SELECT date, list FROM issues WHERE state='live'"):
+        try:
+            out[r["date"]] = {str(i) for i in json.loads(r["list"] or "[]")}
+        except ValueError:
+            out[r["date"]] = set()
+    for path in (public_dir() / "issues").glob("*/issue.json"):
+        try:
+            page = json.loads(path.read_text())
+            ids = {str(s["uid"]) for s in page.get("stories") or [] if isinstance(s, dict) and s.get("uid")}
+        except (OSError, ValueError, AttributeError):
+            continue
+        out.setdefault(path.parent.name, set()).update(ids)
+    return out
+
+
+def mark_published(news, desk) -> int:
+    """Write the mark for every story of every paper that is online. Does nothing when no paper changed since the last time
+    (one small read), so every Admin page that shows stories can call it. Returns how many stories it marked."""
+    rows = [[r["date"], r["live_at"], r["list"]] for r in desk.execute("SELECT date, list, live_at FROM issues WHERE state='live' ORDER BY date")]
+    files = sorted([p.parent.name, p.stat().st_mtime_ns] for p in (public_dir() / "issues").glob("*/issue.json"))
+    sign = hashlib.sha256(json.dumps([rows, files]).encode()).hexdigest()
+    try:
+        have = news.execute("SELECT value FROM notes WHERE key='published'").fetchone()
+        if have and have[0] == sign:
+            return 0
+        marked = 0
+        for date, ids in published_lists(desk).items():
+            if len(date) != 10 or not ids:
+                continue
+            reason, ids = f"issue:{date}", sorted(ids)
+            marks = ",".join("?" * len(ids))
+            marked += news.execute(f"UPDATE articles SET reject_reason=? WHERE id IN ({marks}) AND COALESCE(reject_reason,'') NOT LIKE 'issue:%'", (reason, *ids)).rowcount
+            news.execute(f"UPDATE articles SET reject_reason=NULL WHERE reject_reason=? AND status!='used' AND id NOT IN ({marks})", (reason, *ids))      # taken out of that paper afterwards
+        news.execute("INSERT INTO notes VALUES ('published', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (sign,))
+        news.commit()
+        return marked
+    except sqlite3.OperationalError:              # the collector holds the store just now: the next page load does it
+        return 0
+
+
+def picked_for(desk, today: str) -> dict:
+    """{story id: date} for the papers whose list is fixed but which are not online yet."""
+    out = {}
+    for r in desk.execute("SELECT date, list FROM issues WHERE state!='live' AND list IS NOT NULL AND date >= ? ORDER BY date DESC", (today,)):
+        try:
+            out.update({str(i): r["date"] for i in json.loads(r["list"])})
+        except ValueError:
+            continue
+    return out
 
 
 # ---------- what the dashboard shows ----------

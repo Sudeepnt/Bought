@@ -859,6 +859,8 @@ class Handler(RangeHandler):
             return self._send("Bad date", 400, "text/plain")
         now = app.clock()
         news = app.news() if path in ("/admin/dashboard", "/admin/structure", "/admin/news", "/admin/news.csv", "/admin/reports", "/admin/reports.csv", "/admin/algorithm") else None      # the other pages do not read the stories
+        if news is not None:
+            dk.mark_published(news, desk)               # the papers that are online say which stories were published
         s = dk.get_settings(desk)
         common = dict(date=date, stage=dk.stage(desk, date), settings=s, row=dk.issue_row(desk, date), job=app.running_job(desk), now=now, message=q.get("m", ""), error=q.get("e", ""))
         if path in ("/admin", "/admin/"):
@@ -906,7 +908,7 @@ class Handler(RangeHandler):
         if path == "/admin/backup":
             return self._send(dash_pages.backup_page({"last": s.get("copy_downloaded_at"), "point": copies.restore_point(), "supa": supabase_backup.status(now)}, date, common["message"], common["error"]))
         if path == "/admin/news":
-            return self._send(dash_pages.news_page(dash.all_news(news, app.stats.connect(), q), date))
+            return self._send(dash_pages.news_page(dash.all_news(news, app.stats.connect(), q, picked=dk.picked_for(desk, dash.ist_day(now))), date))
         if path == "/admin/news.csv":
             return self._news_csv(news, q)
         if path == "/admin/copy/export":
@@ -1095,8 +1097,9 @@ class Handler(RangeHandler):
         w = csv.writer(out)
         w.writerow(["id", "headline", "section", "source", "link", "published_at", "scraped_at", "what_happened", "readers", "opens", "avg_seconds", "shares", "to_source"])
         page, stats = 1, self.app.stats.connect()
+        picked = dk.picked_for(self.app.desk(), dash.ist_day(self.app.clock()))
         while True:
-            d = dash.all_news(news, stats, {**q, "page": str(page)}, every=True)
+            d = dash.all_news(news, stats, {**q, "page": str(page)}, every=True, picked=picked)
             for x in d["items"]:
                 # a cell starting with = + - @ would run as a formula in a spreadsheet
                 safe = lambda v: "'" + v if isinstance(v, str) and v[:1] in "=+-@\t\r" else v

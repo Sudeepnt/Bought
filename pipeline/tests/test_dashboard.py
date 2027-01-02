@@ -240,3 +240,41 @@ def test_all_news_opens_short_and_grows_and_the_download_still_has_everything(en
     rows = list(csv.reader(io.StringIO(web.call("GET", "/admin/news.csv", cookie=cookie).text)))
     assert len(rows) == 71 and len({r[0] for r in rows[1:]}) == 70                                                         # the download: every story once
     assert "idx_articles_fetched" in {r[1] for r in news.execute("PRAGMA index_list(articles)")}
+
+
+def test_stories_of_a_paper_that_is_online_count_as_published_although_nobody_pressed_publish(env, web):      # noqa: F811
+    """The daily release writes nothing into the news store. All news showed "Published 0" and called those stories too old."""
+    from pipeline import dashboard as dash
+    news, desk = web.app.news(), web.app.desk()
+    news.execute("UPDATE articles SET status='new', reject_reason=NULL")
+    for n in range(12):
+        at = f"2026-11-0{1 + n % 3}T0{n % 10}:00:00Z"
+        news.execute("INSERT INTO articles (id,canonical_url,source,category,source_weight,title,summary,published_at,fetched_at,score,status) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                     (f"pub{n:013x}", f"https://news.test/pub/{n}", "Paper", "AI", 3, f"Paper story {n}", "s", at, at, 1.0, "expired" if n < 4 else "new"))
+    news.commit()
+    ids = [f"pub{n:013x}" for n in range(12)]
+    desk.execute("INSERT OR REPLACE INTO issues (date, state, list, live_at) VALUES ('2026-11-02','live',?, '2026-11-02T19:10:00Z')", (json.dumps(ids[:5]),))      # the desk's record
+    desk.execute("INSERT OR REPLACE INTO issues (date, state, list) VALUES ('2099-01-01','finalized',?)", (json.dumps(ids[8:10]),))                            # fixed, not online yet
+    desk.commit()
+    page = dk.public_dir() / "issues" / "2026-11-03" / "issue.json"                                                                                                # a paper known only from its public file
+    page.parent.mkdir(parents=True, exist_ok=True)
+    page.write_text(json.dumps({"issue": "2026-11-03", "stories": [{"uid": i, "t": "x"} for i in ids[5:8]]}))
+    before = dash.all_news(news, web.app.stats.connect(), {})["counts"]["published"]
+    assert before == 0                                                                                                                                             # the fault, as the owner saw it
+    cookie = web.login()
+    html = web.call("GET", "/admin/news?show=published", cookie=cookie).text
+    assert html.count('<td class="hl">') == 8 and "Published Mon 2 Nov" in html and "Published Tue 3 Nov" in html and "Too old" not in html.split("<table")[1]
+    d = dash.all_news(news, web.app.stats.connect(), {}, picked=dk.picked_for(desk, "2026-11-05"))
+    assert d["counts"]["published"] == 8 and d["counts"]["old"] == 0 and d["counts"]["waiting"] == d["counts"][""] - 8
+    what = {x["id"]: x["what"] for x in d["items"]}
+    assert what[ids[0]] == "Published Mon 2 Nov" and what[ids[9]] == "Picked for Thu 1 Jan" and what[ids[11]] == "Waiting"      # an expired published story is still published
+    flow = dash.news_flow(news, "2026-11-05", 7)
+    assert flow["used"] == 8 and flow["issues"] == 2
+    assert dk.mark_published(news, desk) == 0                                                                                    # nothing changed: nothing written
+    desk.execute("UPDATE issues SET list=? WHERE date='2026-11-02'", (json.dumps(ids[:4]),))                                     # one story taken out of that paper afterwards
+    desk.commit()
+    dk.mark_published(news, desk)
+    assert news.execute("SELECT reject_reason FROM articles WHERE id=?", (ids[4],)).fetchone()[0] is None
+    assert dash.all_news(news, web.app.stats.connect(), {})["counts"]["published"] == 7
+    rows = web.call("GET", "/admin/news.csv?show=published", cookie=cookie).text
+    assert rows.count("Published ") == 7

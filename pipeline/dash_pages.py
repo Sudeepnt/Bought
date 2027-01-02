@@ -247,16 +247,16 @@ def news_page(d: dict, date: str) -> str:
     opt = lambda values, chosen, blank: f'<option value="">{blank}</option>' + "".join(f'<option{" selected" if v == chosen else ""}>{e(v)}</option>' for v in values)
     rows = []
     for s in d["items"]:
-        rows.append(f'<tr><td class="hl"><a href="{pages.safe_link(s["link"])}" target="_blank" rel="noopener noreferrer">{e(s["title"])}</a><small>{e(s["section"])} · {e(s["source"])} · published {pages.utc(s["published_at"])}</small></td>'
-                    f'<td><span class="pill {s["tone"]}">{e(s["what"])}</span></td><td data-l="Scraped">{pages.utc(s["fetched_at"])}</td>'
+        rows.append(f'<tr><td class="hl"><a href="{pages.safe_link(s["link"])}" target="_blank" rel="noopener noreferrer">{e(s["title"])}</a><small>{e(s["section"])} · {e(s["source"])} · at the source {pages.utc(s["published_at"])}</small></td>'
+                    f'<td><span class="pill {s["tone"]}">{e(s["what"])}</span></td><td data-l="Collected">{pages.utc(s["fetched_at"])}</td>'
                     f'<td class="n" data-l="Readers">{num(s["readers"]) if s["reads"] else "–"}</td><td class="n" data-l="Opens">{num(s["reads"]) if s["reads"] else "–"}</td><td class="n" data-l="Avg time">{secs(s["avg_secs"])}</td><td class="n" data-l="Shares">{num(s["shares"]) if s["shares"] else "–"}</td></tr>')
-    table_html = (f'<div class="wrap"><table class="stack"><tr><th>Story</th><th>What happened</th><th>Scraped</th><th class="n">Readers</th><th class="n">Opens</th><th class="n">Avg time</th><th class="n">Shares</th></tr>{"".join(rows)}</table></div>'
+    table_html = (f'<div class="wrap"><table class="stack"><tr><th>Story</th><th>What happened</th><th>Collected</th><th class="n">Readers</th><th class="n">Opens</th><th class="n">Avg time</th><th class="n">Shares</th></tr>{"".join(rows)}</table></div>'
                   if rows else '<p class="empty">No story matches.</p>')
     more = (f'<a class="b g" href="{e(link(page=d["page"] + 1))}">Show {PAGE} more</a>' if d["more"]
             else '<span>Search or pick a section to see older ones.</span>' if len(d["items"]) < d["total"] else "")
     pager = f'<div class="pager more"><span>Showing {num(len(d["items"]))} of {num(d["total"])}</span>{more}</div>' if d["total"] else ""
     csv = "/admin/news.csv?" + urlencode({k: v for k, v in {"show": d["show"], "q": d["q"], "source": d["source"], "section": d["section"]}.items() if v})
-    body = f"""<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1>All news</h1><p class="sub">Every story the funnel has stored, what happened to it, and how readers took it. Newest first.</p></div><a class="b g" href="{e(csv)}">Download as CSV</a></div>
+    body = f"""<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1>All news</h1><p class="sub">Every story that was collected, what happened to it, and how readers took it. Newest first. Published means it is in a paper that is online.</p></div><a class="b g" href="{e(csv)}">Download as CSV</a></div>
 <div data-part><div class="chips">{chips}</div>
 <form method="get" action="/admin/news" class="filters"><input type="hidden" name="show" value="{e(d["show"])}"><input type="search" name="q" value="{e(d["q"])}" placeholder="Search headlines and summaries" aria-label="Search">
 <select name="section" aria-label="Section">{opt(d["sections"], d["section"], "All sections")}</select><select name="source" aria-label="Source">{opt(d["sources"], d["source"], "All sources")}</select><button class="b">Show</button>{f'<a class="b g" href="/admin/news?show={e(d["show"])}">Clear</a>' if d["q"] or d["source"] or d["section"] else ""}</form>
