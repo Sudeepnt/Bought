@@ -301,10 +301,13 @@ def receipt(post, features, now):
         if len(result["data"]) != 1 or result["pagination"]["nextCursor"]:
             raise RelayError("Multiple Instagram jobs found for this briefing.")
         job = result["data"][0]
+    # Zernio stores the profile on each destination. The top-level profile
+    # can be null for published jobs, unlike drafts without a destination.
     if (not ID.fullmatch(job["id"]) or (job_id and job_id != job["id"]) or job["externalId"] != ref
-            or job["profileId"] != pid or len(job["platforms"]) != 1
+            or job["profileId"] not in (None, pid) or len(job["platforms"]) != 1
             or _caption(job["content"]) != _caption(post["text"])
-            or len(job["mediaItems"]) != 1 or job["mediaItems"][0]["type"] != "video"):
+            or len(job["mediaItems"]) != 1 or job["mediaItems"][0]["type"] != "video"
+            or job["mediaItems"][0]["url"] != json.loads(post["media"])["reel"]):
         raise RelayError("The publishing job does not match this Instagram briefing.")
     features["ig_job"] = job["id"]
     target = job["platforms"][0]

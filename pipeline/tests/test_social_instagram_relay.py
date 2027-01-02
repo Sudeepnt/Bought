@@ -137,8 +137,8 @@ def queue(monkeypatch):
             return q.posts[0]
         assert (method, path) == ("POST", "/posts") and dedupe and q.row()["status"] == "submitted"
         q.writes += 1
-        q.posts.append({"id": JOB, "externalId": REF, "content": "caption", "profileId": PID,
-                        "mediaItems": [{"type": "video"}],
+        q.posts.append({"id": JOB, "externalId": REF, "content": "caption", "profileId": None,
+                        "mediaItems": [{"type": "video", "url": "film"}],
                         "platforms": [dict(platform="instagram", accountId=AID, profileId=PID, status=q.state,
                                            platformPostId=REEL, platformPostUrl=PERMALINK)]})
         if q.timeout:
@@ -192,7 +192,7 @@ def test_hold_before_send(queue, broken):
     assert not q.writes and q.row()["status"] not in ("posted", "submitted")
 
 
-@pytest.mark.parametrize("problem", ["failed", "pending", "account", "text", "wrong_video", "photo", "wrong_link"])
+@pytest.mark.parametrize("problem", ["failed", "pending", "account", "profile", "media", "text", "wrong_video", "photo", "wrong_link"])
 def test_require_native_instagram_receipt(queue, problem):
     q = queue
     if problem in ("failed", "pending"):
@@ -201,6 +201,10 @@ def test_require_native_instagram_receipt(queue, problem):
     q.live.append(feed_item())
     if problem == "account":
         q.posts[0]["platforms"][0]["accountId"] = "elsewhere"
+    if problem == "profile":
+        q.posts[0]["platforms"][0]["profileId"] = None
+    if problem == "media":
+        q.posts[0]["mediaItems"][0]["url"] = "wrong-movie"
     if problem == "text":
         q.live[0]["message"] = "other"
     if problem == "wrong_video":
