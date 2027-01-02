@@ -32,6 +32,12 @@ FEATURE_NAMES = {"style": "text style", "category": "section", "hour": "hour (UT
 # rule never ran (inline handlers are refused), so the click did nothing. The script's fingerprint is in server.DESK_CSP.
 SELECT_JS = "document.addEventListener('click',e=>{const t=e.target.closest('textarea.dg[readonly]');if(t)t.select()});"
 
+def instagram_authorize(url):
+    return shell("Instagram setup", "social", f"""<h1>Confirm Instagram access</h1>
+<p class="sub">Only continue as @boughtmediahq. Approve the profile and publishing permissions.</p>
+<div class="card"><a class="b" rel="noopener noreferrer" href="{e(url)}">Continue to Instagram</a></div>""")
+
+
 def instagram_setup(staged, message=""):
     fields = ("""<p>Private key received. Only @boughtmediahq can be connected.</p>
 <button class="b" name="action" value="connect">Connect Instagram for publishing</button>""" if staged else """

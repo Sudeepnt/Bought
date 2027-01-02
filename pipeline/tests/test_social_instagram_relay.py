@@ -50,6 +50,10 @@ def test_credentials_are_write_once_and_never_echoed(tmp_path, monkeypatch):
     assert TEST_KEY not in post(TEST_KEY + "changed")
     assert (tmp_path / "key").read_text() == TEST_KEY
     assert stat.S_IMODE((tmp_path / "key").stat().st_mode) == 0o600
+    monkeypatch.setattr(ig, "login_url", lambda now: "https://www.instagram.com/oauth/?a=1&b=2")
+    body = server._social_post_impl(handler, "/admin/social/instagram-setup", {"action": "connect"}, None, NOW)
+    assert 'rel="noopener noreferrer"' in body and 'href="https://www.instagram.com/oauth/?a=1&amp;b=2"' in body
+    assert TEST_KEY not in body
 
 
 @pytest.mark.parametrize("failure", ["profiles", "features", "account", "redirect", "platform", None])

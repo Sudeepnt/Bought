@@ -1625,7 +1625,9 @@ def _social_post_impl(self, path, form, desk, now):
             return self._send("Not found", 404, "text/plain")
         try:
             if form.get("action") == "connect":
-                return self._redirect(instagram_relay.login_url(now))
+                # A cross-origin redirect after a POST is blocked by form-action 'self'.
+                # Keep that protection and let the owner follow a verified HTTPS link.
+                return self._send(social_pages.instagram_authorize(instagram_relay.login_url(now)))
             instagram_relay.stage_key(now, form.get("relay_key", "").strip())
         except instagram_relay.RelayError as exc:
             return self._send(social_pages.instagram_setup((instagram_relay.STAGE / "key").exists(), str(exc)), 400)
