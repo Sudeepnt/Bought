@@ -50,7 +50,7 @@ def _readiness(rows, conns, cfg, latest=None):
             f'{channels} {"channel" if channels == 1 else "channels"} · {report["scheduled"]} scheduled · '
             f'{report["awaiting"]} awaiting receipts · {report["held"]} on hold</p><div class="daily-networks">'
             f'{group("Delivered all three", report["delivered"])}{group("Still to deliver", report["remaining"])}</div>'
-            '<p class="hint">Only distinct videos with receipts count as confirmed. Scheduled totals exclude manual drafts and channels without publishing access.</p></div>')
+            '<p class="hint">Only distinct videos with receipts count as confirmed. Instagram counts API deliveries only. Manual posts are shown separately. Scheduled totals exclude manual drafts and channels without publishing access.</p></div>')
 
 
 def _schedule(cfg, release):

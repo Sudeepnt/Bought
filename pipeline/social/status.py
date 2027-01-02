@@ -22,6 +22,36 @@ DAILY_CHANNELS = ("discord", "bluesky", "facebook", "instagram", "threads", "pin
                   "youtube", "linkedin", "tiktok", "reddit")
 
 
+def instagram_alert(desk, now):
+    """Show current and recent problems on Home even when the scheduled service exited cleanly."""
+    if not desk.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='social_posts'").fetchone():
+        return None
+    rows = desk.execute("""SELECT p.issue, p.status, p.error, p.features FROM social_posts p
+        JOIN issues i ON i.date=p.issue AND i.state='live'
+        WHERE p.platform='instagram' AND p.kind='roundup' AND i.live_at<=?
+          AND p.scheduled_at BETWEEN ? AND ? AND p.posted_at IS NULL
+          AND (p.status IN ('restricted','failed','skipped')
+            OR (p.status IN ('sending','submitted','planned') AND p.scheduled_at<=?))
+        ORDER BY p.scheduled_at DESC""",
+        (store.stamp(now), store.stamp(now - timedelta(hours=48)), store.stamp(now),
+         store.stamp(now - timedelta(minutes=15)))).fetchall()
+    unresolved, declined = [], 0
+    for row in rows:
+        flags = json.loads(row["features"])
+        if flags.get("delivery_mode") == "manual":
+            continue
+        if row["status"] == "submitted" and flags.get("next_check", "") > store.stamp(now):
+            continue
+        unresolved.append(row)
+        declined += int(str(row["error"] or "").startswith("Instagram 2207085."))
+    if not unresolved:
+        return None
+    count = len(unresolved)
+    note = f" Meta declined publication for {declined} (2207085)." if declined else ""
+    return (f"Instagram has {count} unconfirmed {'Reel' if count == 1 else 'Reels'} due in the past 48 hours."
+            f"{note} Latest affected issue {unresolved[0]['issue']}.")
+
+
 def delivery_summary(posts, connections, cfg, latest=None):
     """Count distinct videos and receipts for one public edition, with no network calls."""
     latest = latest or max((p["issue"] for p in posts), default="")
@@ -33,6 +63,7 @@ def delivery_summary(posts, connections, cfg, latest=None):
         c = by_name.get(platform, {})
         items = [p for p in daily if p["platform"] == platform]
         videos, receipts, native_ids, assets = set(), set(), set(), set()
+        manual_reels = set()
         for p in items:
             if p["status"] != "posted" or not p["external_id"]:
                 continue
@@ -45,6 +76,9 @@ def delivery_summary(posts, connections, cfg, latest=None):
             if platform == "instagram" and (flags.get("ig_container") == p["external_id"]
                     or flags.get("ig_account", brand.IDS["instagram"]) != brand.IDS["instagram"]):
                 continue  # An upload reference or another account is never a Reel receipt.
+            if platform == "instagram" and flags.get("manual_instagram_upload"):
+                manual_reels.add(p["external_id"])
+                continue
             if platform == "youtube" and flags.get("provider") not in ("youtube", "buffer"):
                 continue  # Older uploads did not confirm public visibility.
             video = media.pick_video(platform, json.loads(p["media"]))
@@ -91,6 +125,9 @@ def delivery_summary(posts, connections, cfg, latest=None):
             why = "Check visibility or approval on the existing upload."
         elif "failed" in states:
             why = "Check the upload error in Posts."
+        elif platform == "instagram" and any(p["status"] == "submitted" and
+                json.loads(p["features"]).get("ig_previous_containers") for p in items):
+            why = "Recovery queued. Instagram publication is still unconfirmed."
         elif states.intersection(("sending", "submitted")):
             why = "Awaiting delivery confirmation."
         elif cfg.get("enabled_" + platform) != "1":
@@ -110,6 +147,9 @@ def delivery_summary(posts, connections, cfg, latest=None):
             why = "A delivery slot was missed or skipped."
         else:
             why = "Scheduled" if items else "No videos queued yet."
+        if manual_reels:
+            note = f"{count} via API, {len(manual_reels)} posted manually."
+            why = note if count + len(manual_reels) == 3 else note + " " + why
         result["delivered" if count == 3 else "remaining"].append((platform, count, why))
     return result
 

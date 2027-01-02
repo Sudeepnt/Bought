@@ -733,6 +733,9 @@ class Instagram(Meta):
 
     def post(self, post: dict) -> dict:
         s = self.sel()
+        if post.get("kind") == "roundup" and self.account()["settings"].get("ig_transport") == "reels_url":
+            from . import instagram_upload
+            return instagram_upload.create(self, post)
         vurl, _ = self.video(post)
         if not vurl:
             raise PostError("Instagram: this story has no film")

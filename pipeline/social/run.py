@@ -77,7 +77,7 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
         return 'waiting'
     item = {"id": post["id"], "kind": post["kind"], "text": post["text"], "link": post["link"], "media": json.loads(post["media"]), "now": store.stamp(now).replace("Z", ".000Z")}
     try:
-        if isinstance(net, pf.Reddit) or (isinstance(net, pf.Buffer) and net.name in ("tiktok", "linkedin")):
+        if isinstance(net, (pf.Reddit, pf.Instagram)) or (isinstance(net, pf.Buffer) and net.name in ("tiktok", "linkedin")):
             item.update(issue=post["issue"], position=json.loads(post["features"]).get("position"), target=post["target"])
         if isinstance(net, pf.Net):
             if net.name != post["platform"]:
@@ -109,6 +109,7 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
                 features["organization"] = brand.linkedin_organization()
         if features["provider"] == "instagram" and res.get("instagram_account"):
             features.update(ig_account=res["instagram_account"], ig_container=res["id"],
+                            ig_transport=res.get("ig_transport", "video_url"),
                             next_check=store.stamp(now + timedelta(minutes=1)))
         desk.execute("UPDATE social_posts SET status=?, external_id=?, url=?, features=?, error=? WHERE id=?",
                      (state, res["id"], res.get("url"), json.dumps(features), reason, post["id"]))
@@ -306,6 +307,11 @@ def main():
                 discord_video.warm_next(desk, now, cfg['site_url'], dk.public_dir())
         except Exception:
             log.exception("Discord 1080p preparation failed. The upload will prepare its own copy.")
+        try:
+            from . import instagram_upload
+            instagram_upload.warm_next(desk, now)
+        except Exception as exc:
+            log.warning("Instagram video preparation paused (%s). The due tick will check again.", type(exc).__name__)
         path=dk.out_dir()/'social-worker.json';path.parent.mkdir(parents=True,exist_ok=True)
         report=dict(checked_at=store.stamp(now),result=result,posting_enabled=store.settings(desk)['auto_post']=='1')
         temp=path.with_suffix('.tmp');temp.write_text(json.dumps(report,indent=2));temp.replace(path)

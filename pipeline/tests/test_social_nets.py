@@ -180,6 +180,38 @@ def test_instagram_unified_only_saves_the_pinned_profile_and_keeps_the_page(desk
     assert accounts.get(desk, "facebook") == before
 
 
+@pytest.mark.parametrize("case", ["ok", "no_basic", "wrong_app", "invalid", "extra", "wrong_account", "no_quota"])
+def test_instagram_reconnect_checks_grant_and_pinned_profile_if_asset_list_fails(desk, case):
+    connect(desk, "instagram")
+    previous = accounts.get(desk, "instagram")
+    scopes = list(oauth.LOGINS["instagram"].scopes)
+    if case == "no_basic":
+        scopes.remove("instagram_basic")
+    if case == "extra":
+        scopes.append("ads_management")
+    grant = {"app_id": "other" if case == "wrong_app" else "id-meta", "type": "SYSTEM_USER",
+             "scopes": scopes, "is_valid": case != "invalid"}
+    profile = {"id": "wrong" if case == "wrong_account" else "I1", "username": "boughtmediahq"}
+    r = Router(("GET", "/oauth/access_token", (200, {"access_token": "candidate-secret"})),
+               ("GET", "/me/assigned_instagram_accounts", (400, {"error": {"code": 100, "message": "private"}})),
+               ("POST", "/debug_token", (200, {"data": grant})),
+               ("GET", "/I1?", (200, profile)),
+               ("GET", "/I1/content_publishing_limit?", (400, {"error": {"code": 10}}) if case == "no_quota"
+                else (200, {"data": [{"quota_usage": 1}]})))
+    if case == "ok":
+        assert oauth.connect(desk, NOW, "instagram", SITE, "CODE", None, r) == ["instagram"]
+        assert accounts.get(desk, "instagram")["access_token"] == "candidate-secret"
+    else:
+        with pytest.raises(pf.PostError) as problem:
+            oauth.connect(desk, NOW, "instagram", SITE, "CODE", None, r)
+        assert "private" not in str(problem.value) and "candidate-secret" not in str(problem.value)
+        if case == "no_basic":
+            assert "instagram_basic" in str(problem.value) and not r.find("/I1?")
+        assert accounts.get(desk, "instagram") == previous
+    assert not any("candidate-secret" in call["url"] for call in r.calls)
+    assert formdata(r.find("/debug_token")[0])["method"] == "GET"
+
+
 def test_instagram_missing_publishing_permission_never_replaces_the_existing_connection(desk):
     connect(desk, "instagram", settings={"choice": "I1", "choices": [{"id": "I1", "name": "@boughtmediahq"}], "unified_login": True})
     before = accounts.get(desk, "instagram")
