@@ -7,9 +7,10 @@ gather() changes nothing (it only makes sure the social tables exist, as the Soc
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import date as calendar_date, datetime, time, timedelta, timezone
 from html import escape as e
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from . import daily_release, desk as dk
 from .admin_pages import day, notes, shell
@@ -71,6 +72,7 @@ CSS = """
 .nd.ai{background:#bde0e2;border-color:#62aab0}.nd.pick{background:#fbefb6;border-color:#dfc961;border-radius:999px;padding-left:18px}.nd.ok{background:#e3f1df;border:1px dashed #8fbf8a;border-radius:999px;padding-left:18px}.nd.bad{background:#fbe3e6;border:1px dashed #e3a3ad;border-radius:999px;padding-left:18px}
 .nd.ask{background:none;border:0;box-shadow:none;align-items:center;text-align:center;padding:0 26px}.nd.ask span{white-space:normal;font-size:11px;line-height:1.15}.nd.here{border-color:#e08a7c;box-shadow:0 0 0 3px #fbe3df}
 .st-line{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 14px}.st-line div{background:#fff;border:1px solid var(--rule);border-radius:10px;padding:9px 12px}.st-line span{display:block;font-size:12.5px;color:var(--muted)}.st-line b{font-size:17px;font-variant-numeric:tabular-nums}
+.st-markets{margin:26px 0}.st-markets h2{margin:0 0 6px}.st-markets p{color:var(--muted);font-size:14px;margin:0 0 14px}.st-market-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}.st-market{background:#fff;border:1px solid var(--rule);border-radius:10px;padding:14px}.st-market h3{margin:0 0 10px;font-size:15px}.st-market dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;margin:0;font-size:13px}.st-market dt{color:var(--ink)}.st-market dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .pn{display:none}.pn:target{display:block;position:fixed;z-index:60;right:18px;top:118px;width:min(430px,calc(100vw - 36px));max-height:calc(100dvh - 140px);overflow:auto;background:#fff;border:1px solid var(--rule);border-radius:14px;box-shadow:0 16px 48px rgba(16,24,40,.22);padding:18px 20px 20px}
 .pn h2{margin:0 34px 6px 0;font-size:19px}.pn p{margin:0 0 10px;font-size:14px}.pn .x{position:absolute;right:10px;top:8px;width:36px;height:36px;display:grid;place-items:center;font-size:24px;line-height:1;text-decoration:none;color:var(--muted);border-radius:8px}.pn .x:hover{background:var(--soft);color:var(--ink)}
 .pn dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;margin:0 0 12px;font-size:14px}.pn dt{color:var(--muted)}.pn dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}.pn form{margin-top:12px;border-top:1px solid var(--rule);padding-top:12px}
@@ -306,6 +308,37 @@ def _form(action: str, fields: str, button: str = "Save") -> str:
     return f'<form method="post" action="{action}"><input type="hidden" name="back" value="structure">{fields}<button class="b">{e(button)}</button></form>'
 
 
+MARKETS = (
+    ("Priority · North America", (("US / Canada · Eastern", "America/New_York"), ("US / Canada · Central", "America/Chicago"),
+                                    ("US / Canada · Mountain", "America/Denver"), ("US / Canada · Pacific", "America/Los_Angeles"),
+                                    ("Canada · Atlantic", "America/Halifax"), ("Canada · Newfoundland", "America/St_Johns"))),
+    ("Priority · Western Europe", (("UK / Ireland", "Europe/London"), ("France / Germany / Spain / Italy", "Europe/Paris"),
+                                    ("Netherlands / Belgium", "Europe/Amsterdam"), ("Portugal", "Europe/Lisbon"))),
+    ("Middle East", (("UAE", "Asia/Dubai"), ("Saudi Arabia / Qatar", "Asia/Riyadh"), ("Israel", "Asia/Jerusalem"))),
+    ("Asia", (("India", "Asia/Kolkata"), ("Singapore", "Asia/Singapore"), ("Japan / South Korea", "Asia/Tokyo"))),
+    ("Australia & New Zealand", (("Australia · Perth", "Australia/Perth"), ("Australia · Sydney", "Australia/Sydney"),
+                                    ("New Zealand · Auckland", "Pacific/Auckland"), ("New Zealand · Chatham Islands", "Pacific/Chatham"))),
+)
+
+
+def markets(date: str) -> str:
+    """Compare 9am local on the edition date, including seasonal clock changes."""
+    issue_date = calendar_date.fromisoformat(date)
+    cards = []
+    for title, places in MARKETS:
+        rows = []
+        for label, zone in places:
+            local = datetime.combine(issue_date, time(9), tzinfo=ZoneInfo(zone))
+            universal = local.astimezone(timezone.utc)
+            day_note = " · previous day" if universal.date() < issue_date else " · next day" if universal.date() > issue_date else ""
+            rows.append(f'<dt>{e(label)}</dt><dd>{universal:%H:%M} UTC{day_note}</dd>')
+        cards.append(f'<section class="st-market"><h3>{e(title)}</h3><dl>{"".join(rows)}</dl></section>')
+    return (f'<section class="st-markets" aria-labelledby="market-heading"><h2 id="market-heading">9 a.m. around the world</h2>'
+            f'<p>Local 9:00 a.m. on {e(day(date))}, shown in UTC. Times reflect daylight saving on that date. '
+            'Countries with multiple time zones use regional examples. This is a planning reference; it does not change the schedule above.</p>'
+            f'<div class="st-market-grid">{"".join(cards)}</div></section>')
+
+
 MAC = '<p class="todo">The writing and the films are still made on your Mac. If you change a time, tell Codex too, because its own timetable does not move by itself.</p>'
 
 
@@ -421,5 +454,5 @@ def page(d: dict, message: str = "", error: str = "") -> str:
     older = (f' The numbers on the buckets are from the paper of {day(ed["date"])}: the paper of {day(d["date"])} has not been collected and checked yet.' if ed and ed["date"] != d["date"] else "")
     body = (f'{notes(message, error)}<h1>Structure</h1><p class="sub">How Bought works, for the paper of {day(d["date"])}.{soon} Press a step to see its numbers or change its time.{older}</p>'
             f'{drawing(d)}<p class="hint" style="margin-bottom:16px">Move the map sideways to see all of it. Green lines: what feeds the algorithm, and where a spare comes from. '
-            f'Every time is UTC, and a time changed here is the time the server works by.</p><div class="st-line">{strip}</div>{panels(d)}')
+            f'Every time is UTC, and a time changed here is the time the server works by.</p><div class="st-line">{strip}</div>{markets(d["date"])}{panels(d)}')
     return shell("Structure", "structure", f"<style>{CSS}</style>" + body, d["date"])
