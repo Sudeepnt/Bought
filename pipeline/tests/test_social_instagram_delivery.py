@@ -1,4 +1,5 @@
 """Exercise actual daily Instagram queue transitions with a fake Meta endpoint."""
+import json
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlsplit
 
@@ -19,6 +20,7 @@ class Meta:
         self.uploads, self.requests, self.recent = 0, [], []
         self.status_reads, self.next_page = 0, False
         self.state, self.answers, self.link = "FINISHED", [], REEL
+        self.previous = "FINISHED"
 
     def __call__(self, method, url, headers=None, raw=None, **kwargs):
         path = urlsplit(url).path
@@ -32,6 +34,8 @@ class Meta:
             if path.endswith("/123"):
                 self.status_reads += 1
                 return 200, {"status_code": self.state}, {}
+            if path.endswith("/987"):
+                return 200, {"id": "987", "status_code": self.previous}, {}
             if path.endswith("/456"):
                 if not self.link:
                     raise pf.PostError("lookup unavailable")
@@ -42,7 +46,12 @@ class Meta:
             self.uploads += 1
             return 200, {"id": "123"}, {}
         if method == "POST" and path.endswith("/" + ID + "/media_publish"):
-            self.requests.append(parse_qs(raw.decode())["creation_id"][0])
+            if raw is None:
+                assert headers["Authorization"] == "Bearer fake_credential"
+                assert set(kwargs["body"]) == {"creation_id"}
+                self.requests.append(kwargs["body"]["creation_id"])
+            else:
+                self.requests.append(parse_qs(raw.decode())["creation_id"][0])
             answer = self.answers.pop(0) if self.answers else (200, {"id": "456"})
             if isinstance(answer, Exception):
                 raise answer
@@ -89,6 +98,26 @@ def test_restart_keeps_the_same_upload_until_permanent_receipt(job):
     row = tick(2)
     assert (row["status"], row["external_id"], row["url"]) == ("posted", "456", REEL)
     assert tick(3)["status"] == "posted" and graph.requests == ["123"] and graph.uploads == 1
+
+
+@pytest.mark.parametrize("reason", ["clear", "published", "pending", "unknown_reel", "page_two", "wrong_id", "same"])
+def test_replacement_checks_prior_receipts_and_other_reels_at_send_time(job, reason):
+    d, graph, tick = job
+    original = "123" if reason == "same" else "invalid" if reason == "wrong_id" else "987"
+    features = json.loads(d.execute("SELECT features FROM social_posts").fetchone()[0])
+    features.update(ig_previous_containers=[original], ig_transport="reels_url")
+    d.execute("UPDATE social_posts SET features=?", (json.dumps(features),))
+    if reason == "published":
+        graph.previous = "PUBLISHED"
+    if reason == "pending":
+        graph.previous = "IN_PROGRESS"
+    if reason == "unknown_reel":
+        graph.recent = [published_reel(caption="Different text", timestamp=store.stamp(DUE))]
+    if reason == "page_two":
+        graph.next_page = True
+    assert tick(1)["status"] == ("posted" if reason == "clear" else "restricted")
+    tick(3)
+    assert graph.requests == (["123"] if reason == "clear" else [])
 
 
 def test_2207085_is_rechecked_once_after_backoff(job):

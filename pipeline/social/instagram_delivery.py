@@ -26,7 +26,7 @@ def _note_rejection(error, retry, token):
         2 if retry else 1, transient if type(transient) is bool else "unknown", trace)
 
 
-def _clear_for_retry(net, selected, post, since):
+def _clear_for_retry(net, selected, post, since, *, known_videos=None):
     """A retry requires both a ready container and an unambiguous recent feed."""
     data = net.gcall("GET", selected["id"] + "/media", "Instagram recent Reels", selected["token"],
                      {"fields": "id,timestamp,caption,media_type", "limit": 25, "since": int(since.timestamp())})
@@ -37,7 +37,27 @@ def _clear_for_retry(net, selected, post, since):
         at = datetime.fromisoformat(item["timestamp"].replace("Z", "+00:00"))
         if at >= since and (not item.get("caption") or item["caption"].strip() == caption):
             return False
+        if (known_videos is not None and at >= since and item.get("media_type") != "IMAGE"
+                and item.get("id") not in known_videos):
+            return False
     return True
+
+
+def _clear_for_replacement(desk, net, selected, post, previous, since):
+    """An operator-approved replacement must still be clear on the actual send tick."""
+    if not isinstance(previous, list) or not 1 <= len(previous) <= 6:
+        return False
+    for old in previous:
+        if not isinstance(old, str) or not RECEIPT.fullmatch(old) or old == post["external_id"]:
+            return False
+        state = net.gcall("GET", old, "Instagram prior upload", selected["token"], {"fields": "status_code"})
+        if state.get("id") != old or state.get("status_code") not in {"FINISHED", "ERROR", "EXPIRED"}:
+            return False
+    known = {row[0] for row in desk.execute("""
+        SELECT external_id FROM social_posts WHERE platform='instagram' AND issue=? AND kind='roundup'
+            AND id!=? AND status='posted' AND posted_at IS NOT NULL AND external_id IS NOT NULL
+    """, (post["issue"], post["id"]))}
+    return _clear_for_retry(net, selected, post, since, known_videos=known)
 
 
 def recover_receipt(desk, net, now, stale_hours):
@@ -128,7 +148,7 @@ def finish(desk, post, features, net, now, stale_hours):
     scheduled = store.parse(post["scheduled_at"])
     if now < scheduled:
         return
-    live = desk.execute("SELECT date FROM issues WHERE state='live' AND live_at<=? ORDER BY live_at DESC LIMIT 1",
+    live = desk.execute("SELECT date,live_at FROM issues WHERE state='live' AND live_at<=? ORDER BY live_at DESC LIMIT 1",
                         (store.stamp(now),)).fetchone()
     if not live or live["date"] != post["issue"] or now - scheduled > timedelta(hours=stale_hours):
         return hold("Instagram upload is outside the current edition or posting window.")
@@ -149,9 +169,13 @@ def finish(desk, post, features, net, now, stale_hours):
             if features["checks"] >= 5:
                 return hold("Instagram is still processing the saved upload. Check it before retrying.")
             return later(1)
-        if state != "FINISHED":
+        if state != "FINISHED" or progress.get("id", container) != container:
             return hold(UNCONFIRMED if state == "PUBLISHED" else "Instagram did not confirm a ready upload.")
-        if retry and not _clear_for_retry(net, selected, post, scheduled):
+        if "ig_previous_containers" in features:
+            if not _clear_for_replacement(desk, net, selected, post, features["ig_previous_containers"],
+                                          store.parse(live["live_at"])):
+                return hold(UNCONFIRMED)
+        elif retry and not _clear_for_retry(net, selected, post, scheduled):
             return hold(UNCONFIRMED)
     except (pf.PostError, KeyError, ValueError, AttributeError, TypeError):
         return later(5)  # only read operations have happened
@@ -165,8 +189,13 @@ def finish(desk, post, features, net, now, stale_hours):
     claimed = " WHERE id=? AND status='sending' AND external_id=?"
     key = (post["id"], container)
     try:
-        code, response, _ = net.http("POST", net.graph() + "/" + selected["id"] + "/media_publish",
-                                     headers=pf.FORM, raw=pf.form({"creation_id": container, "access_token": selected["token"]}))
+        endpoint = net.graph() + "/" + selected["id"] + "/media_publish"
+        if features.get("ig_transport") == "reels_url":
+            code, response, _ = net.http("POST", endpoint, headers={"Authorization": "Bearer " + selected["token"]},
+                                         body={"creation_id": container})
+        else:
+            code, response, _ = net.http("POST", endpoint, headers=pf.FORM,
+                                         raw=pf.form({"creation_id": container, "access_token": selected["token"]}))
     except Exception:
         code, response = 0, {}
     payload = response if isinstance(response, dict) else {}

@@ -1,3 +1,18 @@
+## Owner handoff and Instagram publishing — 2 January 2027
+
+Mac Codex can prepare the editorial copy and send the newspaper handoff.
+After handoff the VPS owns production, checks, release and distribution of
+all three videos. No desktop upload, browser posting or agent-driven send
+is a fallback. Use the existing VPS social worker and the official Instagram
+API for @boughtmediahq. Keep credentials and all media transfers on the VPS.
+
+Keep each video's scheduled time, upload ID and permanent post receipt
+separate. A processed upload is still unpublished. Report manual posts
+separately from API deliveries. Surface a rejected publication in Social
+with its stage and provider error code. Retain support references privately.
+Check the remote container and account feed before a recovery. Never
+duplicate a published video, batch missed videos or retry an uncertain write.
+
 ## LinkedIn distribution — 31 December 2026
 
 Publish the three current daily briefings as native videos on the verified
