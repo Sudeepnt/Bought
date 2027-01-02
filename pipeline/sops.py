@@ -14,9 +14,9 @@ TITLE = "Bought: standard operating procedures"
 INTRO = (
     "An SOP (standard operating procedure) says how one operation of Bought is done the same way every day, who is responsible "
     "for it, and what happens when something goes wrong.",
-    "Most steps below are done by the server, not by people. One pipeline on the server collects, checks and picks the news "
-    "with rules and statistics. It uses no AI, and there are no separate AI agents. The writing and the three films are made "
-    "by Codex on the owner's Mac. All times are UTC.",
+    "The server collects and checks news using rules and statistics. An editorial AI or operator reviews sources and writes the articles and scripts. "
+    "Server software can produce narration, captions and videos; the January 2 edition used manually started server jobs. "
+    "Fully unattended server production is not yet verified or enabled. All times are UTC.",
     "Each SOP is marked \"in use\" when the system does all of it today, or \"partly\" with a line that says exactly what is not built.",
 )
 
@@ -165,7 +165,7 @@ SOPS = (
                "switches it on in Admin, Settings, Algorithm. It compares headlines, so it can miss a false story and can mark a true one.",
         "objective": "Make sure every story in the paper is a real and current report from a known source, with enough of the original text to write from.",
         "trigger": "Together with the selection, on the best 200 stories first. Again when a story is replaced, when the paper is staged, and at the release.",
-        "responsible": "The server does the page checks. The writer (Codex on the owner's Mac) reads each original report before writing. "
+        "responsible": "The server does the page checks. The editorial writer reviews each original report before writing. "
                        "The owner decides doubtful cases.",
         "inputs": [
             "The approved source list with its trust levels.",
@@ -226,12 +226,12 @@ SOPS = (
         "id": "SOP-004",
         "name": "Content creation and quality control",
         "status": "partly",
-        "gap": "The writing and the three films are made by Codex on the owner's Mac. The server's own production worker is built "
-               "but switched off until a full private run has passed on the server.",
+        "gap": "The production worker is built but is switched off until a full private run has passed. Recent films were rendered on the server "
+               "using manually started jobs; an entirely unattended end-to-end server run is not yet established.",
         "objective": "Turn the 50 chosen reports into Bought's own articles, three films and the Listen audio, and prove the paper is complete before it can go online.",
         "trigger": "The list of 50 is fixed and the server has written `editorial-input.json`. The status is then `awaiting_editorial`.",
-        "responsible": "Codex on the owner's Mac writes the articles and makes the three films. The server puts the paper together "
-                       "and runs the checks. There is no AI on the server.",
+        "responsible": "The editorial AI or operator reviews sources and writes the articles and scripts. Server software produces the media, "
+                       "assembles the paper and runs checks. Recent server production required manually started jobs.",
         "inputs": [
             "`editorial-input.json`: the 50 stories with the text of their original reports, and the spares.",
             "The rules in `DAILY_EDITION.md`, `PRE_PUBLICATION_CHECKLIST.md` and `VIDEO_RULES.md`.",
@@ -242,9 +242,9 @@ SOPS = (
             "then \"What happened\" and \"Why it matters\", then the detail.",
             "It checks every amount, scale and currency against the original report.",
             "It writes the spares in the same way and keeps them apart from the paper.",
-            "It makes three films of ten stories each from the first 30 stories: Technology and Geopolitics, Technology and Launches, Business and Founders.",
-            "It makes the Listen audio with one chapter for every article.",
-            "It hands in `editorial-plan.json`. The server builds the paper from it (status `assembling`).",
+            "The editorial plan groups 30 different stories into three films: Technology and Geopolitics, Technology and Launches, Business and Founders.",
+            "Server media software creates the film narration, captions and rendered videos, and Listen audio with one chapter per article.",
+            "The editorial plan is handed in as `editorial-plan.json`. The server builds the paper from it (status `assembling`).",
             "The server checks the whole paper (status `validating`): the count, the articles, the three films, Listen and the files.",
             "When every check passes, the server stages the paper privately with a fingerprint of every file (status `ready`).",
         ],
@@ -264,10 +264,11 @@ SOPS = (
         ],
         "exceptions": [
             "A story fails the writer's review: it is replaced (SOP-005).",
+            "The server production worker can retry failed steps with a delay when enabled. Manual server jobs can also be restarted by an operator; the log does not always identify who restarted one.",
             "A check fails: the status becomes `blocked` with the reason, Admin, Home shows it, and the last complete paper stays online.",
             "The paper is not ready three hours before the release: the miss is recorded. A late paper can still go out once it passes every check.",
         ],
-        "human": "Today the owner's Mac must be on for Codex to write and to make the films. The software checks counts, fields, files "
+        "human": "An operator may need to start or repair the current server production jobs and arrange editorial review. The software checks counts, fields, files "
                  "and dates. It cannot judge meaning, a natural voice or how a film looks, so reading the articles and watching the "
                  "films stays a review task. No single automatic check proves every point of the checklist.",
         "kpis": [
@@ -630,7 +631,7 @@ SOPS = (
             "It replaces failed stories (SOP-005). It rebuilds a release that failed only because a story became too old (SOP-006).",
             "What it cannot fix it shows on Admin, Home with the reason.",
             "The owner reads the alert and, if needed, the log.",
-            "A problem in the articles or films is fixed by Codex on the Mac. A problem on the server is fixed in the owner's own session on the server.",
+            "An operator or coding session investigates problems in the articles, media or server and fixes the cause before resuming.",
             "After the fix, the next pass goes on from where it stopped.",
         ],
         "rules": [

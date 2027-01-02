@@ -62,7 +62,7 @@ details.card>summary,details.more>summary{cursor:pointer;font-weight:650;font-si
 # A table marked "stack" becomes a list: each row a block, each number with its column's name (data-l) beside it.
 PHONE = """@media (max-width:640px){
 html{-webkit-text-size-adjust:100%}main{padding:14px 12px 56px}.card{padding:15px 14px;margin-bottom:12px}h1{font-size:24px}
-header.top .in{padding:0 8px;gap:0 2px}header.top .in>b{display:none}header.top nav{gap:0;min-width:0}header.top a{padding:15px 8px 13px;font-size:15px;white-space:nowrap}header.top button{padding:14px 4px;font-size:13.5px}
+header.top .in{padding:0 8px;gap:0 2px}header.top .in>b{display:none}header.top nav{gap:0;min-width:0;overflow-x:auto}header.top a{padding:15px 8px 13px;font-size:15px;white-space:nowrap}header.top button{padding:14px 4px;font-size:13.5px}
 .subnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin-bottom:14px}.subnav a{padding:11px 4px;border-radius:10px;text-align:center}
 input,select,textarea,textarea.dg{font-size:16px;min-width:0}input,select{min-height:46px}input[type=checkbox]{flex:none;width:22px;height:22px;min-height:0;margin:0}
 main .card input:not([type=checkbox]):not([type=radio]),main .filters input,main .filters select,main .card select{width:100%!important;max-width:none!important}
@@ -83,8 +83,8 @@ label.chk{display:flex;align-items:center;gap:9px;margin:6px 0;font-size:14px}ma
 }@media (max-width:350px){header.top a{padding:15px 5px 13px;font-size:14px}header.top button{font-size:13px}.range a{padding:11px 7px;font-size:13px}}"""
 
 
-TABS = (("dash", "/dashboard", "Home"), ("structure", "/structure", "Structure"), ("social", "/social", "Social"), ("settings", "/settings", "Settings"))
-SETTINGS_TABS = (("settings", "/settings", "Times"), ("readers", "/readers", "Emails"), ("sources", "/sources", "Sources"), ("news", "/news", "All news"), ("reports", "/reports", "Reports"), ("algorithm", "/algorithm", "Algorithm"), ("sops", "/sops", "SOPs"), ("ads", "/ads", "Ads"), ("backup", "/backup", "Backup"))
+TABS = (("dash", "/dashboard", "Home"), ("structure", "/structure", "Structure"), ("sops", "/sops", "SOPs"), ("social", "/social", "Social"), ("settings", "/settings", "Settings"))
+SETTINGS_TABS = (("settings", "/settings", "Times"), ("readers", "/readers", "Emails"), ("sources", "/sources", "Sources"), ("news", "/news", "All news"), ("reports", "/reports", "Reports"), ("algorithm", "/algorithm", "Algorithm"), ("ads", "/ads", "Ads"), ("backup", "/backup", "Backup"))
 
 
 def _links(items, active: str) -> str:
