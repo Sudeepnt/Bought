@@ -144,7 +144,7 @@ def test_home_has_the_main_numbers_and_the_rest_moved_to_settings(env, web, monk
     assert web.call("GET", "/admin/dashboard?days=9999", cookie=cookie).status == 200      # an odd range falls back to 30 days
 
     news = web.call("GET", "/admin/news?show=published&q=launch", cookie=cookie)
-    assert news.status == 200 and "Big launch" in news.text and "<img src=x" not in news.text and "Published Thu 5 Nov" in news.text
+    assert news.status == 200 and "Big launch" in news.text and "<img src=x" not in news.text and "In the paper of Thu 5 Nov" in news.text
     assert "Story 1" not in news.text
 
 
@@ -263,11 +263,12 @@ def test_stories_of_a_paper_that_is_online_count_as_published_although_nobody_pr
     assert before == 0                                                                                                                                             # the fault, as the owner saw it
     cookie = web.login()
     html = web.call("GET", "/admin/news?show=published", cookie=cookie).text
-    assert html.count('<td class="hl">') == 8 and "Published Mon 2 Nov" in html and "Published Tue 3 Nov" in html and "Too old" not in html.split("<table")[1]
+    assert html.count('<td class="hl">') == 8 and "In the paper of Mon 2 Nov" in html and "In the paper of Tue 3 Nov" in html and "too old" not in html.split("<table")[1].lower()
     d = dash.all_news(news, web.app.stats.connect(), {}, picked=dk.picked_for(desk, "2026-11-05"))
     assert d["counts"]["published"] == 8 and d["counts"]["old"] == 0 and d["counts"]["waiting"] == d["counts"][""] - 8
-    what = {x["id"]: x["what"] for x in d["items"]}
-    assert what[ids[0]] == "Published Mon 2 Nov" and what[ids[9]] == "Picked for Thu 1 Jan" and what[ids[11]] == "Waiting"      # an expired published story is still published
+    what = {x["id"]: (x["tag"], x["what"]) for x in d["items"]}
+    assert what[ids[0]] == ("Published", "In the paper of Mon 2 Nov")                                 # an expired published story is still published
+    assert what[ids[9]] == ("Picked", "For the paper of Thu 1 Jan, not online yet") and what[ids[11]] == ("Waiting", "Fresh, not yet decided")
     flow = dash.news_flow(news, "2026-11-05", 7)
     assert flow["used"] == 8 and flow["issues"] == 2
     assert dk.mark_published(news, desk) == 0                                                                                    # nothing changed: nothing written
@@ -277,4 +278,54 @@ def test_stories_of_a_paper_that_is_online_count_as_published_although_nobody_pr
     assert news.execute("SELECT reject_reason FROM articles WHERE id=?", (ids[4],)).fetchone()[0] is None
     assert dash.all_news(news, web.app.stats.connect(), {})["counts"]["published"] == 7
     rows = web.call("GET", "/admin/news.csv?show=published", cookie=cookie).text
-    assert rows.count("Published ") == 7
+    assert rows.count("Published,In the paper of ") == 7
+
+def test_every_story_says_what_happened_to_it_and_why_instead_of_too_old(env, web):      # noqa: F811
+    """All news said "Too old" for nearly everything. The papers' own records hold the real reasons (the owner, 2 January 2027)."""
+    from pipeline import dashboard as dash, fates
+    news, desk = web.app.news(), web.app.desk()
+    news.execute("UPDATE articles SET status='new', reject_reason=NULL")      # the fixture's own stories: all fresh
+    there = news.execute("SELECT COUNT(*) FROM articles").fetchone()[0]
+    def story(uid, status="expired", reason=None, published="2026-11-03T08:00:00Z", fetched="2026-11-03T09:00:00Z"):
+        news.execute("INSERT INTO articles (id,canonical_url,source,category,source_weight,title,summary,published_at,fetched_at,score,status,reject_reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                     (uid, f"https://news.test/f/{uid}", "Paper", "AI", 3, f"Story {uid}", "s", published, fetched, 1.0, status, reason))
+    for uid in ("spare", "passed", "thin", "undated", "lowscore", "pub"):
+        story(uid)
+    story("late", published="2026-10-20T08:00:00Z")                        # ten days old when it was collected
+    story("early", published="2026-10-01T08:00:00Z", fetched="2026-10-01T09:00:00Z")      # before any record was kept
+    story("offsub", reason="rules:not_tech")
+    story("dup", reason="duplicate_of:pub")
+    story("fresh", status="new", published="2026-11-05T08:00:00Z", fetched="2026-11-05T09:00:00Z")
+    news.commit()
+    base = dk.out_dir() / "issues" / "2026-11-04"
+    base.mkdir(parents=True, exist_ok=True)
+    (base / "candidate-check.json").write_text(json.dumps({"issue": "2026-11-04", "ranked_candidates": ["spare", "passed", "thin", "undated", "pub"],
+        "dated_candidate_ids": ["spare", "passed", "pub"], "excluded": {"thin": "thin_source", "undated": "no_original_timestamp"}}))
+    (base / "spares.json").write_text(json.dumps({"issue": "2026-11-04", "spares": [{"id": "spare", "title": "x"}]}))
+    desk.execute("INSERT OR REPLACE INTO issues (date, state, list, live_at) VALUES ('2026-11-04','live',?, '2026-11-04T19:10:00Z')", (json.dumps(["pub"]),))
+    desk.commit()
+    cookie = web.login()
+    html = web.call("GET", "/admin/news", cookie=cookie).text                 # opening the page reads the records
+    d = dash.all_news(news, web.app.stats.connect(), {})
+    what = {x["id"]: (x["tag"], x["what"]) for x in dash.all_news(news, web.app.stats.connect(), {"page": "9"})["items"] if x["source"] == "Paper"}
+    assert what == {
+        "pub": ("Published", "In the paper of Wed 4 Nov"),
+        "spare": ("Accepted", "Prepared as a spare for the paper of Wed 4 Nov, not needed"),
+        "passed": ("Accepted", "Passed the source check for the paper of Wed 4 Nov, other stories scored higher"),
+        "thin": ("Rejected", "Source check for the paper of Wed 4 Nov: too little text on its original page"),
+        "undated": ("Rejected", "Source check for the paper of Wed 4 Nov: no date on its original page"),
+        "lowscore": ("Rejected", "Scored too low: not among the best stories checked for a paper"),
+        "late": ("Rejected", "Already older than two days when it was collected"),
+        "early": ("Not picked", "No reason was kept at that time"),
+        "offsub": ("Rejected", "Off the subject: not tech"),
+        "dup": ("Rejected", "Duplicate: we already had this story"),
+        "fresh": ("Waiting", "Fresh, not yet decided"),
+    }
+    c = d["counts"]
+    assert {k: v for k, v in c.items() if k} == {"published": 1, "waiting": 1 + there, "accepted": 2, "check": 2, "low": 1, "off": 1, "duplicate": 1, "ignored": 0, "old": 1, "unrecorded": 1}
+    assert sum(v for k, v in c.items() if k) == c[""] == 11 + there                                     # every story is in exactly one group
+    assert "Too old</span>" not in html and "too little text on its original page" in html and ">Rejected: source check<i>2</i>" in html
+    assert fates.mark(news) == 0                                                                  # nothing changed: nothing read again
+    assert html.count('class="pill bad">Rejected<') == 6 and 'class="pill ok">Published<' in html
+    only = web.call("GET", "/admin/news?show=check", cookie=cookie).text
+    assert only.count('<td class="hl">') == 2

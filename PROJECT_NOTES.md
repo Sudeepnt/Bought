@@ -447,3 +447,13 @@ it on every load. Admin counts a story as published by that mark (`dashboard.PUB
 two days turns `expired` like any other and must not show as "Too old". A story on a fixed list that is not online yet shows "Picked for DATE"
 (`desk.picked_for`). In SQL, write `COALESCE(reject_reason,'')` before `LIKE`: with a bare NULL, `NOT (...)` drops the row.
 
+## What happened to a story, and why (2 January 2027)
+
+All news said "Too old" for nearly every story, because a story that is never picked simply ages out (`scoring` turns everything older than two days
+`expired`) and the reason was not on it. The reasons exist in each paper's own records: `out/issues/DATE/*-check.json` (the stories whose original pages
+were opened, and why one failed) and the spares. `fates.mark(news)` writes them onto the story (`articles.fate`, `fate_issue`: `spare`, `passed`,
+`failed:REASON`, or `unrecorded` for stories from before the first paper that kept such records), only when a record changed. `dashboard.what_happened`
+turns all of it into a tag (Published, Picked, Accepted, Rejected, Waiting, Not picked) and one plain reason, and `NEWS_FILTERS` are groups that add
+up to Everything (a test checks that). A story that aged out with nothing on it was never among the best of its day: "Scored too low". "Too old" is
+left only for a story that was already older than two days when it was collected.
+

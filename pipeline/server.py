@@ -46,6 +46,7 @@ from . import r2
 from .production import panel as production_panel
 from .social import run as social_run, store as social_store
 from . import social_pages
+from . import fates
 from . import source_pages as spages, sourcelist, tips as tipbox
 
 ROOT = dk.ROOT
@@ -861,6 +862,7 @@ class Handler(RangeHandler):
         news = app.news() if path in ("/admin/dashboard", "/admin/structure", "/admin/news", "/admin/news.csv", "/admin/reports", "/admin/reports.csv", "/admin/algorithm") else None      # the other pages do not read the stories
         if news is not None:
             dk.mark_published(news, desk)               # the papers that are online say which stories were published
+            fates.mark(news)                            # and each paper's own records say what its checks decided, and why
         s = dk.get_settings(desk)
         common = dict(date=date, stage=dk.stage(desk, date), settings=s, row=dk.issue_row(desk, date), job=app.running_job(desk), now=now, message=q.get("m", ""), error=q.get("e", ""))
         if path in ("/admin", "/admin/"):
@@ -1095,7 +1097,7 @@ class Handler(RangeHandler):
     def _news_csv(self, news, q):
         out = io.StringIO()
         w = csv.writer(out)
-        w.writerow(["id", "headline", "section", "source", "link", "published_at", "scraped_at", "what_happened", "readers", "opens", "avg_seconds", "shares", "to_source"])
+        w.writerow(["id", "headline", "section", "source", "link", "published_at", "scraped_at", "tag", "what_happened", "readers", "opens", "avg_seconds", "shares", "to_source"])
         page, stats = 1, self.app.stats.connect()
         picked = dk.picked_for(self.app.desk(), dash.ist_day(self.app.clock()))
         while True:
@@ -1103,7 +1105,7 @@ class Handler(RangeHandler):
             for x in d["items"]:
                 # a cell starting with = + - @ would run as a formula in a spreadsheet
                 safe = lambda v: "'" + v if isinstance(v, str) and v[:1] in "=+-@\t\r" else v
-                w.writerow([x["id"], safe(x["title"]), x["section"], safe(x["source"]), x["link"], x["published_at"], x["fetched_at"], x["what"], x["readers"], x["reads"], x["avg_secs"] or "", x["shares"], x["sources"]])
+                w.writerow([x["id"], safe(x["title"]), x["section"], safe(x["source"]), x["link"], x["published_at"], x["fetched_at"], x["tag"], x["what"], x["readers"], x["reads"], x["avg_secs"] or "", x["shares"], x["sources"]])
             if page >= d["pages"] or page >= 500:
                 break
             page += 1

@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from deploy.backup import snapshots
 
-from . import desk as dk
+from . import desk as dk, fates
 from .funnel import publish as fp
 
 UTC = timezone.utc
@@ -130,15 +130,23 @@ def server(desk, now: datetime) -> dict:
 # ---------- every news ----------
 
 PUBLISHED = "(COALESCE(reject_reason,'') LIKE 'issue:%' OR status='used')"      # in a paper that is online: desk.mark_published writes the mark
-NEWS_FILTERS = {
+FRESH = "status IN ('new','selected_prime','selected_card','selected_glance')"
+AGED = "status='expired' AND reject_reason IS NULL AND fate IS NULL"      # aged out with nothing written on it
+NEWS_FILTERS = {                                 # every story is in exactly one of these, besides Everything (a test adds them up)
     "": ("Everything", "1"),
     "published": ("Published", PUBLISHED),
-    "waiting": ("Waiting for a paper", f"status IN ('new','selected_prime','selected_card','selected_glance') AND NOT ({PUBLISHED})"),
-    "off": ("Off the subject", "reject_reason LIKE 'rules:%'"),
-    "duplicate": ("Duplicates", "reject_reason LIKE 'duplicate_of%'"),
-    "ignored": ("You ignored", "reject_reason = 'desk:ignored'"),
-    "old": ("Too old", "status='expired' AND reject_reason IS NULL"),
+    "waiting": ("Waiting", f"{FRESH} AND reject_reason IS NULL AND fate IS NULL"),
+    "accepted": ("Accepted, not needed", f"fate IN ('passed','spare') AND NOT {PUBLISHED} AND reject_reason IS NULL"),
+    "check": ("Rejected: source check", f"fate LIKE 'failed:%' AND NOT {PUBLISHED} AND reject_reason IS NULL"),
+    "low": ("Rejected: scored too low", f"{AGED} AND NOT ({fates.OLD_ON_ARRIVAL})"),
+    "off": ("Rejected: off the subject", "reject_reason LIKE 'rules:%'"),
+    "duplicate": ("Rejected: duplicate", "reject_reason LIKE 'duplicate_of%'"),
+    "ignored": ("Rejected: by you", "reject_reason = 'desk:ignored'"),
+    "old": ("Rejected: too old", f"{AGED} AND {fates.OLD_ON_ARRIVAL}"),
+    "unrecorded": ("No reason kept", f"fate = 'unrecorded' AND NOT {PUBLISHED} AND reject_reason IS NULL"),
 }
+
+
 PAGE = 20                 # All news opens with this many and grows by as many with each "Show more" (the owner, 1 January 2027; it was 100 at once)
 MOST = 25                 # times, so at most 500 on the page; beyond that the search and the filters narrow it
 
@@ -148,27 +156,49 @@ def _day(value: str) -> str:
     return f"{d.strftime('%a')} {d.day} {d.strftime('%b')}"
 
 
-def what_happened(r, picked: dict | None = None) -> tuple[str, str]:
-    """(label, tone) for one stored story. picked: {id: date} of the papers whose list is fixed but not online yet."""
-    reason, status = r["reject_reason"] or "", r["status"]
+def _paper(value) -> str:
+    try:
+        return f"the paper of {_day(value)}"
+    except (TypeError, ValueError):
+        return "a paper"
+
+
+def what_happened(r, picked: dict | None = None) -> tuple[str, str, str]:
+    """(tag, tone, reason) for one stored story: Published, Picked, Accepted, Rejected or Waiting, and why.
+    picked: {id: date} of the papers whose list is fixed but not online yet."""
+    reason, status, fate = r["reject_reason"] or "", r["status"], (r["fate"] if "fate" in r.keys() else None) or ""
     if reason.startswith("issue:") or status == "used":      # the mark of a paper that is online (desk.mark_published), whatever the status is by now
-        try:
-            return f"Published {_day(reason[6:])}", "ok"
-        except ValueError:
-            return "Published", "ok"
+        return "Published", "ok", f"In {_paper(reason[6:])}"
     if picked and r["id"] in picked:
-        return f"Picked for {_day(picked[r['id']])}", "now"
+        return "Picked", "now", f"For {_paper(picked[r['id']])}, not online yet"
     if reason.startswith("duplicate_of"):
-        return "Duplicate", "muted"
+        return "Rejected", "bad", "Duplicate: we already had this story"
     if reason == "desk:ignored":
-        return "You ignored it", "muted"
+        return "Rejected", "bad", "You ignored it"
     if reason.startswith("rules:"):
-        return "Off the subject: " + reason.split(":", 1)[1], "muted"
+        return "Rejected", "bad", "Off the subject: " + reason.split(":", 1)[1].replace("_", " ")
+    paper = _paper(r["fate_issue"] if "fate_issue" in r.keys() else None)
+    if fate == "spare":
+        return "Accepted", "muted", f"Prepared as a spare for {paper}, not needed"
+    if fate == "passed":
+        return "Accepted", "muted", f"Passed the source check for {paper}, other stories scored higher"
+    if fate.startswith("failed:"):
+        return "Rejected", "bad", f"Source check for {paper}: {fates.why_failed(fate[7:])}"
+    if fate == "unrecorded":
+        return "Not picked", "muted", "No reason was kept at that time"
     if status == "expired":
-        return "Too old", "muted"
-    if status.startswith("selected_"):
-        return "Picked by the rules", "now"
-    return "Waiting", "now"
+        late = r["published_at"] and r["fetched_at"] and r["published_at"] < iso_minus(r["fetched_at"], 48)
+        return ("Rejected", "bad", "Already older than two days when it was collected") if late else \
+               ("Rejected", "bad", "Scored too low: not among the best stories checked for a paper")
+    return "Waiting", "now", "Fresh, not yet decided"
+
+
+def iso_minus(stamp: str, hours: float) -> str:
+    try:
+        at = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    return (at - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def all_news(news, stats, q: dict, every: bool = False, picked: dict | None = None) -> dict:
@@ -206,10 +236,10 @@ def all_news(news, stats, q: dict, every: bool = False, picked: dict | None = No
     seen = {r["story"]: r for r in stats.execute(f"SELECT story, SUM(reads) reads, SUM(readers) readers, SUM(secs) secs, SUM(timed) timed, SUM(shares) shares, SUM(sources) sources FROM stories WHERE story IN ({','.join('?' * len(ids))}) GROUP BY story", ids)} if ids else {}
     items = []
     for r in rows:
-        label, tone = what_happened(r, picked)
+        tag, tone, label = what_happened(r, picked)
         s = seen.get(r["id"])
         items.append({"id": r["id"], "title": fp.clean_headline(r["title"], r["source"]), "source": r["source"], "section": fp.SECTIONS.get(r["category"], r["category"]),
-                      "link": r["canonical_url"], "fetched_at": r["fetched_at"], "published_at": r["published_at"], "score": r["score"], "what": label, "tone": tone,
+                      "link": r["canonical_url"], "fetched_at": r["fetched_at"], "published_at": r["published_at"], "score": r["score"], "tag": tag, "what": label, "tone": tone,
                       "reads": s["reads"] if s else 0, "readers": s["readers"] if s else 0, "avg_secs": round(s["secs"] / s["timed"]) if s and s["timed"] else None,
                       "shares": s["shares"] if s else 0, "sources": s["sources"] if s else 0})
     one = news.execute("SELECT " + ", ".join(f"COALESCE(SUM({cond}), 0)" for _, cond in NEWS_FILTERS.values()) + " FROM articles").fetchone()      # every chip's number in one pass

@@ -108,6 +108,8 @@ COLUMNS = {                                     # added later: an older news.db 
     "origin": "TEXT NOT NULL DEFAULT 'newsroom'",
     "confidence": "TEXT NOT NULL DEFAULT 'reported'",   # confirmed | reported | developing, set by code (signals.confidence)
     "first_seen_at": "TEXT",
+    "fate": "TEXT",                                 # what a paper's checks decided about it (pipeline/fates.py): spare | passed | failed:REASON | unrecorded
+    "fate_issue": "TEXT",                           # the paper those checks were for
 }
 ORIGIN_RANK = {"primary": 0, "newsroom": 1, "aggregator": 2, "social": 3, "tip": 4}
 
