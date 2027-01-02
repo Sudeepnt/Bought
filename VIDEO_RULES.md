@@ -1,3 +1,13 @@
+## Instagram carousel exception for 2 January 2027
+
+For this edition's Technology & Launches post only, the owner approved
+one native carousel through the VPS API if the standalone Reel fails. Put
+the complete film first and its ten-story index second. Check all frames,
+runtime, audio and uncropped framing. If the full video cannot fit, do not
+shorten it, split it or publish just the index. Use the original queue slot
+and check for existing posts first. Record a confirmed carousel separately
+from Reels and never send a second copy of the same briefing.
+
 ## Owner handoff and Instagram publishing — 2 January 2027
 
 Mac Codex can prepare the editorial copy and send the newspaper handoff.

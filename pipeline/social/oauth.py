@@ -317,6 +317,17 @@ def connect(desk, now, login: str, site: str, code: str, verifier: str | None, r
     if login == "reddit" and not app_ready("reddit"):
         raise PostError("Reddit publishing needs approval for Bought’s own profile.")
     tokens = exchange(login, site, code, verifier, request)
+    business = None
+    if login == "instagram" and env("BOUGHT_INSTAGRAM_VERIFY_PORTFOLIO") == "1":
+        from . import instagram_service
+        try:
+            business = instagram_service.verify_business_login(now, tokens["access_token"], request)
+        except instagram_service.GrantProblem as exc:
+            raise InstagramConnectionError(str(exc)) from None
+        except (PostError, TypeError, ValueError, KeyError, AttributeError, OSError):
+            raise InstagramConnectionError("The Instagram business login check failed.") from None
+        tokens["expires_in"] = business["expires_in"]
+        tokens["scope"] = " ".join(business["granted"])
     found = discover(login, tokens, request)
     # Check the entire grant before replacing any working account.
     for f in found:
@@ -339,6 +350,9 @@ def connect(desk, now, login: str, site: str, code: str, verifier: str | None, r
         # Long-lived Page grants have their own lifetime. Do not persist the parent login for Facebook.
         if f["platform"] == "instagram":
             f["settings"]["system_user_id"] = None
+            if business:
+                f["settings"].update(client_business_id=business["client_business_id"],
+                                     config_id=env("BOUGHT_META_INSTAGRAM_CONFIG_ID"), service_retry_at=None)
         grant = {"access_token": brand.facebook_page_token(f)} if f["platform"] == "facebook" else tokens
         accounts.save(desk, now, f["platform"], name=f["name"], external_id=f["external_id"], access_token=grant["access_token"], refresh_token=grant.get("refresh_token"),
                       expires_in=grant.get("expires_in"), refresh_expires_in=accounts.refresh_lifetime(grant),

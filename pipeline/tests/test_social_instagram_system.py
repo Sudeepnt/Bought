@@ -103,6 +103,63 @@ def test_read_only_instagram_check(desk, monkeypatch, scopes, expect):
         service.connect(desk, NOW, TEST, request)
 
 
+@pytest.mark.parametrize("failure", [None, "wrong_owner", "employee", "no_ig", "wrong_asset", "extra",
+                                     "more", "expires", "quota", "broken_response", "wrong_app"])
+def test_bought_portfolio_callback_pins_the_login_and_asset(desk, monkeypatch, failure):
+    monkeypatch.setenv("BOUGHT_INSTAGRAM_VERIFY_PORTFOLIO", "1")
+    monkeypatch.setenv("BOUGHT_META_INSTAGRAM_CONFIG_ID", "config")
+    graph = Graph(scopes=[*service.SCOPE, "business_management"], user_id="99887766")
+    if failure == "employee":
+        graph.data["user_id"] = UID
+    elif failure == "no_ig":
+        graph.data["scopes"] = ["business_management"]
+    elif failure == "extra":
+        graph.data["scopes"].append("pages_manage_posts")
+    elif failure == "wrong_app":
+        graph.data["app_id"] = "another"
+    elif failure == "expires":
+        graph.data["expires_at"] = int(NOW.timestamp()) + 900
+    elif failure == "quota":
+        graph.quota = {}
+    elif failure == "wrong_asset":
+        graph.account["id"] = "other"
+
+    def request(method, url, **kwargs):
+        assert TEST not in url
+        if url.endswith("/me?fields=client_business_id"):
+            if failure == "broken_response":
+                raise platforms.PostError("private " + TEST)
+            return 200, {"client_business_id": "other" if failure == "wrong_owner" else service.BOUGHT_PORTFOLIO,
+                         "id": graph.data["user_id"]}, {}
+        if "/me/assigned_instagram_accounts?" in url:
+            data = {"data": [graph.account]}
+            if failure == "more":
+                data["paging"] = {"next": "private " + TEST}
+            return 200, data, {}
+        return graph(method, url, **kwargs)
+
+    monkeypatch.setattr(oauth, "exchange", lambda *args: {"access_token": TEST})
+    before = {key: accounts.get(desk, key) for key in ("facebook", "instagram", "threads")}
+
+    def login():
+        return oauth.connect(desk, NOW, "instagram", "https://bought.media", "test", None, request)
+
+    if failure:
+        with pytest.raises(oauth.InstagramConnectionError) as problem:
+            login()
+        assert TEST not in str(problem.value)
+        if failure == "no_ig":
+            assert "instagram_content_publish" in str(problem.value)
+        assert all(accounts.get(desk, key) == row for key, row in before.items())
+        return
+    assert login() == ["instagram"]
+    a = accounts.get(desk, "instagram")
+    assert a["settings"]["client_business_id"] == service.BOUGHT_PORTFOLIO
+    assert a["settings"]["system_user_id"] is None and a["settings"]["config_id"] == "config"
+    assert accounts.selected(a)["token"] == TEST and set(a["scopes"].split()) == set(graph.data["scopes"])
+    assert all(accounts.get(desk, key) == before[key] for key in ("facebook", "threads"))
+
+
 def test_read_only_check_protects_credentials_and_owner_login(desk, monkeypatch):
     def error(*args, **kwargs):
         raise platforms.PostError("Unusable token " + TEST)

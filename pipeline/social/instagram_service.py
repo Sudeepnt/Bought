@@ -12,6 +12,9 @@ from . import accounts, brand, oauth, platforms as pf, store
 
 PROFILE = "instagram"
 SCOPE = frozenset(oauth.LOGINS[PROFILE].scopes)
+# Only the owner-approved Instagram business portfolio. This is separate
+# from the portfolio that owns the developer app.
+BOUGHT_PORTFOLIO = "30302641556090040"
 
 
 class GrantProblem(pf.PostError):
@@ -44,6 +47,45 @@ def _verified_app(token, request):
     if data.get("app_id") != app:
         raise GrantProblem("Use a credential issued for the Bought Media Publisher app.")
     return data
+
+
+def verify_business_login(now, token, request):
+    """Verify a server-side Unified Login callback before changing the employee grant."""
+    data = _verified_app(token, request)
+    if (data.get("type") != "SYSTEM_USER" or not data.get("user_id")
+            or data["user_id"] == operator_id()):
+        raise GrantProblem("Meta did not return a business integration user for Bought.")
+    permissions = data.get("scopes")
+    if not isinstance(permissions, list) or not all(isinstance(x, str) for x in permissions):
+        raise GrantProblem("Meta could not verify the Instagram permissions.")
+    granted = set(permissions)
+    if granted - SCOPE - {"business_management", "public_profile"}:
+        raise GrantProblem("The business login included unrelated permissions.")
+    auth = {"Authorization": "Bearer " + token}
+    graph = oauth.INSTAGRAM_GRAPH
+    code, who, _ = request("GET", graph + "/me?fields=client_business_id", headers=auth)
+    if (code != 200 or not isinstance(who, dict) or who.get("id") != data["user_id"]
+            or who.get("client_business_id") != BOUGHT_PORTFOLIO):
+        raise GrantProblem("Meta did not verify the Bought Media business portfolio.")
+    code, result, _ = request("GET", graph + "/me/assigned_instagram_accounts?fields=id,username", headers=auth)
+    profiles = result.get("data") if code == 200 and isinstance(result, dict) else None
+    assigned = (isinstance(profiles, list) and len(profiles) == 1 and isinstance(profiles[0], dict)
+                and profiles[0].get("id") == brand.IDS[PROFILE]
+                and brand.handle(profiles[0].get("username")) == brand.HANDLES[PROFILE]
+                and not (result.get("paging") or {}).get("next"))
+    if missing := sorted(SCOPE - granted):
+        access = "Business management granted." if "business_management" in granted else "No business management grant."
+        asset = "Instagram asset assigned." if assigned else "Instagram asset assignment unconfirmed."
+        raise GrantProblem(f"Bought portfolio verified. {access} {asset} Missing " + ", ".join(missing) + ".")
+    if not assigned:
+        raise GrantProblem("Meta must assign only @boughtmediahq to the Bought Media integration.")
+    limits = (data.get("expires_at"), data.get("data_access_expires_at", 0))
+    if any(type(value) is not int or (value and value < now.timestamp() + 172800) for value in limits):
+        raise GrantProblem("The business login expires too soon.")
+    pf.instagram_publish_access(request, graph, {"id": brand.IDS[PROFILE], "token": token})
+    expires = min((value for value in limits if value), default=0)
+    return dict(client_business_id=BOUGHT_PORTFOLIO, granted=sorted(granted),
+                expires_in=expires - int(now.timestamp()) if expires else None)
 
 
 def check_integration(token, request=None):
