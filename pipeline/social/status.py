@@ -76,6 +76,10 @@ def delivery_summary(posts, connections, cfg, latest=None):
             if platform == "instagram" and (flags.get("ig_container") == p["external_id"]
                     or flags.get("ig_account", brand.IDS["instagram"]) != brand.IDS["instagram"]):
                 continue  # An upload reference or another account is never a Reel receipt.
+            if platform == "instagram" and flags.get("ig_transport") == "zernio" and (
+                    flags.get("ig_verified") is not True or not flags.get("ig_job")
+                    or not str(p["external_id"]).isdigit() or not p["url"]):
+                continue
             if platform == "instagram" and flags.get("manual_instagram_upload"):
                 manual_reels.add(p["external_id"])
                 continue

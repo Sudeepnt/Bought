@@ -6,7 +6,7 @@ import logging
 import fcntl
 from datetime import datetime, timedelta
 
-from . import accounts, brand, compose, instagram_delivery, learn, platforms as pf, reddit_video, schedule, session, store
+from . import accounts, brand, compose, instagram_delivery, instagram_relay, learn, platforms as pf, reddit_video, schedule, session, store
 
 log = logging.getLogger("bought.social")
 STALE_HOURS = 12                      # a post that missed its slot by this long is dropped, not posted late
@@ -69,6 +69,9 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
         if isinstance(net, pf.Threads) and not session.meta_ready(net, now, due=True):
             return "waiting"
     features = json.loads(post["features"])
+    if (post["platform"] == "instagram" and post["kind"] == "roundup" and isinstance(net, pf.Instagram)
+            and (features.get("ig_transport") == "zernio" or instagram_relay.enabled(desk))):
+        return instagram_relay.dispatch(desk, post, features, net, now, STALE_HOURS)
     if post["kind"] == "roundup":
         features["dispatched_at"] = store.stamp(now)
     claimed = desk.execute("UPDATE social_posts SET status='sending',error=NULL,features=? WHERE id=? AND status IN ('planned','failed')",
@@ -133,7 +136,10 @@ def reconcile_submitted(desk, now: datetime, nets: dict, limit: int = 12) -> dic
         if provider == p["platform"] == "instagram" and isinstance(net, pf.Instagram):
             checked += 1
             try:
-                outcome = instagram_delivery.finish(desk, p, features, net, now, STALE_HOURS)
+                if features.get("ig_transport") == "zernio":
+                    outcome = instagram_relay.reconcile(desk, p, features, now)
+                else:
+                    outcome = instagram_delivery.finish(desk, p, features, net, now, STALE_HOURS)
                 if outcome in result:
                     result[outcome] += 1
             except Exception as exc:
