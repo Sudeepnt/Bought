@@ -104,6 +104,7 @@ def test_read_only_instagram_check(desk, monkeypatch, scopes, expect):
 
 
 @pytest.mark.parametrize("failure", [None, "wrong_owner", "employee", "no_ig", "wrong_asset", "extra",
+                                     "wrong_id", "no_owner", "oauth_error", "invalid_code", "numeric_employee",
                                      "more", "expires", "quota", "broken_response", "wrong_app"])
 def test_bought_portfolio_callback_pins_the_login_and_asset(desk, monkeypatch, failure):
     monkeypatch.setenv("BOUGHT_INSTAGRAM_VERIFY_PORTFOLIO", "1")
@@ -111,6 +112,10 @@ def test_bought_portfolio_callback_pins_the_login_and_asset(desk, monkeypatch, f
     graph = Graph(scopes=[*service.SCOPE, "business_management"], user_id="99887766")
     if failure == "employee":
         graph.data["user_id"] = UID
+    elif failure == "numeric_employee":
+        graph.data["user_id"] = int(UID)
+    elif failure in ("oauth_error", "invalid_code"):
+        graph.data["scopes"] = []
     elif failure == "no_ig":
         graph.data["scopes"] = ["business_management"]
     elif failure == "extra":
@@ -129,8 +134,13 @@ def test_bought_portfolio_callback_pins_the_login_and_asset(desk, monkeypatch, f
         if url.endswith("/me?fields=client_business_id"):
             if failure == "broken_response":
                 raise platforms.PostError("private " + TEST)
-            return 200, {"client_business_id": "other" if failure == "wrong_owner" else service.BOUGHT_PORTFOLIO,
-                         "id": graph.data["user_id"]}, {}
+            if failure in ("oauth_error", "invalid_code"):
+                code = 190 if failure == "oauth_error" else TEST
+                return 400, {"error": {"code": code, "message": TEST}}, {}
+            if failure == "no_owner":
+                return 200, {"id": graph.data["user_id"]}, {}
+            return 200, {"client_business_id": "other" if failure == "wrong_owner" else int(service.BOUGHT_PORTFOLIO),
+                         "id": "333333" if failure == "wrong_id" else int(graph.data["user_id"])}, {}
         if "/me/assigned_instagram_accounts?" in url:
             data = {"data": [graph.account]}
             if failure == "more":
@@ -148,8 +158,10 @@ def test_bought_portfolio_callback_pins_the_login_and_asset(desk, monkeypatch, f
         with pytest.raises(oauth.InstagramConnectionError) as problem:
             login()
         assert TEST not in str(problem.value)
-        if failure == "no_ig":
+        if failure in ("oauth_error", "invalid_code", "no_ig"):
             assert "instagram_content_publish" in str(problem.value)
+        if failure == "oauth_error":
+            assert "Meta 190" in str(problem.value) and "No business management grant" in str(problem.value)
         assert all(accounts.get(desk, key) == row for key, row in before.items())
         return
     assert login() == ["instagram"]
