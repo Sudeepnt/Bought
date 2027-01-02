@@ -7,6 +7,15 @@ from pipeline import daily_release, desk as dk, structure_page as sp
 from pipeline.tests.test_desk import NOW, env, web          # noqa: F401  (fixtures)
 
 
+def test_market_times_follow_daylight_saving_and_previous_day():
+    winter = sp.markets("2027-01-02")
+    summer = sp.markets("2027-07-02")
+    assert "14:00 UTC" in winter and "13:00 UTC" in summer
+    assert "19:15 UTC · previous day" in winter
+    assert "20:15 UTC · previous day" in summer
+    assert "03:30 UTC" in winter and "03:30 UTC" in summer
+
+
 def test_every_step_is_on_the_map_and_opens_its_own_details(env, web):      # noqa: F811
     cookie = web.login()
     r = web.call("GET", "/admin/structure", cookie=cookie)
@@ -24,7 +33,7 @@ def test_every_step_is_on_the_map_and_opens_its_own_details(env, web):      # no
     for name in ("Trigger time", "Scraping algorithm", "1000 news bucket", "200 news bucket", "65 news bucket", "15 news backup", "Today's news",
                  "Social KPIs", "Website KPIs", "Metrics KPIs", "Category placement", "News deleted?", "Get from backup"):
         assert name.replace("'", "&#x27;") in r.text or name in r.text, name
-    assert " IST" not in r.text and "India" not in r.text and "UTC" in r.text
+    assert " IST" not in r.text and "India" in r.text and "UTC" in r.text
     assert r.text.count("<script>") == 2 and "nothing yet" in r.text          # only the clock and the list script every page has; an empty server still draws
 
 
