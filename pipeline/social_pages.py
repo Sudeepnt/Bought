@@ -32,6 +32,20 @@ FEATURE_NAMES = {"style": "text style", "category": "section", "hour": "hour (UT
 # rule never ran (inline handlers are refused), so the click did nothing. The script's fingerprint is in server.DESK_CSP.
 SELECT_JS = "document.addEventListener('click',e=>{const t=e.target.closest('textarea.dg[readonly]');if(t)t.select()});"
 
+def instagram_check(result=""):
+    """Separate from Social and connections. This check never installs a grant."""
+    answer = f'<p role="status">{e(result)} The saved connection is unchanged.</p>' if result else ""
+    return shell("Instagram access", "social", f"""<h1>Check Instagram access</h1>
+<p class="sub">Verify a grant from Bought Media Publisher for @boughtmediahq.
+This checks permissions with Meta. It does not save credentials or publish a post.</p>
+<div class="card">{answer}
+<form method="post" action="/admin/social/instagram-check" autocomplete="off">
+<label>Instagram access token
+<input name="system_token" type="password" required maxlength="8192" autocomplete="new-password" spellcheck="false"></label>
+<button class="b" type="submit">Check access</button></form></div>
+<p><a href="/admin/social">Back to Social</a></p>""")
+
+
 def _n(v) -> str:
     return "–" if v is None else f"{v:,}"
 

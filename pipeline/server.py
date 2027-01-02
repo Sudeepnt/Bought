@@ -928,6 +928,11 @@ class Handler(RangeHandler):
             return self._send(spages.sources_page([(x, names(x)) for x in on], self._x_state(app, on, s, now), common["message"], common["error"]))
         if path == "/admin/social":
             return self._social_get(desk, common)
+        if path == "/admin/social/instagram-check":
+            from .social import instagram_service
+            if not instagram_service.operator_id():
+                return self._send("Not found", 404, "text/plain")
+            return self._send(social_pages.instagram_check())
         if path.startswith("/admin/social/connect/"):
             from .social import oauth as soauth
             from .social.platforms import PostError
@@ -1601,13 +1606,21 @@ class Handler(RangeHandler):
 def _social_post_impl(self, path, form, desk, now):
     from .social import accounts as saccounts, learn as slearn, platforms as spf, run as srun, status as sstat, store as sst
     go = lambda m: self._redirect(f"/admin/{'structure' if form.get('back') == 'structure' else 'social'}?m={pages.quote(m)}")
-    if path in ("/admin/social/credentials", "/admin/social/community"):
+    if path in ("/admin/social/credentials", "/admin/social/community", "/admin/social/instagram-check"):
         # Some browsers fill the desk login even when a form asks them not to.
         # Never forward that login to a provider, including for a token check.
         for field in ("system_token", "app_password", "bot_token", "webhook"):
             value = form.get(field, "")
             if value and (self.app.password_ok(value) or self.app.password_ok(value.strip())):
                 raise ValueError("Clear autofill and paste the credential issued by the social platform.")
+    if path == "/admin/social/instagram-check":
+        from .social import instagram_service
+        if not instagram_service.operator_id():
+            return self._send("Not found", 404, "text/plain")
+        grant = form.get("system_token", "").strip()
+        if not grant or len(grant) > 8192:
+            raise ValueError("Enter the grant from Bought Media Publisher.")
+        return self._send(social_pages.instagram_check(instagram_service.check_integration(grant)))
     if path == '/admin/social/credentials':
         platform=form.get('platform')
         if platform=='discord':

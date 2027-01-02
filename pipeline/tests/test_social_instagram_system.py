@@ -77,6 +77,41 @@ def test_available_only_for_pinned_identity(desk, monkeypatch):
     assert accounts.get(desk, "instagram")["access_token"] == "old_instagram"
 
 
+@pytest.mark.parametrize("scopes,expect", [
+    ([], "instagram_content_publish"), (list(service.SCOPE), "Business integration verified"),
+    ([*service.SCOPE, "ads_management"], "additional permissions"),
+])
+def test_read_only_instagram_check(desk, monkeypatch, scopes, expect):
+    graph = Graph(scopes=scopes, user_id="99887766")
+    def request(method, url, **kwargs):
+        assert TEST not in url
+        if "/me/assigned_instagram_accounts?" in url:
+            assert method == "GET" and kwargs["headers"]["Authorization"] == "Bearer " + TEST
+            return 200, {"data": [graph.account]}, {}
+        if "/me?fields=client_business_id" in url:
+            return 200, {"client_business_id": "9876"}, {}
+        return graph(method, url, **kwargs)
+
+    monkeypatch.setattr(platforms, "http", request)
+    before = accounts.get(desk, "instagram")
+    handler = SimpleNamespace(_redirect=str, _send=str, app=SimpleNamespace(password_ok=lambda value: False))
+    html = server._social_post_impl(handler, "/admin/social/instagram-check", {"system_token": TEST}, desk, NOW)
+    assert expect in html and "saved connection is unchanged" in html and TEST not in html
+    assert 'method="post" action="/admin/social/instagram-check"' in html and 'type="password"' in html
+    assert accounts.get(desk, "instagram") == before
+    with pytest.raises(ValueError):
+        service.connect(desk, NOW, TEST, request)
+
+
+def test_read_only_check_protects_credentials_and_owner_login(desk, monkeypatch):
+    def error(*args, **kwargs):
+        raise platforms.PostError("Unusable token " + TEST)
+    assert TEST not in service.check_integration(TEST, error)
+    handler = SimpleNamespace(_redirect=str, _send=str, app=SimpleNamespace(password_ok=lambda x: x == TEST))
+    with pytest.raises(ValueError, match="Clear autofill"):
+        server._social_post_impl(handler, "/admin/social/instagram-check", {"system_token": TEST}, desk, NOW)
+
+
 def test_form_saves_only_instagram_and_never_echoes_the_grant(desk, monkeypatch):
     graph = Graph()
     monkeypatch.setattr(platforms, "http", graph)

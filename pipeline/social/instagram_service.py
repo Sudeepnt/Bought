@@ -27,8 +27,8 @@ def operator_id():
     return None
 
 
-def verify(now, token, request):
-    """Check the app, operator, scopes, lifetime, destination and publishing ability before saving."""
+def _verified_app(token, request):
+    """Only inspect credentials for this app. No token in a URL or message."""
     uid = operator_id()
     if not uid or not token or not token.isascii() or not token.isprintable() or " " in token:
         raise GrantProblem("Use Bought’s configured Instagram system user.")
@@ -43,7 +43,52 @@ def verify(now, token, request):
         raise GrantProblem("Meta could not validate the Instagram system user token.")
     if data.get("app_id") != app:
         raise GrantProblem("Use a credential issued for the Bought Media Publisher app.")
-    if data.get("user_id") != uid:
+    return data
+
+
+def check_integration(token, request=None):
+    """Read-only preflight for a grant produced by the app's Instagram setup.
+
+    It never installs a token. The service identity verifier below still
+    requires the configured employee, regardless of this diagnostic.
+    """
+    request = request or pf.http
+    try:
+        data = _verified_app(token, request)
+        if data.get("type") != "SYSTEM_USER":
+            return "Meta did not issue a business system user credential."
+        scopes = data.get("scopes")
+        if not isinstance(scopes, list) or not all(isinstance(x, str) for x in scopes):
+            return "Meta did not provide a usable list of permissions."
+        missing = sorted(SCOPE.difference(scopes))
+        if missing:
+            return "Meta did not grant " + ", ".join(missing) + "."
+        if set(scopes) - SCOPE - {"public_profile"}:
+            return "The credential has additional permissions. Use an Instagram-only configuration."
+        result = oauth._instagram_profiles(request, token)
+        profiles = result.get("data")
+        if (not isinstance(profiles, list) or len(profiles) != 1 or profiles[0].get("id") != brand.IDS[PROFILE]
+                or brand.handle(profiles[0].get("username")) != brand.HANDLES[PROFILE]):
+            return "The grant does not identify only @boughtmediahq."
+        pf.instagram_publish_access(request, oauth.INSTAGRAM_GRAPH, {"id": brand.IDS[PROFILE], "token": token})
+        if data.get("user_id") == operator_id():
+            return "The configured Instagram system user has access to @boughtmediahq and its publishing quota."
+        code, info, _ = request("GET", oauth.INSTAGRAM_GRAPH + "/me?fields=client_business_id",
+                                headers={"Authorization": "Bearer " + token})
+        if code == 200 and isinstance(info, dict) and info.get("client_business_id"):
+            return "Business integration verified for @boughtmediahq. Publishing quota is accessible."
+        return "The permissions work, but the identity is not the configured system user or a business integration."
+    except GrantProblem as exc:
+        return str(exc)
+    except (pf.PostError, AttributeError, OSError, TypeError, ValueError, KeyError):
+        return "Meta could not verify the Instagram profile and publishing access."
+
+
+def verify(now, token, request):
+    """Check the app, operator, scopes, lifetime, destination and publishing ability before saving."""
+    data = _verified_app(token, request)
+    graph = oauth.INSTAGRAM_GRAPH
+    if data.get("user_id") != operator_id():
         raise GrantProblem("The Instagram credential does not match Bought’s app-scoped system user ID.")
     if data.get("type") != "SYSTEM_USER":
         raise GrantProblem("Meta did not identify this as a system user credential.")
