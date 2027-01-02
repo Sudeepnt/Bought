@@ -928,6 +928,11 @@ class Handler(RangeHandler):
             return self._send(spages.sources_page([(x, names(x)) for x in on], self._x_state(app, on, s, now), common["message"], common["error"]))
         if path == "/admin/social":
             return self._social_get(desk, common)
+        if path == "/admin/social/instagram-setup":
+            from .social import instagram_relay
+            if not instagram_relay.setup_open(now):
+                return self._send("Not found", 404, "text/plain")
+            return self._send(social_pages.instagram_setup((instagram_relay.STAGE / "key").exists()))
         if path == "/admin/social/instagram-check":
             from .social import instagram_service
             if not instagram_service.operator_id():
@@ -1606,13 +1611,27 @@ class Handler(RangeHandler):
 def _social_post_impl(self, path, form, desk, now):
     from .social import accounts as saccounts, learn as slearn, platforms as spf, run as srun, status as sstat, store as sst
     go = lambda m: self._redirect(f"/admin/{'structure' if form.get('back') == 'structure' else 'social'}?m={pages.quote(m)}")
-    if path in ("/admin/social/credentials", "/admin/social/community", "/admin/social/instagram-check"):
+    if path in ("/admin/social/credentials", "/admin/social/community", "/admin/social/instagram-check",
+                "/admin/social/instagram-setup"):
         # Some browsers fill the desk login even when a form asks them not to.
         # Never forward that login to a provider, including for a token check.
-        for field in ("system_token", "app_password", "bot_token", "webhook"):
+        for field in ("system_token", "app_password", "bot_token", "webhook", "relay_key"):
             value = form.get(field, "")
             if value and (self.app.password_ok(value) or self.app.password_ok(value.strip())):
                 raise ValueError("Clear autofill and paste the credential issued by the social platform.")
+    if path == "/admin/social/instagram-setup":
+        from .social import instagram_relay
+        if not instagram_relay.setup_open(now):
+            return self._send("Not found", 404, "text/plain")
+        try:
+            if form.get("action") == "connect":
+                return self._redirect(instagram_relay.login_url(now))
+            instagram_relay.stage_key(now, form.get("relay_key", "").strip())
+        except instagram_relay.RelayError as exc:
+            return self._send(social_pages.instagram_setup((instagram_relay.STAGE / "key").exists(), str(exc)), 400)
+        except (OSError, KeyError, AttributeError, TypeError, ValueError):
+            return self._send("Could not verify the publishing profile.", 400, "text/plain")
+        return self._redirect(path)
     if path == "/admin/social/instagram-check":
         from .social import instagram_service
         if not instagram_service.operator_id():

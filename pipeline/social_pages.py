@@ -32,6 +32,20 @@ FEATURE_NAMES = {"style": "text style", "category": "section", "hour": "hour (UT
 # rule never ran (inline handlers are refused), so the click did nothing. The script's fingerprint is in server.DESK_CSP.
 SELECT_JS = "document.addEventListener('click',e=>{const t=e.target.closest('textarea.dg[readonly]');if(t)t.select()});"
 
+def instagram_setup(staged, message=""):
+    fields = ("""<p>Private key received. Only @boughtmediahq can be connected.</p>
+<button class="b" name="action" value="connect">Connect Instagram for publishing</button>""" if staged else """
+<label>Zernio API key
+<input type="password" autocomplete="new-password" name="relay_key" required maxlength="512" spellcheck="false"></label>
+<button class="b">Save to private VPS slot</button>""")
+    error = f'<p role="alert">{e(message)}</p>' if message else ""
+    return shell("Instagram setup", "social", f"""<h1>Instagram publishing</h1>
+<p class="sub">Use the dedicated Bought profile and enable only Accounts and Publishing.
+This step leaves the current publisher and queue unchanged.</p>
+<div class="card">{error}<form method="post" action="/admin/social/instagram-setup" autocomplete="off">
+{fields}</form></div><p><a href="/admin/social">Back to Social</a></p>""")
+
+
 def instagram_check(result=""):
     """Separate from Social and connections. This check never installs a grant."""
     answer = f'<p role="status">{e(result)} The saved connection is unchanged.</p>' if result else ""

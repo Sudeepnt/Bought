@@ -1,3 +1,12 @@
+## Instagram API delivery through Zernio — 2 January 2027
+
+The owner approved Zernio's free API for the dedicated Bought profile and
+@boughtmediahq only. Use the posting permission. Do not grant inbox or ad
+access or incur fees. The existing VPS social worker owns dispatch and
+verification. Send the complete released film and its caption once per slot.
+Check the Instagram feed and keep the native post ID and link. A queued
+provider job alone does not count as delivery. Do not also publish directly.
+
 ## Instagram carousel exception for 2 January 2027
 
 For this edition's Technology & Launches post only, the owner approved
