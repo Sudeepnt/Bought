@@ -44,7 +44,7 @@ from .adapters import x as x_source
 from .funnel import publish as fp
 from . import r2
 from .production import panel as production_panel
-from .social import run as social_run, store as social_store
+from .social import run as social_run, status as social_status, store as social_store
 from . import social_pages
 from . import fates
 from . import source_pages as spages, sourcelist, tips as tipbox
@@ -843,6 +843,12 @@ class Handler(RangeHandler):
         try:
             nets = soauth.connect(desk, now, login, dk.get_settings(desk)["site_url"], q["code"], st[1])
         except PostError as e:
+            if login == "instagram":
+                # Cloudflare replaces a 502 with its gateway error page. Only show
+                # our own permission diagnostics, never an OAuth response.
+                detail = str(e) if isinstance(e, soauth.InstagramConnectionError) else "Check the Instagram app and publishing permissions."
+                log.warning("Instagram connection failed. %s", detail)
+                return page(f"Could not connect Instagram. {detail} The previous connection is unchanged.", 400)
             log.warning("social sign-in %s failed: %s", login, str(e)[:200])
             return page(f"Could not connect: {e}", 502)
         return page("Connected: " + ", ".join(nets) + ". You can close this tab and go back to the desk.")
@@ -1010,6 +1016,9 @@ class Handler(RangeHandler):
             ads = {**data, "live": True} if c == 200 else {"live": False, "why": "The ads numbers could not be read just now."}
         server = dash.server(desk, now)
         warnings = []
+        instagram_problem = social_status.instagram_alert(desk, now)
+        if instagram_problem:
+            warnings.append(("serious", f'{pages.e(instagram_problem)} <a href="/admin/social#social-readiness">Check Instagram delivery</a>.'))
         failing = flow["failing"]
         if failing:
             warnings.append(("warning", f"{len(failing)} source{'s' if len(failing) > 1 else ''} failed on the last fetch: {pages.e(', '.join(failing[:6]))}{'…' if len(failing) > 6 else ''}."))

@@ -201,6 +201,48 @@ def _get(request, url, token, what, headers=None):
     return b
 
 
+class InstagramConnectionError(PostError):
+    """Only fixed, credential-free descriptions may be shown on the callback page."""
+
+
+def _instagram_profiles(request, token):
+    """A failed asset lookup must not replace the working grant or leak the OAuth response."""
+    auth = {"Authorization": "Bearer " + token}
+    status, result, _ = request("GET", INSTAGRAM_GRAPH + "/me/assigned_instagram_accounts?fields=id,username",
+                                headers=auth)
+    if status == 200 and isinstance(result, dict) and isinstance(result.get("data"), list):
+        return result
+    reason = result.get("error") if isinstance(result, dict) else {}
+    code = reason.get("code") if isinstance(reason, dict) else None
+    if code == 100:
+        # A portfolio integration can be listed in Business Suite without
+        # the actual grant containing the permissions checked at consent.
+        app, secret = creds("instagram")
+        check, details, _ = request("POST", INSTAGRAM_GRAPH + "/debug_token",
+            headers={"Authorization": "Bearer " + app + "|" + secret,
+                     "Content-Type": "application/x-www-form-urlencoded"},
+            raw=form({"method": "GET", "input_token": token}))
+        data = details.get("data") if isinstance(details, dict) else None
+        if check == 200 and isinstance(data, dict) and data.get("app_id") == app:
+            if data.get("is_valid") is not True or data.get("type") != "SYSTEM_USER":
+                raise InstagramConnectionError("Meta did not issue a valid Instagram business integration grant.")
+            granted = data.get("scopes")
+            if isinstance(granted, list):
+                missing = [scope for scope in LOGINS["instagram"].scopes if scope not in granted]
+                if missing:
+                    raise InstagramConnectionError("Meta did not grant " + ", ".join(missing) + ". Check the Instagram business integration.")
+                if any(scope not in LOGINS["instagram"].scopes + ("public_profile",) for scope in granted):
+                    raise InstagramConnectionError("Use only the Bought Instagram profile, publishing and insights permissions.")
+                # A verified, explicitly pinned asset is enough for a single-account publisher.
+                # Still require the profile ID, handle and publishing access before saving.
+                profile_id = brand.IDS["instagram"]
+                response, profile, _ = request("GET", f"{INSTAGRAM_GRAPH}/{profile_id}?fields=id,username", headers=auth)
+                if response == 200 and isinstance(profile, dict) and profile.get("id") == profile_id:
+                    return {"data": [profile]}
+                raise InstagramConnectionError("Meta lists the requested scopes but did not grant access to @boughtmediahq.")
+    raise InstagramConnectionError("Meta could not list the Instagram profiles assigned to this app.")
+
+
 def discover(login: str, tokens: dict, request=http) -> list[dict]:
     """Who signed in, and where we can post: a list of {platform, name, external_id, settings} (tokens added by the caller unless the entry carries its own)."""
     t = tokens["access_token"]
@@ -228,7 +270,7 @@ def discover(login: str, tokens: dict, request=http) -> list[dict]:
         return [{"platform": "pinterest", "name": "@" + u.get("username", ""), "external_id": u.get("username"), "settings": {"choices": choices, "choice": choices[0]["id"] if choices else ""}}]
     if login == "instagram":
         expected = env("BOUGHT_INSTAGRAM_USERNAME").lstrip("@").casefold()
-        result = _get(request, f"{INSTAGRAM_GRAPH}/me/assigned_instagram_accounts?fields=id,username", t, "Instagram accounts")
+        result = _instagram_profiles(request, t)
         matches = [a for a in result.get("data") or [] if a.get("id") and (a.get("username") or "").casefold() == expected]
         if not expected or len(matches) != 1:
             raise PostError("Grant access to the configured Instagram profile and connect again.")

@@ -4,6 +4,7 @@ pipeline/out/
 __pycache__/
 .pytest_cache/
 public/issues/
+public/instagram-reels/
 public/s/
 public/share/
 .DS_Store
