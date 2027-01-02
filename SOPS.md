@@ -479,8 +479,10 @@ The server's social worker. The owner connects the accounts and holds the Start 
 2. It plans the three films as three posts for every switched-on network.
 3. It posts what is due, only while posting is started. It tries at most three posts a minute.
 4. It uploads the film itself where the network takes video.
-5. It reads the numbers of each post back from the network, and counts the clicks from posts to the site.
-6. It learns from those numbers. The same numbers also go to the algorithm that picks the stories (SOP-010).
+5. For Instagram the VPS verifies @boughtmediahq and checks for an existing post. It sends the complete published film and caption once through Zernio.
+6. The worker checks the job against the Instagram feed. It records the live Reel link, Instagram media ID and publication time. Admin shows manual posts separately.
+7. It reads the numbers of each post back from the network, and counts the clicks from posts to the site.
+8. It learns from those numbers. The same numbers also go to the algorithm that picks the stories (SOP-010).
 
 ### Business rules
 
@@ -494,13 +496,15 @@ The server's social worker. The owner connects the accounts and holds the Start 
 ### Outputs
 
 - The posts on the networks.
-- A row for each post with its status: planned, posted, failed or skipped.
+- Each post has a status of planned, sending, submitted, posted, restricted, failed or skipped. Only a confirmed post counts as delivered.
 - The numbers of each post.
 
 ### Exceptions
 
 - One network failing never stops the others. The error is kept with the post.
-- Instagram, Facebook or Threads asks for a check of the account: posts to that network wait until it is passed.
+- If Instagram, Facebook or Threads needs an account check, the worker holds that network's posts until it passes.
+- If an Instagram check times out before sending, the worker checks again in five minutes. If the send itself times out, it looks up the same job. Never submit another copy to resolve an uncertain result.
+- Check Admin Home for recent unconfirmed Instagram posts and Social for the affected film, error code when available, and confirmed Reel links.
 - Posting is stopped: posts are planned and shown, nothing is sent.
 
 ### When a human is needed

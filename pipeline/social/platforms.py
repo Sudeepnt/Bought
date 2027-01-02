@@ -733,6 +733,8 @@ class Instagram(Meta):
 
     def post(self, post: dict) -> dict:
         s = self.sel()
+        if self.account()["settings"].get("ig_transport") == "zernio":
+            raise PostError("Use the VPS Instagram queue. Direct publishing is disabled.")
         if post.get("kind") == "roundup" and self.account()["settings"].get("ig_transport") == "reels_url":
             from . import instagram_upload
             return instagram_upload.create(self, post)
@@ -1205,6 +1207,16 @@ def check_account(net):
     """Use the same account and spending checks from the dashboard and CLI."""
     if isinstance(net, Buffer) and net.automatic and net.now:
         discover_buffer_channels([net], net.now, force=True)
+    if isinstance(net, Instagram) and net.desk is not None:
+        from . import instagram_relay
+        if instagram_relay.enabled(net.desk):
+            if not brand.matches("instagram", accounts.get(net.desk, "instagram")):
+                raise PostError(brand.reason("instagram"))
+            try:
+                instagram_relay.verify_access(net.desk, net.now)
+            except instagram_relay.RelayError as exc:
+                raise PostError(str(exc)) from None
+            return "@" + brand.HANDLES["instagram"] + " via Zernio"
     if not net.configured():
         raise PostError("This channel is not configured.")
     if isinstance(net, X) and (net.desk is None or store.settings(net.desk)["allow_paid_x"] != "1"):

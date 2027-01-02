@@ -145,6 +145,8 @@ def finish(desk, post, features, net, now, stale_hours):
             or container != features.get("ig_container") or features.get("ig_account") != brand.IDS["instagram"]
             or net.name != "instagram" or net.desk is not desk):
         return hold("Instagram upload does not match the Bought Media account.")
+    if (accounts.get(desk, "instagram") or {}).get("settings", {}).get("ig_transport") == "zernio":
+        return hold("Instagram now uses Zernio. Check the earlier direct upload before any replacement.")
     scheduled = store.parse(post["scheduled_at"])
     if now < scheduled:
         return
@@ -184,7 +186,9 @@ def finish(desk, post, features, net, now, stale_hours):
     current = accounts.get(desk, "instagram")
     if not current or current["status"] != "connected" or accounts.selected(current)["token"] != selected["token"]:
         return
-    if not desk.execute("UPDATE social_posts SET status='sending',error=NULL" + where, args).rowcount:
+    if not desk.execute("UPDATE social_posts SET status='sending',error=NULL" + where + """
+            AND NOT EXISTS (SELECT 1 FROM social_accounts WHERE platform='instagram'
+                            AND json_extract(settings,'$.ig_transport')='zernio')""", args).rowcount:
         return
     claimed = " WHERE id=? AND status='sending' AND external_id=?"
     key = (post["id"], container)

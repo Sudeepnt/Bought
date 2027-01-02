@@ -312,6 +312,27 @@ Callback URLs follow `https://bought.media/oauth/<login>/callback`.
 The small test suite uses mocked providers and runs with
 `python -m pytest pipeline/tests/test_social*.py -q`.
 
+### Instagram delivery on the VPS (2027-01-02)
+
+The existing `bought-social.timer` sends all three released films for
+`@boughtmediahq` through Zernio's Instagram Login integration. Only this
+account has `ig_transport=zernio` in its private `social_accounts.settings`.
+The key in `/etc/bought/instagram-zernio.json` belongs to one Bought profile.
+Keep the file owned by root, readable by the worker group only, outside the
+repository and public files. Keep the one-time enrollment gate closed.
+The key needs Accounts and Publishing. Instagram grants only basic profile
+and content publishing. The separate Meta grant still supplies insights.
+
+Use `python -m pipeline social check --platform instagram` in the worker
+environment to verify access without sending anything. The worker checks
+the live identity, release, file, caption, slot, feed and existing job
+before dispatch. It saves the reference `bought-ig-YYYY-MM-DD-N` before
+making the single publishing request. If the response is lost, look up that
+reference and check the same account feed. Never reset a submitted job or
+manually upload a second copy. A published job must match the native Reel
+and caption before the desk counts it. Home flags recent failures. Social
+shows links and distinguishes API delivery from manual publication.
+
 ### Independent Meta publishing logins (2026-12-30)
 
 The Facebook-only configuration uses `BOUGHT_META_FACEBOOK_CONFIG_ID` and
@@ -322,7 +343,7 @@ at `https://bought.media/oauth/meta/callback` and
 `https://bought.media/oauth/instagram/callback`, respectively. The Instagram
 system user selects the assigned professional account by username. Facebook
 and Instagram reconnections preserve each other's account records.
-The social worker checks the Unified Login profile and publishing quota hourly
+When direct Instagram delivery is selected, the social worker checks the Unified Login profile and publishing quota hourly
 and before a due transfer. A revoked grant leaves the videos queued and shows
 the reconnect action. Temporary read failures wait five minutes. A new grant
 must pass the publishing check before it can replace a saved connection.

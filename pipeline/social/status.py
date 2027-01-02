@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta
 
-from . import accounts, brand, media, oauth, reddit_video, store
+from . import accounts, brand, instagram_delivery, media, oauth, reddit_video, store
 from .platforms import PostError, env
 
 LABELS = {"discord": "Discord", "bluesky": "Bluesky", "x": "X", "youtube": "YouTube", "pinterest": "Pinterest", "linkedin": "LinkedIn", "instagram": "Instagram",
@@ -40,10 +40,12 @@ def instagram_alert(desk, now):
         flags = json.loads(row["features"])
         if flags.get("delivery_mode") == "manual":
             continue
-        if row["status"] == "submitted" and flags.get("next_check", "") > store.stamp(now):
+        if (row["status"] == "submitted" and flags.get("ig_transport") != "zernio"
+                and flags.get("next_check", "") > store.stamp(now)):
             continue
         unresolved.append(row)
-        declined += int(str(row["error"] or "").startswith("Instagram 2207085."))
+        reason = str(row["error"] or "")
+        declined += int(reason.startswith("Instagram 2207085.") or "subcode 2207085" in reason)
     if not unresolved:
         return None
     count = len(unresolved)
@@ -78,7 +80,9 @@ def delivery_summary(posts, connections, cfg, latest=None):
                 continue  # An upload reference or another account is never a Reel receipt.
             if platform == "instagram" and flags.get("ig_transport") == "zernio" and (
                     flags.get("ig_verified") is not True or not flags.get("ig_job")
-                    or not str(p["external_id"]).isdigit() or not p["url"]):
+                    or not instagram_delivery.RECEIPT.fullmatch(p["external_id"])
+                    or not instagram_delivery.PERMALINK.fullmatch(p["url"] or "")
+                    or "/reel/" not in p["url"] or not p["posted_at"]):
                 continue
             if platform == "instagram" and flags.get("manual_instagram_upload"):
                 manual_reels.add(p["external_id"])
@@ -123,8 +127,11 @@ def delivery_summary(posts, connections, cfg, latest=None):
             elif c.get("meta_hold"):
                 why += ". New videos are waiting for Meta access."
         elif platform == "instagram" and any(p["status"] == "restricted" and
-                str(dict(p).get("error") or "").startswith("Instagram 2207085.") for p in items):
+                (str(dict(p).get("error") or "").startswith("Instagram 2207085.")
+                 or "subcode 2207085" in str(dict(p).get("error") or "")) for p in items):
             why = "Meta processed the upload but declined publication (2207085). Check the Reel before resending."
+        elif platform == "instagram" and "restricted" in states and c.get("via_zernio"):
+            why = "Instagram delivery held. Check the reason in Posts before resending."
         elif "restricted" in states:
             why = "Check visibility or approval on the existing upload."
         elif "failed" in states:
@@ -220,6 +227,22 @@ def row(desk, platform: str, now: datetime, site: str, nets: dict) -> dict:
         return out
     if a:
         settings = a["settings"]
+        if platform == "instagram" and settings.get("ig_transport") == "zernio":
+            check = settings.get("ig_relay_check") or {}
+            state = "configured"
+            try:
+                if now - store.parse(check["at"]) < timedelta(minutes=75) and check.get("ok") is True:
+                    state = "connected"
+            except (KeyError, TypeError, ValueError):
+                pass
+            detail = "The VPS checks @boughtmediahq through Zernio before each upload."
+            if isinstance(check, dict) and check.get("ok") is False:
+                state = "blocked"
+                detail = "Zernio could not verify publishing access for @boughtmediahq. Check the Instagram connection."
+            elif a["status"] == "reconnect":
+                detail += " Reconnect the direct Meta login for insights."
+            out.update(state=state, name=a["name"], via_zernio=True, callback=None, detail=detail)
+            return out
         choices = [{"id": c["id"], "name": c.get("name") or c["id"]} for c in settings.get("choices", []) if c.get("id") and c["id"] == settings.get("choice")]
         out.update(name=a["name"], expires=a["expires_at"], choices=choices, choice=settings.get("choice", ""),
                    fields={k: settings[k] for k in ("privacy", "subreddit") if k in settings}, can_connect=oauth.app_ready(login))

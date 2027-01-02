@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from pipeline import server, social_pages
-from pipeline.social import accounts, brand, instagram_relay as ig, platforms, run, status, store
+from pipeline.social import accounts, brand, instagram_relay as ig, learn, platforms, run, status, store
 
 NOW = datetime(2027, 1, 2, 9, 0, tzinfo=timezone.utc)
 PID = "1" * 24
@@ -215,4 +215,134 @@ def test_require_native_instagram_receipt(queue, problem):
         q.live[0]["permalink"] = "https://not-instagram.example/reel/test-receipt/"
     run.post_due(q.db, NOW + timedelta(minutes=2), q.nets)
     assert q.writes == 1 and q.row()["status"] != "posted" and not q.row()["url"]
+    assert status.delivery_summary([q.row()], [], store.settings(q.db))["total"] == 0
+
+
+def test_publisher_independent_of_expired_insights_login(queue):
+    q = queue
+    accounts.set_settings(q.db, "instagram", {"unified_login": True, "system_user_id": "expired"})
+    accounts.mark_error(q.db, NOW, "instagram", "Expired legacy grant", needs_reconnect=True)
+    assert not q.nets["instagram"].configured()
+    assert platforms.check_account(q.nets["instagram"]) == "@boughtmediahq via Zernio"
+    row = status.row(q.db, "instagram", NOW, "", q.nets)
+    assert row["state"] == "connected" and row["via_zernio"] and "insights" in row["detail"]
+    run.post_due(q.db, NOW, q.nets)
+    assert q.writes == 1
+    q.live.append(feed_item())
+    run.post_due(q.db, NOW + timedelta(minutes=1), q.nets)
+    assert q.row()["status"] == "posted"
+    assert accounts.get(q.db, "instagram")["status"] == "reconnect"
+    assert run.refresh_metrics(q.db, NOW, q.nets, force=True) == 0
+
+
+def test_direct_sending_stays_off_on_the_relay(queue):
+    q = queue
+    with pytest.raises(platforms.PostError, match="Direct publishing is disabled"):
+        q.nets["instagram"].post({"kind": "roundup"})
+    q.db.execute("""UPDATE social_posts SET status='submitted',external_id='123',
+        features=json_set(features, '$.provider','instagram','$.ig_container','123','$.ig_account',?)""",
+        (brand.IDS["instagram"],))
+    run.post_due(q.db, NOW, q.nets)
+    assert q.row()["status"] == "restricted" and "earlier direct upload" in q.row()["error"]
+    assert q.writes == 0
+
+
+@pytest.mark.parametrize("changed", ["paused", "transport", "disconnect", "account"])
+def test_switch_during_validation_cancels_dispatch(queue, monkeypatch, changed):
+    q, real = queue, ig.api
+    def switch(key, method, path, *args):
+        if path == "/posts/validations":
+            if changed == "paused":
+                store.save_settings(q.db, {"enabled_instagram": "0"})
+            elif changed == "transport":
+                accounts.set_settings(q.db, "instagram", {"ig_transport": "reels_url"})
+            elif changed == "disconnect":
+                accounts.disconnect(q.db, "instagram")
+            else:
+                q.db.execute("UPDATE social_accounts SET external_id='other'")
+        return real(key, method, path, *args)
+    monkeypatch.setattr(ig, "api", switch)
+    run.post_due(q.db, NOW, q.nets)
+    assert q.writes == 0 and q.row()["status"] == "planned"
+
+
+def test_check_cache_never_replaces_the_live_publish_check(queue, monkeypatch):
+    q, real, reads = queue, ig.api, []
+    def read(key, method, path, *args):
+        reads.append(path)
+        return real(key, method, path, *args)
+    monkeypatch.setattr(ig, "api", read)
+    ig.refresh(q.db, NOW - timedelta(minutes=2))
+    ig.refresh(q.db, NOW - timedelta(minutes=1))
+    assert reads.count("/auth/verify") == 1
+    q.broken = "auth"
+    run.post_due(q.db, NOW, q.nets)
+    assert reads.count("/auth/verify") == 2 and q.writes == 0
+    assert status.row(q.db, "instagram", NOW, "", q.nets)["state"] == "blocked"
+    saved = accounts.get(q.db, "instagram")["settings"]["ig_relay_check"]
+    assert saved == {"at": store.stamp(NOW), "ok": False}
+    q.broken = ""
+    ig.refresh(q.db, NOW + timedelta(minutes=15))
+    assert status.row(q.db, "instagram", NOW + timedelta(minutes=16), "", q.nets)["state"] == "connected"
+    assert q.row()["status"] == "restricted"  # auth change alone never replays a held job
+
+
+@pytest.mark.parametrize("point", ["/auth/verify", "/posts/validations", "/posts?externalId=" + REF])
+def test_only_unsent_preflight_safely_recovers(queue, monkeypatch, point):
+    q, real, errors = queue, ig.api, []
+    def network(key, method, path, *args):
+        if path == point:
+            errors.append(path)
+            if len(errors) == 1:
+                raise ig.RelayUnavailable("Zernio returned HTTP 503.")
+        return real(key, method, path, *args)
+    monkeypatch.setattr(ig, "api", network)
+    for elapsed in (0, 1, 4):
+        run.post_due(q.db, NOW + timedelta(minutes=elapsed), q.nets)
+        assert len(errors) == 1 and q.writes == 0 and q.row()["status"] == "planned"
+        assert q.row()["external_id"] is None and "503" in q.row()["error"]
+    run.post_due(q.db, NOW + timedelta(minutes=5), q.nets)
+    assert len(errors) == 2 and q.writes == 1 and q.row()["status"] == "submitted"
+    assert "ig_preflight_at" not in json.loads(q.row()["features"])
+
+
+def test_long_processing_checks_only_the_original_job(queue):
+    q = queue
+    q.state = "processing"
+    run.post_due(q.db, NOW, q.nets)
+    for minutes in range(1, 530):
+        run.reconcile_submitted(q.db, NOW + timedelta(minutes=minutes), q.nets)
+    assert q.row()["status"] == "submitted" and q.writes == 1
+    assert "unconfirmed" in status.instagram_alert(q.db, NOW + timedelta(minutes=529))
+    q.posts[0]["platforms"][0]["status"] = "published"
+    q.live.append({**feed_item(), "createdTime": store.stamp(NOW + timedelta(minutes=530))})
+    run.post_due(q.db, NOW + timedelta(minutes=560), q.nets)
+    assert q.writes == 1 and q.row()["status"] == "posted"
+
+
+def test_code_reaches_the_desk_without_untrusted_provider_text(queue):
+    q = queue
+    q.state = "failed"
+    run.post_due(q.db, NOW, q.nets)
+    q.posts[0]["platforms"][0]["platformError"] = {"code": -1, "subcode": 2207085, "message": TEST_KEY}
+    run.post_due(q.db, NOW + timedelta(minutes=1), q.nets)
+    assert q.row()["status"] == "restricted"
+    assert "code -1, subcode 2207085" in q.row()["error"] and TEST_KEY not in q.row()["error"]
+    assert "2207085" in status.instagram_alert(q.db, NOW + timedelta(minutes=1))
+
+
+def test_admin_shows_native_reel_link_only_after_receipt(queue):
+    q = queue
+    def render():
+        connection = status.row(q.db, "instagram", NOW, "", q.nets)
+        return social_pages.page([{"p": q.row()}], [connection], store.settings(q.db), learn.analyse(q.db, NOW), {})
+    run.post_due(q.db, NOW, q.nets)
+    assert "View Reel" not in render()
+    q.live.append(feed_item())
+    run.post_due(q.db, NOW + timedelta(minutes=1), q.nets)
+    page = render()
+    assert 'href="' + PERMALINK + '"' in page and 'rel="noopener noreferrer"' in page
+    assert "VPS API" in page and "View Reel" in page and "Zernio" in page and TEST_KEY not in page
+    q.db.execute("UPDATE social_posts SET url='https://example.org/reel/other/'")
+    assert "View Reel" not in render()
     assert status.delivery_summary([q.row()], [], store.settings(q.db))["total"] == 0

@@ -47,7 +47,14 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
     net = nets.get(post["platform"])
     if net is not None and net.manual:
         return "manual"
-    if not net or not net.configured():
+    if not net:
+        return "waiting"
+    features = json.loads(post["features"])
+    relay = (post["platform"] == "instagram" and post["kind"] == "roundup" and isinstance(net, pf.Instagram)
+             and (features.get("ig_transport") == "zernio" or instagram_relay.enabled(desk)))
+    # The direct Graph login supplies insights and historical upload checks.
+    # A normal Zernio send verifies its own pinned Instagram Login instead.
+    if not relay and not net.configured():
         return "waiting"
     if store.settings(desk).get('enabled_'+post['platform'])!='1':
         return 'waiting'
@@ -68,9 +75,7 @@ def post_one(desk, post, now: datetime, nets: dict) -> str:
             return "waiting"
         if isinstance(net, pf.Threads) and not session.meta_ready(net, now, due=True):
             return "waiting"
-    features = json.loads(post["features"])
-    if (post["platform"] == "instagram" and post["kind"] == "roundup" and isinstance(net, pf.Instagram)
-            and (features.get("ig_transport") == "zernio" or instagram_relay.enabled(desk))):
+    if relay:
         return instagram_relay.dispatch(desk, post, features, net, now, STALE_HOURS)
     if post["kind"] == "roundup":
         features["dispatched_at"] = store.stamp(now)
@@ -216,7 +221,10 @@ def post_due(desk, now: datetime, nets: dict | None = None, limit: int = PER_TIC
     out["failed"] += confirmed["failed"]
     ig = nets.get("instagram")
     if isinstance(ig, pf.Instagram) and ig.desk is not None and cfg["enabled_instagram"] == "1":
-        if not session.instagram_ready(ig, now, due="instagram" in waiting):
+        if instagram_relay.enabled(desk):
+            if "instagram" not in waiting:
+                instagram_relay.refresh(desk, now)
+        elif not session.instagram_ready(ig, now, due="instagram" in waiting):
             nets = {name: net for name, net in nets.items() if name != "instagram"}
     try:
         pf.discover_buffer_channels([nets.get(name) for name in sorted(waiting)], now)

@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 from .admin_pages import e, utc, notes, shell
-from .social import learn, schedule, status as sstat, store
+from .social import instagram_delivery, learn, schedule, status as sstat, store
 
 CSS = """<style>
 .sp td{font-size:13px}.sp .tx{max-width:520px}.sp td small{display:block;color:var(--muted)}.pill{display:inline-block;padding:0 7px;border-radius:99px;font-size:11.5px;background:#e6e0d2}
@@ -72,6 +72,8 @@ def _n(v) -> str:
 
 def _readiness(rows, conns, cfg, latest=None):
     report = sstat.delivery_summary([r["p"] for r in rows], conns, cfg, latest)
+    instagram = next((c for c in conns if c["platform"] == "instagram" and c.get("via_zernio")), None)
+    connection = f'<p class="hint">Instagram · {e(instagram["detail"])}</p>' if instagram else ""
     def group(title, items):
         lines = "".join(
             f'<li><b>{e(NAMES[p])}</b><span class="pill {"posted" if count == 3 else "planned"}">{count}/3</span>'
@@ -84,6 +86,7 @@ def _readiness(rows, conns, cfg, latest=None):
             f'{channels} {"channel" if channels == 1 else "channels"} · {report["scheduled"]} scheduled · '
             f'{report["awaiting"]} awaiting receipts · {report["held"]} on hold</p><div class="daily-networks">'
             f'{group("Delivered all three", report["delivered"])}{group("Still to deliver", report["remaining"])}</div>'
+            f'{connection}'
             '<p class="hint">Only distinct videos with receipts count as confirmed. Instagram counts API deliveries only. Manual posts are shown separately. Scheduled totals exclude manual drafts and channels without publishing access.</p></div>')
 
 
@@ -122,6 +125,15 @@ def page(rows, conns, cfg, analysis, totals, message="", error="", community=Non
         media = json.loads(p["media"] or "{}")
         what = e(media.get("title") or p["text"].replace("{link}", "").strip().split("\n")[0])
         status = f'<span class="pill {p["status"]}">{p["status"]}</span>' + (f'<small>{e(p["error"])}</small>' if p["error"] else "")
+        if (p["platform"] == "instagram" and p["status"] == "posted" and p["posted_at"]
+                and instagram_delivery.PERMALINK.fullmatch(p["url"] or "") and "/reel/" in p["url"]
+                and instagram_delivery.RECEIPT.fullmatch(p["external_id"] or "")):
+            flags = json.loads(p["features"])
+            manual = flags.get("manual_instagram_upload")
+            if manual or flags.get("ig_transport") != "zernio" or flags.get("ig_verified") is True:
+                origin = "Manual" if manual else "VPS API"
+                status += (f'<small>{origin} · <a href="{e(p["url"])}" target="_blank" '
+                           'rel="noopener noreferrer">View Reel</a></small>')
         return (f'<tr><td>{utc(p["posted_at"] or p["scheduled_at"])}</td><td>{NAMES.get(p["platform"], e(p["platform"]))}</td>'
                 f'<td class="tx">{what}</td><td class="end">{status}</td></tr>')
     table = "".join(row(r) for r in rows) or '<tr><td colspan="4" class="empty">Nothing planned yet. Posts are planned when an issue goes live.</td></tr>'

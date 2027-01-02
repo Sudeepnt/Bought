@@ -37,6 +37,10 @@ class RelayRefused(RelayError):
     """The existing job ended without a publish receipt."""
 
 
+class RelayUnavailable(RelayError):
+    """Only safe before dispatch. Never repeat the publishing request."""
+
+
 def api(key, method, path, body=None, dedupe=None):
     """Fixed TLS destination, no redirects, retries, request logging or arbitrary URLs."""
     if not KEY.fullmatch(key) or not path.startswith("/") or path.startswith("//"):
@@ -50,6 +54,8 @@ def api(key, method, path, body=None, dedupe=None):
     try:
         conn.request(method, "/v2" + path, json.dumps(body).encode() if body is not None else None, headers)
         response = conn.getresponse()
+        if response.status in (408, 429) or 500 <= response.status < 600:
+            raise RelayUnavailable(f"Zernio returned HTTP {response.status}.")
         if response.status not in (200, 201, 202):
             raise RelayError(f"Zernio returned HTTP {response.status}.")
         data = json.loads(response.read(1_048_577))
@@ -57,7 +63,7 @@ def api(key, method, path, body=None, dedupe=None):
             raise RelayError("Zernio did not return an API object.")
         return data
     except (OSError, ValueError, http.client.HTTPException, RecursionError):
-        raise RelayError("The Zernio API response could not be verified.") from None
+        raise RelayUnavailable("The Zernio API response could not be verified.") from None
     finally:
         conn.close()
 
@@ -161,6 +167,44 @@ def check(key, pid, aid):
         raise RelayError("Zernio could not confirm Instagram publishing access.")
 
 
+def verify_access(desk, now):
+    """Always check the publishing grant live. Save only a timestamp and outcome for the desk."""
+    ok = False
+    try:
+        grant = credentials()
+        check(*grant)
+        ok = True
+        return grant
+    except RelayError:
+        raise
+    except (OSError, LookupError, TypeError, ValueError, AttributeError):
+        raise RelayError("Check the VPS Instagram credential and publishing profile.") from None
+    finally:
+        if now is not None:
+            desk.execute("""UPDATE social_accounts SET settings=json_set(settings,'$.ig_relay_check',json(?))
+                WHERE platform='instagram' AND external_id=? AND json_extract(settings,'$.ig_transport')='zernio'
+                AND COALESCE(json_extract(settings,'$.ig_relay_check.at'),'')<=?""",
+                (json.dumps({"at": store.stamp(now), "ok": ok}), brand.IDS["instagram"], store.stamp(now)))
+
+
+def refresh(desk, now):
+    """Check the independent Instagram Login grant between slots, without posting."""
+    account = accounts.get(desk, "instagram")
+    if (not brand.matches("instagram", account) or account["settings"].get("ig_transport") != "zernio"):
+        return
+    last = account["settings"].get("ig_relay_check") or {}
+    if isinstance(last, dict) and last.get("at"):
+        try:
+            if now - store.parse(last["at"]) < timedelta(minutes=60 if last.get("ok") else 15):
+                return
+        except (TypeError, ValueError):
+            pass
+    try:
+        verify_access(desk, now)
+    except RelayError:
+        pass  # The desk shows the failed read. The send tick always checks again.
+
+
 def payload(post, features, aid):
     """Never accept an arbitrary URL, caption or non-public review from a queue row."""
     date, slot = post["issue"], features["position"]
@@ -193,9 +237,8 @@ def _feed(key, aid):
     return api(key, "GET", f"/accounts/{aid}/posts?limit=25")
 
 
-def preflight(desk, post, features, net, since):
-    key, pid, aid = credentials()
-    check(key, pid, aid)
+def preflight(desk, post, features, net, since, *, now=None):
+    key, _, aid = verify_access(desk, now)
     body = payload(post, features, aid)
     if features.get("ig_previous_containers") is not None:
         net.require_brand()
@@ -216,7 +259,7 @@ def preflight(desk, post, features, net, since):
         raise RelayError("Instagram history is incomplete for this edition.")
     for item in feed["data"]:
         if _date(item["createdTime"]) >= since and (item["platform"] != "instagram"
-                or item.get("message", "").strip() == body["content"].strip()
+                or _caption(item.get("message") or "") == _caption(body["content"])
                 or (item["mediaType"] != "image" and item["id"] not in known)):
             raise RelayError("Check the Instagram feed for an unrecorded video.")
     return key, aid, body
@@ -238,8 +281,9 @@ def _current(desk, post, now, stale_hours):
 def dispatch(desk, post, features, net, now, stale_hours):
     """One claimed slot per film. No publish call is replayed, even after a process crash."""
     since = _current(desk, post, now, stale_hours)
-    if (not since or net.desk is not desk or post["status"] != "planned" or post["external_id"]
+    if (not since or net.desk is not desk or net.name != "instagram" or post["status"] != "planned" or post["external_id"]
             or post["posted_at"] or post["url"] or features.get("ig_container") or features.get("ig_reference")
+            or features.get("ig_preflight_at", "") > store.stamp(now)
             or not (features.get("ig_transport") == "zernio" or enabled(desk))):
         return "waiting"
     where = """ WHERE id=? AND status='planned' AND platform='instagram' AND kind='roundup'
@@ -249,14 +293,23 @@ def dispatch(desk, post, features, net, now, stale_hours):
     if not desk.execute("SELECT 1 FROM social_posts" + where, args).fetchone():
         return "waiting"
     try:
-        key, aid, body = preflight(desk, post, features, net, since)
+        key, aid, body = preflight(desk, post, features, net, since, now=now)
+    except RelayUnavailable as exc:
+        # Only reads and validation have run. A failed publishing request
+        # follows the separate receipt path below and can never get here.
+        retry = store.stamp(now + timedelta(minutes=5))
+        desk.execute("UPDATE social_posts SET features=json_set(features,'$.ig_preflight_at',?), error=?" + where,
+                     (retry, f"Instagram check unavailable. {exc} No video sent. Next check in five minutes.", *args))
+        return "waiting"
     except Exception as exc:
         detail = str(exc) if isinstance(exc, RelayError) else "Check the connection, release and earlier uploads."
         changed = desk.execute("UPDATE social_posts SET status='restricted',error=?" + where,
                                ("Instagram preflight stopped before sending. " + detail, *args)).rowcount
         return "failed" if changed else "waiting"
-    if not _current(desk, post, now, stale_hours):
+    if (not _current(desk, post, now, stale_hours)
+            or not (features.get("ig_transport") == "zernio" or enabled(desk))):
         return "waiting"
+    features.pop("ig_preflight_at", None)
     reference = body["externalId"]
     dedupe = str(uuid5(NAMESPACE_URL, post["target"] + "/instagram"))
     features.update(provider="instagram", ig_transport="zernio", ig_account=brand.IDS["instagram"],
@@ -314,7 +367,12 @@ def receipt(post, features, now):
     if target["platform"] != "instagram" or target["accountId"] != aid or target["profileId"] != pid:
         raise RelayError("The publishing job belongs to a different destination.")
     if target["status"] in ("failed", "cancelled"):
-        raise RelayRefused("The Instagram publishing job failed or was cancelled. Check the feed before resending.")
+        error = target.get("platformError")
+        error = error if isinstance(error, dict) else {}
+        codes = [f"{k} {error[k]}" for k in ("code", "subcode")
+                 if type(error.get(k)) is int and abs(error[k]) < 10**10]
+        reason = " (" + ", ".join(codes) + ")" if codes else ""
+        raise RelayRefused(f"Instagram publication {target['status']}{reason}. Check the feed before resending.")
     if (target["status"] != "published" or target.get("publicPostUnconfirmed") or target.get("removedFromPlatformAt")):
         return None
     link, mid = target.get("platformPostUrl"), target.get("platformPostId")
@@ -341,7 +399,9 @@ def reconcile(desk, post, features, now):
     where = " WHERE id=? AND status='submitted' AND platform='instagram' AND external_id=? AND features=?"
     args = (post["id"], post["external_id"], post["features"])
     checks = features.get("checks", 0)
-    delays = (1, 1, 2, 3, 5, 10, 15, 30, 60)
+    # A provider-side transient failure can take 30 min + 2 h + 6 h
+    # on the existing container. Keep reading that one job through this window.
+    delays = (1, 1, 2, 3, 5, 10, 15, 30, 60) + (60,) * 8
     refused = False
     try:
         found = receipt(post, features, now)
